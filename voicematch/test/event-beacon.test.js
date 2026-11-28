@@ -105,3 +105,66 @@ for(const ev of ['social_tap_duet','social_tap_group'])test(ev+' is first-only p
  const blocked=harness();blocked.run("sessionStorage.getItem=()=>{throw Error('blocked')};vmEv('"+ev+"');vmEv('"+ev+"')");assert.equal(blocked.beacons.length,2);
 });
 test('duet and group each have their own session-first guard',()=>{const h=harness();h.run("['social_tap_duet','social_tap_group','social_tap_duet','social_tap_group'].forEach(vmEv)");assert.equal(h.beacons.length,3);});
+
+/* ---- VM-R10: the beacon must be a CORS-"simple" cross-origin request ----
+ * game.cocy.io -> relay.cocy.io is cross-origin, and navigator.sendBeacon always
+ * uses credentials mode "include". A non-safelisted Content-Type forces a CORS
+ * preflight, and the production preflight answers Allow-Origin "*" with no
+ * Allow-Credentials (functions/_middleware.ts), so a preflighted beacon is
+ * rejected and the POST is never sent -- while sendBeacon() still returns true.
+ * A safelisted Content-Type removes the preflight entirely: the POST is sent and
+ * counted server-side. The page never reads the response, so the blocked
+ * credentialed response is irrelevant.
+ * Fetch standard, CORS-safelisted request content types:
+ *   application/x-www-form-urlencoded, multipart/form-data, text/plain
+ */
+const SAFELISTED=['application/x-www-form-urlencoded','multipart/form-data','text/plain'];
+const essence=v=>String(v||'').split(';')[0].trim().toLowerCase();
+const safelisted=v=>SAFELISTED.includes(essence(v));
+
+test('VM-R10 sendBeacon payload uses a CORS-safelisted Content-Type (no preflight)',async()=>{
+  const h=harness();
+  h.run("vmEv('rec_start');vmEv('share')");
+  assert.equal(h.beacons.length,3);
+  for(const {b} of h.beacons){
+    assert.ok(safelisted(b.type),`beacon Blob type ${JSON.stringify(b.type)} is not CORS-safelisted — forces a preflight that production rejects`);
+    assert.notEqual(essence(b.type),'application/json');
+  }
+});
+
+test('VM-R10 beacon body is still exactly the ev/loc/ref JSON the server parses',async()=>{
+  const h=harness({lang:'tw',referrer:'https://www.instagram.com/p/abc'});
+  h.run("vmEv('result_view')");
+  for(const {b} of h.beacons){
+    const parsed=JSON.parse(await b.text()); // server does JSON.parse(await request.text())
+    assert.deepEqual(Object.keys(parsed).sort(),['ev','loc','ref']);
+    assert.equal(typeof parsed.ev,'string');
+  }
+  assert.deepEqual(await beaconBody(h),{ev:'result_view',loc:'tw',ref:'instagram'});
+});
+
+test('VM-R10 fetch fallback also avoids the preflight',async()=>{
+  const h=harness({beacon:false});
+  h.run("vmEv('analyze_done')");
+  assert.equal(h.fetches.length,2);
+  for(const {o} of h.fetches){
+    const ct=o.headers&&(o.headers['Content-Type']||o.headers['content-type']);
+    assert.ok(safelisted(ct),`fallback Content-Type ${JSON.stringify(ct)} is not CORS-safelisted`);
+    assert.equal(o.method,'POST');
+    assert.equal(o.keepalive,true);
+    assert.deepEqual(Object.keys(JSON.parse(o.body)).sort(),['ev','loc','ref']);
+  }
+});
+
+test('VM-R10 scope guard — response-reading APIs keep application/json',()=>{
+  // Only the fire-and-forget counter may drop application/json. The ranking,
+  // daily, group and request APIs read r.json() and must stay unchanged.
+  const full=html.slice(html.indexOf('function applyLang'));
+  for(const api of ['RANK_API','DAILY_API','GROUP_API','REQ_API']){
+    assert.ok(full.includes(api),`${api} missing from index.html`);
+  }
+  const jsonPosts=full.match(/'Content-Type':'application\/json'/g)||[];
+  assert.ok(jsonPosts.length>=5,`expected the response-reading POST APIs to keep application/json, found ${jsonPosts.length}`);
+  // and the counter slice must not reintroduce it
+  assert.ok(!source.includes("'application/json'"),'event counter must not use application/json');
+});
