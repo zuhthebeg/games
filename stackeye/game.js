@@ -69,8 +69,16 @@
   var Rules = {
     FIELD: FIELD, BH: BH, BASE_W: BASE_W, PERFECT_TOL: PERFECT_TOL, REGROW: REGROW,
     START_SPEED: START_SPEED, MAX_SPEED: MAX_SPEED, TRAVEL_PAD: TRAVEL_PAD,
-    speedFor: speedFor, travelBounds: travelBounds, resolveDrop: resolveDrop, summarize: summarize
+    speedFor: speedFor, travelBounds: travelBounds, resolveDrop: resolveDrop, summarize: summarize,
+    parseChallenge: parseChallengeQ
   };
+  // 공유 링크로 받은 친구 기록(?c=n). 숫자 1~3자리, 1~999만 받는다.
+  function parseChallengeQ(search) {
+    var m = /(?:^|[?&])c=([^&#]*)/.exec(search || '');
+    if (!m || !/^[0-9]{1,3}$/.test(m[1])) return 0;
+    var n = parseInt(m[1], 10);
+    return n >= 1 && n <= 999 ? n : 0;
+  }
   if (typeof module !== 'undefined' && module.exports) { module.exports = Rules; return; }
   if (typeof document === 'undefined') return;
 
@@ -79,23 +87,38 @@
     ko: {
       hint: '탭해서 블록을 떨어뜨려 쌓으세요', start: '탭하여 시작', best: '최고', floorUnit: '층',
       perfect: '퍼펙트', avg: '평균 타이밍 오차', rate: '퍼펙트 비율', speed: '도달 속도', combo: '최대 연속 퍼펙트',
-      retry: '다시 하기', copy: '결과 복사', copied: '복사했어요', copyFail: '복사하지 못했어요',
-      newBest: '최고 기록!', sound: '소리', ms: 'ms',
-      share: function (s) { return '탑쌓기 ' + s.floors + '층 🎄 평균 오차 ' + (s.avgMs == null ? '-' : s.avgMs + 'ms') + ' · 퍼펙트 ' + s.perfectRate + '%'; }
+      retry: '다시 하기', copy: '링크 복사', copied: '링크를 복사했어요', copyFail: '복사하지 못했어요',
+      share: '공유하기', shared: '공유했어요', shareFail: '공유하지 못했어요', saveImg: '이미지 저장', imgFail: '이미지를 만들지 못했어요',
+      newBest: '최고 기록!', sound: '소리', ms: 'ms', name: '탑쌓기', cardSub: '동체시력 챌린지', cardCta: '이 기록, 넘을 수 있어?',
+      chal: function (n) { return '친구 기록 ' + n + '층 도전!'; },
+      chalBeat: function (n) { return '친구 기록 ' + n + '층 돌파! 🎉'; },
+      chalTie: function (n) { return '친구 기록 ' + n + '층과 동점!'; },
+      chalLeft: function (n, d) { return '친구 기록 ' + n + '층까지 ' + d + '층 남았어요'; },
+      shareText: function (s) { return '탑쌓기 ' + s.floors + '층 🎄 퍼펙트 ' + s.perfectRate + '% · 평균 오차 ' + (s.avgMs == null ? '-' : s.avgMs + 'ms') + '\n이 기록, 넘을 수 있어?'; }
     },
     en: {
       hint: 'Tap to drop the block and stack it', start: 'Tap to start', best: 'Best', floorUnit: 'F',
       perfect: 'PERFECT', avg: 'Avg. timing error', rate: 'Perfect rate', speed: 'Top speed', combo: 'Best perfect streak',
-      retry: 'Play again', copy: 'Copy result', copied: 'Copied', copyFail: 'Couldn\u2019t copy',
-      newBest: 'New best!', sound: 'Sound', ms: 'ms',
-      share: function (s) { return 'Stack Eye: ' + s.floors + ' floors 🎄 avg error ' + (s.avgMs == null ? '-' : s.avgMs + 'ms') + ' · ' + s.perfectRate + '% perfect'; }
+      retry: 'Play again', copy: 'Copy link', copied: 'Link copied', copyFail: 'Couldn\u2019t copy',
+      share: 'Share', shared: 'Shared', shareFail: 'Couldn\u2019t share', saveImg: 'Save image', imgFail: 'Couldn\u2019t make the image',
+      newBest: 'New best!', sound: 'Sound', ms: 'ms', name: 'Stack Eye', cardSub: 'Reflex stacking challenge', cardUnit: function (n) { return n === 1 ? 'floor' : 'floors'; }, cardCta: 'Think you can beat it?',
+      chal: function (n) { return 'Beat your friend\u2019s ' + n + ' floors!'; },
+      chalBeat: function (n) { return 'You beat your friend\u2019s ' + n + ' floors! 🎉'; },
+      chalTie: function (n) { return 'Tied with your friend at ' + n + '!'; },
+      chalLeft: function (n, d) { return d + ' more to beat your friend\u2019s ' + n; },
+      shareText: function (s) { return 'Stack Eye: ' + s.floors + ' floors 🎄 ' + s.perfectRate + '% perfect · avg error ' + (s.avgMs == null ? '-' : s.avgMs + 'ms') + '\nThink you can beat it?'; }
     },
     'zh-TW': {
       hint: '點擊放下方塊，一層層往上疊', start: '點擊開始', best: '最高', floorUnit: '層',
       perfect: '完美', avg: '平均時機誤差', rate: '完美比例', speed: '最高速度', combo: '最多連續完美',
-      retry: '再玩一次', copy: '複製結果', copied: '已複製', copyFail: '無法複製',
-      newBest: '新紀錄！', sound: '聲音', ms: 'ms',
-      share: function (s) { return '疊疊塔 ' + s.floors + ' 層 🎄 平均誤差 ' + (s.avgMs == null ? '-' : s.avgMs + 'ms') + ' · 完美 ' + s.perfectRate + '%'; }
+      retry: '再玩一次', copy: '複製連結', copied: '已複製連結', copyFail: '無法複製',
+      share: '分享', shared: '已分享', shareFail: '無法分享', saveImg: '儲存圖片', imgFail: '無法產生圖片',
+      newBest: '新紀錄！', sound: '聲音', ms: 'ms', name: '疊疊塔', cardSub: '動態視力挑戰', cardCta: '你能超越這個紀錄嗎？',
+      chal: function (n) { return '挑戰朋友的 ' + n + ' 層！'; },
+      chalBeat: function (n) { return '超越朋友的 ' + n + ' 層！🎉'; },
+      chalTie: function (n) { return '和朋友同為 ' + n + ' 層！'; },
+      chalLeft: function (n, d) { return '再 ' + d + ' 層就追上朋友的 ' + n + ' 層'; },
+      shareText: function (s) { return '疊疊塔 ' + s.floors + ' 層 🎄 完美 ' + s.perfectRate + '% · 平均誤差 ' + (s.avgMs == null ? '-' : s.avgMs + 'ms') + '\n你能超越這個紀錄嗎？'; }
     }
   };
   var LANG = root.STACKEYE_LANG || 'ko';
@@ -106,6 +129,8 @@
     get: function (k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
   };
+  // 공유 링크로 받은 친구 기록(?c=n). 정수 1~999만 받고 화면에는 textContent로만 쓴다.
+  var CHAL = parseChallengeQ(root.location && root.location.search);
   var BEST_KEY = 'stackeye_best';
   var SOUND_KEY = 'stackeye_sound';
   var best = parseInt(store.get(BEST_KEY), 10) || 0;
@@ -124,6 +149,9 @@
   });
   function renderBest() { $('startBest').textContent = best > 0 ? T.best + ' ' + best + T.floorUnit : ''; }
   renderBest();
+  if (CHAL) { $('chal').textContent = T.chal(CHAL); $('chal').hidden = false; }
+  var canShare = !!(navigator.share && root.isSecureContext !== false);
+  $('share').hidden = !canShare;
   function renderSound() {
     soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
     soundBtn.setAttribute('aria-label', T.sound);
@@ -268,8 +296,13 @@
     $('sRate').textContent = sum.perfectRate + '%';
     $('sSpeed').textContent = '×' + sum.speedX.toFixed(1);
     $('sCombo').textContent = String(sum.maxCombo);
-    $('copyMsg').textContent = '';
-    $('copyMsg').className = 'msg';
+    var oc = $('oChal');
+    if (CHAL) {
+      oc.textContent = sum.floors > CHAL ? T.chalBeat(CHAL) : (sum.floors === CHAL ? T.chalTie(CHAL) : T.chalLeft(CHAL, CHAL - sum.floors));
+      oc.hidden = false;
+    } else { oc.textContent = ''; oc.hidden = true; }
+    setMsg('', '');
+    prepareCard(sum);
     overEl.hidden = false;
     renderBest();
     if (lastKeyboard) { try { $('retry').focus({ preventScroll: true }); } catch (_) {} }
@@ -287,20 +320,146 @@
     ta.remove();
     return ok;
   }
+  function setMsg(text, kind) {
+    var msg = $('copyMsg');
+    msg.textContent = text;
+    msg.className = kind ? 'msg ' + kind : 'msg';
+  }
+  function shareUrl(sum) { return URL_SHARE + (sum.floors > 0 ? '?c=' + sum.floors : ''); }
+  function track(name) { if (typeof root.gtag === 'function') { try { root.gtag('event', name); } catch (_) {} } }
   function copyResult() {
     if (!S.summary) return;
-    var text = T.share(S.summary) + '\n' + URL_SHARE;
-    var msg = $('copyMsg');
+    var text = T.shareText(S.summary) + '\n' + shareUrl(S.summary);
     var done = function (ok) {
-      msg.textContent = ok ? T.copied : T.copyFail;
-      msg.className = ok ? 'msg ok' : 'msg err';
+      setMsg(ok ? T.copied : T.copyFail, ok ? 'ok' : 'err');
+      if (ok) track('stackeye_copy');
     };
-    msg.textContent = ''; msg.className = 'msg';
+    setMsg('', '');
     if (navigator.clipboard && navigator.clipboard.writeText && root.isSecureContext) {
       navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacyCopy(text)); });
     } else {
       done(legacyCopy(text));
     }
+  }
+
+  // ---- 결과 이미지 카드 (1080×1350, 겨울밤 + 눈 + 금별) ----
+  var cardBlob = null, cardSum = null;
+  var FONT = 'system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","PingFang TC","Hiragino Sans",sans-serif';
+  function fitText(c, text, maxW, weight, size) {
+    var s = size;
+    c.font = weight + ' ' + s + 'px ' + FONT;
+    while (s > 12 && c.measureText(text).width > maxW) { s -= 2; c.font = weight + ' ' + s + 'px ' + FONT; }
+    return s;
+  }
+  function drawStar(c, x, y, r, fill) {
+    c.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+      c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    c.closePath(); c.fillStyle = fill; c.fill();
+  }
+  function drawCard(cv, sum, stack) {
+    var CW = 1080, CH = 1350;
+    cv.width = CW; cv.height = CH;
+    var c = cv.getContext('2d');
+    var g = c.createLinearGradient(0, 0, 0, CH);
+    g.addColorStop(0, '#0b1533'); g.addColorStop(0.6, '#1b2252'); g.addColorStop(1, '#2a1d4a');
+    c.fillStyle = g; c.fillRect(0, 0, CW, CH);
+    var seed = 11, rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (var i = 0; i < 90; i++) { c.globalAlpha = 0.25 + rnd() * 0.6; c.fillStyle = '#fff'; var r0 = rnd() * 2.4 + 0.6; c.fillRect(rnd() * CW, rnd() * CH * 0.75, r0, r0); }
+    for (var j = 0; j < 70; j++) { c.globalAlpha = 0.5 + rnd() * 0.4; c.beginPath(); c.arc(rnd() * CW, rnd() * CH, rnd() * 4 + 1.5, 0, 6.2832); c.fill(); }
+    c.globalAlpha = 1;
+    // 눈 덮인 땅
+    var GY = 1150;
+    var gg = c.createLinearGradient(0, GY, 0, CH);
+    gg.addColorStop(0, '#eef4ff'); gg.addColorStop(0.1, '#bccbe8'); gg.addColorStop(1, '#5b6a8f');
+    c.fillStyle = gg;
+    c.beginPath(); c.moveTo(0, GY + 20); c.quadraticCurveTo(CW * 0.3, GY - 18, CW * 0.55, GY + 4); c.quadraticCurveTo(CW * 0.8, GY + 24, CW, GY - 6); c.lineTo(CW, CH); c.lineTo(0, CH); c.closePath(); c.fill();
+    // 탑: 마지막 층들(최대 13개)을 실제 위치·색으로
+    var blocks = stack.slice(-13), bh = Math.min(72, Math.floor(400 / Math.max(1, blocks.length))), sc = 2.2, tx = (CW - 300 * sc) / 2;
+    var baseY = GY - 4;
+    for (var k = 0; k < blocks.length; k++) {
+      var b = blocks[k], y = baseY - (k + 1) * bh, x = tx + b.x * sc, w = Math.max(2, b.w * sc);
+      c.fillStyle = 'hsl(' + b.hue + ',62%,56%)'; c.fillRect(x, y, w, bh);
+      c.fillStyle = 'hsl(' + b.hue + ',75%,76%)'; c.fillRect(x, y, w, bh * 0.18);
+      c.fillStyle = 'hsl(' + b.hue + ',55%,40%)'; c.fillRect(x, y + bh * 0.82, w, bh * 0.18);
+      c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x, y, w, 3); // 눈 한 줄
+    }
+    var top = blocks[blocks.length - 1];
+    if (top && sum.floors > 0) drawStar(c, tx + (top.x + top.w / 2) * sc, baseY - blocks.length * bh - 34, 30, '#ffd66b');
+    // 글자
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillStyle = '#ffd66b';
+    fitText(c, T.name + ' · ' + T.cardSub, 900, '800', 44);
+    c.fillText(T.name + ' · ' + T.cardSub, CW / 2, 120);
+    c.fillStyle = '#ffffff';
+    c.font = '900 230px ' + FONT;
+    var num = String(sum.floors), nw = c.measureText(num).width;
+    var unit = T.cardUnit ? T.cardUnit(sum.floors) : T.floorUnit;
+    c.font = '800 72px ' + FONT; var uw = c.measureText(unit).width;
+    var x0 = CW / 2 - (nw + 14 + uw) / 2;
+    c.textAlign = 'left';
+    c.font = '900 230px ' + FONT; c.fillText(num, x0, 350);
+    c.font = '800 72px ' + FONT; c.fillStyle = '#aab6d6'; c.fillText(unit, x0 + nw + 14, 350);
+    // 지표 2칸
+    var stats = [[sum.perfectRate + '%', T.rate], [sum.avgMs == null ? '–' : sum.avgMs + T.ms, T.avg]];
+    for (var m = 0; m < 2; m++) {
+      var bx = 150 + m * 400, by = 400;
+      c.fillStyle = 'rgba(255,255,255,.08)';
+      if (c.roundRect) { c.beginPath(); c.roundRect(bx, by, 380, 150, 28); c.fill(); } else c.fillRect(bx, by, 380, 150);
+      c.textAlign = 'center'; c.fillStyle = '#f4f7ff';
+      c.font = '800 64px ' + FONT; c.fillText(stats[m][0], bx + 190, by + 78);
+      c.fillStyle = '#aab6d6'; fitText(c, stats[m][1], 340, '700', 30); c.fillText(stats[m][1], bx + 190, by + 124);
+    }
+    c.fillStyle = '#ffe9a8'; fitText(c, T.cardCta, 900, '800', 46); c.fillText(T.cardCta, CW / 2, 625);
+    c.fillStyle = '#3c4a70'; c.font = '700 34px ' + FONT; c.fillText('game.cocy.io/stackeye', CW / 2, CH - 60);
+    return cv;
+  }
+  function fileName(sum) { return 'stackeye-' + sum.floors + '.png'; }
+  function makeCard(sum, cb) {
+    try {
+      var cv = drawCard(document.createElement('canvas'), sum, S.stack);
+      if (!cv.toBlob) { cb(null); return; }
+      cv.toBlob(function (b) { cb(b || null); }, 'image/png');
+    } catch (_) { cb(null); }
+  }
+  // 공유창은 사용자 탭 직후에만 열리므로 이미지는 결과 화면이 뜰 때 미리 만든다.
+  function prepareCard(sum) {
+    cardBlob = null; cardSum = sum;
+    makeCard(sum, function (b) { if (cardSum === sum) cardBlob = b; });
+  }
+  function shareResult() {
+    var sum = S.summary; if (!sum || !navigator.share) return;
+    var text = T.shareText(sum), url = shareUrl(sum);
+    var data = { title: T.name, text: text, url: url };
+    if (cardBlob && cardSum === sum && typeof File === 'function' && navigator.canShare) {
+      try {
+        var file = new File([cardBlob], fileName(sum), { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) data = { title: T.name, text: text + '\n' + url, files: [file] };
+      } catch (_) {}
+    }
+    setMsg('', '');
+    var fail = function (e) {
+      if (e && e.name === 'AbortError') { setMsg('', ''); return; } // 사용자가 닫은 건 실패가 아니다
+      setMsg(T.shareFail, 'err');
+    };
+    var p;
+    try { p = navigator.share(data); } catch (e) { fail(e); return; }
+    Promise.resolve(p).then(function () { setMsg(T.shared, 'ok'); track(data.files ? 'stackeye_share_image' : 'stackeye_share'); }, fail);
+  }
+  function saveImage() {
+    var sum = S.summary; if (!sum) return;
+    var go = function (b) {
+      if (!b) { setMsg(T.imgFail, 'err'); return; }
+      var u = URL.createObjectURL(b), a = document.createElement('a');
+      a.href = u; a.download = fileName(sum); a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+      track('stackeye_save_image');
+    };
+    setMsg('', '');
+    if (cardBlob && cardSum === sum) go(cardBlob); else makeCard(sum, go);
   }
 
   function retry() {
@@ -340,6 +499,8 @@
   });
   $('retry').addEventListener('click', retry);
   $('copy').addEventListener('click', copyResult);
+  $('share').addEventListener('click', shareResult);
+  $('saveImg').addEventListener('click', saveImage);
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn; store.set(SOUND_KEY, soundOn ? '1' : '0'); renderSound();
     if (soundOn) tone(660, 0.08, 'sine', 0.08);
@@ -519,7 +680,8 @@
         state: S.state, floors: floors(), combo: S.combo,
         top: top ? { x: top.x, w: top.w } : null,
         cur: S.cur ? { x: S.cur.x, w: S.cur.w, dir: S.cur.dir, v: S.cur.v } : null,
-        drops: S.drops.slice(), summary: S.summary, best: best
+        drops: S.drops.slice(), summary: S.summary, best: best,
+        challenge: CHAL, cardReady: !!cardBlob, lang: LANG
       };
     },
     rules: Rules

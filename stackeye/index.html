@@ -14,10 +14,16 @@
 <meta property="og:description" content="움직이는 블록을 한 번의 탭으로 쌓아 올려라. 몇 층까지 갈 수 있을까?">
 <meta property="og:url" content="https://game.cocy.io/stackeye/">
 <meta property="og:image" content="https://game.cocy.io/stackeye/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="탑쌓기 · 동체시력 챌린지 — 블록을 탭 한 번으로 쌓아 올리는 게임">
+<meta property="og:site_name" content="cocy games">
+<meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="탑쌓기 · 동체시력 챌린지">
 <meta name="twitter:description" content="움직이는 블록을 한 번의 탭으로 쌓아 올려라. 몇 층까지 갈 수 있을까?">
 <meta name="twitter:image" content="https://game.cocy.io/stackeye/og.png">
+<meta name="twitter:image:alt" content="탑쌓기 · 동체시력 챌린지 — 블록을 탭 한 번으로 쌓아 올리는 게임">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"탑쌓기 · 동체시력 챌린지 Stack Eye","applicationCategory":"GameApplication","operatingSystem":"Any","url":"https://game.cocy.io/stackeye/","image":"https://game.cocy.io/stackeye/og.png","inLanguage":["ko","en","zh-Hant"],"description":"좌우로 움직이는 블록을 타이밍에 맞춰 떨어뜨려 높이 쌓는 동체시력 아케이드 게임.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script>
 (function(){
@@ -62,8 +68,13 @@ body{position:fixed;inset:0;color:var(--ink);font:16px/1.45 system-ui,-apple-sys
 .stats span{display:block;font-size:12px;color:var(--dim);margin-top:2px}
 .btns{display:flex;gap:8px}
 .btns button{flex:1;min-height:50px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer;border:0}
-#retry{background:var(--gold);color:#2a1d00;flex:1.4}
-#copy{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid var(--line)}
+#retry{background:var(--gold);color:#2a1d00}
+.btns2{margin-top:8px}
+.btns2 button{min-height:44px;font-size:13px;line-height:1.15;padding:4px;background:rgba(255,255,255,.1);color:var(--ink);border:1px solid var(--line);overflow-wrap:anywhere}
+.btns2 button[hidden]{display:none}
+.chal{margin:14px auto 0;max-width:300px;padding:8px 14px;border-radius:999px;background:rgba(255,214,107,.14);border:1px solid rgba(255,214,107,.45);color:var(--gold);font-weight:800;font-size:14px;overflow-wrap:anywhere}
+.chal[hidden],.chalr[hidden]{display:none}
+.chalr{margin:-8px 0 14px;color:var(--gold);font-weight:800;font-size:14px;overflow-wrap:anywhere}
 button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
 .msg{min-height:1.4em;margin:10px 0 0;font-size:13px;color:var(--dim)}
 .msg.ok{color:#8ff0b0}.msg.err{color:#ff9d9d}
@@ -80,12 +91,14 @@ button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
     <p class="sub" id="tSub">동체시력 챌린지</p>
     <p class="hint" data-t="hint">탭해서 블록을 떨어뜨려 쌓으세요</p>
     <p class="sbest" id="startBest"></p>
+    <p class="chal" id="chal" hidden></p>
     <div class="go" data-t="start">탭하여 시작</div>
   </section>
   <section id="over" class="ov over" hidden role="dialog" aria-modal="true" aria-labelledby="oFloors">
     <div class="card">
       <div class="score"><span id="oFloors">0</span><small id="oUnit">층</small></div>
       <p class="best" id="oBest"></p>
+      <p class="chalr" id="oChal" hidden></p>
       <div class="stats">
         <div><b id="sAvg">–</b><span data-t="avg">평균 타이밍 오차</span></div>
         <div><b id="sRate">0%</b><span data-t="rate">퍼펙트 비율</span></div>
@@ -94,7 +107,11 @@ button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
       </div>
       <div class="btns">
         <button id="retry" type="button" data-t="retry">다시 하기</button>
-        <button id="copy" type="button" data-t="copy">결과 복사</button>
+      </div>
+      <div class="btns btns2">
+        <button id="share" type="button" data-t="share" hidden>공유하기</button>
+        <button id="copy" type="button" data-t="copy">링크 복사</button>
+        <button id="saveImg" type="button" data-t="saveImg">이미지 저장</button>
       </div>
       <p class="msg" id="copyMsg" role="status" aria-live="polite"></p>
     </div>
@@ -109,6 +126,6 @@ button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
   document.title=N[0]+' · '+N[1];
 })();
 </script>
-<script src="/stackeye/game.js?v=20261130a"></script>
+<script src="/stackeye/game.js?v=20261130b"></script>
 </body>
 </html>

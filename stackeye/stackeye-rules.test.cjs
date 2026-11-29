@@ -83,3 +83,11 @@ test('summary reports in-game timing metrics, ignoring the final miss', () => {
   assert.equal(none.avgMs, null);
   assert.equal(none.perfectRate, 0);
 });
+
+test('challenge link accepts only plain integers 1-999', () => {
+  assert.equal(R.parseChallenge('?c=12'), 12);
+  assert.equal(R.parseChallenge('?lang=en&c=999'), 999);
+  for (const bad of ['', '?c=', '?c=0', '?c=1000', '?c=-3', '?c=1.5', '?c=12abc', '?c=%3Cb%3E', '?c=<img>', '?c= 5', '?c=0x10', '?cc=5']) {
+    assert.equal(R.parseChallenge(bad), 0, bad);
+  }
+});
