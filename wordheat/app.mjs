@@ -559,7 +559,8 @@ function renderHome(){
     '<button class="wide" id="ai" style="margin-top:8px">AI 루돌프와 한 판</button></div>';
   h += '<div class="card"><h2>친구와 2~4명</h2><div class="row"><button id="mk">방 만들기</button><button class="ghost" id="qm">빠른 참가</button></div>' +
     '<div class="row" style="margin-top:8px"><input data-k="code" id="code" maxlength="12" placeholder="방 코드" autocapitalize="characters" aria-label="방 코드" style="text-transform:uppercase"><button class="ghost" id="jn" style="flex:0 0 86px">입장</button></div>' +
-    roomsHTML() + '</div>' + msgHTML();
+    roomsHTML() + '</div>' +
+    (S.showRank ? '<div class="card"><h2>누적 랭킹</h2><p class="wait">끝난 판의 점수가 쌓여요.</p>' + rankList() + '</div>' : '<button class="ghost wide" id="rk">누적 랭킹 보기</button>') + msgHTML();
   view.innerHTML = h;
   view.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { S.level = b.dataset.lv; lsSet('wh_level', S.level); render(); });
   $('ai').onclick = () => { saveNick(); startAI(); };
@@ -572,6 +573,7 @@ function renderHome(){
   $('jn').onclick = () => { const c = norm($('code').value).toUpperCase(); if (c.length < 4) return flash('방 코드를 확인해 주세요.', true); saveNick(); enterNet(c); };
   if ($('joinPre')) $('joinPre').onclick = () => { saveNick(); enterNet(pre); };
   view.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { saveNick(); enterNet(b.dataset.room); });
+  if ($('rk')) $('rk').onclick = () => { S.showRank = true; S.rank = null; render(); loadRank(); };
 }
 async function enterNet(code){
   S.msg = ''; S.screen = 'loading'; render();
@@ -698,10 +700,56 @@ function renderFinal(chatOpen){
   $('again').onclick = () => { if (S.mode === 'net') backToRoom(); else startAI(); };
   $('out').onclick = leaveAll;
   wireRank();
+  if (S.rank === null && !S._rankLoading){ S._rankLoading = true; loadRank().finally(() => { S._rankLoading = false; }); }
   wireChat();
 }
-function rankHTML(){ return ''; }
-function wireRank(){}
+/* ---------- 누적 랭킹: 끝난 판의 내 점수를 한 번만 보낸다(서버는 범위·60초 간격만 검사) ---------- */
+const RANK_API = 'https://relay.cocy.io/api/rankings/wordheat';
+function rankUser(){
+  const tok = lsGet('cocy_auth_token') || lsGet('accessToken');
+  if (tok){
+    try {
+      const b = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const p = JSON.parse(dec.decode(Uint8Array.from(atob(b + '='.repeat((4 - b.length % 4) % 4)), c => c.charCodeAt(0))));
+      const id = p.sub || p.userId || p.user_id; if (id) return String(id);
+    } catch(e){}
+  }
+  let g = lsGet('guestId'); if (!g){ g = 'guest_' + rid(8).toLowerCase(); lsSet('guestId', g); }
+  return g;
+}
+async function loadRank(){
+  try { const j = await fetch(RANK_API + '?limit=10').then(r => r.json()); S.rank = j && j.success ? (j.rankings || []) : []; }
+  catch(e){ S.rank = []; }
+  render();
+}
+async function submitRank(){
+  if (!S.G || S.priv.posted) return;
+  S.priv.posted = 'sending'; save();
+  const t = scores(), ids = players(), me = myId();
+  const top = Math.max(...ids.map(u => t[u].tot)); const win = ids.filter(u => t[u].tot === top);
+  const body = { userId:rankUser(), nickname:S.nick || S.me.nick || null, score:t[me].tot, players:ids.length, win: win.length === 1 && win[0] === me };
+  try {
+    const r = await fetch(RANK_API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    S.priv.posted = r.ok && j.success ? 'ok' : (r.status === 429 ? 'soon' : 'fail');
+    S.priv.rankTotal = typeof j.total === 'number' ? j.total : null;
+  } catch(e){ S.priv.posted = 'fail'; }
+  save(); loadRank();
+}
+function rankList(){
+  if (S.rank === null) return '<p class="wait">불러오는 중…</p>';
+  if (!S.rank.length) return '<p class="wait">아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요.</p>';
+  return '<ul class="list">' + S.rank.map((x, i) => '<li><span class="s" style="min-width:1.6em;text-align:left;color:var(--dim)">' + (i + 1) + '</span><span class="w">' + esc(x.nickname || '익명') + '</span><span class="tag">' + (x.games|0) + '판 · ' + (x.wins|0) + '승</span><span class="s" style="color:var(--gold)">' + (x.best_score|0) + '</span></li>').join('') + '</ul>';
+}
+function rankHTML(){
+  const st = S.priv.posted;
+  const line = st === 'ok' ? '이번 판 점수를 랭킹에 더했어요' + (typeof S.priv.rankTotal === 'number' ? ' · 내 누적 ' + S.priv.rankTotal + '점' : '') + '.'
+    : st === 'soon' ? '1분 안에 끝난 판은 랭킹에 더하지 않아요.'
+    : st === 'fail' ? '랭킹에 기록하지 못했어요. 다음 판에 다시 시도해요.'
+    : '랭킹에 기록하는 중…';
+  return '<div class="card"><h2>누적 랭킹</h2><p class="wait">' + line + '</p>' + rankList() + '</div>';
+}
+function wireRank(){ if (!S.priv.posted) setTimeout(submitRank, 0); }
 
 /* ---------- boot ---------- */
 $('howto').onclick = () => $('tut').showModal();
