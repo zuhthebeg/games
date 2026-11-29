@@ -60,7 +60,8 @@
           {"@type": "ListItem", "position": 30, "name": "D2R 가이드 (Diablo 2)", "url": "https://game.cocy.io/d2r/"},
           {"@type": "ListItem", "position": 31, "name": "라인러시 / Line Rush", "url": "https://game.cocy.io/linerush/"},
           {"@type": "ListItem", "position": 32, "name": "사다리 게임 Ladder", "url": "https://game.cocy.io/ladder/"},
-          {"@type": "ListItem", "position": 33, "name": "블록 블라스트 Block Blast", "url": "https://game.cocy.io/blockblast/"}
+          {"@type": "ListItem", "position": 33, "name": "블록 블라스트 Block Blast", "url": "https://game.cocy.io/blockblast/"},
+          {"@type": "ListItem", "position": 34, "name": "탑쌓기 · 동체시력 챌린지", "url": "https://game.cocy.io/stackeye/"}
         ]
       }
     }
@@ -376,7 +377,8 @@
             d2r:{title:'D2R 攻略 (Diablo 2)',desc:'暗黑破壞神2 重製版 升級攻略 & 死靈法師build'},
             linerush:{title:'圈地衝刺 / Line Rush',desc:'畫線圈地、解放背景的觸控街機'},
             ladder:{title:'抽籤梯子',desc:'鬼腳圖抽籤遊戲'},
-            blockblast:{title:'方塊爆破 Block Blast',desc:'8x8 方塊拼圖！連擊爆破'}
+            blockblast:{title:'方塊爆破 Block Blast',desc:'8x8 方塊拼圖！連擊爆破'},
+            stackeye:{title:'疊疊塔 · 動態視力挑戰',desc:'點一下放下左右移動的方塊，越疊越高！連續完美獎勵與平均時機誤差紀錄'}
         };
         // 게임 카드 영어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_EN = {
@@ -407,7 +409,8 @@
             d2r:{title:'D2R Guide (Diablo 2)',desc:'Diablo 2 Resurrected leveling guide & Necromancer builds'},
             linerush:{title:'Line Rush',desc:'Draw lines to claim territory and reveal the background - touch arcade'},
             ladder:{title:'Ladder Game',desc:'Ghost-leg ladder lottery game'},
-            blockblast:{title:'Block Blast',desc:'8x8 block puzzle! Chain combos to blast them away'}
+            blockblast:{title:'Block Blast',desc:'8x8 block puzzle! Chain combos to blast them away'},
+            stackeye:{title:'Stack Eye · Reflex Tower',desc:'Tap once to drop the sliding block and stack it high. Perfect-streak bonus and average timing error stats'}
         };
         function appText(app){
             const gid=getGameId(app.url);
@@ -431,7 +434,7 @@
             board: ['pingtan', 'connect4', 'gomoku', 'ppingpae'],
             card: ['blackjack', 'jokerrun', 'gostop', 'mahjong'],
             puzzle: ['match3', 'sudoku', 'tileslider', 'blockpuzzle', 'minesweeper', 'blockblast'],
-            arcade: ['beasthunt', 'arpg', 'devinarok', 'spudsquad', 'snake', 'breakout', 'billiards3d', 'enhance', 'linerush', 'ladder'],
+            arcade: ['stackeye', 'beasthunt', 'arpg', 'devinarok', 'spudsquad', 'snake', 'breakout', 'billiards3d', 'enhance', 'linerush', 'ladder'],
             tool: ['d2r', 'd2r-runewords', 'pikmin']
         };
 

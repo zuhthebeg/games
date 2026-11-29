@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6M5ZYHVM5T"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-6M5ZYHVM5T");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>탑쌓기 · 동체시력 챌린지 Stack Eye</title>
+<meta name="description" content="좌우로 움직이는 블록을 타이밍에 맞춰 떨어뜨려 높이 쌓는 동체시력 아케이드. 퍼펙트 연속 보너스, 평균 타이밍 오차·퍼펙트 비율 기록. 설치 없이 브라우저에서 바로.">
+<meta name="theme-color" content="#0e1a3a">
+<link rel="canonical" href="https://game.cocy.io/stackeye/">
+<link rel="icon" href="/stackeye/icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="탑쌓기 · 동체시력 챌린지">
+<meta property="og:description" content="움직이는 블록을 한 번의 탭으로 쌓아 올려라. 몇 층까지 갈 수 있을까?">
+<meta property="og:url" content="https://game.cocy.io/stackeye/">
+<meta property="og:image" content="https://game.cocy.io/stackeye/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="탑쌓기 · 동체시력 챌린지">
+<meta name="twitter:description" content="움직이는 블록을 한 번의 탭으로 쌓아 올려라. 몇 층까지 갈 수 있을까?">
+<meta name="twitter:image" content="https://game.cocy.io/stackeye/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"탑쌓기 · 동체시력 챌린지 Stack Eye","applicationCategory":"GameApplication","operatingSystem":"Any","url":"https://game.cocy.io/stackeye/","image":"https://game.cocy.io/stackeye/og.png","inLanguage":["ko","en","zh-Hant"],"description":"좌우로 움직이는 블록을 타이밍에 맞춰 떨어뜨려 높이 쌓는 동체시력 아케이드 게임.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script>
+(function(){
+  var q=null; try{ q=new URLSearchParams(location.search).get('lang'); }catch(_){}
+  var s=q; if(!s){ try{ s=localStorage.getItem('portal_lang'); }catch(_){} }
+  if(!s) s=(navigator.language||'ko');
+  var L=/^zh/i.test(s)?'zh-TW':(/^en/i.test(s)?'en':'ko');
+  window.STACKEYE_LANG=L;
+  document.documentElement.lang=L==='zh-TW'?'zh-Hant':L;
+  var N={ko:'탑쌓기','en':'Stack Eye','zh-TW':'疊疊塔'};
+  window.SharedWalletConfig={gameName:N[L],autoGuest:false,
+    labels:L==='en'?{login:'Log in',logout:'Log out'}:(L==='zh-TW'?{login:'登入',logout:'登出'}:{login:'로그인',logout:'로그아웃'})};
+})();
+</script>
+<script src="/lib/shared-wallet.js?v=20261125a11y2"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--ink:#f4f7ff;--dim:#aab6d6;--gold:#ffd66b;--card:rgba(13,20,44,.86);--line:rgba(255,255,255,.14)}
+html,body{margin:0;height:100%;background:#0e1a3a;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","PingFang TC",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:fixed;left:0;right:0;bottom:0;top:calc(52px + env(safe-area-inset-top));touch-action:none;overflow:hidden;cursor:pointer}
+#cv{display:block;width:100%;height:100%}
+.snd{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;z-index:3}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));z-index:2}
+.ov[hidden]{display:none}
+.start{background:linear-gradient(180deg,rgba(8,14,34,.15),rgba(8,14,34,.55) 55%,rgba(8,14,34,.15))}
+.start h1{margin:0;font-size:44px;letter-spacing:-.03em;font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.start .sub{margin:2px 0 0;color:var(--gold);font-weight:700;font-size:15px;letter-spacing:.02em}
+.start .hint{margin:22px 0 0;color:var(--dim);font-size:15px}
+.start .sbest{margin:6px 0 0;color:var(--ink);font-weight:700;font-size:15px;min-height:1.3em}
+.start .go{margin-top:34px;padding:12px 26px;border-radius:999px;border:1px solid rgba(255,214,107,.6);color:var(--gold);font-weight:800;font-size:17px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.05);opacity:.75}}
+.over{background:rgba(6,10,26,.55)}
+.card{width:min(340px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 18px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.score{font-size:64px;font-weight:900;line-height:1;letter-spacing:-.04em}
+.score small{font-size:22px;font-weight:800;margin-left:4px;color:var(--dim)}
+.best{margin:8px 0 16px;color:var(--dim);font-weight:700;font-size:14px}
+.best.new{color:var(--gold)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.stats div{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 6px}
+.stats b{display:block;font-size:21px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.stats span{display:block;font-size:12px;color:var(--dim);margin-top:2px}
+.btns{display:flex;gap:8px}
+.btns button{flex:1;min-height:50px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer;border:0}
+#retry{background:var(--gold);color:#2a1d00;flex:1.4}
+#copy{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid var(--line)}
+button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
+.msg{min-height:1.4em;margin:10px 0 0;font-size:13px;color:var(--dim)}
+.msg.ok{color:#8ff0b0}.msg.err{color:#ff9d9d}
+@media (prefers-reduced-motion:reduce){.start .go{animation:none}}
+@media (max-height:600px){.start h1{font-size:36px}.start .go{margin-top:20px}.score{font-size:52px}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="cv" role="img" aria-label="Stack Eye"></canvas>
+  <button id="sound" class="snd" type="button"></button>
+  <section id="start" class="ov start">
+    <h1 id="tName">탑쌓기</h1>
+    <p class="sub" id="tSub">동체시력 챌린지</p>
+    <p class="hint" data-t="hint">탭해서 블록을 떨어뜨려 쌓으세요</p>
+    <p class="sbest" id="startBest"></p>
+    <div class="go" data-t="start">탭하여 시작</div>
+  </section>
+  <section id="over" class="ov over" hidden role="dialog" aria-modal="true" aria-labelledby="oFloors">
+    <div class="card">
+      <div class="score"><span id="oFloors">0</span><small id="oUnit">층</small></div>
+      <p class="best" id="oBest"></p>
+      <div class="stats">
+        <div><b id="sAvg">–</b><span data-t="avg">평균 타이밍 오차</span></div>
+        <div><b id="sRate">0%</b><span data-t="rate">퍼펙트 비율</span></div>
+        <div><b id="sSpeed">×1.0</b><span data-t="speed">도달 속도</span></div>
+        <div><b id="sCombo">0</b><span data-t="combo">최대 연속 퍼펙트</span></div>
+      </div>
+      <div class="btns">
+        <button id="retry" type="button" data-t="retry">다시 하기</button>
+        <button id="copy" type="button" data-t="copy">결과 복사</button>
+      </div>
+      <p class="msg" id="copyMsg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+  var L=window.STACKEYE_LANG||'ko';
+  var N={ko:['탑쌓기','동체시력 챌린지'],en:['Stack Eye','Reflex stacking challenge'],'zh-TW':['疊疊塔','動態視力挑戰']}[L];
+  document.getElementById('tName').textContent=N[0];
+  document.getElementById('tSub').textContent=N[1];
+  document.title=N[0]+' · '+N[1];
+})();
+</script>
+<script src="/stackeye/game.js?v=20261130a"></script>
+</body>
+</html>
