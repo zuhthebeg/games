@@ -1,6 +1,6 @@
 [
   {"title":"탑쌓기 · 동체시력 챌린지","icon":"https://game.cocy.io/stackeye/icon.svg","url":"https://game.cocy.io/stackeye/","desc":"좌우로 움직이는 블록을 탭 한 번으로 떨어뜨려 높이 쌓는 아케이드. 퍼펙트 연속 보너스와 평균 타이밍 오차 기록.","badge":"NEW","platforms":["WEB"],"languages":["🇰🇷","🇺🇸","🇹🇼"],"category":"arcade"},
-  {"title":"단어 온도 1:1","icon":"https://game.cocy.io/wordheat/icon.svg","url":"https://game.cocy.io/wordheat/","desc":"친구와 1:1로 단어를 하나씩 숨기고, 유사도 힌트만 보고 상대의 단어를 맞히는 한국어 단어 심리전.","badge":"BETA","platforms":["WEB"],"languages":["🇰🇷"],"category":"puzzle"},
+  {"title":"단어 온도","icon":"https://game.cocy.io/wordheat/icon.svg","url":"https://game.cocy.io/wordheat/","desc":"2~4명이 선물상자 속 단어를 하나씩 숨기고, 온도 힌트만 보고 서로의 단어를 맞히는 한국어 단어 심리전. AI 루돌프와 혼자 연습도 가능.","badge":"BETA","platforms":["WEB"],"languages":["🇰🇷"],"category":"puzzle"},
   {"title":"비스트헌트","icon":"https://game.cocy.io/beasthunt/icon.svg","url":"https://game.cocy.io/beasthunt/","desc":"3D 거수 사냥 액션. 대검·쌍검·활로 부위를 부수고 장비를 벼리세요.","badge":"DEV","platforms":["WEB"],"languages":["🇰🇷","🇺🇸","🇹🇼"],"category":"arcade"},
   {"title":"데비나로크","icon":"https://game.cocy.io/devinarok/icon.svg","url":"https://game.cocy.io/devinarok/","desc":"3D 액션 RPG M0 체험판. 시험의 방에서 기사로 해골 무리를 상대하세요.","badge":"DEV","platforms":["WEB"],"languages":["🇰🇷"],"category":"arcade"},
   {"title":"Untitled · 잿빛 여관","icon":"https://game.cocy.io/arpg/icon.svg","url":"https://game.cocy.io/arpg/","desc":"1~4인 협동 액션 RPG. 텔레그래프를 읽고 구르고 반격하며 고블린부터 수호룡까지. 강화·제작·스킬 숙련.","badge":"NEW","platforms":["WEB"],"languages":["🇰🇷"],"category":"arcade"},
