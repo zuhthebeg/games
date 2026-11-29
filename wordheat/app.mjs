@@ -688,12 +688,13 @@ function renderFinal(chatOpen){
   const t = scores(); const ids = players().slice().sort((a, b) => (t[b].tot - t[a].tot));
   const top = t[ids[0]].tot; const winners = ids.filter(u => t[u].tot === top);
   const meRank = 1 + ids.filter(u => t[u].tot > t[myId()].tot).length;
-  const verdict = winners.includes(myId()) ? (winners.length > 1 ? '공동 1위' : '우승!') : meRank + '위';
+  const tied = ids.filter(u => t[u].tot === t[myId()].tot).length > 1;
+  const verdict = winners.includes(myId()) ? (winners.length > 1 ? '공동 1위' : '우승!') : (tied ? '공동 ' : '') + meRank + '위';
   let h = '<div class="card hero"><h2>최종 결과</h2><div class="big">' + verdict + '</div><table class="res"><thead><tr><th>#</th><th>참가자</th><th style="text-align:right">맞히기</th><th style="text-align:right">막기</th><th style="text-align:right">합계</th></tr></thead><tbody>' +
     ids.map(u => '<tr' + (u === myId() ? ' class="me"' : '') + '><td>' + (1 + ids.filter(v => t[v].tot > t[u].tot).length) + '</td><td>' + esc(nickOf(u)) + '</td><td class="n">' + t[u].att + '</td><td class="n">' + t[u].def + '</td><td class="n">' + t[u].tot + '</td></tr>').join('') + '</tbody></table>';
   h += [1, 2].map(r => '<p class="wait">' + r + '라운드 · ' + players().map(u => { const x = rd(u, r); return esc(nickOf(u)) + ' ' + esc((x && x.rv) || '-'); }).join(' · ') + '</p>').join('');
   h += S.mode === 'net'
-    ? '<div class="row" style="margin-top:10px"><button id="again">같은 방에서 한 판 더</button><button class="ghost" id="out">나가기</button></div>'
+    ? '<div class="row" style="margin-top:10px"><button id="again">이 방에서 한 판 더</button><button class="ghost" id="out">나가기</button></div>'
     : '<div class="row" style="margin-top:10px"><button id="again">한 판 더</button><button class="ghost" id="out">처음으로</button></div>';
   h += '</div>' + rankHTML() + chatHTML(chatOpen);
   view.innerHTML = h;
