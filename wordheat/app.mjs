@@ -1,4 +1,5 @@
 import { LEVELS, GOAL, pct, unpct, decodeAI, chooseGuess, planHints, mulberry } from './ai.mjs?v=3';
+import { qrSVG } from './qr.mjs?v=4';
 
 const WORKER = 'wss://relay-do-poc.zuhejbeg.workers.dev';
 const HTTP = WORKER.replace(/^wss/, 'https');
@@ -6,6 +7,9 @@ const GT = 'wordheat';
 /* 힌트는 95%가 나올 때까지 하나씩. 5개 안에 못 내면 가장 가까운 연상어가 자동 공개된다(참조 규칙과 같은 상한). */
 const MAXP = 4, MINP = 2, MAX_HINTS = 5, MAX_GUESS = 3, GONE_MS = 25000;
 const AI_ID = 'ai-rudolph';
+/* 중계(관전) 화면 연결은 tv- 로 시작한다. 명단·인원·준비·시작 조건·판 참가자에서 모두 뺀다. */
+const TV = 'tv-';
+function isTv(u){ return typeof u === 'string' && u.startsWith(TV); }
 const BOX = [['#a8303c','#f3c969'],['#2c7d4f','#f7f3ea'],['#b8892c','#7a1f2a'],['#2b5d8a','#f3c969'],['#d9d2c3','#b8323f'],['#5e3570','#f7f3ea']];
 const $ = (id) => document.getElementById(id);
 const view = $('view');
@@ -18,8 +22,15 @@ function rid(n){ const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.
 function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
 function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
 /* 탭마다 독립 신분. 한 기기에서 여러 탭으로도 한 판이 되고, 새로고침은 같은 신분을 유지한다. */
-let _uid = '';
+let _uid = '', _tv = '';
+function tvId(){
+  if (_tv) return _tv;
+  try { _tv = sessionStorage.getItem('wh_tv') || ''; } catch(e){}
+  if (!_tv){ _tv = TV + rid(8).toLowerCase(); try { sessionStorage.setItem('wh_tv', _tv); } catch(e){} }
+  return _tv;
+}
 function myId(){
+  if (S.mode === 'watch') return tvId();
   if (_uid) return _uid;
   try { _uid = sessionStorage.getItem('wh_uid') || ''; } catch(e){}
   if (!_uid){ _uid = 'u-' + rid(8).toLowerCase(); try { sessionStorage.setItem('wh_uid', _uid); } catch(e){} }
@@ -89,11 +100,13 @@ const S = {
   screen:'home', nick: lsGet('wh_nick').slice(0,12), level: (lsGet('wh_level') in LEVELS) ? lsGet('wh_level') : 'normal',
   mode:null, room:null, net:null, roster:{ players:[], hostUser:null, connections:0 }, ready:false,
   G:null, boards:{}, bj:{}, frozen:{}, seen:{}, doneG:[], me:newBoard(''), priv:newPriv(),
-  msg:'', msgErr:false, tmsg:{}, chat:[], unread:0, openBox:null, rooms:null, lastKey:'', sig:'', rank:null, chOpen:null
+  msg:'', msgErr:false, tmsg:{}, chat:[], unread:0, openBox:null, rooms:null, lastKey:'', sig:'', rank:null, chOpen:null,
+  arch:{}, anim:{}, netState:{ txt:'', cls:'' }, tvOpen:false
 };
 
 function players(){ return S.G ? S.G.players.map(p => p.u) : []; }
 function boardOf(u){
+  if (S.mode === 'watch'){ const A = S.G && S.arch[S.G.gid]; return (A && A[u]) || null; }
   if (u === myId()) return S.me;
   if (!S.G) return null;
   const b = S.boards[u]; if (b && b.gid === S.G.gid) return b;
@@ -107,7 +120,7 @@ function nickOf(u){
 }
 function inRoster(u){ return S.roster.players.some(p => p.user === u); }
 function gone(u){
-  if (u === myId() || S.mode !== 'net' || !S.G) return false;
+  if (u === myId() || (S.mode !== 'net' && S.mode !== 'watch') || !S.G) return false;
   if (inRoster(u)) return false;
   return Date.now() - Math.max(S.seen[u] || 0, S.G.at || 0) > GONE_MS;
 }
@@ -202,7 +215,7 @@ function pushBoard(force){
   _lastSent = j; send({ t:'b', b:S.me });
 }
 function bump(){ S.me.v++; pushBoard(true); save(); render(); if (AI) AI.poke(); }
-function setNet(txt, cls){ const n = $('net'); if (!n) return; n.hidden = !txt; n.textContent = txt || ''; n.className = 'pill' + (cls ? ' ' + cls : ''); }
+function setNet(txt, cls){ S.netState = { txt:txt || '', cls:cls || '' }; const t = $('tvnet'); if (t){ t.textContent = txt || ''; t.className = 'pill' + (cls ? ' ' + cls : ''); } const n = $('net'); if (!n) return; n.hidden = !txt; n.textContent = txt || ''; n.className = 'pill' + (cls ? ' ' + cls : ''); }
 function save(){
   if (S.mode !== 'net' || !S.room) return;
   try { sessionStorage.setItem('wh2:' + S.room, JSON.stringify({ G:S.G, me:S.me, priv:S.priv, key:KP && { jwk:KP.jwk, pub:KP.pub }, ready:S.ready, doneG:S.doneG })); } catch(e){}
@@ -217,14 +230,19 @@ function openSocket(){
   S.net = n;
   n.onOpen = () => { setNet('연결됨', 'live'); n.setReady(!!S.ready); pushBoard(true); render(); };
   n.onPreStartFail = () => { if (S.net !== n) return; setNet('다시 연결하는 중…', 'off'); if (!_rc) _rc = setTimeout(() => { _rc = null; if (S.mode === 'net' && S.room && S.net === n) openSocket(); }, 2000); };
-  n.onRoster = (d) => {
-    S.roster = { players:(d && d.players) || [], hostUser:(d && d.hostUser) || null, connections:(d && d.connections) || 0 };
-    const now = Date.now(); S.roster.players.forEach(p => { S.seen[p.user] = now; });
-    pushBoard(true); render();
-  };
+  n.onRoster = (d) => { setRoster(d); pushBoard(true); render(); };
   n.onPresence = () => pushBoard(true);
-  n.onRt = (from, d) => { if (from === myId()) return; onNet(from, d); };
+  n.onRt = (from, d) => { if (from === myId() || isTv(from)) return; onNet(from, d); };
   n.onRoomClosed = () => setNet('방이 닫혔어요', 'off');
+}
+/* 서버 명단에는 중계 화면도 섞여 온다. 참가자만 남기고, 방장이 중계 화면이면 첫 참가자를 방장으로 본다(모든 기기가 같은 명단을 받으므로 결과가 같다). */
+function setRoster(d){
+  const all = ((d && d.players) || []).filter(p => p && typeof p.user === 'string');
+  const ps = all.filter(p => !isTv(p.user));
+  let host = (d && d.hostUser) || null;
+  if (!host || isTv(host) || !ps.some(p => p.user === host)) host = ps.length ? ps[0].user : null;
+  S.roster = { players:ps, hostUser:host, connections:(d && d.connections) || 0, tvs:all.length - ps.length };
+  const now = Date.now(); ps.forEach(p => { S.seen[p.user] = now; });
 }
 function joinRoom(code, saved){
   S.mode = 'net'; S.room = code; S.screen = S.G ? 'game' : 'room';
@@ -260,7 +278,7 @@ function considerStart(from, gid, pl){
   if (S.G && !isFinal()) return;      /* 진행 중인 판은 끊지 않는다 */
   if (S.screen !== 'room') return;
   if (!pl.some(p => p && p.u === myId())) { render(); return; }
-  beginGame(gid, pl.filter(p => p && typeof p.u === 'string').slice(0, MAXP).map(p => ({ u:p.u, n:String(p.n || '').slice(0,12) })), from);
+  beginGame(gid, pl.filter(p => p && typeof p.u === 'string' && !isTv(p.u)).slice(0, MAXP).map(p => ({ u:p.u, n:String(p.n || '').slice(0,12) })), from);
 }
 function beginGame(gid, pl, host){
   S.G = { gid, players:pl, host, at:Date.now() };
@@ -276,9 +294,11 @@ function afterChange(){
 }
 function tickRules(){
   if (!S.G) return;
-  let ch = false; for (const r of [1,2]) if (maybeReveal(r)) ch = true;
-  if (ch){ bump(); return; }
-  const sig = active().join(',') + '|' + curRound() + '|' + phase(curRound()) + '|' + isFinal();
+  if (S.mode !== 'watch'){
+    let ch = false; for (const r of [1,2]) if (maybeReveal(r)) ch = true;
+    if (ch){ bump(); return; }
+  }
+  const sig = active().join(',') + '|' + curRound() + '|' + phase(curRound()) + '|' + isFinal() + (S.mode === 'watch' ? '|' + watchStage() : '');
   if (sig !== S.sig){ S.sig = sig; render(); }
 }
 function maybeReveal(r){
@@ -379,7 +399,7 @@ function submitGuess(target, w, w2){
 function advance(){ const r = curRound(); if (phase(r) !== 'reveal') return; S.me.adv[r] = true; S.msg = ''; bump(); }
 function sendChat(m){ m = String(m || '').trim().slice(0,160); if (!m) return; S.chat.push({ n:'나', m }); if (S.chat.length > 40) S.chat.shift(); send({ t:'c', m }); render(); }
 function hostStart(){
-  const ps = S.roster.players;
+  const ps = S.roster.players.filter(p => !isTv(p.user));
   if (!canStart()) return;
   const pl = ps.slice(0, MAXP).map(p => ({ u:p.user, n:String(p.nick || '').slice(0,12) }));
   const gid = 'g' + rid(8);
@@ -387,7 +407,7 @@ function hostStart(){
   beginGame(gid, pl, myId());
 }
 function canStart(){
-  const ps = S.roster.players; const me = myId();
+  const ps = S.roster.players.filter(p => !isTv(p.user)); const me = myId();
   return S.roster.hostUser === me && ps.length >= MINP && ps.length <= MAXP && ps.some(p => p.user === me) && ps.filter(p => p.user !== me).every(p => p.ready);
 }
 function toggleReady(){ S.ready = !S.ready; if (S.net) S.net.setReady(S.ready); save(); render(); }
@@ -399,7 +419,8 @@ function backToRoom(){
 function leaveAll(){
   if (S.net){ try { S.net.onPreStartFail = null; S.net.leave(); } catch(e){} }
   if (S.room) forget(S.room);
-  AI = null; S.net = null; S.mode = null; S.room = null; S.G = null; S.boards = {}; S.bj = {}; S.frozen = {}; S.chat = []; S.unread = 0;
+  document.documentElement.classList.remove('tv');
+  AI = null; S.net = null; S.mode = null; S.room = null; S.G = null; S.boards = {}; S.bj = {}; S.frozen = {}; S.chat = []; S.unread = 0; S.arch = {}; S.doneG = [];
   S.roster = { players:[], hostUser:null, connections:0 }; S.ready = false;
   const pk = S.me.pk; S.me = newBoard(S.nick); S.me.pk = pk; S.priv = newPriv();
   history.replaceState(null, '', location.pathname); setNet('', '');
@@ -560,6 +581,7 @@ function draw(chatOpen){
     if (!first && /guess$/.test(key)){ S.msg = ''; S.chOpen = null; try { if (navigator.vibrate) navigator.vibrate(60); } catch(e){} }
   }
   drawScore();
+  if (S.screen === 'watch') return renderWatch();
   if (S.screen === 'home') return renderHome();
   if (S.screen === 'loading'){ view.innerHTML = '<div class="card"><p class="wait">단어 꾸러미를 준비하는 중…</p></div>'; return; }
   if (S.screen === 'room' || !S.G) return renderRoom(chatOpen);
@@ -600,7 +622,8 @@ function renderHome(){
   h += '<div class="card"><h2>친구와 2~4명</h2><div class="row"><button id="mk">방 만들기</button><button class="ghost" id="qm">빠른 참가</button></div>' +
     '<div class="row" style="margin-top:8px"><input data-k="code" id="code" maxlength="12" placeholder="방 코드" autocapitalize="characters" aria-label="방 코드" style="text-transform:uppercase"><button class="ghost" id="jn" style="flex:0 0 86px">입장</button></div>' +
     roomsHTML() + '</div>' +
-    (S.showRank ? '<div class="card"><h2>누적 랭킹</h2><p class="wait">끝난 판의 점수가 쌓여요.</p>' + rankList() + '</div>' : '<button class="ghost wide" id="rk">누적 랭킹 보기</button>') + msgHTML();
+    (S.showRank ? '<div class="card"><h2>누적 랭킹</h2><p class="wait">끝난 판의 점수가 쌓여요.</p>' + rankList() + '</div>' : '<button class="ghost wide" id="rk">누적 랭킹 보기</button>') +
+    '<div class="card"><h2>큰 화면 중계</h2><p class="wait">TV·모니터에 띄우는 보기 전용 화면이에요. 참가 인원에 들어가지 않아요.</p><div class="row"><input data-k="wcode" id="wcode" maxlength="12" placeholder="중계할 방 코드" autocapitalize="characters" aria-label="중계할 방 코드" style="text-transform:uppercase"><button class="ghost" id="wt" style="flex:0 0 86px">중계</button></div></div>' + msgHTML();
   view.innerHTML = h;
   view.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { S.level = b.dataset.lv; lsSet('wh_level', S.level); render(); });
   $('ai').onclick = () => { saveNick(); startAI(); };
@@ -612,6 +635,7 @@ function renderHome(){
   };
   $('jn').onclick = () => { const c = norm($('code').value).toUpperCase(); if (c.length < 4) return flash('방 코드를 확인해 주세요.', true); saveNick(); enterNet(c); };
   if ($('joinPre')) $('joinPre').onclick = () => { saveNick(); enterNet(pre); };
+  $('wt').onclick = () => { const c = norm($('wcode').value).toUpperCase(); if (c.length < 4) return flash('중계할 방 코드를 확인해 주세요.', true); enterWatch(c); };
   view.querySelectorAll('[data-room]').forEach(b => b.onclick = () => { saveNick(); enterNet(b.dataset.room); });
   if ($('rk')) $('rk').onclick = () => { S.showRank = true; S.rank = null; render(); loadRank(); };
 }
@@ -630,12 +654,21 @@ async function enterNet(code){
   S.me.nick = S.me.nick || S.nick;
   joinRoom(code);
 }
+function joinLink(){ return location.origin + location.pathname + '?r=' + encodeURIComponent(S.room); }
+function watchLink(){ return location.origin + location.pathname + '?w=' + encodeURIComponent(S.room); }
+function showQR(){
+  const d = $('qrbig'); if (!d || !S.room) return;
+  $('qrbigIn').innerHTML = qrSVG(joinLink(), S.room + ' 방 참가 QR 코드') + '<div class="code">' + esc(S.room) + '</div><p>휴대폰 카메라로 찍으면 바로 참가 화면이 열려요</p>';
+  try { d.showModal(); } catch(e){}
+}
 function renderRoom(chatOpen){
-  const link = location.origin + location.pathname + '?r=' + S.room;
+  const link = joinLink();
   const me = myId(), host = S.roster.hostUser;
   const ps = S.roster.players.slice().sort((a, b) => (b.user === host) - (a.user === host));
   const running = Object.values(S.boards).find(b => b && b.gid && Array.isArray(b.pl) && !S.doneG.includes(b.gid) && !b.pl.some(p => p.u === me) && b.pl.some(p => inRoster(p.u)));
-  let h = '<div class="card hero"><h2>대기실</h2><div class="code" aria-label="방 코드">' + esc(S.room) + '</div><div class="row"><button id="cp">초대 링크 복사</button><button class="ghost" id="sh">공유</button></div></div>';
+  let h = '<div class="card hero"><h2>대기실</h2><div class="code" aria-label="방 코드">' + esc(S.room) + '</div>' +
+    '<button type="button" class="qrbox" id="qrz" aria-label="참가 QR 코드 크게 보기">' + qrSVG(link, S.room + ' 방 참가 QR 코드') + '<span>카메라로 찍으면 바로 참가 · 탭하면 크게</span></button>' +
+    '<div class="row"><button id="cp">초대 링크 복사</button><button class="ghost" id="sh">공유</button></div></div>';
   h += '<div class="card"><h2>참가자 ' + ps.length + '/' + MAXP + '</h2><ul class="players">' +
     (ps.length ? ps.map(p => '<li><span class="dot' + (p.ready || p.user === host ? ' on' : '') + '"></span><b>' + esc(p.nick || '참가자') + (p.user === me ? ' (나)' : '') + '</b>' +
       (p.user === host ? '<span class="tag hot">방장</span>' : '<span class="tag' + (p.ready ? ' ok' : '') + '">' + (p.ready ? '준비 완료' : '준비 중') + '</span>') + '</li>').join('')
@@ -645,8 +678,14 @@ function renderRoom(chatOpen){
     const ok = canStart();
     h += '<button class="wide" id="go"' + (ok ? '' : ' disabled') + '>' + (ps.length < MINP ? '친구를 기다리는 중' : (ps.length > MAXP ? '최대 ' + MAXP + '명까지예요' : (ok ? ps.length + '명으로 시작' : '모두 준비하면 시작할 수 있어요'))) + '</button>';
   } else if (host) h += '<button class="wide' + (S.ready ? ' ghost' : '') + '" id="rd">' + (S.ready ? '준비 취소' : '준비 완료') + '</button>';
-  h += '<button class="ghost wide" id="lv" style="margin-top:8px">나가기</button>' + msgHTML() + '</div>' + chatHTML(chatOpen);
+  h += '<button class="ghost wide" id="lv" style="margin-top:8px">나가기</button>' + msgHTML() + '</div>';
+  h += '<details class="card tvlink"' + (S.tvOpen ? ' open' : '') + '><summary>큰 화면으로 중계하기' + (S.roster.tvs ? ' · 중계 화면 ' + S.roster.tvs + '개 연결됨' : '') + '</summary><p class="wait">TV·모니터·노트북에 띄우는 보기 전용 화면이에요. 참가 인원에 들어가지 않고, 숨긴 단어는 공개되기 전까지 보이지 않아요.</p><div class="row"><button type="button" class="ghost" id="tvo">중계 화면 열기</button><button type="button" class="ghost" id="tvc">중계 링크 복사</button></div></details>';
+  h += chatHTML(chatOpen);
   view.innerHTML = h;
+  $('qrz').onclick = showQR;
+  const tvd = view.querySelector('details.tvlink'); tvd.ontoggle = () => { S.tvOpen = tvd.open; };
+  $('tvo').onclick = () => { window.open(watchLink(), '_blank', 'noopener'); };
+  $('tvc').onclick = async () => { const w = watchLink(); try { await navigator.clipboard.writeText(w); flash('중계 링크를 복사했어요. 큰 화면에서 열어 주세요.'); } catch(e){ flash(w); } };
   $('cp').onclick = async () => { try { await navigator.clipboard.writeText(link); flash('초대 링크를 복사했어요.'); } catch(e){ flash(link); } };
   $('sh').onclick = () => { if (navigator.share) navigator.share({ title:'단어 온도', text:'같이 한 판?', url:link }).catch(() => {}); else $('cp').onclick(); };
   if ($('go')) $('go').onclick = hostStart;
@@ -803,15 +842,185 @@ function rankHTML(){
 }
 function wireRank(){ if (!S.priv.posted) setTimeout(submitRank, 0); }
 
+/* ---------- 큰 화면 중계(보기 전용) ----------
+ * 방 소켓에 tv- 신분으로 붙어 참가자들이 원래 방 전체에 보내는 공개 보드만 읽는다.
+ * 숨긴 단어는 각 수비자가 모든 추리가 끝난 뒤 보드에 rv로 올릴 때에만 존재하고, 추측·결과는 두 사람 사이 암호문(s)이라 여기서는 열 수 없다.
+ * 화면에는 참가자 화면과 같은 기준(결과 단계)에서만 정답과 오답 유사도를 보여 준다. 아무것도 보내지 않는다. */
+function enterWatch(code){
+  code = String(code || '').trim().slice(0, 12);
+  if (!/^[A-Za-z0-9]{4,12}$/.test(code)) return flash('방 코드를 확인해 주세요.', true);
+  if (S.net){ try { S.net.onPreStartFail = null; S.net.leaveRoom(); } catch(e){} }
+  AI = null; S.mode = 'watch'; S.room = code; S.G = null; S.arch = {}; S.boards = {}; S.bj = {}; S.frozen = {}; S.doneG = []; S.seen = {}; S.anim = {};
+  S.roster = { players:[], hostUser:null, connections:0, tvs:0 }; S.msg = ''; S.screen = 'watch';
+  document.documentElement.classList.add('tv');
+  try { $('tut').close(); } catch(e){}
+  history.replaceState(null, '', location.pathname + '?w=' + encodeURIComponent(code));
+  setNet('연결 중…', ''); openWatchSocket(); render();
+}
+let _handoff = false, _handoffs = 0;
+function openWatchSocket(){
+  if (S.net){ try { S.net.onPreStartFail = null; S.net.leaveRoom(); } catch(e){} }
+  const n = new MultiplayerWSClient({ workerBase:WORKER, room:S.room, userId:tvId(), nickname:'중계 화면', gameType:GT });
+  S.net = n;
+  n.onOpen = () => { setNet('연결됨', 'live'); render(); };
+  n.onPreStartFail = () => { if (S.net !== n) return; setNet('다시 연결하는 중…', 'off'); if (!_rc) _rc = setTimeout(() => { _rc = null; if (S.mode === 'watch' && S.room && S.net === n) openWatchSocket(); }, 2000); };
+  n.onRoster = (d) => {
+    setRoster(d);
+    /* 중계 화면이 방을 먼저 열면 서버가 이 화면을 방장으로 기억한다. 참가자가 들어오면 잠깐 끊었다 다시 붙어 방장을 참가자에게 넘긴다. */
+    if (d && d.hostUser === tvId() && S.roster.players.length && !_handoff && _handoffs < 3){
+      _handoff = true; _handoffs++; n.onPreStartFail = null; try { n.leaveRoom(); } catch(e){}
+      setNet('방장 자리를 참가자에게 넘기는 중…', '');
+      setTimeout(() => { _handoff = false; if (S.mode === 'watch' && S.net === n) openWatchSocket(); }, 1200);
+    }
+    render();
+  };
+  n.onRt = (from, d) => { if (isTv(from)) return; onWatch(from, d); };
+  n.onRoomClosed = () => setNet('방이 닫혔어요', 'off');
+}
+function onWatch(from, d){
+  if (S.mode !== 'watch' || !d || typeof d !== 'object') return;
+  S.seen[from] = Date.now();
+  if (d.t === 'b' && d.b && typeof d.b === 'object'){
+    const b = d.b; const j = JSON.stringify(b);
+    if (S.bj[from] === j) return;
+    if (b.gid){
+      const A = S.arch[b.gid] || (S.arch[b.gid] = {});
+      const old = A[from]; if (old && (b.v|0) < (old.v|0)) return;
+      A[from] = b;
+    }
+    S.bj[from] = j; S.boards[from] = b;
+    if (b.gid && Array.isArray(b.pl)) watchStart(from, b.gid, b.pl);
+    render();
+  } else if (d.t === 'start' && d.gid && Array.isArray(d.pl)){
+    watchStart(from, d.gid, d.pl); render();
+  }
+}
+function watchStart(from, gid, pl){
+  if (typeof gid !== 'string' || (S.G && S.G.gid === gid) || S.doneG.includes(gid)) return;
+  /* 진행 중인 판이 살아 있으면 바꾸지 않는다 */
+  if (S.G && !isFinal() && players().some(u => { const b = S.boards[u]; return b && b.gid === S.G.gid && !gone(u); })) return;
+  if (S.G) S.doneG.push(S.G.gid);
+  const ps = pl.filter(p => p && typeof p.u === 'string' && !isTv(p.u)).slice(0, MAXP).map(p => ({ u:p.u, n:String(p.n || '').slice(0, 12) }));
+  if (ps.length < MINP) return;
+  S.G = { gid, players:ps, host:from, at:Date.now() };
+  if (!S.arch[gid]) S.arch[gid] = {};
+}
+function watchStage(){
+  if (!S.G) return 'lobby';
+  const here = players().some(u => { const b = S.boards[u]; return b && b.gid === S.G.gid; });
+  if (isFinal()) return here ? 'final' : 'lobby';
+  if (!here || !active().length) return 'lobby';
+  return 'game';
+}
+/* 새로 생긴 요소만 한 번 움직인다. 다시 그려도 음수 지연으로 이어서 재생돼 튀지 않는다. */
+function anim(key, cls, ms){
+  const t = S.anim[key] || (S.anim[key] = Date.now()); const e = Date.now() - t;
+  return e < ms ? { c:' ' + cls, s:' style="animation-delay:-' + e + 'ms"' } : { c:'', s:'' };
+}
+function tvHints(u, hints, small){
+  if (!hints || !hints.length) return '<p class="tvempty">아직 힌트 없음</p>';
+  return '<ol class="tvhints' + (small ? ' small' : '') + '">' + hints.map((x, i) => {
+    const a = anim(S.G.gid + '|h|' + u + '|' + i + '|' + x.w, 'rise', 700);
+    return '<li class="' + a.c.trim() + '"' + a.s + '><span class="k">' + (i + 1) + '</span><span class="w">' + esc(x.w) + (x.a ? ' <span class="tag">자동</span>' : '') + '</span><span class="s" style="color:' + heatColor(x.s) + '">' + (x.s|0) + '%</span>' +
+      (small ? '' : '<span class="meter" aria-hidden="true"><i style="width:' + Math.max(4, x.s|0) + '%;background:' + heatColor(x.s) + '"></i></span>') + '</li>';
+  }).join('') + '</ol>';
+}
+function attLine(D, A, r){
+  const d = rd(D, r); const g = d && d.gs ? d.gs[A] : null;
+  if (gone(A)) return '<span class="wait">나감</span>';
+  if (!g || !g.n) return '<span class="wait">아직 답 없음</span>';
+  if (g.hit >= 0) return '<b class="ok">' + (g.hit + 1) + '차에 맞힘</b>';
+  if (g.n >= MAX_GUESS) return '<b class="def">막아냄</b>';
+  return '<b>' + g.n + '번 틀림</b>';
+}
+function tvColumn(u, r, p, t){
+  const x = rd(u, r) || R(); const opp = players().filter(a => a !== u);
+  let tag = '', cls = '';
+  if (gone(u)) tag = '나감';
+  else if (p === 'box') tag = x.sc ? '단어 숨김 완료' : '상자 고르는 중…';
+  else if (p === 'hint') tag = x.hd ? hintTag(x) : '힌트 ' + x.hints.length + '/' + MAX_HINTS;
+  else if (p === 'guess') tag = '추리 받는 중';
+  else tag = '+' + (t[u] ? t[u].r[r] : 0) + '점';
+  if (p !== 'box' && x.hd) cls = ' hot';
+  let h = '<section class="tvcol"><div class="tvwho"><b>' + esc(nickOf(u)) + '</b><span class="tag' + cls + '">' + esc(tag) + '</span></div>';
+  if (p === 'box'){
+    h += '<div class="tvgift' + (x.sc ? ' on' : '') + '" aria-hidden="true"><i></i></div><p class="tvempty">' + (x.sc ? '선물상자에 단어를 숨겼어요' : '상자를 고르는 중이에요') + '</p>';
+  } else if (p === 'hint' || p === 'guess'){
+    h += tvHints(u, x.hints, false);
+    if (p === 'guess') h += '<ul class="tvatt">' + opp.map(a => '<li><span>' + esc(nickOf(a)) + '</span>' + attLine(u, a, r) + '</li>').join('') + '</ul>';
+  } else {
+    if (x.rv){
+      const a = anim(S.G.gid + '|rv|' + u + '|' + r, 'pop', 1100);
+      h += '<div class="tvans' + a.c + '"' + a.s + '><span>숨긴 단어</span><b>' + esc(x.rv) + '</b></div>';
+    } else h += '<div class="tvans wait"><span>숨긴 단어</span><b>공개 중…</b></div>';
+    h += tvHints(u, x.hints, true);
+    const gl = x.rv && x.gl ? Object.entries(x.gl) : [];
+    h += '<ul class="tvatt">' + opp.map(a => { const l = (gl.find(e => e[0] === a) || [])[1] || [];
+      return '<li><span>' + esc(nickOf(a)) + '</span>' + (l.length ? '<em>' + l.map(g => esc(g.w) + ' ' + (g.ok ? '<b class="ok">정답</b>' : (g.s|0) + '%')).join(' · ') + '</em>' : attLine(u, a, r)) + '</li>'; }).join('') + '</ul>';
+  }
+  return h + '</section>';
+}
+function tvGame(){
+  const r = curRound(), p = phase(r), t = scores(), ids = players();
+  const PH = { box:'선물상자 고르는 중', hint:'힌트 공개', guess:'정답 적기', reveal:'결과 공개' };
+  const steps = ['box', 'hint', 'guess', 'reveal'];
+  let h = '<div class="tvphase"><span class="tvround">' + r + '라운드</span><b>' + PH[p] + '</b>' + (r === 2 ? '<span class="tag hot">점수 2배</span>' : '') +
+    '<span class="tvsteps" aria-hidden="true">' + steps.map(s => '<i class="' + (s === p ? 'on' : (steps.indexOf(s) < steps.indexOf(p) ? 'done' : '')) + '">' + ({ box:'상자', hint:'힌트', guess:'정답', reveal:'결과' })[s] + '</i>').join('') + '</span></div>';
+  if (p === 'hint') h += '<p class="tvnote">유사도 95% 이상이 나오면 힌트 끝 · 5개 안에 못 내면 가장 가까운 단어 자동 공개</p>';
+  else if (p === 'guess') h += '<p class="tvnote">정답은 참가자끼리만 확인해요 · 1차 ' + 6 * (r === 2 ? 2 : 1) + '점 · 2차 ' + 3 * (r === 2 ? 2 : 1) + '점 · 3차 ' + (r === 2 ? 2 : 1) + '점</p>';
+  else h += '<p class="tvnote">' + (p === 'box' ? '각자 선물상자 하나를 열어 단어를 숨겨요' : '모두 다음으로 넘어가면 ' + (r === 1 ? '2라운드가 시작돼요' : '최종 결과가 나와요')) + '</p>';
+  h += '<div class="tvscore">' + ids.map(u => '<div><span>' + esc(nickOf(u)) + '</span><b>' + (t[u] ? t[u].tot : 0) + '</b></div>').join('') + '</div>';
+  h += '<div class="tvcols" style="--n:' + ids.length + '">' + ids.map(u => tvColumn(u, r, p, t)).join('') + '</div>';
+  return h;
+}
+function finalRows(){
+  const t = scores(); const ids = players().slice().sort((a, b) => t[b].tot - t[a].tot);
+  return { t, ids, top:ids.length ? t[ids[0]].tot : 0 };
+}
+function tvFinal(){
+  const { t, ids, top } = finalRows(); const win = ids.filter(u => t[u].tot === top);
+  const a = anim(S.G.gid + '|final', 'pop', 1100);
+  let h = '<section class="tvfinal"><h2>최종 결과</h2><div class="tvwin' + a.c + '"' + a.s + '><span>' + (win.length > 1 ? '공동 우승' : '우승') + '</span><b>' + win.map(u => esc(nickOf(u))).join(' · ') + '</b></div>';
+  h += '<table class="tvres"><thead><tr><th>#</th><th>참가자</th><th class="n">맞히기</th><th class="n">막기</th><th class="n">합계</th><th>숨긴 단어</th></tr></thead><tbody>' +
+    ids.map(u => '<tr' + (t[u].tot === top ? ' class="top"' : '') + '><td>' + (1 + ids.filter(v => t[v].tot > t[u].tot).length) + '</td><td>' + esc(nickOf(u)) + '</td><td class="n">' + t[u].att + '</td><td class="n">' + t[u].def + '</td><td class="n tot">' + t[u].tot + '</td><td>' + [1, 2].map(r => { const x = rd(u, r); return esc((x && x.rv) || '-'); }).join(' · ') + '</td></tr>').join('') + '</tbody></table>';
+  return h + '<p class="tvnote">참가자들이 “이 방에서 한 판 더”를 누르면 대기실 QR이 다시 떠요</p></section>';
+}
+function tvLobby(){
+  const link = joinLink(), host = S.roster.hostUser;
+  const ps = S.roster.players.slice().sort((a, b) => (b.user === host) - (a.user === host));
+  let last = '';
+  if (S.G && isFinal()){ const { t, ids, top } = finalRows(); last = '<p class="tvlast">지난 판 우승 <b>' + ids.filter(u => t[u].tot === top).map(u => esc(nickOf(u))).join(' · ') + '</b> ' + top + '점</p>'; }
+  const slots = []; for (let i = 0; i < MAXP; i++) slots.push(ps[i]);
+  return '<section class="tvlobby"><div class="tvqr">' + qrSVG(link, S.room + ' 방 참가 QR 코드') + '</div><div class="tvjoin">' +
+    '<p class="tvkick">휴대폰 카메라로 QR을 찍으면 바로 참가</p><div class="tvroom">' + esc(S.room) + '</div><p class="tvurl">' + esc(link.replace(/^https?:\/\//, '')) + '</p>' +
+    '<h2>참가자 ' + Math.min(ps.length, 99) + '/' + MAXP + '</h2><ul class="tvplayers">' + slots.map(p => p
+      ? '<li><span class="dot' + (p.ready || p.user === host ? ' on' : '') + '"></span><b>' + esc(p.nick || '참가자') + '</b><span class="tag' + (p.user === host ? ' hot' : (p.ready ? ' ok' : '')) + '">' + (p.user === host ? '방장' : (p.ready ? '준비 완료' : '준비 중')) + '</span></li>'
+      : '<li class="empty"><span class="dot"></span><b>빈 자리</b></li>').join('') + '</ul>' +
+    '<p class="tvnote">' + (ps.length > MAXP ? '한 판은 ' + MAXP + '명까지예요' : ps.length < MINP ? '2명부터 시작할 수 있어요' : '모두 준비하고 방장이 시작하면 바로 중계돼요') + '</p>' + last + '</div></section>';
+}
+function renderWatch(){
+  const st = watchStage(), ns = S.netState;
+  let h = '<div class="tvwrap"><header class="tvbar"><svg class="tree" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1l2 3.6 4 .5-3 2.7.8 3.9L12 9.8l-3.8 1.9.8-3.9-3-2.7 4-.5z" fill="#f3c969"/><path d="M12 9l7 8h-3l5 6H3l5-6H5z" fill="#2f8a57"/><rect x="10.5" y="23" width="3" height="4" rx="1" fill="#8a5a33"/></svg>' +
+    '<h1>단어 온도 <span>중계</span></h1><span class="tvcode">방 <b>' + esc(S.room) + '</b></span><span class="pill' + (ns.cls ? ' ' + ns.cls : '') + '" id="tvnet">' + esc(ns.txt) + '</span><span class="pill">보기 전용</span>' +
+    '<button type="button" class="ghost sm" id="tvfs">전체 화면</button><button type="button" class="ghost sm" id="tvx">나가기</button></header>';
+  h += st === 'lobby' ? tvLobby() : st === 'final' ? tvFinal() : tvGame();
+  view.innerHTML = h + '</div>';
+  $('tvx').onclick = leaveAll;
+  $('tvfs').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch(e){} };
+}
+
 /* ---------- boot ---------- */
 $('howto').onclick = () => $('tut').showModal();
 $('tutClose').onclick = () => $('tut').close();
-if (!lsGet('wh_tut3')){ try { $('tut').showModal(); } catch(e){} lsSet('wh_tut3', '1'); }
+if ($('qrbig')) $('qrbig').onclick = () => $('qrbig').close();
+const WATCH = new URLSearchParams(location.search).get('w');
+if (!WATCH && !lsGet('wh_tut3')){ try { $('tut').showModal(); } catch(e){} lsSet('wh_tut3', '1'); }
 setInterval(() => { if (S.mode === 'net' && S.net){ pushBoard(true); resendPending(); } }, 2500);
 setInterval(tickRules, 2000);
 setInterval(() => { if (AI) AI.step(); }, 350);
 {
   const q = new URLSearchParams(location.search);
   const pre = norm(q.get('r') || q.get('room') || '').toUpperCase();
-  if (pre && restore(pre)) enterNet(pre); else { render(); loadRooms(); }
+  if (WATCH) enterWatch(WATCH);
+  else if (pre && restore(pre)) enterNet(pre); else { render(); loadRooms(); }
 }

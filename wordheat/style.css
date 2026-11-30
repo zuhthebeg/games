@@ -89,3 +89,101 @@ footer{color:#8da191;font-size:.74rem;padding:14px 0 24px;text-align:center}
 footer a{color:inherit}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* ---------- 대기실 참가 QR ---------- */
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-height:0;background:transparent;border:0;padding:4px 0 12px;color:var(--dim);font-weight:600;font-size:.82rem}
+.qrbox .qr{display:block;width:min(62vw,236px);height:auto;border-radius:10px;box-shadow:0 0 0 3px var(--gold)}
+dialog.qrbig{max-width:none;width:min(94vw,82vh);padding:14px;text-align:center}
+dialog.qrbig .qr{display:block;width:100%;height:auto;border-radius:12px}
+dialog.qrbig .code{font-size:clamp(1.8rem,7vw,3.4rem);margin:8px 0 0}
+dialog.qrbig p{margin:4px 0 10px}
+details.tvlink summary{cursor:pointer;font-weight:700;color:var(--ink)}
+details.tvlink .row{margin-top:8px}
+
+/* ---------- 큰 화면 중계 (가로 TV·모니터) ---------- */
+html.tv{font-size:clamp(13px,min(1.18vw,2.1vh),30px)}
+html.tv body{overflow:hidden}
+html.tv #app{max-width:none;padding:0;min-height:100vh}
+html.tv .bar,html.tv footer,html.tv .scorebar{display:none!important}
+html.tv main{padding:0}
+.tvwrap{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:.8rem;padding:1.1rem 2rem 1.3rem;overflow:hidden}
+.tvbar{display:flex;align-items:center;gap:1rem;flex:0 0 auto}
+.tvbar .tree{width:1.8rem;height:2.1rem}
+.tvbar h1{font-size:1.7rem;margin:0;flex:1;white-space:nowrap;letter-spacing:-.03em}
+.tvbar h1 span{color:var(--gold);font-size:1.15rem;margin-left:.3em}
+.tvcode{font-size:1.15rem;color:var(--dim);white-space:nowrap}
+.tvcode b{color:var(--gold);letter-spacing:.14em;font-size:1.55rem;margin-left:.2em}
+.tvbar .pill{font-size:.95rem;padding:.3rem .8rem}
+.tvbar button.sm{min-height:2.3rem;font-size:.9rem;padding:0 .9rem;border-radius:.7rem}
+.tvlobby{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3.2rem;align-items:center;padding:0 2rem}
+.tvqr{background:#fff;border-radius:1.2rem;padding:.5rem;box-shadow:0 0 0 .35rem var(--gold),0 1.2rem 3rem #0009}
+.tvqr .qr{display:block;width:min(66vh,42vw);height:auto}
+.tvjoin{min-width:0}
+.tvkick{font-size:1.7rem;color:var(--ink);font-weight:800;margin:0}
+.tvroom{font-size:5.6rem;font-weight:800;letter-spacing:.16em;color:var(--gold);line-height:1.1;margin:.2rem 0}
+.tvurl{font-size:1.2rem;margin:0;overflow-wrap:anywhere}
+.tvjoin h2{font-size:1.6rem;margin:1.4rem 0 .5rem}
+.tvplayers{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.tvplayers li{display:flex;align-items:center;gap:.7rem;background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:.7rem 1rem;min-width:0}
+.tvplayers li b{flex:1;min-width:0;font-size:1.5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvplayers li.empty{opacity:.45;border-style:dashed}
+.tvplayers .dot{width:.8rem;height:.8rem}
+.tvplayers .tag,.tvwho .tag,.tvphase .tag{font-size:1rem;padding:.2rem .7rem}
+.tvnote{font-size:1.15rem;margin:.2rem 0 0;color:var(--dim)}
+.tvlast{font-size:1.25rem;margin:.6rem 0 0}.tvlast b{color:var(--gold)}
+.tvphase{display:flex;align-items:center;gap:1rem;flex:0 0 auto}
+.tvround{color:var(--gold);font-weight:800;font-size:2.3rem;white-space:nowrap}
+.tvphase>b{font-size:2.3rem;white-space:nowrap}
+.tvsteps{margin-left:auto;display:flex;gap:.4rem}
+.tvsteps i{font-style:normal;font-size:1rem;padding:.25rem .8rem;border-radius:999px;background:var(--card2);color:var(--dim)}
+.tvsteps i.done{color:var(--ok)}
+.tvsteps i.on{background:var(--gold);color:#2a1d05;font-weight:800}
+.tvwrap>.tvnote{margin-top:-.5rem}
+.tvscore{display:flex;gap:1rem;flex:0 0 auto}
+.tvscore div{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:1rem;background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:.4rem 1.1rem}
+.tvscore span{font-size:1.4rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvscore b{font-size:2.6rem;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.15}
+.tvcols{flex:1;min-height:0;display:grid;gap:1rem;grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
+.tvcol{min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:1.2rem;padding:.9rem 1.2rem}
+.tvwho{display:flex;align-items:center;gap:.6rem;margin-bottom:.3rem}
+.tvwho b{flex:1;min-width:0;font-size:1.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvempty{font-size:1.2rem;margin:.4rem 0}
+ol.tvhints{list-style:none;margin:0;padding:0}
+ol.tvhints li{display:grid;grid-template-columns:1.5rem minmax(0,1fr) auto;align-items:center;column-gap:.6rem;padding:.3rem 0 .35rem;border-bottom:1px solid var(--line)}
+ol.tvhints li:last-child{border-bottom:0}
+.tvhints .k{font-size:1rem;color:var(--dim);font-variant-numeric:tabular-nums}
+.tvhints .w{font-size:1.6rem;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvhints .w .tag{font-size:.85rem;vertical-align:middle}
+.tvhints .s{font-size:1.75rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25}
+.tvhints .meter{grid-column:2/4;flex:none;height:.42rem;margin-top:.15rem}
+ol.tvhints.small li{padding:.12rem 0}
+ol.tvhints.small .w,ol.tvhints.small .s{font-size:1.15rem}
+ul.tvatt{list-style:none;margin:.5rem 0 0;padding:.5rem 0 0;border-top:2px solid var(--line)}
+ul.tvatt li{display:flex;align-items:baseline;gap:.6rem;font-size:1.2rem;padding:.12rem 0}
+ul.tvatt li>span{flex:0 0 auto;color:var(--dim);white-space:nowrap;max-width:40%;overflow:hidden;text-overflow:ellipsis}
+ul.tvatt li>em{flex:1;min-width:0}
+ul.tvatt li em{font-style:normal;color:var(--ink);overflow-wrap:anywhere}
+ul.tvatt b.ok{color:var(--ok)}ul.tvatt b.def{color:var(--ice)}
+.tvans{display:flex;flex-direction:column;align-items:center;background:linear-gradient(160deg,#3a2a10,#1f1a0c);border:2px solid var(--gold);border-radius:1rem;padding:.4rem .8rem .55rem;margin:.2rem 0 .5rem}
+.tvans span{font-size:1rem;color:var(--dim)}
+.tvans b{font-size:2.6rem;color:var(--gold);line-height:1.2;letter-spacing:-.02em}
+.tvans.wait{border-style:dashed;background:transparent}.tvans.wait b{font-size:1.6rem;color:var(--dim)}
+.tvgift{flex:1;display:grid;place-items:center;min-height:0}
+.tvgift i{display:block;width:min(9rem,60%);aspect-ratio:1;border-radius:1rem;opacity:.35;
+background:linear-gradient(90deg,transparent 43%,#f3c969 43% 57%,transparent 57%),linear-gradient(0deg,transparent 52%,#f3c969 52% 64%,transparent 64%),#a8303c}
+.tvgift.on i{opacity:1;box-shadow:0 0 2rem #f3c96955}
+.tvfinal{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem}
+.tvfinal h2{font-size:2rem;margin:0;color:var(--dim)}
+.tvwin{display:flex;flex-direction:column;align-items:center}
+.tvwin span{font-size:1.5rem;color:var(--ink);font-weight:700}
+.tvwin b{font-size:4.6rem;color:var(--gold);line-height:1.15;text-align:center}
+table.tvres{border-collapse:collapse;font-size:1.55rem;min-width:62%}
+table.tvres th{font-size:1rem;color:var(--dim);font-weight:600;text-align:left;padding:.3rem .8rem;border-bottom:1px solid var(--line)}
+table.tvres td{padding:.45rem .8rem;border-bottom:1px solid var(--line)}
+table.tvres td.n,table.tvres th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.tvres td.tot{font-weight:800;color:var(--gold)}
+table.tvres tr.top td{color:var(--gold)}
+@keyframes pop{0%{transform:scale(.55);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes rise{from{transform:translateY(.7rem);opacity:0}to{transform:none;opacity:1}}
+.pop{animation:pop 1s cubic-bezier(.2,.8,.2,1) both}
+.rise{animation:rise .6s ease-out both}
+@media (prefers-reduced-motion:reduce){.pop,.rise{animation:none!important}}
