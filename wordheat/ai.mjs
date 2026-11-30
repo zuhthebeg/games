@@ -1,10 +1,16 @@
 /* 단어 온도 AI. 플레이어의 채점 표(rows)는 읽지 않는다.
    공개 정보(힌트·온도, 자기 추측의 온도)와 별도 모델(multilingual-e5-small)로 만든 추정표(ai.bin)만으로 추리한다. */
 export const AI_NB = 40000;
+/* 유사도(%) — 채점 줄의 원래 값(0~100, 순위 보정)을 단조 변환한다.
+   원래 값 84 이상(숨길 단어마다 손으로 고른 상위 연상어 2~10개)이 95% 이상이 되도록 맞췄다. */
+export const HOT = 84, GOAL = 95;
+export function pct(v){ v = v|0; if (v >= 100) return 100; if (v >= HOT) return Math.min(99, GOAL + Math.round((v - HOT) * 4 / (93 - HOT))); return Math.max(0, Math.round(v * (GOAL - 1) / (HOT - 1))); }
+export function unpct(p){ if (p >= 100) return 100; if (p >= GOAL) return HOT + (p - GOAL) * (93 - HOT) / 4; return p * (HOT - 1) / (GOAL - 1); }
+/* pre: 95% 전에 흘리는 힌트 수, band: 그 힌트의 원래 값 구간, fin: 95% 힌트 고르는 방식, chance: 찬스를 쓰기 시작하는 차(0부터) */
 export const LEVELS = {
-  easy:   { name:'쉬움',   hints:[4,5], band:[55,89], temp:14, pool:8, think:[1600,2600] },
-  normal: { name:'보통',   hints:[3,4], band:[40,75], temp:6,  pool:5, think:[1300,2200] },
-  hard:   { name:'어려움', hints:[3,3], band:[28,56], temp:0,  pool:1, think:[1000,1800] }
+  easy:   { name:'쉬움',   pre:[2,3], band:[55,83], fin:'near',  temp:14, pool:8, chance:2, think:[1600,2600] },
+  normal: { name:'보통',   pre:[1,2], band:[40,80], fin:'any',   temp:6,  pool:5, chance:1, think:[1300,2200] },
+  hard:   { name:'어려움', pre:[1,1], band:[25,60], fin:'vague', temp:0,  pool:1, chance:1, think:[1000,1800] }
 };
 export function decodeAI(buf, nSecrets){
   const p = new Uint8Array(buf); const half = AI_NB/2;
@@ -45,30 +51,43 @@ export function chooseGuess(T, level, cands, clues, rnd){
   for (let i=0;i<top.length;i++){ t -= w[i]; if (t<=0) return top[i].ci; }
   return top[0].ci;
 }
-/* 자기 숨긴 단어의 채점 줄(row)에서 난이도별 온도 구간의 흔한 단어를 힌트로 고른다. */
-export function chooseHints(level, row, secret, vocab, rnd, forbid){
-  const L = LEVELS[level] || LEVELS.normal;
-  const [lo, hi] = L.band; const pool = [];
+function okWord(w, secret, forbid, minLen){
+  if (w.length < minLen || !/^[가-힣]+$/.test(w)) return false;
+  if (w === secret || w.includes(secret) || secret.includes(w)) return false;
+  return !(forbid && forbid.has(w));
+}
+/* 자기 숨긴 단어의 채점 줄(row)만 읽고 힌트 계획을 세운다: 95% 전 힌트 몇 개 + 마지막 95% 힌트 하나.
+   어려움은 다른 숨길 단어에도 가깝게 보이는(추정표 기준) 95% 단어를 골라 들키지 않게 한다. */
+export function planHints(level, row, secret, vocab, rnd, opt){
+  const L = LEVELS[level] || LEVELS.normal; const o = opt || {};
   const lim = Math.min(20000, vocab.length);
+  const [lo, hi] = L.band; const pre = [], fin = [];
   for (let i=0;i<lim;i++){
-    const s = row[i]; if (s < lo || s > hi) continue;
-    const w = vocab[i];
-    if (w.length < 2 || !/^[가-힣]+$/.test(w)) continue;
-    if (w === secret || w.includes(secret) || secret.includes(w)) continue;
-    if (forbid && forbid.has(w)) continue;
-    pool.push({ w, s });
+    const v = row[i]; const w = vocab[i];
+    if (v >= HOT && v < 100){ if (okWord(w, secret, o.forbid, 1)) fin.push({ w, v, i }); }
+    else if (v >= lo && v <= hi && okWord(w, secret, o.forbid, 2)) pre.push({ w, v, i });
   }
-  const n = L.hints[0] + Math.floor(rnd()*(L.hints[1]-L.hints[0]+1));
-  const picked = [];
-  /* 같은 앞 두 글자 단어는 겹치지 않게, 온도는 고르게 섞는다 */
-  pool.sort((a,b)=>b.s-a.s);
-  /* 구간 안에서도 가장 관련 깊은 쪽에서 고른다(엉뚱한 단어 방지) */
-  pool.length = Math.min(pool.length, 14);
-  const tries = pool.length*2;
-  for (let k=0; k<tries && picked.length<n && pool.length; k++){
-    const j = Math.floor(rnd()*pool.length); const c = pool[j];
-    if (picked.some(p => p.w.slice(0,2) === c.w.slice(0,2))) { pool.splice(j,1); continue; }
-    picked.push(c); pool.splice(j,1);
+  if (!fin.length) for (let i=lim;i<vocab.length;i++){ const v = row[i]; if (v >= HOT && v < 100 && okWord(vocab[i], secret, o.forbid, 1)) fin.push({ w:vocab[i], v, i }); }
+  let last = null;
+  if (fin.length){
+    if (L.fin === 'near'){ fin.sort((a,b)=>b.v-a.v); last = fin[Math.floor(rnd()*Math.min(3, fin.length))]; }
+    else if (L.fin === 'vague' && o.T && o.ci !== undefined){
+      /* 다른 숨길 단어들에 대한 추정 온도 중 가장 높은 값이 클수록 애매한 힌트 */
+      for (const f of fin){ let m = 0; for (let c=0;c<o.n;c++){ if (c === o.ci) continue; const e = est(o.T, c, f.i); if (e !== null && e > m) m = e; } f.amb = m + rnd(); }
+      fin.sort((a,b)=>b.amb-a.amb); last = fin[0];
+    } else last = fin[Math.floor(rnd()*fin.length)];
   }
-  return picked.map(p=>p.w);
+  const n = L.pre[0] + Math.floor(rnd()*(L.pre[1]-L.pre[0]+1));
+  pre.sort((a,b)=>b.v-a.v); pre.length = Math.min(pre.length, 14);
+  const picked = []; const tries = pre.length*2;
+  for (let k=0; k<tries && picked.length<n && pre.length; k++){
+    const j = Math.floor(rnd()*pre.length); const c = pre[j]; pre.splice(j,1);
+    if (last && (c.w === last.w || c.w.slice(0,2) === last.w.slice(0,2))) continue;
+    if (picked.some(p => p.w.slice(0,2) === c.w.slice(0,2))) continue;
+    picked.push(c);
+  }
+  /* 낮은 힌트부터 내고, 95% 힌트는 맨 마지막 */
+  picked.sort((a,b)=>a.v-b.v);
+  const out = picked.map(p=>p.w); if (last) out.push(last.w);
+  return out.slice(-5);
 }
