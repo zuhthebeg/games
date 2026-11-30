@@ -300,6 +300,36 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://game.cocy.io/stackeye/en/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://game.cocy.io/stackeye/ja/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://game.cocy.io/stackeye/zh-tw/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://game.cocy.io/stackeye/es/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://game.cocy.io/stackeye/pt/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://game.cocy.io/stackeye/id/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://game.cocy.io/privacy/</loc>
     <lastmod>2026-10-08</lastmod>
     <priority>0.3</priority>

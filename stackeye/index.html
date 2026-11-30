@@ -4,10 +4,19 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-6M5ZYHVM5T"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-6M5ZYHVM5T");</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- meta:start -->
 <title>탑쌓기 · 동체시력 챌린지 Stack Eye</title>
 <meta name="description" content="좌우로 움직이는 블록을 타이밍에 맞춰 떨어뜨려 높이 쌓는 동체시력 아케이드. 퍼펙트 연속 보너스, 평균 타이밍 오차·퍼펙트 비율 기록. 설치 없이 브라우저에서 바로.">
 <meta name="theme-color" content="#0e1a3a">
 <link rel="canonical" href="https://game.cocy.io/stackeye/">
+<link rel="alternate" hreflang="ko" href="https://game.cocy.io/stackeye/">
+<link rel="alternate" hreflang="en" href="https://game.cocy.io/stackeye/en/">
+<link rel="alternate" hreflang="ja" href="https://game.cocy.io/stackeye/ja/">
+<link rel="alternate" hreflang="zh-Hant" href="https://game.cocy.io/stackeye/zh-tw/">
+<link rel="alternate" hreflang="es" href="https://game.cocy.io/stackeye/es/">
+<link rel="alternate" hreflang="pt" href="https://game.cocy.io/stackeye/pt/">
+<link rel="alternate" hreflang="id" href="https://game.cocy.io/stackeye/id/">
+<link rel="alternate" hreflang="x-default" href="https://game.cocy.io/stackeye/">
 <link rel="icon" href="/stackeye/icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="탑쌓기 · 동체시력 챌린지">
@@ -19,23 +28,36 @@
 <meta property="og:image:alt" content="탑쌓기 · 동체시력 챌린지 — 블록을 탭 한 번으로 쌓아 올리는 게임">
 <meta property="og:site_name" content="cocy games">
 <meta property="og:locale" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="id_ID">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="탑쌓기 · 동체시력 챌린지">
 <meta name="twitter:description" content="움직이는 블록을 한 번의 탭으로 쌓아 올려라. 몇 층까지 갈 수 있을까?">
 <meta name="twitter:image" content="https://game.cocy.io/stackeye/og.png">
 <meta name="twitter:image:alt" content="탑쌓기 · 동체시력 챌린지 — 블록을 탭 한 번으로 쌓아 올리는 게임">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"탑쌓기 · 동체시력 챌린지 Stack Eye","applicationCategory":"GameApplication","operatingSystem":"Any","url":"https://game.cocy.io/stackeye/","image":"https://game.cocy.io/stackeye/og.png","inLanguage":["ko","en","zh-Hant"],"description":"좌우로 움직이는 블록을 타이밍에 맞춰 떨어뜨려 높이 쌓는 동체시력 아케이드 게임.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"탑쌓기 · 동체시력 챌린지 Stack Eye","applicationCategory":"GameApplication","operatingSystem":"Any","url":"https://game.cocy.io/stackeye/","image":"https://game.cocy.io/stackeye/og.png","inLanguage":["ko","en","ja","zh-Hant","es","pt","id"],"description":"좌우로 움직이는 블록을 타이밍에 맞춰 떨어뜨려 높이 쌓는 동체시력 아케이드. 퍼펙트 연속 보너스, 평균 타이밍 오차·퍼펙트 비율 기록. 설치 없이 브라우저에서 바로.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<!-- meta:end -->
 <script>
+/* 언어: ?lang → 직접 고른 언어(stackeye_lang) → 언어별 주소(/stackeye/en/ 등) → 포털 언어 → 브라우저 언어 → 영어 */
 (function(){
+  function norm(v){ if(!v) return null; v=String(v).toLowerCase();
+    if(/^ko/.test(v)) return 'ko'; if(/^en/.test(v)) return 'en'; if(/^ja/.test(v)) return 'ja'; if(/^zh/.test(v)) return 'zh-TW';
+    if(/^es/.test(v)) return 'es'; if(/^pt/.test(v)) return 'pt'; if(/^(id|in)([-_]|$)/.test(v)) return 'id'; return null; }
+  function ls(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
   var q=null; try{ q=new URLSearchParams(location.search).get('lang'); }catch(_){}
-  var s=q; if(!s){ try{ s=localStorage.getItem('portal_lang'); }catch(_){} }
-  if(!s) s=(navigator.language||'ko');
-  var L=/^zh/i.test(s)?'zh-TW':(/^en/i.test(s)?'en':'ko');
+  var m=/^\/stackeye\/([a-z-]+)\//i.exec(location.pathname||'');
+  var nl=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language], nav=null;
+  for(var i=0;i<nl.length&&!nav;i++) nav=norm(nl[i]);
+  var L=norm(q)||norm(ls('stackeye_lang'))||norm(m&&m[1])||norm(ls('portal_lang'))||nav||'en';
   window.STACKEYE_LANG=L;
   document.documentElement.lang=L==='zh-TW'?'zh-Hant':L;
-  var N={ko:'탑쌓기','en':'Stack Eye','zh-TW':'疊疊塔'};
-  window.SharedWalletConfig={gameName:N[L],autoGuest:false,
-    labels:L==='en'?{login:'Log in',logout:'Log out'}:(L==='zh-TW'?{login:'登入',logout:'登出'}:{login:'로그인',logout:'로그아웃'})};
+  var N={ko:'탑쌓기',en:'Stack Eye',ja:'タワー積み','zh-TW':'疊疊塔',es:'Stack Eye',pt:'Stack Eye',id:'Stack Eye'};
+  var A={ko:['로그인','로그아웃'],en:['Log in','Log out'],ja:['ログイン','ログアウト'],'zh-TW':['登入','登出'],es:['Entrar','Salir'],pt:['Entrar','Sair'],id:['Masuk','Keluar']}[L];
+  window.SharedWalletConfig={gameName:N[L],autoGuest:false,labels:{login:A[0],logout:A[1]}};
 })();
 </script>
 <script src="/lib/shared-wallet.js?v=20261125a11y2"></script>
@@ -59,7 +81,7 @@ body{position:fixed;inset:0;color:var(--ink);font:16px/1.45 system-ui,-apple-sys
 .over{background:rgba(6,10,26,.55)}
 .card{width:min(340px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 18px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .score{font-size:64px;font-weight:900;line-height:1;letter-spacing:-.04em}
-.score small{font-size:22px;font-weight:800;margin-left:4px;color:var(--dim)}
+.score small{font-size:22px;font-weight:800;margin-left:6px;color:var(--dim)}
 .best{margin:8px 0 16px;color:var(--dim);font-weight:700;font-size:14px}
 .best.new{color:var(--gold)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
@@ -74,6 +96,11 @@ body{position:fixed;inset:0;color:var(--ink);font:16px/1.45 system-ui,-apple-sys
 .btns2 button[hidden]{display:none}
 .chal{margin:14px auto 0;max-width:300px;padding:8px 14px;border-radius:999px;background:rgba(255,214,107,.14);border:1px solid rgba(255,214,107,.45);color:var(--gold);font-weight:800;font-size:14px;overflow-wrap:anywhere}
 .chal[hidden],.chalr[hidden]{display:none}
+.langsel{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:26px;padding:0 12px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--dim);font-size:14px;font-weight:700}
+.langsel select{appearance:none;-webkit-appearance:none;background:transparent;border:0;color:var(--ink);font:inherit;font-weight:700;padding:8px 18px 8px 0;cursor:pointer;max-width:200px}
+.langsel::after{content:'▾';position:absolute;right:12px;pointer-events:none;color:var(--dim)}
+.langsel select:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px;border-radius:6px}
+.langsel option{color:#111;background:#fff}
 .chalr{margin:-8px 0 14px;color:var(--gold);font-weight:800;font-size:14px;overflow-wrap:anywhere}
 button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
 .msg{min-height:1.4em;margin:10px 0 0;font-size:13px;color:var(--dim)}
@@ -93,6 +120,7 @@ button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
     <p class="sbest" id="startBest"></p>
     <p class="chal" id="chal" hidden></p>
     <div class="go" data-t="start">탭하여 시작</div>
+    <label class="langsel"><span aria-hidden="true">🌐</span><select id="langSel"></select></label>
   </section>
   <section id="over" class="ov over" hidden role="dialog" aria-modal="true" aria-labelledby="oFloors">
     <div class="card">
@@ -117,15 +145,6 @@ button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
     </div>
   </section>
 </main>
-<script>
-(function(){
-  var L=window.STACKEYE_LANG||'ko';
-  var N={ko:['탑쌓기','동체시력 챌린지'],en:['Stack Eye','Reflex stacking challenge'],'zh-TW':['疊疊塔','動態視力挑戰']}[L];
-  document.getElementById('tName').textContent=N[0];
-  document.getElementById('tSub').textContent=N[1];
-  document.title=N[0]+' · '+N[1];
-})();
-</script>
-<script src="/stackeye/game.js?v=20261130b"></script>
+<script src="/stackeye/game.js?v=20261130c"></script>
 </body>
 </html>

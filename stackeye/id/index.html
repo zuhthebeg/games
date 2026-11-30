@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6M5ZYHVM5T"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-6M5ZYHVM5T");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- meta:start -->
+<title>Stack Eye · Tantangan refleks menumpuk balok</title>
+<meta name="description" content="Jatuhkan balok di saat yang tepat dan tumpuk menara setinggi mungkin. Bonus rentetan sempurna serta catatan selisih rata-rata dan rasio sempurna. Gratis di browser, tanpa instal.">
+<meta name="theme-color" content="#0e1a3a">
+<link rel="canonical" href="https://game.cocy.io/stackeye/id/">
+<link rel="alternate" hreflang="ko" href="https://game.cocy.io/stackeye/">
+<link rel="alternate" hreflang="en" href="https://game.cocy.io/stackeye/en/">
+<link rel="alternate" hreflang="ja" href="https://game.cocy.io/stackeye/ja/">
+<link rel="alternate" hreflang="zh-Hant" href="https://game.cocy.io/stackeye/zh-tw/">
+<link rel="alternate" hreflang="es" href="https://game.cocy.io/stackeye/es/">
+<link rel="alternate" hreflang="pt" href="https://game.cocy.io/stackeye/pt/">
+<link rel="alternate" hreflang="id" href="https://game.cocy.io/stackeye/id/">
+<link rel="alternate" hreflang="x-default" href="https://game.cocy.io/stackeye/">
+<link rel="icon" href="/stackeye/icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Stack Eye · Tantangan refleks">
+<meta property="og:description" content="Tumpuk balok dengan sekali ketuk. Seberapa tinggi kamu bisa?">
+<meta property="og:url" content="https://game.cocy.io/stackeye/id/">
+<meta property="og:image" content="https://game.cocy.io/stackeye/og-id.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Stack Eye — tumpuk balok dengan sekali ketuk">
+<meta property="og:site_name" content="cocy games">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stack Eye · Tantangan refleks">
+<meta name="twitter:description" content="Tumpuk balok dengan sekali ketuk. Seberapa tinggi kamu bisa?">
+<meta name="twitter:image" content="https://game.cocy.io/stackeye/og-id.jpg">
+<meta name="twitter:image:alt" content="Stack Eye — tumpuk balok dengan sekali ketuk">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Stack Eye · Tantangan refleks menumpuk balok","applicationCategory":"GameApplication","operatingSystem":"Any","url":"https://game.cocy.io/stackeye/id/","image":"https://game.cocy.io/stackeye/og-id.jpg","inLanguage":["ko","en","ja","zh-Hant","es","pt","id"],"description":"Jatuhkan balok di saat yang tepat dan tumpuk menara setinggi mungkin. Bonus rentetan sempurna serta catatan selisih rata-rata dan rasio sempurna. Gratis di browser, tanpa instal.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<!-- meta:end -->
+<script>
+/* 언어: ?lang → 직접 고른 언어(stackeye_lang) → 언어별 주소(/stackeye/en/ 등) → 포털 언어 → 브라우저 언어 → 영어 */
+(function(){
+  function norm(v){ if(!v) return null; v=String(v).toLowerCase();
+    if(/^ko/.test(v)) return 'ko'; if(/^en/.test(v)) return 'en'; if(/^ja/.test(v)) return 'ja'; if(/^zh/.test(v)) return 'zh-TW';
+    if(/^es/.test(v)) return 'es'; if(/^pt/.test(v)) return 'pt'; if(/^(id|in)([-_]|$)/.test(v)) return 'id'; return null; }
+  function ls(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
+  var q=null; try{ q=new URLSearchParams(location.search).get('lang'); }catch(_){}
+  var m=/^\/stackeye\/([a-z-]+)\//i.exec(location.pathname||'');
+  var nl=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language], nav=null;
+  for(var i=0;i<nl.length&&!nav;i++) nav=norm(nl[i]);
+  var L=norm(q)||norm(ls('stackeye_lang'))||norm(m&&m[1])||norm(ls('portal_lang'))||nav||'en';
+  window.STACKEYE_LANG=L;
+  document.documentElement.lang=L==='zh-TW'?'zh-Hant':L;
+  var N={ko:'탑쌓기',en:'Stack Eye',ja:'タワー積み','zh-TW':'疊疊塔',es:'Stack Eye',pt:'Stack Eye',id:'Stack Eye'};
+  var A={ko:['로그인','로그아웃'],en:['Log in','Log out'],ja:['ログイン','ログアウト'],'zh-TW':['登入','登出'],es:['Entrar','Salir'],pt:['Entrar','Sair'],id:['Masuk','Keluar']}[L];
+  window.SharedWalletConfig={gameName:N[L],autoGuest:false,labels:{login:A[0],logout:A[1]}};
+})();
+</script>
+<script src="/lib/shared-wallet.js?v=20261125a11y2"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--ink:#f4f7ff;--dim:#aab6d6;--gold:#ffd66b;--card:rgba(13,20,44,.86);--line:rgba(255,255,255,.14)}
+html,body{margin:0;height:100%;background:#0e1a3a;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","PingFang TC",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:fixed;left:0;right:0;bottom:0;top:calc(52px + env(safe-area-inset-top));touch-action:none;overflow:hidden;cursor:pointer}
+#cv{display:block;width:100%;height:100%}
+.snd{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;z-index:3}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));z-index:2}
+.ov[hidden]{display:none}
+.start{background:linear-gradient(180deg,rgba(8,14,34,.15),rgba(8,14,34,.55) 55%,rgba(8,14,34,.15))}
+.start h1{margin:0;font-size:44px;letter-spacing:-.03em;font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.start .sub{margin:2px 0 0;color:var(--gold);font-weight:700;font-size:15px;letter-spacing:.02em}
+.start .hint{margin:22px 0 0;color:var(--dim);font-size:15px}
+.start .sbest{margin:6px 0 0;color:var(--ink);font-weight:700;font-size:15px;min-height:1.3em}
+.start .go{margin-top:34px;padding:12px 26px;border-radius:999px;border:1px solid rgba(255,214,107,.6);color:var(--gold);font-weight:800;font-size:17px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.05);opacity:.75}}
+.over{background:rgba(6,10,26,.55)}
+.card{width:min(340px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 18px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.score{font-size:64px;font-weight:900;line-height:1;letter-spacing:-.04em}
+.score small{font-size:22px;font-weight:800;margin-left:6px;color:var(--dim)}
+.best{margin:8px 0 16px;color:var(--dim);font-weight:700;font-size:14px}
+.best.new{color:var(--gold)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.stats div{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 6px}
+.stats b{display:block;font-size:21px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.stats span{display:block;font-size:12px;color:var(--dim);margin-top:2px}
+.btns{display:flex;gap:8px}
+.btns button{flex:1;min-height:50px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer;border:0}
+#retry{background:var(--gold);color:#2a1d00}
+.btns2{margin-top:8px}
+.btns2 button{min-height:44px;font-size:13px;line-height:1.15;padding:4px;background:rgba(255,255,255,.1);color:var(--ink);border:1px solid var(--line);overflow-wrap:anywhere}
+.btns2 button[hidden]{display:none}
+.chal{margin:14px auto 0;max-width:300px;padding:8px 14px;border-radius:999px;background:rgba(255,214,107,.14);border:1px solid rgba(255,214,107,.45);color:var(--gold);font-weight:800;font-size:14px;overflow-wrap:anywhere}
+.chal[hidden],.chalr[hidden]{display:none}
+.langsel{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:26px;padding:0 12px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--dim);font-size:14px;font-weight:700}
+.langsel select{appearance:none;-webkit-appearance:none;background:transparent;border:0;color:var(--ink);font:inherit;font-weight:700;padding:8px 18px 8px 0;cursor:pointer;max-width:200px}
+.langsel::after{content:'▾';position:absolute;right:12px;pointer-events:none;color:var(--dim)}
+.langsel select:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px;border-radius:6px}
+.langsel option{color:#111;background:#fff}
+.chalr{margin:-8px 0 14px;color:var(--gold);font-weight:800;font-size:14px;overflow-wrap:anywhere}
+button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
+.msg{min-height:1.4em;margin:10px 0 0;font-size:13px;color:var(--dim)}
+.msg.ok{color:#8ff0b0}.msg.err{color:#ff9d9d}
+@media (prefers-reduced-motion:reduce){.start .go{animation:none}}
+@media (max-height:600px){.start h1{font-size:36px}.start .go{margin-top:20px}.score{font-size:52px}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="cv" role="img" aria-label="Stack Eye"></canvas>
+  <button id="sound" class="snd" type="button"></button>
+  <section id="start" class="ov start">
+    <h1 id="tName">탑쌓기</h1>
+    <p class="sub" id="tSub">동체시력 챌린지</p>
+    <p class="hint" data-t="hint">탭해서 블록을 떨어뜨려 쌓으세요</p>
+    <p class="sbest" id="startBest"></p>
+    <p class="chal" id="chal" hidden></p>
+    <div class="go" data-t="start">탭하여 시작</div>
+    <label class="langsel"><span aria-hidden="true">🌐</span><select id="langSel"></select></label>
+  </section>
+  <section id="over" class="ov over" hidden role="dialog" aria-modal="true" aria-labelledby="oFloors">
+    <div class="card">
+      <div class="score"><span id="oFloors">0</span><small id="oUnit">층</small></div>
+      <p class="best" id="oBest"></p>
+      <p class="chalr" id="oChal" hidden></p>
+      <div class="stats">
+        <div><b id="sAvg">–</b><span data-t="avg">평균 타이밍 오차</span></div>
+        <div><b id="sRate">0%</b><span data-t="rate">퍼펙트 비율</span></div>
+        <div><b id="sSpeed">×1.0</b><span data-t="speed">도달 속도</span></div>
+        <div><b id="sCombo">0</b><span data-t="combo">최대 연속 퍼펙트</span></div>
+      </div>
+      <div class="btns">
+        <button id="retry" type="button" data-t="retry">다시 하기</button>
+      </div>
+      <div class="btns btns2">
+        <button id="share" type="button" data-t="share" hidden>공유하기</button>
+        <button id="copy" type="button" data-t="copy">링크 복사</button>
+        <button id="saveImg" type="button" data-t="saveImg">이미지 저장</button>
+      </div>
+      <p class="msg" id="copyMsg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+<script src="/stackeye/game.js?v=20261130c"></script>
+</body>
+</html>

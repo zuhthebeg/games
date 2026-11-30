@@ -91,3 +91,42 @@ test('challenge link accepts only plain integers 1-999', () => {
     assert.equal(R.parseChallenge(bad), 0, bad);
   }
 });
+
+test('language pages (/stackeye/<lang>/) are generated from index.html and up to date', () => {
+  const { build, PAGES } = require('./build-lang-pages.cjs');
+  assert.deepEqual(build(true), []);
+  assert.deepEqual(PAGES.map(p => p.code), Array.from(R.LANGS));
+  for (const p of PAGES) {
+    const html = fs.readFileSync(path.join(__dirname, p.dir, 'index.html'), 'utf8');
+    assert.match(html, new RegExp('<html lang="' + p.html + '">'));
+    assert.match(html, new RegExp('<link rel="canonical" href="https://game.cocy.io/stackeye/' + p.dir + '">'));
+    assert.ok(fs.existsSync(path.join(__dirname, p.img)), p.img);
+    assert.equal(R.langPath(p.code), p.dir);
+  }
+});
+
+function pickLang({ search = '', pathname = '/stackeye/', saved = null, portal = null, langs = ['ko-KR'] } = {}) {
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const src = html.split('<script>').map(s => s.split('</script>')[0]).find(s => s.includes('STACKEYE_LANG='));
+  const store = { stackeye_lang: saved, portal_lang: portal };
+  const ctx = { location: { search, pathname }, navigator: { languages: langs, language: langs[0] }, URLSearchParams,
+    localStorage: { getItem: (k) => store[k] ?? null }, document: { documentElement: {} } };
+  ctx.window = ctx;
+  vm.runInNewContext(src, ctx);
+  return [ctx.STACKEYE_LANG, ctx.document.documentElement.lang, ctx.SharedWalletConfig.gameName];
+}
+test('language pick: ?lang > own choice > language path > portal > browser > English', () => {
+  assert.deepEqual(pickLang(), ['ko', 'ko', '탑쌓기']);
+  assert.deepEqual(pickLang({ langs: ['ja-JP', 'en'] }), ['ja', 'ja', 'タワー積み']);
+  assert.deepEqual(pickLang({ langs: ['zh-HK'] }), ['zh-TW', 'zh-Hant', '疊疊塔']);
+  assert.deepEqual(pickLang({ langs: ['pt-PT'] })[0], 'pt');
+  assert.deepEqual(pickLang({ langs: ['in-ID'] })[0], 'id');
+  assert.deepEqual(pickLang({ langs: ['fr-FR', 'es-MX'] })[0], 'es');
+  assert.deepEqual(pickLang({ langs: ['fr-FR'] })[0], 'en');
+  assert.deepEqual(pickLang({ langs: ['ja'], portal: 'ko' })[0], 'ko');
+  assert.deepEqual(pickLang({ langs: ['ko'], pathname: '/stackeye/es/' })[0], 'es');
+  assert.deepEqual(pickLang({ langs: ['ko'], pathname: '/stackeye/zh-tw/', portal: 'en' })[0], 'zh-TW');
+  assert.deepEqual(pickLang({ langs: ['ko'], pathname: '/stackeye/es/', saved: 'ja' })[0], 'ja');
+  assert.deepEqual(pickLang({ search: '?lang=id&c=3', saved: 'ja' })[0], 'id');
+  assert.deepEqual(pickLang({ search: '?lang=xx', saved: 'bogus', langs: ['de'] })[0], 'en');
+});
