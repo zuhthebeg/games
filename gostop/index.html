@@ -978,7 +978,7 @@ function renderBar(){ $('t-go').textContent=G.go; }
 /* utils */
 function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
 function show(id){ $(id).classList.add('show'); } function hide(id){ $(id).classList.remove('show'); }
-function quitMenu(){ clearGostopHint(); ['gostop','result','settings','bombAsk','pickAsk','sitAsk'].forEach(hide); try{mpTeardown();}catch(e){} $('board').style.display='none'; $('board').classList.remove('mp'); $('menu').style.display='flex'; renderHintControls(); }
+function quitMenu(){ clearGostopHint(); try{ sessionStorage.removeItem('gostop_mp_room'); }catch(_){} ['gostop','result','settings','bombAsk','pickAsk','sitAsk'].forEach(hide); try{mpTeardown();}catch(e){} $('board').style.display='none'; $('board').classList.remove('mp'); $('menu').style.display='flex'; renderHintControls(); }
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; setTimeout(()=>t.style.display='none',1200); }
 function cpuReveal(card){ if(!card)return; const el=$('cpuReveal'); if(!el)return; el.innerHTML='<img src="'+card.file+'">'; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); setTimeout(()=>{el.classList.remove('on');el.innerHTML='';},760); }
 function setSnd(s){ SND=!!s; localStorage.setItem('gostop_snd',s?'1':'0'); document.querySelectorAll('[data-snd]').forEach(b=>b.classList.toggle('on',+b.dataset.snd===(s?1:0))); }
@@ -1093,15 +1093,20 @@ function mpStart(rs){
 }
 function mpRefresh(){ if(!MP.active||!MP.client)return; MP.client.getRoomState().then(room=>{ if(room&&room.myView) applyServerView(room.myView); }).catch(()=>{}); }
 function mpSend(action){ if(!MP.client)return; MP._sel=-1;
+  // 이중 수 방지: 서버 응답(state) 오기 전 같은 수 재전송 차단. 응답 유실 대비 3초 후 자동 해제(입력 영구잠금 방지).
+  if(MP._inflight && Date.now()-MP._inflight<3000) return; MP._inflight=Date.now();
   // DO(WS)는 서버가 state를 push → refresh 불필요. 옛 캐시 view 재적용이 pending 팝업을 되살리는 버그 방지.
   MP.client.sendAction(action).then(()=>{ if(!MP._eventDriven) setTimeout(mpRefresh,150); }).catch(()=>toast('전송 실패')); }
-function applyServerView(v){ MP.view=v; mpRender(v);
+function applyServerView(v){ MP.view=v; MP._inflight=0; mpRender(v);
   if(v.finished){ mpResult(v); return; }
   // 광팔이: 내 참가/빠짐 결정 차례면 오버레이, 아니면 닫기
   if(v.prePhase && v.prePhase.decider===v.mySeat) mpAskSitOut(v);
   else if($('sitAsk')&&$('sitAsk').classList.contains('show')) hide('sitAsk');
   const myFlip = v.pendingFlip && v.pendingFlip.seat===v.mySeat;
   const myPend = v.pending && v.pending.seat===v.mySeat;
+  // 낡은 선택 팝업 정리: 서버 상태와 맞지 않는 바닥패 선택/폭탄 팝업이 남아 있으면 다음 선택을 가로막아 판이 멈춘다.
+  if($('pickAsk').classList.contains('show')){ const ok = MP._pickCtx==='flip' ? (myFlip && MP._pickKey===mpPickKey(v.pendingFlip.candidates)) : (MP._pickCtx==='play' && v.isMyTurn && !v.pending && !myFlip); if(!ok){ hide('pickAsk'); MP._pickCtx=null; } }
+  if($('bombAsk').classList.contains('show') && (!v.isMyTurn || v.pending || myFlip)) hide('bombAsk');
   if(myFlip) mpAskFlipPick(v.pendingFlip.candidates);
   if(myPend) mpOfferGoStop(v.pending.total);
   else if($('gostop')&&$('gostop').classList.contains('show')) hide('gostop');   // pending 해소 → GO/STOP 팝업 닫기(1고 이후 먹통 방지)
@@ -1178,10 +1183,13 @@ async function mpAnimateMove(ev, view){
   if(stolen.length){ sound('take'); setTimeout(()=>gsVoice('naenwa'),320); }
   await sleep((stags.length||stolen.length||(p.captured&&p.captured.length))?300:140);
 }
+function mpPickKey(c){ return (c||[]).map(x=>x.id).join(','); }
 function mpAskFlipPick(cands){
-  if(!cands||!cands.length||$('pickAsk').classList.contains('show'))return;
+  if(!cands||!cands.length)return;
+  if($('pickAsk').classList.contains('show') && MP._pickCtx==='flip' && MP._pickKey===mpPickKey(cands))return;
+  MP._pickCtx='flip'; MP._pickKey=mpPickKey(cands);
   const box=$('pickCards'); box.innerHTML=cands.map((c,i)=>`<img src="${c.file}" data-i="${i}" style="width:68px;border-radius:6px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.55)">`).join('');
-  box.querySelectorAll('img').forEach(img=>img.onclick=()=>{ hide('pickAsk'); mpSend({type:'FLIPPICK',payload:{pickId:cands[+img.dataset.i].id}}); });
+  box.querySelectorAll('img').forEach(img=>img.onclick=()=>{ hide('pickAsk'); MP._pickCtx=null; mpSend({type:'FLIPPICK',payload:{pickId:cands[+img.dataset.i].id}}); });
   show('pickAsk');
 }
 function mpScoreOf(cap){ try{ return score(cap).total; }catch(e){ return 0; } }
@@ -1323,6 +1331,7 @@ function mpOnEvent(ev){
 }
 function mpTapCard(i){
   const v=MP.view; if(!v||!v.isMyTurn||v.pending)return;
+  if(MP._inflight && Date.now()-MP._inflight<3000) return;
   const myhand=v.myHand||[]; const c=myhand[i]; if(!c)return;
   if(MP._sel!==i){ MP._sel=i; mpRender(v); return; }
   MP._sel=-1;
@@ -1340,8 +1349,9 @@ function mpAskBomb(card, canBomb){
   show('bombAsk');
 }
 function mpAskPick(cands,card){
+  MP._pickCtx='play'; MP._pickKey=mpPickKey(cands);
   const box=$('pickCards'); box.innerHTML=cands.map((c,i)=>`<img src="${c.file}" data-i="${i}" style="width:68px;border-radius:6px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.55)">`).join('');
-  box.querySelectorAll('img').forEach(img=>img.onclick=()=>{ hide('pickAsk'); mpSend({type:'PLAY',payload:{cardId:card.id,pick:cands[+img.dataset.i].id}}); });
+  box.querySelectorAll('img').forEach(img=>img.onclick=()=>{ hide('pickAsk'); MP._pickCtx=null; mpSend({type:'PLAY',payload:{cardId:card.id,pick:cands[+img.dataset.i].id}}); });
   show('pickAsk');
 }
 function mpOfferGoStop(total){
@@ -1395,15 +1405,17 @@ function mpResult(v){
   var user = ''; try{ user = localStorage.getItem('gostop_uid') || ''; }catch(e){}
   if(!user){ user = 'u-' + Math.random().toString(36).slice(2,8); try{ localStorage.setItem('gostop_uid', user); }catch(e){} }
   var nick = ''; try{ nick = (typeof myNick==='function' ? myNick() : '') || ''; }catch(e){}
+  // 비로그인은 myNick()='나' → 모든 좌석이 '나'로 보여 상대 구분 불가. 기기별 고정 게스트 닉 사용.
+  if(!nick || nick==='나'){ try{ nick = localStorage.getItem('gostop_nick') || ''; if(!nick){ nick='게스트'+Math.floor(1000+Math.random()*9000); localStorage.setItem('gostop_nick', nick); } }catch(e){ nick=''; } }
 
   // 공용 MultiplayerLobby로 이관(Phase 2). 인라인 WS/로비 제거. 렌더/턴/사운드/결과정산은 그대로 유지.
   // 매칭·대기실·재대결(모델A 합의)·상대나감은 모듈+서버 담당. DO PoC은 2인 범위 유지(seats:2).
-  function startWS(){
+  function startWS(resumeRoom){
     if (typeof MultiplayerLobby !== 'function'){ toast('멀티 라이브러리 로드 실패 — 새로고침'); return; }
     var menu = document.getElementById('menu'); if (menu) menu.style.display='none';
     window.MP = window.MP || {};
     MP.ui = new MultiplayerLobby({
-      gameType:'gostop', gameName:'맞고·고스톱', maxPlayers:4, minPlayers:2,
+      gameType:'gostop', gameName:'맞고·고스톱', maxPlayers:4, minPlayers:2, room: resumeRoom || undefined,
       container: document.body, userId: user, nickname: nick,
       // 인원 선택(2~4인) 반영. 빈자리는 '🤖 지금 시작' 버튼(fillAI)일 때만 AI로 채움.
       startConfig: function(){ return { seats: MP_SEATS, bet:(window.BET||1) }; },
@@ -1411,26 +1423,46 @@ function mpResult(v){
       onGameEvent: function(type, data){
         if (type === 'state_update') mpScheduleView(data.gameState);   // 싱글 수준 페이싱(애니 끝난 뒤 보드 안착)
         else if (type === 'event') { try{ mpOnEvent(data); }catch(_){} }
+        else if (type === 'action_error') { MP._inflight=0; try{ mpRender(MP.view); }catch(_){} toast('수가 거절됨 — 화면을 최신 상태로 맞췄어'); }
         // 'game_end'는 applyServerView(finished)가 mpResult로 처리 → 별도 불필요
       },
-      onLeave: function(){ quitMenu(); }
+      onLeave: function(){ try{ sessionStorage.removeItem('gostop_mp_room'); }catch(_){} quitMenu(); }
     });
+    // 준비 동기화: 소켓 OPEN 전에 '준비하기'를 누르거나 재접속하면 서버 명단에 준비가 안 남아 호스트가 영원히 '상대 준비 대기'.
+    // 명단/접속 갱신마다 내 로컬 준비상태와 서버 명단을 비교해 다르면 재전송(게임 중엔 무시).
+    (function(ui){ var orig = ui._syncLobby;
+      ui._syncLobby = function(){ try{ var w = ui._ws && ui._ws._ws; var me = (ui._roster.players||[]).find(function(p){ return p.user===ui.uid; });
+        if(!ui._inGame && w && w.readyState===1 && me && ui._roster.hostUser!==ui.uid && !!me.ready !== !!ui._iAmReady){
+          var now=Date.now(); if(!ui._readyResentAt || now-ui._readyResentAt>800){ ui._readyResentAt=now; w.send(JSON.stringify({ type:'ready', ready: !!ui._iAmReady })); } }
+      }catch(e){}
+      // 결과창(게임 자체 #result)에서 상대가 나가면 공용 모듈이 감지 못함 → 직접 안내 + '다시' 대신 대기실 안내.
+      try{ var rs=document.getElementById('result'); if(ui._inGame && rs && rs.classList.contains('show') && (ui._roster.connections||0) < 2 && !ui._gsGoneShown){ ui._gsGoneShown=true;
+        var dt=document.getElementById('r-detail'); if(dt) dt.insertAdjacentHTML('beforeend','<div style="margin-top:8px;color:var(--gold);font-weight:700">🚪 상대가 나갔어 — 재대전하려면 대기실에서 새 상대를 기다려야 해</div>');
+        var rb=document.querySelectorAll('#result .close')[0]; if(rb && rb.textContent.indexOf('다시')>=0) rb.textContent='대기실로'; }
+        if((ui._roster.connections||0) >= 2) ui._gsGoneShown=false; }catch(e){}
+      return orig.apply(ui, arguments); };
+    })(MP.ui);
     MP.client = MP.ui;       // gostop은 MP.client.sendAction/leaveRoom/getMyUserId 사용 → 로비가 제공
     MP._usingLobby = true;
   }
 
   // DO/모듈 경로 게임 시작(최초/재대결). 이벤트구동 렌더 + 첫 view 적용.
   function doGameStart(rs){
-    clearGostopHint(); MP.active = true; MP.myUserId = MP.ui.getMyUserId(); MP._sel = -1; MP._resultShown = false;
+    clearGostopHint(); MP.active = true; MP.myUserId = MP.ui.getMyUserId(); MP._sel = -1; MP._resultShown = false; MP._inflight = 0; MP._pickCtx = null;
+    ['gostop','pickAsk','bombAsk','sitAsk','result'].forEach(function(id){ try{ hide(id); }catch(_){} });   // 이전 판 팝업 잔존 방지(재대전)
     MP._prevTable = null; MP._prevCap = null; MP._prevGo = undefined;
     MP._eventDriven = true; MP._voiced = [{},{},{},{}];
     var bd = document.getElementById('board'); if (bd) { bd.style.display='flex'; bd.classList.add('mp'); }
     var opp = document.getElementById('mpOpps'); if (opp) opp.style.display='flex';
     var sp = document.getElementById('spOpp'); if (sp) sp.style.display='none';
     if (rs && rs.gameState) applyServerView(rs.gameState);
+    // 새로고침 복귀용: 진행 중 방 코드 기억(탭 단위). 같은 uid로 재입장하면 서버가 좌석·손패를 복원.
+    try{ if (MP.ui && MP.ui.room) sessionStorage.setItem('gostop_mp_room', MP.ui.room); }catch(_){}
   }
 
   window.openMultiplayer = function(){ startWS(); };
+  // 진행 중 새로고침 → 메뉴를 거치지 않고 같은 방으로 자동 복귀.
+  try{ var _rr = sessionStorage.getItem('gostop_mp_room'); if (_rr && !P.get('room')) { toast('진행 중인 판으로 복귀 중…'); setTimeout(function(){ startWS(_rr); }, 0); } }catch(_){}
 })();
 </script>
 </body>
