@@ -138,7 +138,7 @@ const I18N = {
     xpromo2T: 'Turn your Google Timeline into a travel map', xpromo2S: 'No upload · stays on your device · your year on one map',
     title: 'K-pop Voice Karaoke', room: 'NO.',
     hero: 'Which K-pop artist is<br>your <em>voice twin?</em>',
-    heroSub: 'Sing for just 10 seconds.<br>AI finds the Korean artist whose voice matches yours.',
+    heroSub: '<b>10 seconds · no sign-up · no upload</b><br>AI finds the Korean artist whose voice matches yours.',
     start: 'START SINGING', stop: 'Stop',
     tipIntro: 'Mic = <b>this phone</b> · your voice never leaves your device<br>Quiet room, no backing track — just your voice!',
     nowSinging: 'NOW SINGING', sec: 's', lyric: 'One line of <b>any song</b> is enough — any language!',
