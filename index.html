@@ -445,18 +445,19 @@
 
         function matchCategory(app, filter) {
             if (filter === 'all') return true;
-            if (filter === 'hot') return app.badge === 'HOT';
-            if (filter === 'new') return app.badge === 'NEW';
+            if (filter === 'hot') return app.hotRank >= 0;
+            if (filter === 'new') return app.isNew;
             const gameId = getGameId(app.url);
             return categories[filter]?.includes(gameId) || false;
         }
 
-        fetch('apps.json?' + Date.now())
-            .then(r => r.json())
-            .then(data => {
-                apps = data;
-                renderApps();
-            });
+        Promise.all([fetch('apps.json', {cache:'no-cache'}).then(r=>r.json()),
+            fetch('portal-hot.json', {cache:'no-cache'}).then(r=>r.json()).catch(()=>null)]).then(([data,snapshot])=>{
+            const now=Date.now(), age=now-Date.parse(snapshot?.asOf);
+            const hot=age>=0 && age<48*3600000 && Array.isArray(snapshot?.hot)?snapshot.hot:[];
+            apps=data.map(app=>({...app,hotRank:hot.indexOf(getGameId(app.url)),isNew:app.registeredAt*1000<=now && now-app.registeredAt*1000<14*86400000}));
+            renderApps();
+        });
 
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
@@ -473,7 +474,9 @@
             const grid = document.getElementById('appGrid');
             const empty = document.getElementById('emptyState');
             
-            const filtered = apps.filter(app => matchCategory(app, currentFilter));
+            const filtered = apps.filter(app => matchCategory(app, currentFilter)).sort((a,b)=>
+                (currentFilter==='new'?0:((a.hotRank<0?999:a.hotRank)-(b.hotRank<0?999:b.hotRank))) || b.registeredAt-a.registeredAt);
+            empty.textContent=currentFilter==='hot'?({ko:'현재 급상승 기준을 충족한 게임이 없습니다.',en:'No trending games right now.','zh-TW':'目前沒有符合熱門標準的遊戲。'}[LANG]||tt('empty')):tt('empty');
 
             if (filtered.length === 0) {
                 grid.innerHTML = '';
@@ -488,7 +491,7 @@
                 return `
                 <a href="${txt.url || app.url}" class="card">
                     ${app.video ? `<video class="card-video" src="${app.video}" muted loop playsinline preload="none"></video>` : ''}
-                    ${app.badge ? `<span class="card-badge badge-${app.badge.toLowerCase()}">${app.badge}</span>` : ''}
+                    ${[app.hotRank>=0?"HOT":"",app.isNew?"NEW":"",app.badge].filter(Boolean).map((b,j)=>`<span style="top:${8+j*23}px" class="card-badge badge-${b.toLowerCase()}">${b}</span>`).join('')}
                     <img class="card-icon" style="animation-delay:${delay}s" src="${app.icon}" alt="" loading="lazy" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>🎮</text></svg>'">
                     <div class="card-title">${txt.title}</div>
                     <div class="card-desc">${txt.desc}</div>
