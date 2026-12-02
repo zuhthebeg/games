@@ -130,3 +130,58 @@ test('language pick: ?lang > own choice > language path > portal > browser > Eng
   assert.deepEqual(pickLang({ search: '?lang=id&c=3', saved: 'ja' })[0], 'id');
   assert.deepEqual(pickLang({ search: '?lang=xx', saved: 'bogus', langs: ['de'] })[0], 'en');
 });
+
+test('rank replay rejects out-of-range v1 inputs before they can become a challenger', () => {
+  const first = [60, 1500], miss = [260, 600000];
+  assert.equal(R.rankableRun(1, [first, miss]), true);
+  for (const drops of [[first, [260, 600001]], [first, [260, -1]], [first, [260, 1.5]],
+    [first, [300, 1500]], [first, [260.001, 1500]], [[60, 0], miss], [first, [60, 1500]],
+    [[-144, 2000], miss], [first, miss, first]]) {
+    assert.equal(R.rankableRun(1, drops), false, JSON.stringify(drops));
+  }
+  const cap = Array.from({ length: 999 }, () => first).concat([[-140, 2000]]);
+  assert.equal(R.rankableRun(999, cap), true);
+  assert.equal(R.rankableRun(1000, cap.concat([miss])), false);
+});
+
+const rankEntry = (f, id = String(f), p = 100) => ({ id, f, p });
+
+test('legacy pending is protected across repeated better runs and transient failures', () => {
+  const original = rankEntry(1);
+  const s = { pending: original, sent: null };
+  for (let f = 2; f <= 999; f++) {
+    assert.equal(R.enqueueRank(s, rankEntry(f)), true);
+    assert.equal(s.fallback, original);
+    assert.equal(s.pending.f, f);
+  }
+  assert.equal(R.enqueueRank(s, rankEntry(999, 'tie')), false);
+  const before = JSON.stringify(s);
+  R.settleRank(s, s.pending.id, 'later');
+  assert.equal(JSON.stringify(s), before);
+  const reloaded = JSON.parse(before);
+  R.settleRank(reloaded, reloaded.pending.id, 'rejected');
+  assert.deepEqual(reloaded.pending, original);
+  assert.equal(reloaded.fallback, null);
+  R.settleRank(reloaded, original.id, 'ok', { f: 1, p: 100 });
+  assert.equal(reloaded.pending, null);
+  assert.equal(reloaded.sent.f, 1);
+});
+
+test('late response only consumes its own candidate and a confirmed score can replace fallback', () => {
+  const s = { pending: rankEntry(1), sent: null };
+  R.enqueueRank(s, rankEntry(2));
+  R.enqueueRank(s, rankEntry(3));
+  R.settleRank(s, '2', 'rejected');
+  assert.equal(s.pending.id, '3');
+  assert.equal(s.fallback.id, '1');
+  R.settleRank(s, '1', 'ok', { f: 1, p: 100 });
+  assert.equal(s.pending.id, '3');
+  assert.equal(s.fallback, null);
+  const betterTie = rankEntry(3, 'better tie');
+  s.pending = rankEntry(3, '3', 90);
+  R.enqueueRank(s, betterTie);
+  R.settleRank(s, betterTie.id, 'ok', { f: 3, p: 100 });
+  assert.equal(s.pending, null);
+  assert.equal(s.fallback, null);
+  assert.equal(s.sent.p, 100);
+});

@@ -66,11 +66,53 @@
     };
   }
 
+  var RANK_RULES_VERSION = 1, RANK_MAX_DROPS = 1000, RANK_MAX_DROP_MS = 600000;
+  // Match the v1 replay bounds before a run can compete for a pending slot.
+  // The server still independently verifies every submission.
+  function rankableRun(floors, log) {
+    if (!Number.isInteger(floors) || floors < 1 || floors >= RANK_MAX_DROPS ||
+        !Array.isArray(log) || log.length !== floors + 1) return false;
+    var top = { x: (FIELD - BASE_W) / 2, w: BASE_W }, combo = 0;
+    for (var i = 0; i < log.length; i++) {
+      var d = log[i];
+      if (!Array.isArray(d) || d.length !== 2) return false;
+      var x = d[0], t = d[1];
+      if (!Number.isFinite(x) || Math.abs(x * 100 - Math.round(x * 100)) > 1e-6 ||
+          !Number.isInteger(t) || t < 0 || t > RANK_MAX_DROP_MS) return false;
+      var b = travelBounds(top), start = i % 2 === 0 ? b.lo : b.hi;
+      if (x < b.lo - 0.01 || x > b.hi + 0.01 || Math.abs(x - start) > speedFor(i) * (t / 1000 + 0.05) + 1) return false;
+      var r = resolveDrop(top, { x: x }, combo);
+      if (r.kind === 'miss') return i === floors;
+      top = r; combo = r.combo;
+    }
+    return false;
+  }
+  function better(a, b) { return !b || a.f > b.f || (a.f === b.f && a.p > b.p); }
+  function enqueueRank(s, entry) {
+    if (!better(entry, s.sent) || !better(entry, s.pending)) return false;
+    // Two slots: the protected original and the best challenger. Coalesce only
+    // challengers while offline; a third run never evicts the protected record.
+    if (s.pending && !s.fallback) s.fallback = s.pending;
+    s.pending = entry;
+    return true;
+  }
+  function settleRank(s, id, state, accepted) {
+    if (state === 'later') return;
+    if (accepted && better(accepted, s.sent)) s.sent = accepted;
+    if (s.pending && s.pending.id === id) s.pending = null;
+    if (s.fallback && s.fallback.id === id) s.fallback = null;
+    // Even if the POST was for a challenger, only a confirmed score can
+    // supersede the protected record (otherwise promote it and retry).
+    if (accepted && s.fallback && !better(s.fallback, accepted)) s.fallback = null;
+    if (!s.pending && s.fallback) { s.pending = s.fallback; s.fallback = null; }
+  }
+
   var Rules = {
     FIELD: FIELD, BH: BH, BASE_W: BASE_W, PERFECT_TOL: PERFECT_TOL, REGROW: REGROW,
     START_SPEED: START_SPEED, MAX_SPEED: MAX_SPEED, TRAVEL_PAD: TRAVEL_PAD,
     speedFor: speedFor, travelBounds: travelBounds, resolveDrop: resolveDrop, summarize: summarize,
     parseChallenge: parseChallengeQ,
+    rankableRun: rankableRun, enqueueRank: enqueueRank, settleRank: settleRank,
     LANGS: ['ko', 'en', 'ja', 'zh-TW', 'es', 'pt', 'id'],
     langPath: function (L) { return L === 'ko' ? '' : (L === 'zh-TW' ? 'zh-tw' : L) + '/'; }
   };
@@ -219,7 +261,7 @@
 
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
-    set: function (k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+    set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
   };
   // 공유 링크로 받은 친구 기록(?c=n). 정수 1~999만 받고 화면에는 textContent로만 쓴다.
   var CHAL = parseChallengeQ(root.location && root.location.search);
@@ -489,7 +531,6 @@
     } catch (_) {}
     return null;
   }
-  function better(a, b) { return !b || a.f > b.f || (a.f === b.f && a.p > b.p); }
   // The lock protects short read/modify/write operations across all tabs. Never hold it across fetch.
   function withRankState(key, fn) {
     return navigator.locks.request(key, function () { return fn(rankState(key)); });
@@ -498,14 +539,15 @@
     try {
       var key = await rankKey(run.view.identity);
       if (!key) return;
-      if (sum.floors >= 1 && sum.floors < 1000 && log.length === sum.floors + 1) {
+      if (!rankableRun(sum.floors, log)) {
+        if (sum.floors >= 1 && rankRun === run && active(run.view)) {
+          rank.post = 'rejected'; rank.postRank = 0; renderRankLine();
+        }
+      } else {
         await withRankState(key, function (s) {
-          var score = { f: sum.floors, p: sum.perfectRate };
+          var entry = { id: randomHex(16), f: sum.floors, p: sum.perfectRate, drops: log };
           if (!s) s = { secret: randomHex(32), sent: null, pending: null };
-          if (!better(score, s.sent) || !better(score, s.pending)) return;
-          run.pendingId = randomHex(16);
-          s.pending = { id: run.pendingId, f: score.f, p: score.p, drops: log };
-          store.set(key, JSON.stringify(s));
+          if (enqueueRank(s, entry) && store.set(key, JSON.stringify(s))) run.pendingId = entry.id;
         });
       }
       // If login changed during play, keep the run in its starting partition, without posting now.
@@ -523,7 +565,7 @@
     rank.post = state; rank.postRank = place || 0; renderRankLine();
   }
   async function trySendPending() {
-    var view = syncRankIdentity(), key, claimed = false, newer = false;
+    var view = syncRankIdentity(), key, claimed = false, next = false, applied = false;
     try {
       key = await rankKey(view.identity);
       if (!key || !active(view) || sending.has(key)) return;
@@ -535,34 +577,34 @@
       var state = 'later', me = null;
       try {
         var res = await rankFetch(RANK_API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ v: 1, floors: pend.f, drops: pend.drops }) }, s.secret);
+          body: JSON.stringify({ v: RANK_RULES_VERSION, floors: pend.f, drops: pend.drops }) }, s.secret);
         var j = await res.json().catch(function () { return null; });
-        if (res.ok && j && j.success && j.me && Number.isInteger(j.me.rank) &&
-            Number.isInteger(j.me.floors) && Number.isInteger(j.me.perfect_rate)) {
+        if (res.ok && j && j.success && j.me && Number.isInteger(j.me.rank) && j.me.rank > 0 &&
+            Number.isInteger(j.me.floors) && Number.isInteger(j.me.perfect_rate) &&
+            !better(pend, { f: j.me.floors, p: j.me.perfect_rate })) {
           state = 'ok'; me = j.me;
         } else if (res.status === 400 || res.status === 413) state = 'rejected';
       } catch (_) {}
       await withRankState(key, function (current) {
         if (!current || current.secret !== s.secret) return;
-        if (me) {
-          var sent = { f: me.floors, p: me.perfect_rate };
-          if (better(sent, current.sent)) current.sent = sent;
-        }
-        // A late response cannot consume a replacement pending record.
-        if (current.pending && current.pending.id === pend.id && state !== 'later') current.pending = null;
-        newer = !!current.pending && current.pending.id !== pend.id;
-        store.set(key, JSON.stringify(current));
+        settleRank(current, pend.id, state, me && { f: me.floors, p: me.perfect_rate });
+        applied = state === 'later' || store.set(key, JSON.stringify(current));
+        if (!applied) return;
+        next = state !== 'later' && !!current.pending;
         showPost(view, pend, state, me && me.rank);
       });
-      if (me && active(view)) {
+      if (applied && me && active(view)) {
         getSequence++; rank.list = null; rank.me = null; rank.loading = false;
         if (!rankPanel.hidden) loadRank();
       }
     } catch (_) {
       /* Never reassign or drop pending data after a storage or network error. */
     } finally {
-      if (claimed) sending.delete(key);
-      if (newer && active(view)) trySendPending();
+      if (claimed) {
+        sending.delete(key);
+        var now = syncRankIdentity();
+        if (now.identity === view.identity && (next || now.epoch !== view.epoch)) trySendPending();
+      }
     }
   }
   function renderRankLine() {
