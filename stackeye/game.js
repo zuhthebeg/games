@@ -94,6 +94,10 @@
   function msx(n) { return n == null ? '–' : nf(n) + ' ms'; }
   var I18N = {
     ko: {
+      rank: '랭킹', close: '닫기', anon: '익명', me: '나', rankLoading: '불러오는 중…', rankFail: '랭킹을 불러오지 못했어요',
+      rankEmpty: '아직 기록이 없어요. 첫 주인공이 되어 보세요!', rankNone: '아직 내 기록이 없어요. 1층 이상 쌓으면 올라가요',
+      myRank: function (r, t) { return '내 순위 ' + nf(r) + '위 / ' + nf(t) + '명'; },
+      posted: function (r) { return '랭킹 ' + nf(r) + '위에 올랐어요'; }, postLater: '랭킹 저장은 다음 판이 끝날 때 다시 시도할게요', postRejected: '이 기록은 랭킹에 올릴 수 없어요',
       name: '탑쌓기', sub: '동체시력 챌린지', hint: '탭해서 블록을 떨어뜨려 쌓으세요', start: '탭하여 시작', best: '최고',
       unit: function () { return '층'; }, F: function (n) { return nf(n) + '층'; },
       perfect: '퍼펙트', avg: '평균 타이밍 오차', rate: '퍼펙트 비율', speed: '도달 속도', combo: '최대 연속 퍼펙트',
@@ -107,6 +111,10 @@
       shareText: function (s) { return '탑쌓기 ' + this.F(s.floors) + ' 🎄 퍼펙트 ' + pct(s.perfectRate) + ' · 평균 오차 ' + msx(s.avgMs) + '\n이 기록, 넘을 수 있어?'; }
     },
     en: {
+      rank: 'Ranking', close: 'Close', anon: 'Guest', me: 'You', rankLoading: 'Loading…', rankFail: 'Couldn\u2019t load the ranking',
+      rankEmpty: 'No records yet. Be the first!', rankNone: 'No record yet. Stack at least 1 floor to get ranked.',
+      myRank: function (r, t) { return 'Your rank: #' + nf(r) + ' of ' + nf(t); },
+      posted: function (r) { return 'Ranked! You\u2019re #' + nf(r); }, postLater: 'Couldn\u2019t save to the ranking. We\u2019ll retry after your next game.', postRejected: 'This run can\u2019t be ranked.',
       name: 'Stack Eye', sub: 'Reflex stacking challenge', hint: 'Tap to drop the block and stack it', start: 'Tap to start', best: 'Best',
       unit: function (n) { return n === 1 ? 'floor' : 'floors'; }, F: function (n) { return nf(n) + ' ' + this.unit(n); },
       perfect: 'PERFECT', avg: 'Avg. timing error', rate: 'Perfect rate', speed: 'Top speed', combo: 'Best perfect streak',
@@ -120,6 +128,10 @@
       shareText: function (s) { return 'Stack Eye: ' + this.F(s.floors) + ' 🎄 ' + pct(s.perfectRate) + ' perfect · avg error ' + msx(s.avgMs) + '\nThink you can beat it?'; }
     },
     ja: {
+      rank: 'ランキング', close: '閉じる', anon: 'ゲスト', me: 'あなた', rankLoading: '読み込み中…', rankFail: 'ランキングを読み込めませんでした',
+      rankEmpty: 'まだ記録がありません。一番乗りを目指そう！', rankNone: 'まだ記録がありません。1段以上積むとランキングに載ります',
+      myRank: function (r, t) { return 'あなたの順位 ' + nf(r) + '位 / ' + nf(t) + '人'; },
+      posted: function (r) { return 'ランキング ' + nf(r) + '位に入りました'; }, postLater: 'ランキング登録は次のプレイ後にもう一度試します', postRejected: 'この記録はランキングに登録できません',
       name: 'タワー積み', sub: '動体視力チャレンジ', hint: 'タップでブロックを落として積み上げよう', start: 'タップでスタート', best: 'ベスト',
       unit: function () { return '段'; }, F: function (n) { return nf(n) + '段'; },
       perfect: 'パーフェクト', avg: '平均タイミング誤差', rate: 'パーフェクト率', speed: '到達スピード', combo: '最大連続パーフェクト',
@@ -133,6 +145,10 @@
       shareText: function (s) { return 'タワー積み ' + this.F(s.floors) + ' 🎄 パーフェクト率 ' + pct(s.perfectRate) + ' · 平均誤差 ' + msx(s.avgMs) + '\nこの記録、超えられる？'; }
     },
     'zh-TW': {
+      rank: '排行榜', close: '關閉', anon: '訪客', me: '我', rankLoading: '載入中…', rankFail: '無法載入排行榜',
+      rankEmpty: '還沒有人上榜，搶下第一名吧！', rankNone: '還沒有紀錄。疊到 1 層以上就會上榜',
+      myRank: function (r, t) { return '我的排名：第 ' + nf(r) + ' 名 / ' + nf(t) + ' 人'; },
+      posted: function (r) { return '登上排行榜第 ' + nf(r) + ' 名'; }, postLater: '下一局結束時會再嘗試登上排行榜', postRejected: '這筆紀錄無法登上排行榜',
       name: '疊疊塔', sub: '動態視力挑戰', hint: '點擊放下方塊，一層層往上疊', start: '點擊開始', best: '最高',
       unit: function () { return '層'; }, F: function (n) { return nf(n) + ' 層'; },
       perfect: '完美', avg: '平均時機誤差', rate: '完美比例', speed: '最高速度', combo: '最多連續完美',
@@ -146,6 +162,10 @@
       shareText: function (s) { return '疊疊塔 ' + this.F(s.floors) + ' 🎄 完美 ' + pct(s.perfectRate) + ' · 平均誤差 ' + msx(s.avgMs) + '\n你能超越這個紀錄嗎？'; }
     },
     es: {
+      rank: 'Ranking', close: 'Cerrar', anon: 'Invitado', me: 'Tú', rankLoading: 'Cargando…', rankFail: 'No se pudo cargar el ranking',
+      rankEmpty: 'Aún no hay récords. ¡Sé el primero!', rankNone: 'Aún no tienes récord. Apila al menos 1 piso para entrar.',
+      myRank: function (r, t) { return 'Tu puesto: ' + nf(r) + '.º de ' + nf(t); },
+      posted: function (r) { return '¡Entraste al ranking! Puesto ' + nf(r); }, postLater: 'No se pudo guardar en el ranking. Lo reintentaremos tras la próxima partida.', postRejected: 'Esta partida no puede entrar al ranking.',
       name: 'Stack Eye', sub: 'Reto de reflejos', hint: 'Toca para soltar el bloque y apilarlo', start: 'Toca para empezar', best: 'Récord',
       unit: function (n) { return n === 1 ? 'piso' : 'pisos'; }, F: function (n) { return nf(n) + ' ' + this.unit(n); },
       perfect: '¡PERFECTO!', avg: 'Desfase medio', rate: 'Tasa de perfectos', speed: 'Velocidad máx.', combo: 'Mejor racha perfecta',
@@ -159,6 +179,10 @@
       shareText: function (s) { return 'Stack Eye: ' + this.F(s.floors) + ' 🎄 ' + pct(s.perfectRate) + ' perfectos · desfase medio ' + msx(s.avgMs) + '\n¿Puedes superarlo?'; }
     },
     pt: {
+      rank: 'Ranking', close: 'Fechar', anon: 'Convidado', me: 'Você', rankLoading: 'Carregando…', rankFail: 'Não foi possível carregar o ranking',
+      rankEmpty: 'Ainda não há recordes. Seja o primeiro!', rankNone: 'Ainda sem recorde. Empilhe pelo menos 1 andar para entrar.',
+      myRank: function (r, t) { return 'Sua posição: ' + nf(r) + 'º de ' + nf(t); },
+      posted: function (r) { return 'Você entrou no ranking! Posição ' + nf(r); }, postLater: 'Não foi possível salvar no ranking. Vamos tentar de novo após a próxima partida.', postRejected: 'Esta partida não pode entrar no ranking.',
       name: 'Stack Eye', sub: 'Desafio de reflexos', hint: 'Toque para soltar o bloco e empilhar', start: 'Toque para começar', best: 'Recorde',
       unit: function (n) { return n === 1 ? 'andar' : 'andares'; }, F: function (n) { return nf(n) + ' ' + this.unit(n); },
       perfect: 'PERFEITO!', avg: 'Desvio médio', rate: 'Taxa de perfeitos', speed: 'Velocidade máx.', combo: 'Melhor sequência perfeita',
@@ -172,6 +196,10 @@
       shareText: function (s) { return 'Stack Eye: ' + this.F(s.floors) + ' 🎄 ' + pct(s.perfectRate) + ' perfeitos · desvio médio ' + msx(s.avgMs) + '\nConsegue superar?'; }
     },
     id: {
+      rank: 'Peringkat', close: 'Tutup', anon: 'Tamu', me: 'Kamu', rankLoading: 'Memuat…', rankFail: 'Gagal memuat peringkat',
+      rankEmpty: 'Belum ada rekor. Jadilah yang pertama!', rankNone: 'Belum ada rekor. Tumpuk minimal 1 lantai untuk masuk peringkat.',
+      myRank: function (r, t) { return 'Peringkatmu: #' + nf(r) + ' dari ' + nf(t); },
+      posted: function (r) { return 'Masuk peringkat! #' + nf(r); }, postLater: 'Belum tersimpan ke peringkat. Akan dicoba lagi setelah permainan berikutnya.', postRejected: 'Permainan ini tidak bisa masuk peringkat.',
       name: 'Stack Eye', sub: 'Tantangan refleks', hint: 'Ketuk untuk menjatuhkan balok dan menumpuknya', start: 'Ketuk untuk mulai', best: 'Terbaik',
       unit: function () { return 'lantai'; }, F: function (n) { return nf(n) + ' lantai'; },
       perfect: 'SEMPURNA', avg: 'Selisih rata-rata', rate: 'Rasio sempurna', speed: 'Kecepatan maks.', combo: 'Rentetan sempurna terbaik',
@@ -278,7 +306,7 @@
   function reset() {
     S.stack = [{ x: (FIELD - BASE_W) / 2, w: BASE_W, hue: hueFor(0) }];
     S.combo = 0; S.drops = []; S.debris = []; S.fx = []; S.shake = 0;
-    S.camY = 0; S.summary = null; S.lastSpeed = START_SPEED;
+    S.camY = 0; S.summary = null; S.lastSpeed = START_SPEED; S.log = [];
     spawn();
   }
   function floors() { return S.stack.length - 1; }
@@ -294,10 +322,13 @@
       w: top.w, dir: fromLeft ? 1 : -1, v: v, hue: hueFor(n)
     };
     S.lastSpeed = v;
+    S.spawnAt = performance.now();
   }
 
   function start() {
     reset();
+    rankRun = { view: syncRankIdentity(), pendingId: null };
+    rank.post = '';
     S.state = 'play';
     startEl.hidden = true; overEl.hidden = true;
     audio();
@@ -308,6 +339,9 @@
     if (S.state !== 'play' || !S.cur) return;
     var top = S.stack[S.stack.length - 1];
     var cur = S.cur;
+    // 랭킹 서버가 같은 계산을 재현할 수 있게 위치를 소수 둘째 자리로 맞추고 [위치, 경과 ms]를 남긴다
+    cur.x = Math.round(cur.x * 100) / 100;
+    S.log.push([cur.x, Math.max(0, Math.round(performance.now() - S.spawnAt))]);
     var r = resolveDrop(top, cur, S.combo);
     var ms = (r.err / cur.v) * 1000;
     var level = S.stack.length;
@@ -351,6 +385,7 @@
     var isBest = sum.floors > best;
     if (isBest) { best = sum.floors; store.set(BEST_KEY, String(best)); }
     if (typeof root.gtag === 'function') { try { root.gtag('event', 'stackeye_end', { floors: sum.floors }); } catch (_) {} }
+    rankAfterGame(sum, S.log.slice(), rankRun);
     setTimeout(function () { showOver(sum, isBest); }, reduced() ? 250 : 700);
   }
 
@@ -371,6 +406,8 @@
     } else { oc.textContent = ''; oc.hidden = true; }
     setMsg('', '');
     prepareCard(sum);
+    syncRankIdentity();
+    renderRankLine();
     overEl.hidden = false;
     renderBest();
     if (lastKeyboard) { try { $('retry').focus({ preventScroll: true }); } catch (_) {} }
@@ -409,6 +446,197 @@
       done(legacyCopy(text));
     }
   }
+
+  // ---- 랭킹: 서버에는 게임 전용 무작위 credential과 판 기록만 보낸다 ----
+  var RANK_API = 'https://relay.cocy.io/api/rankings/stackeye';
+  var RANK_PREFIX = 'stackeye_private_rank_v2:';
+  var rank = { list: null, total: 0, me: null, loading: false, error: false, post: '', postRank: 0 };
+  var activeIdentity, rankEpoch = 0, rankRun = null, sending = new Set(), getSequence = 0;
+  function hex(bytes) { return Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
+  function randomHex(n) { return hex(crypto.getRandomValues(new Uint8Array(n))); }
+  // The unverified subject is only a local partition selector, never server auth.
+  // An unreadable token is not a guest: fail closed until it becomes readable.
+  function localIdentity() {
+    var tok = store.get('cocy_auth_token') || store.get('accessToken');
+    if (!tok) return 'guest';
+    try {
+      var b = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      var bytes = Uint8Array.from(atob(b), function (c) { return c.charCodeAt(0); });
+      var pl = JSON.parse(new TextDecoder().decode(bytes));
+      var sub = pl.sub || pl.userId || pl.user_id;
+      return typeof sub === 'string' && sub.length && sub.length <= 256 ? JSON.stringify([pl.iss || '', sub]) : null;
+    } catch (_) { return null; }
+  }
+  function syncRankIdentity() {
+    var identity = localIdentity();
+    if (identity !== activeIdentity) {
+      activeIdentity = identity; rankEpoch++;
+      Object.assign(rank, { list: null, total: 0, me: null, loading: false, error: false, post: '', postRank: 0 });
+      renderRankLine();
+      if (!rankPanel.hidden) renderRank();
+    }
+    return { identity: identity, epoch: rankEpoch };
+  }
+  function active(view) { var now = syncRankIdentity(); return now.epoch === view.epoch; }
+  async function rankKey(identity) {
+    if (!identity || !navigator.locks || !root.crypto || !crypto.subtle) return null;
+    return RANK_PREFIX + hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity))));
+  }
+  function rankState(key) {
+    try {
+      var s = JSON.parse(store.get(key));
+      if (s && /^[a-f0-9]{64}$/.test(s.secret)) return s;
+    } catch (_) {}
+    return null;
+  }
+  function better(a, b) { return !b || a.f > b.f || (a.f === b.f && a.p > b.p); }
+  // The lock protects short read/modify/write operations across all tabs. Never hold it across fetch.
+  function withRankState(key, fn) {
+    return navigator.locks.request(key, function () { return fn(rankState(key)); });
+  }
+  async function rankAfterGame(sum, log, run) {
+    try {
+      var key = await rankKey(run.view.identity);
+      if (!key) return;
+      if (sum.floors >= 1 && sum.floors < 1000 && log.length === sum.floors + 1) {
+        await withRankState(key, function (s) {
+          var score = { f: sum.floors, p: sum.perfectRate };
+          if (!s) s = { secret: randomHex(32), sent: null, pending: null };
+          if (!better(score, s.sent) || !better(score, s.pending)) return;
+          run.pendingId = randomHex(16);
+          s.pending = { id: run.pendingId, f: score.f, p: score.p, drops: log };
+          store.set(key, JSON.stringify(s));
+        });
+      }
+      // If login changed during play, keep the run in its starting partition, without posting now.
+      if (active(run.view)) trySendPending();
+    } catch (_) { /* Local play still works if ranking storage/crypto is unavailable. */ }
+  }
+  function rankFetch(url, options, secret) {
+    var headers = options.headers || {};
+    if (secret) headers.Authorization = 'Bearer ' + secret;
+    return fetch(url, Object.assign({}, options, { headers: headers, credentials: 'omit', redirect: 'error',
+      referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(15000) }));
+  }
+  function showPost(view, pend, state, place) {
+    if (!active(view) || !rankRun || rankRun.view.epoch !== view.epoch || rankRun.pendingId !== pend.id) return;
+    rank.post = state; rank.postRank = place || 0; renderRankLine();
+  }
+  async function trySendPending() {
+    var view = syncRankIdentity(), key, claimed = false, newer = false;
+    try {
+      key = await rankKey(view.identity);
+      if (!key || !active(view) || sending.has(key)) return;
+      var s = rankState(key), pend = s && s.pending;
+      if (!pend) return;
+      sending.add(key); claimed = true;
+      showPost(view, pend, 'sending');
+      if (!active(view)) return;
+      var state = 'later', me = null;
+      try {
+        var res = await rankFetch(RANK_API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ v: 1, floors: pend.f, drops: pend.drops }) }, s.secret);
+        var j = await res.json().catch(function () { return null; });
+        if (res.ok && j && j.success && j.me && Number.isInteger(j.me.rank) &&
+            Number.isInteger(j.me.floors) && Number.isInteger(j.me.perfect_rate)) {
+          state = 'ok'; me = j.me;
+        } else if (res.status === 400 || res.status === 413) state = 'rejected';
+      } catch (_) {}
+      await withRankState(key, function (current) {
+        if (!current || current.secret !== s.secret) return;
+        if (me) {
+          var sent = { f: me.floors, p: me.perfect_rate };
+          if (better(sent, current.sent)) current.sent = sent;
+        }
+        // A late response cannot consume a replacement pending record.
+        if (current.pending && current.pending.id === pend.id && state !== 'later') current.pending = null;
+        newer = !!current.pending && current.pending.id !== pend.id;
+        store.set(key, JSON.stringify(current));
+        showPost(view, pend, state, me && me.rank);
+      });
+      if (me && active(view)) {
+        getSequence++; rank.list = null; rank.me = null; rank.loading = false;
+        if (!rankPanel.hidden) loadRank();
+      }
+    } catch (_) {
+      /* Never reassign or drop pending data after a storage or network error. */
+    } finally {
+      if (claimed) sending.delete(key);
+      if (newer && active(view)) trySendPending();
+    }
+  }
+  function renderRankLine() {
+    var el = $('oRank'); if (!el) return;
+    var t = rank.post === 'ok' && rank.postRank ? T.posted(rank.postRank) : (rank.post === 'later' ? T.postLater : (rank.post === 'rejected' ? T.postRejected : ''));
+    el.textContent = t;
+    el.className = 'rankline' + (rank.post === 'ok' ? ' ok' : '');
+    el.hidden = !t;
+  }
+  async function loadRank() {
+    var view = syncRankIdentity();
+    if (rank.loading || typeof fetch !== 'function') return;
+    var seq = ++getSequence;
+    rank.loading = true; rank.error = false; renderRank();
+    try {
+      var key = await rankKey(view.identity), s = key && rankState(key);
+      if (!active(view) || seq !== getSequence) return;
+      var res = await rankFetch(RANK_API + '?limit=10', {}, s && s.secret);
+      var j = await res.json();
+      if (!active(view) || seq !== getSequence) return;
+      if (!res.ok || !j.success || !Array.isArray(j.rankings)) throw new Error('ranking unavailable');
+      rank.list = j.rankings.slice(0, 10); rank.total = j.total | 0; rank.me = j.me || null;
+    } catch (_) {
+      if (active(view) && seq === getSequence) rank.error = true;
+    } finally {
+      if (active(view) && seq === getSequence) { rank.loading = false; renderRank(); }
+    }
+  }
+  var rankPanel = $('rankPanel'), rankList = $('rankList'), rankMe = $('rankMe'), rankReturn = null;
+  function renderRank() {
+    rankList.textContent = '';
+    var status = $('rankStatus');
+    status.textContent = rank.loading && !rank.list ? T.rankLoading : (rank.error ? T.rankFail : (rank.list && !rank.list.length ? T.rankEmpty : ''));
+    status.hidden = !status.textContent;
+    (rank.list || []).forEach(function (x) {
+      var li = document.createElement('li');
+      if (x.is_me) li.className = 'me';
+      var no = document.createElement('span'); no.className = 'no'; no.textContent = nf(x.rank);
+      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = T.anon + (typeof x.alias === 'string' && /^[a-f0-9]{16}$/.test(x.alias) ? '#' + x.alias : '');
+      if (x.is_me) { var tag = document.createElement('em'); tag.textContent = T.me; nm.appendChild(tag); }
+      var fl = document.createElement('span'); fl.className = 'fl'; fl.textContent = T.F(x.floors | 0);
+      var pr = document.createElement('span'); pr.className = 'pr'; pr.textContent = pct(x.perfect_rate | 0);
+      li.appendChild(no); li.appendChild(nm); li.appendChild(fl); li.appendChild(pr);
+      rankList.appendChild(li);
+    });
+    rankMe.textContent = rank.list ? (rank.me && rank.me.rank ? T.myRank(rank.me.rank, Math.max(rank.total, rank.me.rank)) + ' · ' + T.F(rank.me.floors | 0) : T.rankNone) : '';
+  }
+  function openRank() {
+    syncRankIdentity();
+    rankReturn = document.activeElement;
+    rankPanel.hidden = false;
+    renderRank();
+    loadRank();
+    try { $('rankClose').focus({ preventScroll: true }); } catch (_) {}
+  }
+  function closeRank() {
+    rankPanel.hidden = true;
+    if (rankReturn && rankReturn.focus) { try { rankReturn.focus({ preventScroll: true }); } catch (_) {} }
+  }
+  // 이전에 못 보낸 기록이 있으면 페이지를 열 때 한 번 더 보낸다
+  setTimeout(trySendPending, 1500);
+  function refreshRankIdentity() {
+    var before = rankEpoch;
+    syncRankIdentity();
+    if (before !== rankEpoch) {
+      if (!rankPanel.hidden) loadRank();
+      trySendPending();
+    }
+  }
+  root.addEventListener('storage', function (e) {
+    if (e.key === null || e.key === 'cocy_auth_token' || e.key === 'accessToken') refreshRankIdentity();
+  });
+  root.addEventListener('focus', refreshRankIdentity);
+  document.addEventListener('visibilitychange', refreshRankIdentity);
 
   // ---- 결과 이미지 카드 (1080×1350, 겨울밤 + 눈 + 금별) ----
   var cardBlob = null, cardSum = null;
@@ -543,7 +771,7 @@
     else if (S.state === 'play') drop();
   }
   stage.addEventListener('pointerdown', function (e) {
-    if (e.target.closest && e.target.closest('button,a,select,label')) return;
+    if (e.target.closest && e.target.closest('button,a,select,label,#rankPanel')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     lastKeyboard = false;
     if (S.state === 'over') return;
@@ -552,7 +780,7 @@
   }, { passive: false });
   ['touchstart', 'touchend', 'dblclick', 'gesturestart', 'contextmenu'].forEach(function (ev) {
     stage.addEventListener(ev, function (e) {
-      if (e.target.closest && e.target.closest('button,a,select,label')) return;
+      if (e.target.closest && e.target.closest('button,a,select,label,#rankPanel')) return;
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
   });
@@ -560,8 +788,9 @@
     if (e.code !== 'Space' && e.key !== ' ' && e.key !== 'Enter') return;
     lastKeyboard = true;
     var ae = document.activeElement;
-    if (ae && ae.tagName === 'BUTTON' && (overEl.contains(ae) || ae === soundBtn)) return; // 버튼 기본 동작
+    if (ae && ae.tagName === 'BUTTON' && (overEl.contains(ae) || startEl.contains(ae) || rankPanel.contains(ae) || ae === soundBtn)) return; // 버튼 기본 동작
     if (ae && ae.tagName === 'SELECT') return; // 언어 선택 중
+    if (!rankPanel.hidden) return; // 랭킹 창이 열려 있을 때는 게임 입력을 받지 않는다
     if (e.repeat) { e.preventDefault(); return; }
     e.preventDefault();
     if (S.state === 'over') retry(); else act();
@@ -569,6 +798,10 @@
   $('retry').addEventListener('click', retry);
   $('copy').addEventListener('click', copyResult);
   $('share').addEventListener('click', shareResult);
+  $('rankBtn').addEventListener('click', openRank);
+  $('rankBtn2').addEventListener('click', openRank);
+  $('rankClose').addEventListener('click', closeRank);
+  rankPanel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closeRank(); } });
   // ---- 언어 수동 전환: 선택을 저장하고 같은 주소(lang 파라미터 제외)로 다시 연다 ----
   var langSel = $('langSel');
   LANGS.forEach(function (code) {
@@ -767,7 +1000,8 @@
         top: top ? { x: top.x, w: top.w } : null,
         cur: S.cur ? { x: S.cur.x, w: S.cur.w, dir: S.cur.dir, v: S.cur.v } : null,
         drops: S.drops.slice(), summary: S.summary, best: best,
-        challenge: CHAL, cardReady: !!cardBlob, lang: LANG
+        challenge: CHAL, cardReady: !!cardBlob, lang: LANG,
+        log: S.log.slice(), rankPost: rank.post, rankOpen: !rankPanel.hidden
       };
     },
     rules: Rules

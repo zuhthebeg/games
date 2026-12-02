@@ -96,7 +96,25 @@ body{position:fixed;inset:0;color:var(--ink);font:16px/1.45 system-ui,-apple-sys
 .btns2 button[hidden]{display:none}
 .chal{margin:14px auto 0;max-width:300px;padding:8px 14px;border-radius:999px;background:rgba(255,214,107,.14);border:1px solid rgba(255,214,107,.45);color:var(--gold);font-weight:800;font-size:14px;overflow-wrap:anywhere}
 .chal[hidden],.chalr[hidden]{display:none}
-.langsel{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:26px;padding:0 12px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--dim);font-size:14px;font-weight:700}
+.srow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:26px}
+.pill{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,214,107,.5);background:rgba(255,214,107,.12);color:var(--gold);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+#rankBtn2{flex:0 0 auto;padding:0 14px;background:rgba(255,214,107,.14);color:var(--gold);border:1px solid rgba(255,214,107,.45)}
+.rankline{margin:-6px 0 12px;font-size:13px;color:var(--dim);font-weight:700;overflow-wrap:anywhere}.rankline.ok{color:#8ff0b0}.rankline[hidden]{display:none}
+.rankp{background:rgba(6,10,26,.72);z-index:4}
+.rcard{max-height:calc(100% - 8px);overflow:auto}
+.rcard h2{margin:0 0 8px;font-size:20px}
+.rlist{list-style:none;margin:0;padding:0;text-align:left}
+.rlist li{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);font-size:14px}
+.rlist li.me{background:rgba(255,214,107,.12);border-radius:10px}
+.rlist .no{color:var(--dim);font-weight:800;text-align:center}
+.rlist .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rlist .nm em{font-style:normal;font-size:11px;margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--gold);color:#2a1d00;font-weight:800}
+.rlist .fl{font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rlist .pr{color:var(--dim);font-size:12px;min-width:3.4em;text-align:right;white-space:nowrap}
+.rme{margin:12px 0 14px;font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.rstat{color:var(--dim);margin:12px 0}.rstat[hidden]{display:none}
+#rankClose{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
+.langsel{position:relative;display:inline-flex;align-items:center;gap:6px;padding:0 12px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--dim);font-size:14px;font-weight:700}
 .langsel select{appearance:none;-webkit-appearance:none;background:transparent;border:0;color:var(--ink);font:inherit;font-weight:700;padding:8px 18px 8px 0;cursor:pointer;max-width:200px}
 .langsel::after{content:'▾';position:absolute;right:12px;pointer-events:none;color:var(--dim)}
 .langsel select:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px;border-radius:6px}
@@ -120,13 +138,17 @@ button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
     <p class="sbest" id="startBest"></p>
     <p class="chal" id="chal" hidden></p>
     <div class="go" data-t="start">탭하여 시작</div>
-    <label class="langsel"><span aria-hidden="true">🌐</span><select id="langSel"></select></label>
+    <div class="srow">
+      <button id="rankBtn" type="button" class="pill">🏆 <span data-t="rank">랭킹</span></button>
+      <label class="langsel"><span aria-hidden="true">🌐</span><select id="langSel"></select></label>
+    </div>
   </section>
   <section id="over" class="ov over" hidden role="dialog" aria-modal="true" aria-labelledby="oFloors">
     <div class="card">
       <div class="score"><span id="oFloors">0</span><small id="oUnit">층</small></div>
       <p class="best" id="oBest"></p>
       <p class="chalr" id="oChal" hidden></p>
+      <p class="rankline" id="oRank" hidden role="status" aria-live="polite"></p>
       <div class="stats">
         <div><b id="sAvg">–</b><span data-t="avg">평균 타이밍 오차</span></div>
         <div><b id="sRate">0%</b><span data-t="rate">퍼펙트 비율</span></div>
@@ -135,6 +157,7 @@ button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
       </div>
       <div class="btns">
         <button id="retry" type="button" data-t="retry">다시 하기</button>
+        <button id="rankBtn2" type="button">🏆 <span data-t="rank">랭킹</span></button>
       </div>
       <div class="btns btns2">
         <button id="share" type="button" data-t="share" hidden>공유하기</button>
@@ -144,7 +167,16 @@ button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
       <p class="msg" id="copyMsg" role="status" aria-live="polite"></p>
     </div>
   </section>
+  <section id="rankPanel" class="ov rankp" hidden role="dialog" aria-modal="true" aria-labelledby="rankTitle">
+    <div class="card rcard">
+      <h2 id="rankTitle">🏆 TOP 10</h2>
+      <p id="rankStatus" class="rstat" hidden></p>
+      <ol id="rankList" class="rlist"></ol>
+      <p id="rankMe" class="rme"></p>
+      <button id="rankClose" type="button" data-t="close">닫기</button>
+    </div>
+  </section>
 </main>
-<script src="/stackeye/game.js?v=20261130c"></script>
+<script src="/stackeye/game.js?v=20261203a"></script>
 </body>
 </html>
