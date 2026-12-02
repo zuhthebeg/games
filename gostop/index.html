@@ -171,9 +171,10 @@ body.dealing #myHand .hcard,body.dealing #tableCards .mgroup img{animation:dealI
 <div id="menu">
   <h1>🎴 맞고</h1>
   <p>화투 2인 맞고 · CPU 대전<br>광·띠·끗·피 · 고도리 · 고/스톱</p>
+  <details style="text-align:center;font-size:.85rem;max-width:330px"><summary>이 게임의 점수 규칙</summary><p>맞고는 7점, 3인 이상은 3점부터 고·스톱을 선택해요. 1고는 +1점, 2고는 +2점. 3고부터는 +2점에 ×2, 4고는 ×4예요. 싱글 맞고에서 승자가 피 10장 이상이고 패자가 6장 이하면 피박이에요. 온라인은 서버 정산을 따라요.</p></details>
   <button class="big-btn" onclick="newGame()">게임 시작 (맞고)</button>
   <button class="big-btn" style="background:var(--green);color:#0a1a12" onclick="openMultiplayer()">👥 온라인 멀티 (2~4인)</button>
-  <div style="display:flex;gap:6px;align-items:center;font-size:.82rem;color:var(--muted)">멀티 인원(빈자리 AI)
+  <div style="display:flex;gap:6px;align-items:center;font-size:.82rem;color:var(--muted)">멀티 인원(방장 기준)
     <div class="seg"><button data-seats="2" onclick="setSeats(2)">2인</button><button data-seats="3" onclick="setSeats(3)">3인</button><button data-seats="4" onclick="setSeats(4)">4인</button></div>
   </div>
   <div style="display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--muted);margin:2px 0">판돈
@@ -319,7 +320,7 @@ window.addEventListener('DOMContentLoaded', function(){
     ['광·띠·끗·피 · 고도리 · 고/스톱','光·帶·十·皮 · 五鳥 · Go/Stop'],
     ['게임 시작 (맞고)','開始遊戲'],['게임 시작','開始遊戲'],
     ['👥 온라인 멀티 (2~4인)','👥 線上多人 (2~4人)'],
-    ['멀티 인원(빈자리 AI)','多人人數(空位電腦)'],
+    ['멀티 인원(방장 기준)','多人人數(空位電腦)'],
     ['플레이 방법','玩法說明'],['맞고 방법','玩法說明'],
     ['고/스톱 최소점','Go/Stop 最低分'],['7점 (맞고)','7點'],
     ['🏆 랭킹','🏆 排行榜'],['어떤 패를 먹을까?','要吃哪張？'],
@@ -371,7 +372,7 @@ window.addEventListener('DOMContentLoaded', function(){
     ['광·띠·끗·피 · 고도리 · 고/스톱','Gwang·Tti·Kkeut·Pi · Godori · Go/Stop'],
     ['게임 시작 (맞고)','Start (Matgo)'],['게임 시작','Start Game'],
     ['👥 온라인 멀티 (2~4인)','👥 Online Multi (2-4P)'],
-    ['멀티 인원(빈자리 AI)','Players (empty = AI)'],
+    ['멀티 인원(방장 기준)','Players (empty = AI)'],
     ['플레이 방법','How to Play'],['맞고 방법','How to Play'],
     ['고/스톱 최소점','Go/Stop min score'],['7점 (맞고)','7pt (Matgo)'],
     ['🏆 랭킹','🏆 Ranking'],['어떤 패를 먹을까?','Which card to take?'],
@@ -882,7 +883,7 @@ function settle(winner,sc,opts){
   else {
     pt=sc.total; baseP=sc.total;
     if(G.goBy===winner && G.go>0){ goPtBonus=Math.min(G.go,2); pt+=goPtBonus; baseP=pt; if(G.go>=3){const f=Math.pow(2,G.go-2);mult*=f;multTags.push(G.go+'고 ×'+f);} tags.push(G.go+'고'); }  // 정통: 1·2고 +점, 3고부터 ×2
-    if(ls.pi<=6){ mult*=2; tags.push('피박'); multTags.push('피박 ×2'); }
+    if(sc.pi>=10 && ls.pi<=6){ mult*=2; tags.push('피박'); multTags.push('피박 ×2'); }
     if(sc.gw>=3 && ls.gw===0){ mult*=2; tags.push('광박'); multTags.push('광박 ×2'); }
     const wyul=G.players[winner].cap.filter(c=>c.role==='yul').length;
     if(wyul>=7){ mult*=2; tags.push('멍박'); multTags.push('멍박 ×2'); }    // 멍따(열끗 7장↑)
@@ -1143,7 +1144,7 @@ async function mpDrainAnim(){
 async function mpAnimateMove(ev, view){
   const p = (ev && ev.payload) || {};
   const isMove = ev && (ev.type==='play' || ev.type==='flip_turn' || ev.type==='flip_pick');
-  if(!isMove){ applyServerView(view); return; }
+  if(!isMove || matchMedia('(prefers-reduced-motion: reduce)').matches){ applyServerView(view); return; }
   // 최종 view의 모든 카드에서 id→객체 맵(상대가 낸 패 얼굴도 여기서 얻음)
   const cardOf = {};
   (view.table||[]).forEach(c=>cardOf[c.id]=c);
@@ -1162,12 +1163,12 @@ async function mpAnimateMove(ev, view){
     if(p.cardId) mid.myHand = (mid.myHand||[]).filter(c=>c.id!==p.cardId);
     const ap=(mid.players||[]).find(x=>x.seat===seat); if(ap && seat!==mid.mySeat && ap.handCount>0) ap.handCount--;
     try{ mpRender(mid); }catch(_){}
-    sound('play'); await sleep(320);
+    sound('play'); await sleep(180);
   }
   // (2) 뒤집기 — 중앙 크게 잠깐 보여준 뒤 해당 월 그룹에 안착
   if(p.flipCard && p.flipCard.file){
-    try{ sound('flip'); renderFlip(p.flipCard); }catch(_){}; await sleep(560);
-    if(mid){ mid.table=(mid.table||[]).concat([p.flipCard]); try{ mpRender(mid); }catch(_){}; await sleep(280); }
+    try{ sound('flip'); renderFlip(p.flipCard); }catch(_){}; await sleep(300);
+    if(mid){ mid.table=(mid.table||[]).concat([p.flipCard]); try{ mpRender(mid); }catch(_){}; await sleep(140); }
   }
   // (3) 먹기/안착 — 서버 최종 보드 적용(먹은 패는 cin 페이드로 무더기에 등장) + 특수룰 연출
   applyServerView(view);
@@ -1333,7 +1334,12 @@ function mpTapCard(i){
   const v=MP.view; if(!v||!v.isMyTurn||v.pending)return;
   if(MP._inflight && Date.now()-MP._inflight<3000) return;
   const myhand=v.myHand||[]; const c=myhand[i]; if(!c)return;
-  if(MP._sel!==i){ MP._sel=i; mpRender(v); return; }
+  if(MP._sel!==i){
+    MP._sel=i;
+    // Keep the tapped node alive between selection and confirmation.
+    Array.from($('myHand').children).forEach((el,j)=>el.classList.toggle('sel',j===i));
+    return;
+  }
   MP._sel=-1;
   const m=c.m, handCnt=myhand.filter(x=>x.m===m).length, bottom=mpSameMonth(v.table,m).length;
   if(handCnt>=3){ return mpAskBomb(c, bottom>=1); }
@@ -1374,6 +1380,12 @@ function mpResult(v){
   const iSatOut = v.out && v.out.seat===v.mySeat;
   $('r-title').textContent=v.winnerSeat==null?'나가리':(meWin?'🎉 승!':(iSatOut?'🃏 빠짐':'패배'));
   $('r-detail').innerHTML=mpEsc(v.endReason||'') + (iSatOut?('<br><span style="color:var(--gold)">'+((v.out.forced&&v.out.gwang>0)?('광 '+v.out.gwang+'장 팔고 빠짐 — 위로금'):'이 판 빠짐')+'</span>'):'');
+  const detail=v.settleDetail;
+  if(detail && Array.isArray(detail.losers)){
+    const rows=detail.losers.map(x=>{const pl=(v.players||[]).find(p=>p.seat===x.seat);return '<div>'+mpEsc(pl?.nickname||('좌석 '+(x.seat+1)))+' · '+mpEsc((x.tags||[]).join(' · ')||'기본')+' · '+Number(x.pay).toLocaleString()+'G</div>';});
+    $('r-detail').innerHTML+='<details><summary>좌석별 정산 보기</summary>'+rows.join('')+'</details>';
+  }
+  if(!detail && v.scores){ const rows=(v.players||[]).filter(pl=>Number.isFinite(v.scores[pl.id])).map(pl=>'<div>'+mpEsc(pl.nickname)+' · '+(v.scores[pl.id]>0?'+':'')+v.scores[pl.id].toLocaleString()+'G</div>'); if(rows.length) $('r-detail').innerHTML+='<details><summary>좌석별 정산 보기</summary>'+rows.join('')+'</details>'; }
   $('r-pt').innerHTML='<span style="color:'+(my>=0?'var(--green)':'var(--red)')+'">'+(my>=0?'+':'')+my.toLocaleString()+'G</span>';
   const leaveToMenu=()=>{ hide('result'); if(MP._poll)clearInterval(MP._poll); MP.active=false; MP._eventDriven=false; try{MP.client&&MP.client.leaveRoom&&MP.client.leaveRoom();}catch(e){} quitMenu(); };
   // #result 버튼: [다시] + [메뉴로]. 모듈(로비) 경로면 '다시'=대기실 합의 재대결(모델A), 아니면 숨김(레거시 REST).
@@ -1415,7 +1427,7 @@ function mpResult(v){
     var menu = document.getElementById('menu'); if (menu) menu.style.display='none';
     window.MP = window.MP || {};
     MP.ui = new MultiplayerLobby({
-      gameType:'gostop', gameName:'맞고·고스톱', maxPlayers:4, minPlayers:2, room: resumeRoom || undefined,
+      gameType:'gostop', gameName:'맞고·고스톱', maxPlayers:4, minPlayers:MP_SEATS, room: resumeRoom || undefined,
       container: document.body, userId: user, nickname: nick,
       // 인원 선택(2~4인) 반영. 빈자리는 '🤖 지금 시작' 버튼(fillAI)일 때만 AI로 채움.
       startConfig: function(){ return { seats: MP_SEATS, bet:(window.BET||1) }; },
@@ -1436,10 +1448,10 @@ function mpResult(v){
           var now=Date.now(); if(!ui._readyResentAt || now-ui._readyResentAt>800){ ui._readyResentAt=now; w.send(JSON.stringify({ type:'ready', ready: !!ui._iAmReady })); } }
       }catch(e){}
       // 결과창(게임 자체 #result)에서 상대가 나가면 공용 모듈이 감지 못함 → 직접 안내 + '다시' 대신 대기실 안내.
-      try{ var rs=document.getElementById('result'); if(ui._inGame && rs && rs.classList.contains('show') && (ui._roster.connections||0) < 2 && !ui._gsGoneShown){ ui._gsGoneShown=true;
+      try{ var rs=document.getElementById('result'); if(ui._inGame && rs && rs.classList.contains('show') && (ui._roster.connections||0) < (MP._humanCount || 2) && !ui._gsGoneShown){ ui._gsGoneShown=true;
         var dt=document.getElementById('r-detail'); if(dt) dt.insertAdjacentHTML('beforeend','<div style="margin-top:8px;color:var(--gold);font-weight:700">🚪 상대가 나갔어 — 재대전하려면 대기실에서 새 상대를 기다려야 해</div>');
         var rb=document.querySelectorAll('#result .close')[0]; if(rb && rb.textContent.indexOf('다시')>=0) rb.textContent='대기실로'; }
-        if((ui._roster.connections||0) >= 2) ui._gsGoneShown=false; }catch(e){}
+        if((ui._roster.connections||0) >= (MP._humanCount || 2)) ui._gsGoneShown=false; }catch(e){}
       return orig.apply(ui, arguments); };
     })(MP.ui);
     MP.client = MP.ui;       // gostop은 MP.client.sendAction/leaveRoom/getMyUserId 사용 → 로비가 제공
@@ -1448,6 +1460,7 @@ function mpResult(v){
 
   // DO/모듈 경로 게임 시작(최초/재대결). 이벤트구동 렌더 + 첫 view 적용.
   function doGameStart(rs){
+    MP._humanCount = Math.max(2, MP.ui._roster.connections || 0);
     clearGostopHint(); MP.active = true; MP.myUserId = MP.ui.getMyUserId(); MP._sel = -1; MP._resultShown = false; MP._inflight = 0; MP._pickCtx = null;
     ['gostop','pickAsk','bombAsk','sitAsk','result'].forEach(function(id){ try{ hide(id); }catch(_){} });   // 이전 판 팝업 잔존 방지(재대전)
     MP._prevTable = null; MP._prevCap = null; MP._prevGo = undefined;
