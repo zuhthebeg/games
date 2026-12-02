@@ -1,5 +1,7 @@
-# StackEye watch client
+# StackEye broadcast and watch
 
-Publisher UI is opt-in and takes only the explicitly mapped frame from `game.js`. The spectator page does not import `game.js`, wallet, ranking, or analytics. The fragment contains only locale and read capability; it stays in the browser URL so the viewer can reload. Clipboard and QR are local. The QR encoder is vendored from the npm `qrcode-generator@1.4.4` tarball (MIT; see `QR-LICENSE.txt`), unmodified except for the appended ESM export and whitespace normalization.
+The published game (GitHub Pages) keeps existing solo/ranking behavior and HTML, including its existing tracking. Build a separate Workers Static Assets bundle with `node stackeye/watch/build.cjs NEW_DIRECTORY ORIGIN`. It copies an explicit file allowlist and strips wallet, tracking and external metadata from all seven localized play variants. No code or storage is shared across origins at runtime. Broadcast play is explicitly **unranked**. Enter `/stackeye/` on the dedicated origin and opt in to start; nothing connects before clicking the create button.
 
-See the standalone `games-server/stackeye-watch/README.md` for loopback tests and operational requirements.
+The watch URL is `/stackeye/watch/#<locale>.<read-key>` on that same dedicated origin. Copy/QR are local, the fragment never reaches HTTP, and the viewer makes only read-capability WebSocket upgrades (no messages, ranking/wallet runtime or storage writes). All routes get CSP response headers, no-referrer, no framing, and opener isolation. The QR encoder is vendored from `qrcode-generator@1.4.4` (MIT; `QR-LICENSE.txt`).
+
+See games-server `stackeye-watch/README.md` for requirements, local validation and ceilings. Do not publish the isolated bundle on `game.cocy.io` or turn on analytics for it.

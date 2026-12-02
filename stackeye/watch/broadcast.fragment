@@ -1,0 +1,12 @@
+  <dialog id="watchPanel" aria-labelledby="watchTitle">
+    <h2 id="watchTitle" data-watch="share"></h2>
+    <p role="status"></p>
+    <div id="watchDetails" hidden>
+      <p data-watch="hint"></p>
+      <canvas role="img" hidden></canvas>
+      <input type="text" readonly hidden spellcheck="false" autocomplete="off" data-clarity-mask="true" />
+      <button id="watchCopy" type="button" class="pill" data-watch="copy"></button>
+    </div>
+    <button id="watchStop" type="button" class="pill" data-watch="stop" hidden></button>
+    <button id="watchClose" type="button" class="pill" data-watch="close" autofocus></button>
+  </dialog>

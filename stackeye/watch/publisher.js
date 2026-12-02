@@ -1,5 +1,5 @@
-import { copyFor } from './strings.js?v=33943a';
-import { request, readKey, writeKey } from './transport.js?v=33943a';
+import { copyFor } from './strings.js?v=33949a';
+import { connect, request, readKey, writeKey } from './transport.js?v=33949a';
 
 export function mount(lang, snapshot) {
   const T = copyFor(lang), panel = document.querySelector('#watchPanel');
@@ -22,29 +22,24 @@ export function mount(lang, snapshot) {
   function clear(message) {
     ++attempt;
     clearTimeout(timer);
+    session?.socket?.close();
     session = null; pending = false; stopButton.hidden = true; share.hidden = true; input.hidden = true; input.value = ''; qr.hidden = true;
     qr.getContext('2d').clearRect(0, 0, qr.width, qr.height);
     status.textContent = message || '';
     update();
   }
-  async function send(s) {
+  // Coalesce visual transitions; velocity/bounce is rendered locally by the viewer.
+  // Between transitions, resample motion or transmit a one-byte idle heartbeat.
+  function send(s, force) {
     if (s !== session) return;
-    let delay = 500;
-    try {
-      const frame = snapshot();
-      const r = await request('PUT', s, frame);
-      if (s !== session) return;
-      if (r.status === 410) { clear(T.ended); return; }
-      if (!r.ok) {
-        if (r.status === 429) delay = 1000;
-        status.textContent = T.retry;
-      } else {
-        if (status.textContent === T.retry || status.textContent === T.joining) status.textContent = '';
-        if (!s.url) showLink(s);
-        delay = frame.state === 'play' ? 125 : 500;
-      }
-    } catch (_) { if (s === session) status.textContent = T.retry; }
-    if (s === session) timer = setTimeout(() => send(s), delay);
+    clearTimeout(timer);
+    const wait = Math.max(0, s.sent + 350 - Date.now());
+    if (wait) { timer = setTimeout(() => send(s, force), wait); return; }
+    const frame = snapshot();
+    const data = !force && !s.dirty && frame.state !== 'play' ? 'h' : JSON.stringify(frame);
+    if (!s.socket.send(data)) return;
+    s.sent = Date.now(); s.dirty = false;
+    timer = setTimeout(() => send(s, false), 7000);
   }
   async function showLink(s) {
     s.url = new URL(`/stackeye/watch/#${lang}.${s.read}`, location.origin).href;
@@ -69,7 +64,7 @@ export function mount(lang, snapshot) {
     if (!panel.open) panel.showModal();
     if (session || pending) return;
     pending = true; status.textContent = T.joining;
-    const id = ++attempt;
+    const id = ++attempt, start = Date.now();
     try {
       const r = await request('POST');
       if (!r.ok) throw Error();
@@ -79,11 +74,23 @@ export function mount(lang, snapshot) {
       session = s; pending = false; update();
       // Stop remains available even if the first snapshot is not delivered.
       stopButton.hidden = false;
-      void send(s);
+      s.sent = 0;
+      s.socket = connect(s, {
+        opened: () => { s.dirty = true; send(s, true); },
+        received: data => {
+          if (data !== 'a') return false;
+          if (status.textContent === T.retry || status.textContent === T.joining) status.textContent = '';
+          if (!s.url) void showLink(s);
+          return true;
+        },
+        retrying: () => { clearTimeout(timer); status.textContent = T.retry; },
+        ended: () => { if (s === session) clear(T.ended); }
+      }, start);
     } catch (_) { if (id === attempt) clear(T.failed); }
   }
   async function stop() {
     const old = session;
+    if (!old) return;
     clear(T.ended);
     const id = attempt;
     try {
@@ -111,4 +118,5 @@ export function mount(lang, snapshot) {
   // Page departure stops publishing even if the keepalive cannot reach the relay.
   window.addEventListener('pagehide', () => { if (session) void stop(); else if (pending) clear(); });
   update();
+  return () => { if (session) { session.dirty = true; send(session, false); } };
 }

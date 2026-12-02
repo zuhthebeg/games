@@ -264,6 +264,7 @@
     set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } }
   };
   // 공유 링크로 받은 친구 기록(?c=n). 정수 1~999만 받고 화면에는 textContent로만 쓴다.
+  var broadcast = document.documentElement.hasAttribute('data-broadcast'), watchChange = function () {};
   var CHAL = parseChallengeQ(root.location && root.location.search);
   var BEST_KEY = 'stackeye_best';
   var SOUND_KEY = 'stackeye_sound';
@@ -369,10 +370,10 @@
 
   function start() {
     reset();
-    rankRun = { view: syncRankIdentity(), pendingId: null };
+    if (!broadcast) rankRun = { view: syncRankIdentity(), pendingId: null };
     rank.post = '';
     S.state = 'play';
-    stage.dataset.watchPlaying = '1';
+    if (broadcast) { stage.dataset.watchPlaying = '1'; watchChange(); }
     startEl.hidden = true; overEl.hidden = true;
     audio();
     if (typeof root.gtag === 'function') { try { root.gtag('event', 'stackeye_start'); } catch (_) {} }
@@ -384,7 +385,7 @@
     var cur = S.cur;
     // 랭킹 서버가 같은 계산을 재현할 수 있게 위치를 소수 둘째 자리로 맞추고 [위치, 경과 ms]를 남긴다
     cur.x = Math.round(cur.x * 100) / 100;
-    S.log.push([cur.x, Math.max(0, Math.round(performance.now() - S.spawnAt))]);
+    if (!broadcast) S.log.push([cur.x, Math.max(0, Math.round(performance.now() - S.spawnAt))]);
     var r = resolveDrop(top, cur, S.combo);
     var ms = (r.err / cur.v) * 1000;
     var level = S.stack.length;
@@ -408,6 +409,7 @@
       sfxPerfect(S.combo); buzz(18);
     }
     spawn();
+    watchChange();
   }
 
   function addDebris(x, w, level, hue, dir) {
@@ -429,7 +431,8 @@
     var isBest = sum.floors > best;
     if (isBest) { best = sum.floors; store.set(BEST_KEY, String(best)); }
     if (typeof root.gtag === 'function') { try { root.gtag('event', 'stackeye_end', { floors: sum.floors }); } catch (_) {} }
-    rankAfterGame(sum, S.log.slice(), rankRun);
+    if (!broadcast) rankAfterGame(sum, S.log.slice(), rankRun);
+    watchChange();
     setTimeout(function () { showOver(sum, isBest); }, reduced() ? 250 : 700);
   }
 
@@ -450,7 +453,7 @@
     } else { oc.textContent = ''; oc.hidden = true; }
     setMsg('', '');
     prepareCard(sum);
-    syncRankIdentity();
+    if (!broadcast) syncRankIdentity();
     renderRankLine();
     overEl.hidden = false;
     renderBest();
@@ -667,20 +670,22 @@
     if (rankReturn && rankReturn.focus) { try { rankReturn.focus({ preventScroll: true }); } catch (_) {} }
   }
   // 이전에 못 보낸 기록이 있으면 페이지를 열 때 한 번 더 보낸다
-  setTimeout(trySendPending, 1500);
-  function refreshRankIdentity() {
-    var before = rankEpoch;
-    syncRankIdentity();
-    if (before !== rankEpoch) {
-      if (!rankPanel.hidden) loadRank();
-      trySendPending();
+  if (!broadcast) {
+    setTimeout(trySendPending, 1500);
+    function refreshRankIdentity() {
+      var before = rankEpoch;
+      syncRankIdentity();
+      if (before !== rankEpoch) {
+        if (!rankPanel.hidden) loadRank();
+        trySendPending();
+      }
     }
+    root.addEventListener('storage', function (e) {
+      if (e.key === null || e.key === 'cocy_auth_token' || e.key === 'accessToken') refreshRankIdentity();
+    });
+    root.addEventListener('focus', refreshRankIdentity);
+    document.addEventListener('visibilitychange', refreshRankIdentity);
   }
-  root.addEventListener('storage', function (e) {
-    if (e.key === null || e.key === 'cocy_auth_token' || e.key === 'accessToken') refreshRankIdentity();
-  });
-  root.addEventListener('focus', refreshRankIdentity);
-  document.addEventListener('visibilitychange', refreshRankIdentity);
 
   // ---- 결과 이미지 카드 (1080×1350, 겨울밤 + 눈 + 금별) ----
   var cardBlob = null, cardSum = null;
@@ -844,8 +849,10 @@
   $('retry').addEventListener('click', retry);
   $('copy').addEventListener('click', copyResult);
   $('share').addEventListener('click', shareResult);
-  $('rankBtn').addEventListener('click', openRank);
-  $('rankBtn2').addEventListener('click', openRank);
+  if (!broadcast) {
+    $('rankBtn').addEventListener('click', openRank);
+    $('rankBtn2').addEventListener('click', openRank);
+  }
   $('rankClose').addEventListener('click', closeRank);
   rankPanel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closeRank(); } });
   // ---- 언어 수동 전환: 선택을 저장하고 같은 주소(lang 파라미터 제외)로 다시 연다 ----
@@ -1044,12 +1051,12 @@
     }
     var floor = floors();
     return { floor: floor, state: S.state, blocks: S.stack.slice(-20).map(block),
-      moving: S.state === 'play' && S.cur ? block(S.cur) : null,
-      perfect: S.state === 'play' && S.fx.some(function (f) { return f.kind === 'ring' && f.level === floor; }) };
+      moving: S.state === 'play' && S.cur ? block(S.cur).concat(S.cur.dir) : null,
+      perfect: S.state === 'play' && Boolean(S.drops.length && S.drops[S.drops.length - 1].perfect) };
   }
-  if ($('watchPanel')) {
-    import('/stackeye/watch/publisher.js?v=33943a').then(function (m) {
-      m.mount(LANG, watchSnapshot);
+  if (broadcast && $('watchPanel')) {
+    import('/stackeye/watch/publisher.js?v=33949a').then(function (m) {
+      watchChange = m.mount(LANG, watchSnapshot);
     }).catch(function () {}); // Optional UI; no dependency for solo or rank.
   }
 

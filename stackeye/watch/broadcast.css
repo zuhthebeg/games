@@ -1,0 +1,12 @@
+#watchOver{margin-top:8px;min-height:34px;font-size:13px}
+#watchLive{left:10px;right:auto;display:none}
+#stage[data-watch-playing] #watchLive:not([hidden]){display:block}
+.watch-launch.live{color:#8ff0b0}
+#watchPanel{box-sizing:border-box;width:min(360px,calc(100% - 32px));max-height:calc(100% - 32px);text-align:center;padding:18px;border-radius:20px;color:var(--ink);background:#111b37;border:1px solid var(--line);cursor:auto;touch-action:auto}
+#watchPanel::backdrop{background:rgba(6,10,26,.74)}
+#watchPanel h2{margin:0;font-size:20px}#watchPanel p{font-size:14px;color:var(--dim);margin:8px 0}
+#watchPanel canvas{width:min(185px,100%);height:auto;image-rendering:pixelated;margin:4px auto}
+#watchPanel input{box-sizing:border-box;width:100%;padding:8px;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:#0e1a3a;color:var(--ink);font:inherit;font-size:13px;user-select:text;-webkit-user-select:text}
+#watchPanel button{margin:4px 2px}#watchStop{color:#ffb1b1;border-color:#ffb1b1}
+#watchStart{margin-top:8px}
+#stage{top:env(safe-area-inset-top)}

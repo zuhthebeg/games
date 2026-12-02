@@ -1,5 +1,5 @@
-import { copyFor, languages } from './strings.js?v=33943a';
-import { request, readKey } from './transport.js?v=33943a';
+import { copyFor, languages } from './strings.js?v=33949a';
+import { connect, readKey } from './transport.js?v=33949a';
 
 // No game runtime, account, analytics, or ranking assets are loaded here.
 const [lang, key, extra] = location.hash.slice(1).split('.');
@@ -23,7 +23,7 @@ if (document.fullscreenEnabled) {
   document.addEventListener('fullscreenchange', () => full.setAttribute('aria-pressed', Boolean(document.fullscreenElement)));
 }
 const format = new Intl.NumberFormat(chosen);
-let frame = null, last = null, changed = 0, cam = 0, raf = 0;
+let perfectTimer = 0, frame = null, changed = 0, cam = 0, raf = 0;
 function message(text) { if (status.textContent !== text) status.textContent = text; }
 function render(now) {
   const dpr = Math.min(2, devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight;
@@ -47,47 +47,49 @@ function render(now) {
   }
   for (let i = 0; i < frame.blocks.length; i++) block(frame.blocks[i], frame.floor + 1 - frame.blocks.length + i);
   if (frame.moving) {
-    const [x, width] = frame.moving;
-    const from = last?.moving && last.floor === frame.floor && last.moving[1] === width ? last.moving[0] : x;
-    const p = reduced.matches ? 1 : Math.min(1, (now - changed) / 130);
-    block([from + (x - from) * p, width], frame.floor + 1, true);
+    const [x, width, dir] = frame.moving;
+    const [topX] = frame.blocks.at(-1);
+    const lo = Math.min(-40, topX - width - 24), hi = Math.max(340 - width, topX + width + 24);
+    const span = hi - lo, period = 2 * span;
+    const speed = Math.min(430, 150 + 8 * frame.floor);
+    const elapsed = reduced.matches ? 0 : Math.min(12, (now - changed) / 1000);
+    const phase = (((dir > 0 ? x - lo : period - (x - lo)) + elapsed * speed) % period + period) % period;
+    block([reduced.matches ? x : lo + Math.min(phase, period - phase), width], frame.floor + 1, true);
   }
   raf = requestAnimationFrame(render);
 }
 function display(next) {
-  if (next.moving?.[0] !== frame?.moving?.[0] || next.floor !== frame?.floor || next.state !== frame?.state) {
-    last = frame;
-    changed = performance.now();
-  }
+  const newPerfect = next.perfect && (next.floor !== frame?.floor || frame?.state !== 'play');
+  changed = performance.now();
   frame = next;
   const count = format.format(next.floor);
   if (score.textContent !== count) score.textContent = count;
   score.hidden = next.state === 'ready';
-  message(next.state === 'over' ? T.over : next.state === 'ready' ? T.waiting : next.perfect ? T.perfect : T.live);
+  if (newPerfect || status.textContent !== T.perfect || next.state !== 'play') {
+    clearTimeout(perfectTimer);
+    message(next.state === 'over' ? T.over : next.state === 'ready' ? T.waiting : newPerfect ? T.perfect : T.live);
+    if (newPerfect) perfectTimer = setTimeout(() => message(T.live), 700);
+  }
   if (!raf) raf = requestAnimationFrame(render);
 }
 function erase() {
-  frame = null; last = null; cam = 0;
+  clearTimeout(perfectTimer);
+  frame = null; cam = 0;
   cancelAnimationFrame(raf); raf = 0;
   score.hidden = true;
   render(performance.now());
 }
-let delay = 500;
-async function poll() {
-  try {
-    const r = await request('GET', { read: key });
-    if (r.status === 410) { erase(); message(T.ended); return; }
-    if (!r.ok) throw Error();
-    if (r.status === 204) message(T.joining);
-    else display(await r.json());
-    delay = document.hidden ? 1000 : frame?.state === 'play' ? 150 : 500;
-  } catch (_) {
-    erase(); message(T.retry);
-    delay = Math.min(2500, Math.max(500, delay * 2));
-  }
-  setTimeout(poll, delay);
-}
 window.addEventListener('resize', () => { if (!raf) render(performance.now()); });
 render(performance.now());
-if (!extra && readKey.test(key || '') && languages.includes(lang)) { message(T.joining); void poll(); }
-else message(T.ended);
+if (!extra && readKey.test(key || '') && languages.includes(lang)) {
+  message(T.joining);
+  const connection = connect({ read: key }, {
+    received: data => {
+      if (data === 'h') return Boolean(frame);
+      try { display(JSON.parse(data)); return true; } catch (_) { return false; }
+    },
+    retrying: () => { erase(); message(T.retry); },
+    ended: () => { erase(); message(T.ended); }
+  });
+  window.addEventListener('pagehide', () => { connection.close(); erase(); message(T.ended); });
+} else message(T.ended);
