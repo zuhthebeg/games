@@ -24,7 +24,6 @@
 - [지뢰찾기](https://game.cocy.io/minesweeper/): 난이도별 골드 보상! 클리어 보너스 + 시간 보너스
 - [벽돌깨기](https://game.cocy.io/breakout/): 클래식 벽돌깨기 게임
 - [라인러시 / Line Rush](https://game.cocy.io/linerush/): 라인을 그어 영역을 확보하고 배경을 해방하는 터치 아케이드
-- [K-OSTOP · 열두 달 화투방](https://game.cocy.io/k-ostop/): 한국어 맞고와 친구 테이블.
 - [탑쌓기 · 동체시력 챌린지](https://game.cocy.io/stackeye/): 좌우로 움직이는 블록을 탭 한 번으로 떨어뜨려 높이 쌓는 아케이드. 퍼펙트 연속 보너스와 평균 타이밍 오차·퍼펙트 비율 기록. 한국어·English·繁體中文.
 - [당구 3D · 3구](https://game.cocy.io/billiards3d/): 3D 쓰리쿠션 당구 - 당점·두께·잉글리시 물리, 파이브앤하프 다이아몬드 시스템·끊어/밀어 스트로크
 
