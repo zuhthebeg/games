@@ -319,6 +319,7 @@
     </div>
 
     <div class="container">
+        <p id="hotInfo" hidden style="margin:0 0 12px;color:#a1a1aa;font-size:.875rem"></p>
         <div class="grid" id="appGrid"></div>
         <div class="empty" id="emptyState" style="display:none;">표시할 게임이 없습니다</div>
     </div>
@@ -329,6 +330,9 @@
 
     <script>
         let apps = [];
+        let hotSnapshot = null;
+        const HOT_MAX_AGE = 48*3600000;
+        const HOT_CACHE_KEY = 'portal_hot_visits_v1';
         let currentFilter = 'all';
         let currentUser = null;
 
@@ -339,11 +343,11 @@
             if(l.startsWith('ko')) return 'ko';
             return 'en'; })();
         const PORTAL_I18N = {
-            ko: { login:'로그인', logout:'로그아웃', logoutConfirm:'로그아웃 하시겠습니까?', empty:'표시할 게임이 없습니다', profile:'내 프로필',
+            ko: { login:'로그인', logout:'로그아웃', logoutConfirm:'로그아웃 하시겠습니까?', empty:'표시할 게임이 없습니다', hotEmpty:'표시할 인기 게임이 없습니다.', hotInfo:'최근 완료된 24시간 방문 수 기준 상위 5개', profile:'내 프로필',
                   langBtn:'🌐 繁中', tabs:{ all:'전체', hot:'🔥 인기', new:'🆕 신규', multi:'👥 멀티', board:'♟️ 보드', card:'🃏 카드', puzzle:'🧩 퍼즐', arcade:'🕹️ 아케이드', tool:'🛠️ 도구' } },
-            'zh-TW': { login:'登入', logout:'登出', logoutConfirm:'確定要登出嗎？', empty:'沒有可顯示的遊戲', profile:'我的檔案',
+            'zh-TW': { login:'登入', logout:'登出', logoutConfirm:'確定要登出嗎？', empty:'沒有可顯示的遊戲', hotEmpty:'目前沒有可顯示的熱門遊戲。', hotInfo:'按最近完整 24 小時的造訪次數排列，最多 5 款', profile:'我的檔案',
                   langBtn:'🌐 EN', tabs:{ all:'全部', hot:'🔥 熱門', new:'🆕 新作', multi:'👥 多人', board:'♟️ 棋盤', card:'🃏 紙牌', puzzle:'🧩 益智', arcade:'🕹️ 街機', tool:'🛠️ 工具' } },
-            en: { login:'Log in', logout:'Log out', logoutConfirm:'Log out?', empty:'No games to show', profile:'My Profile',
+            en: { login:'Log in', logout:'Log out', logoutConfirm:'Log out?', empty:'No games to show', hotEmpty:'No popular games to show right now.', hotInfo:'Top 5 by visits over the latest completed 24 hours', profile:'My Profile',
                   langBtn:'🌐 한국어', tabs:{ all:'All', hot:'🔥 Hot', new:'🆕 New', multi:'👥 Multi', board:'♟️ Board', card:'🃏 Card', puzzle:'🧩 Puzzle', arcade:'🕹️ Arcade', tool:'🛠️ Tools' } }
         };
         function tt(k){ return (PORTAL_I18N[LANG]||PORTAL_I18N.ko)[k]; }
@@ -439,7 +443,7 @@
         };
 
         function getGameId(url) {
-            const match = url.match(/game\.cocy\.io\/([^\/]+)/);
+            const match = url.match(/^https:\/\/(?:game|page)\.cocy\.io\/([a-z0-9-]+)(?:\/|$)/);
             return match ? match[1] : '';
         }
 
@@ -451,12 +455,35 @@
             return categories[filter]?.includes(gameId) || false;
         }
 
-        Promise.all([fetch('apps.json', {cache:'no-cache'}).then(r=>r.json()),
-            fetch('portal-hot.json', {cache:'no-cache'}).then(r=>r.json()).catch(()=>null)]).then(([data,snapshot])=>{
-            const now=Date.now(), age=now-Date.parse(snapshot?.asOf);
-            const hot=age>=0 && age<48*3600000 && Array.isArray(snapshot?.hot)?snapshot.hot:[];
-            apps=data.map(app=>({...app,hotRank:hot.indexOf(getGameId(app.url)),isNew:app.registeredAt*1000<=now && now-app.registeredAt*1000<14*86400000}));
+        function freshHot(snapshot, now = Date.now()) {
+            const age = now-Date.parse(snapshot?.asOf);
+            const hot = snapshot?.hot;
+            return age>=0 && age<HOT_MAX_AGE && Array.isArray(hot) && hot.length<=5 &&
+                new Set(hot).size===hot.length && hot.every(id => typeof id==='string' && /^[a-z0-9-]+$/.test(id));
+        }
+
+        async function loadHot() {
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem(HOT_CACHE_KEY)); } catch (_) {}
+            if (!freshHot(saved)) saved = null;
+            try {
+                const response = await fetch('portal-hot.json', {cache:'no-cache', signal:AbortSignal.timeout(5000)});
+                if (!response.ok) return saved;
+                const snapshot = await response.json();
+                if (!freshHot(snapshot) || (saved && Date.parse(saved.asOf)>Date.parse(snapshot.asOf))) return saved;
+                try { localStorage.setItem(HOT_CACHE_KEY, JSON.stringify(snapshot)); } catch (_) {}
+                return snapshot;
+            } catch (_) { return saved; }
+        }
+
+        Promise.all([fetch('apps.json', {cache:'no-cache'}).then(r=>r.json()), loadHot()]).then(([data,snapshot])=>{
+            apps = data;
+            hotSnapshot = snapshot;
             renderApps();
+            if (freshHot(snapshot)) setTimeout(renderApps, Math.max(0, Date.parse(snapshot.asOf)+HOT_MAX_AGE-Date.now()));
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && hotSnapshot && !freshHot(hotSnapshot)) renderApps();
         });
 
         document.querySelectorAll('.tab').forEach(tab => {
@@ -474,9 +501,16 @@
             const grid = document.getElementById('appGrid');
             const empty = document.getElementById('emptyState');
             
-            const filtered = apps.filter(app => matchCategory(app, currentFilter)).sort((a,b)=>
-                (currentFilter==='new'?0:((a.hotRank<0?999:a.hotRank)-(b.hotRank<0?999:b.hotRank))) || b.registeredAt-a.registeredAt);
-            empty.textContent=currentFilter==='hot'?({ko:'현재 급상승 기준을 충족한 게임이 없습니다.',en:'No trending games right now.','zh-TW':'目前沒有符合熱門標準的遊戲。'}[LANG]||tt('empty')):tt('empty');
+            const info = document.getElementById('hotInfo');
+            const hotTab = currentFilter==='hot';
+            const now = Date.now();
+            const hot = freshHot(hotSnapshot, now) ? hotSnapshot.hot : [];
+            info.hidden = !hotTab;
+            info.textContent = tt('hotInfo');
+            const filtered = apps.map(app=>({...app,hotRank:hot.indexOf(getGameId(app.url)),isNew:app.registeredAt*1000<=now && now-app.registeredAt*1000<14*86400000}))
+                .filter(app => matchCategory(app, currentFilter)).sort((a,b)=>
+                    (currentFilter==='new'?0:((a.hotRank<0?999:a.hotRank)-(b.hotRank<0?999:b.hotRank))) || b.registeredAt-a.registeredAt);
+            empty.textContent=tt(hotTab?'hotEmpty':'empty');
 
             if (filtered.length === 0) {
                 grid.innerHTML = '';
