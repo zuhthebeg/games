@@ -372,6 +372,7 @@
     rankRun = { view: syncRankIdentity(), pendingId: null };
     rank.post = '';
     S.state = 'play';
+    stage.dataset.watchPlaying = '1';
     startEl.hidden = true; overEl.hidden = true;
     audio();
     if (typeof root.gtag === 'function') { try { root.gtag('event', 'stackeye_start'); } catch (_) {} }
@@ -419,6 +420,7 @@
 
   function gameOver() {
     S.state = 'over';
+    delete stage.dataset.watchPlaying;
     S.overAt = performance.now();
     sfxMiss(); buzz([30, 40, 30]);
     if (!reduced()) S.shake = 8;
@@ -813,7 +815,7 @@
     else if (S.state === 'play') drop();
   }
   stage.addEventListener('pointerdown', function (e) {
-    if (e.target.closest && e.target.closest('button,a,select,label,#rankPanel')) return;
+    if (e.target.closest && e.target.closest('button,a,select,label,#rankPanel,#watchPanel')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     lastKeyboard = false;
     if (S.state === 'over') return;
@@ -822,14 +824,16 @@
   }, { passive: false });
   ['touchstart', 'touchend', 'dblclick', 'gesturestart', 'contextmenu'].forEach(function (ev) {
     stage.addEventListener(ev, function (e) {
-      if (e.target.closest && e.target.closest('button,a,select,label,#rankPanel')) return;
+      if (e.target.closest && e.target.closest('button,a,select,label,#rankPanel,#watchPanel')) return;
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
   });
   root.addEventListener('keydown', function (e) {
+    if ($('watchPanel') && $('watchPanel').open) return;
     if (e.code !== 'Space' && e.key !== ' ' && e.key !== 'Enter') return;
     lastKeyboard = true;
     var ae = document.activeElement;
+    if (ae && ae.classList.contains('watch-launch')) return;
     if (ae && ae.tagName === 'BUTTON' && (overEl.contains(ae) || startEl.contains(ae) || rankPanel.contains(ae) || ae === soundBtn)) return; // 버튼 기본 동작
     if (ae && ae.tagName === 'SELECT') return; // 언어 선택 중
     if (!rankPanel.hidden) return; // 랭킹 창이 열려 있을 때는 게임 입력을 받지 않는다
@@ -1032,6 +1036,22 @@
 
   reset();
   requestAnimationFrame(function (t) { last = t; frame(t); });
+
+  // Separate allowlist: the watch module never receives S.log, summaries, or ranking identity.
+  function watchSnapshot() {
+    function block(b) {
+      return [Math.round(b.x * 100) / 100, Math.max(0.01, Math.round(b.w * 100) / 100)];
+    }
+    var floor = floors();
+    return { floor: floor, state: S.state, blocks: S.stack.slice(-20).map(block),
+      moving: S.state === 'play' && S.cur ? block(S.cur) : null,
+      perfect: S.state === 'play' && S.fx.some(function (f) { return f.kind === 'ring' && f.level === floor; }) };
+  }
+  if ($('watchPanel')) {
+    import('/stackeye/watch/publisher.js?v=33943a').then(function (m) {
+      m.mount(LANG, watchSnapshot);
+    }).catch(function () {}); // Optional UI; no dependency for solo or rank.
+  }
 
   // 읽기 전용 상태(자동 검증용)
   root.StackEye = Object.freeze({
