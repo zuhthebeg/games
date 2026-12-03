@@ -24,9 +24,25 @@ test('settled results only; no win hand or award/account metadata',()=>{
   const f=publicFrame(g,1,'en',{...r,winningHand:['PRIVATE']});assert.equal(f.turn,null);
   assert.deepEqual(f.result,{kind:'ron',winner:2,from:1,tai:3,bet:100000,delta:[0,-160000,160000,0],yaku:[['멘젠츠모',3]]});
 });
+for(const bet of [100,1000,10000,100000]){
+  test(`projects a ${bet}G winning settlement`,()=>{
+    const g=make();g.phase='roundEnd';
+    const r=settled(2,-1,3,[{name:'멘젠츠모',tai:3}],bet,[-bet,-bet,3*bet,-bet]);
+    const f=publicFrame(g,1,'ko',r);
+    assert.ok(f,`${bet}G settlement was dropped`);
+    assert.deepEqual(f.result,r);
+  });
+}
 test('validation rejects private extra keys, free text, bad shapes and unmasked kong positions',()=>{
   for(const mutate of [f=>f.pending=['x'],f=>f.seats[0].hand=['m1'],f=>f.seats[0].discards=['m1\n'],
     f=>f.seats[2].melds[0].tiles[1]='m4',f=>f.seats[2].melds[0].extra=1,f=>f.seats.pop(),f=>f.remain=['s9'],f=>f.lang='secret']){
     const f=publicFrame(make(),1,'ko',null);mutate(f);assert.equal(valid(f),false);
   }
+});
+test('winning settlement rejects unsupported stakes and private extra keys',()=>{
+  const g=make();g.phase='roundEnd';
+  const r=settled(2,-1,3,[{name:'멘젠츠모',tai:3}],1000,[-1000,-1000,3000,-1000]);
+  const f=publicFrame(g,1,'ko',r);
+  for(const bet of [0,99,101,500,100001,'100'])assert.equal(valid({...f,result:{...r,bet}}),false);
+  assert.equal(valid({...f,result:{...r,winningHand:['m1']}}),false);
 });

@@ -16,10 +16,11 @@ node --test "$G/mahjong/tv/project.test.mjs" "$S/index.test.mjs"
 node "$G/mahjong/tv/build.cjs" "$S/dist" http://127.0.0.1:8917
 (cd "$S" && WRANGLER_SEND_METRICS=false wrangler dev --local --ip 127.0.0.1 --port 8917)
 # In another terminal:
-MJ_FRAME_SAMPLE=/tmp/mahjong-public-frames.json node "$G/mahjong/tv/browser.test.cjs"
+MJ_TEST_BET=100 MJ_FRAME_SAMPLE=/tmp/mahjong-100g-public-frames.json node "$G/mahjong/tv/browser.test.cjs"
+MJ_TEST_BET=100000 node "$G/mahjong/tv/browser.test.cjs" # original default stake control
 ```
 
-Browser test uses natural touch and ordinary game AI with deterministic shuffle, so the full round can take several minutes. For a repeat admission test use fresh Wrangler local state if the daily cap was reached. No screenshot permission was requested or needed.
+Browser test selects the stake through Settings and uses natural touch and ordinary game AI with deterministic shuffle, so the full round can take several minutes. It requires a winning settlement (not a draw), compares all four scores and deltas and checks the next round on both screens. The unit suite covers all four legal stakes in both schemas. For a repeat admission test use fresh Wrangler local state if the daily cap was reached. No screenshots are needed.
 
 ## Release reviewer only
 

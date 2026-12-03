@@ -2,6 +2,8 @@
 const { chromium }=require('playwright'), qr=require('jsqr'), assert=require('node:assert/strict');
 const base=process.env.MJ_TEST_ORIGIN||'http://127.0.0.1:8917', api='/v1/mahjong-tv';
 assert.match(base,/^http:\/\/(127\.0\.0\.1|localhost):\d+$/);
+const bet=Number(process.env.MJ_TEST_BET??100);
+assert.ok([100,1000,10000,100000].includes(bet));
 const wait=(p,fn,arg)=>p.waitForFunction(fn,arg,{timeout:16000});
 const log=s=>console.log('PASS '+s);
 (async()=>{
@@ -38,10 +40,15 @@ const log=s=>console.log('PASS '+s);
     },base);
     await tv.addInitScript(()=>{window.animated=[];document.addEventListener('animationstart',e=>window.animated.push(e.animationName));});
     const p=await phone.newPage();let v=await tv.newPage();
-    await p.goto(base+'/mahjong/'); await p.locator('[data-i18n="start"]').tap();
+    await p.goto(base+'/mahjong/');
+    await p.locator('[data-i18n="settings"]').tap();await p.locator(`#set-bet [data-v="${bet}"]`).tap();
+    await p.locator('#settings-overlay [data-i18n="close"]').tap();
+    await p.locator('[data-i18n="start"]').tap();
     await wait(p,()=>document.querySelectorAll('#player-hand-row .tface').length===17&&[...document.querySelectorAll('#player-hand-row .tface')].every(x=>x.complete&&x.naturalWidth));
     assert.equal(admission,0);assert.equal(await p.locator('#opponent-areas').isVisible(),true);
     assert.deepEqual(await p.evaluate(()=>[SET.turnTime,SET.claimTime,SET.sfx,SET.tilecall]),[0,8,false,false]);
+    assert.equal(await p.evaluate(()=>curBet()),bet);
+    const startingScores=await p.evaluate(()=>G.players.map(x=>x.score));
     assert.equal(await p.locator('[onclick="openMultiplayer()"]').count(),0);
     await p.locator('#tv-launch').tap(); await p.locator('#tv-qr').waitFor();
     const link=await p.locator('#tv-link').inputValue();
@@ -90,13 +97,38 @@ const log=s=>console.log('PASS '+s);
       if(await p.locator('#btn-kan:enabled').count()){await p.locator('#btn-kan').tap();continue;}
       await p.locator('#player-hand-row .tile').last().tap();await p.locator('#btn-discard').tap();
     }
-    await p.locator('#result-overlay.on').waitFor();await v.locator('#result-overlay.on').waitFor();
-    const final=frames.at(-1);assert.ok(final.result);assert.ok(humanCalls>0);assert.ok(await v.evaluate(()=>animated.includes('meldIn')||animated.includes('ankanReveal')));
+    await p.locator('#result-overlay.on').waitFor();
+    const scores=await p.evaluate(()=>G.players.map(x=>x.score));
+    const delta=scores.map((score,i)=>score-startingScores[i]);
+    const title=await p.locator('#result-title').textContent();
+    assert.match(title,/완료!/);assert.ok(delta.some(d=>d>0));
+    await v.locator('#result-overlay.on').waitFor({timeout:16000}).catch(()=>{
+      assert.fail(`${bet}G phone win (${title}) did not settle on TV; publisher settlement frames: ${frames.filter(f=>f.result).length}`);
+    });
+    const final=frames.at(-1);assert.equal(final.result.bet,bet);assert.match(final.result.kind,/^(tsumo|ron)$/);
+    assert.deepEqual(final.result.delta,delta);assert.deepEqual(final.seats.map(s=>s.score),scores);
+    assert.equal(final.result.winner,delta.findIndex(d=>d>0));
+    assert.match(await v.locator('#result-title').textContent(),new RegExp(`CPU ${final.result.winner} 완료!|^나 완료!`));
+    assert.ok(humanCalls>0);assert.ok(await v.evaluate(()=>animated.includes('meldIn')||animated.includes('ankanReveal')));
     assert.ok(await p.evaluate(()=>animated.includes('meldIn')||animated.includes('ankanReveal')));
     assert.equal(await v.locator('#result-detail img').count(),0);
-    for(const s of final.seats)assert.ok(await v.locator('#result-detail').textContent().then(x=>x.includes(s.score.toLocaleString('ko')+'G')));
-    log('naturally played full round incl. touch calls and original meld animation on phone and TV; settlement scores match');
+    const rows=(await v.locator('#result-detail > div').allTextContents()).slice(-4);
+    rows.forEach((row,i)=>assert.ok(row.endsWith(`${scores[i].toLocaleString('ko')}G (${delta[i]>0?'+':''}${delta[i].toLocaleString('ko')}G)`),`seat ${i}: ${row}`));
+    assert.ok((await v.locator('#result-detail').textContent()).includes(`판돈 ${bet.toLocaleString('ko')}G`));
+    log(`${bet}G natural win (${title}; ${final.result.kind}, seat ${final.result.winner}); touch calls and original meld animation; four matching scores ${scores.join('/')} and deltas ${delta.join('/')}`);
     await p.locator('#result-next').tap();await v.locator('#result-overlay').waitFor({state:'hidden'});
+    assert.equal(await p.locator('#result-overlay').isVisible(),false);
+    const next=await p.evaluate(()=>({dealer:G.round.dealer,wind:G.round.windIdx,honba:G.round.honba,
+      scores:G.players.map(x=>x.score),label:document.getElementById('ri-round').textContent}));
+    assert.deepEqual(next.scores,scores);assert.equal(next.dealer,1);
+    const nextFrame=frames.at(-1);
+    assert.equal(nextFrame.result,null);assert.equal(nextFrame.handNo,final.handNo+1);
+    assert.deepEqual([nextFrame.dealer,nextFrame.wind,nextFrame.honba,nextFrame.seats.map(s=>s.score)],[next.dealer,next.wind,next.honba,next.scores]);
+    assert.equal(await v.locator('#ri-round').textContent(),next.label);
+    assert.equal(await v.locator('#ri-honba').textContent(),String(next.honba));
+    assert.match(await v.locator(`#name-p${next.dealer}`).textContent(),/◆/);
+    await wait(v,expected=>expected.every((score,i)=>document.getElementById('name-p'+i).textContent.endsWith(' · '+score)),next.scores.map(s=>s.toLocaleString('ko')+'G'));
+    log(`phone and TV advance together to hand ${nextFrame.handNo}, ${next.label}, honba ${next.honba}, same dealer and four carried scores`);
     await p.locator('#tv-launch').tap();await p.locator('#tv-end').tap();await wait(v,()=>document.querySelector('#tv-connection').textContent==='연결이 끝났습니다');
     assert.equal(await p.locator('#opponent-areas').isVisible(),true);
     assert.equal(await p.evaluate(()=>G.round.dealer),1);
