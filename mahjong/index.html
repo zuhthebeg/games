@@ -32,6 +32,7 @@ body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,san
 #start-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:100;padding-top:calc(var(--wallet-bar-h) + env(safe-area-inset-top));}
 #start-screen h1{font-size:2.5rem;color:var(--accent);text-shadow:0 0 20px rgba(255,215,0,.4);}
 #start-screen p{color:var(--muted);font-size:.95rem;text-align:center;}
+#mahjong-tv-play{display:grid;place-items:center;min-height:44px;padding:0 12px;color:var(--text);font-size:.9rem;text-underline-offset:3px;}
 .big-btn{padding:14px 40px;font-size:1.2rem;font-weight:700;background:var(--accent);color:#0a0f1a;border:none;border-radius:12px;cursor:pointer;box-shadow:0 4px 20px rgba(255,215,0,.3);}
 .big-btn:active{transform:scale(.96);}
 #game-container{display:flex;flex-direction:column;height:100%;overflow:hidden;}
@@ -237,6 +238,7 @@ body.mjt-sakura #center-area{background:radial-gradient(ellipse at center,#6d2c5
   <button class="big-btn" onclick="document.getElementById('howto-overlay').style.display='block'" style="background:var(--panel2);color:var(--text);border:1px solid var(--line);" data-i18n="howto">플레이 방법</button>
   <button class="big-btn" onclick="openMetaOv()" style="background:var(--panel2);color:var(--text);border:1px solid var(--line);" data-i18n="metaBtn">📖 도감 · 레벨</button>
   <button class="big-btn" onclick="openSettings()" style="background:var(--panel2);color:var(--text);border:1px solid var(--line);" data-i18n="settings">⚙ 설정</button>
+  <a id="mahjong-tv-play" href="https://mahjong-tv.zuhejbeg.workers.dev/mahjong/" rel="noreferrer" data-i18n="tvPlay">TV 모드 · 랭킹 미반영</a>
   <div id="lv-line" style="margin-top:4px;"></div>
   <div id="sw-gold" style="color:var(--accent);font-size:.85rem;"></div>
 </div>
@@ -405,7 +407,7 @@ function suitCls(id){const s=suit(id);return SUITC[s]?' s-'+s:'';}
 
 // ── 국제화 (i18n): 한국어 / 대만 번체 ──
 const I18N={
- ko:{title:'🀄 대만 마작',subtitle:'인간 1명 + CPU 3명<br>16장 핸드 · 대만 룰',start:'게임 시작',howto:'플레이 방법',settings:'⚙ 설정',close:'닫기',
+ ko:{title:'🀄 대만 마작',subtitle:'인간 1명 + CPU 3명<br>16장 핸드 · 대만 룰',tvPlay:'TV 모드 · 랭킹 미반영',start:'게임 시작',howto:'플레이 방법',settings:'⚙ 설정',close:'닫기',
    kan:'깡',tsumo:'즈모',discard:'버리기',ron:'후',pon:'퐁',chi:'츠',pass:'패스',
    myTurn:'내 차례',selectDiscard:'버릴 패를 선택하세요',timeUp:'시간 초과 — 자동 버림',
    claimQ:'가져올 패',claimFrom:'버린 패',nextRound:'다음 라운드',extendRound:'연장 라운드',exit:'나가기',
@@ -416,7 +418,7 @@ const I18N={
    dealInTag:'(독박)',tsumoAllPay:'자모(전원 지급)',dealerX2:'× 2(장가)',balance:'잔액',baseYaku:'기본5 + 역',betLabel:'판돈',myGold:'보유 골드',drawSpoken:'유국, 무승부입니다',
    cpuS:'CPU 남',cpuW:'CPU 서',cpuN:'CPU 북',titleSmaller:'패 작게',titleBigger:'패 크게',titleSettings:'설정',titleFs:'가로 전체화면 전환',voiceDesc:'🎤 누르고 말한 뒤 다시 눌러 정지하면 그 소리가 내 목소리로 바뀝니다. ↺는 기본음으로 되돌리기. 저장은 이 브라우저에만 됩니다.',voiceResetAll:'전체 기본음으로 초기화',recStop:'⏹ 정지',bet1k:'1천',bet10k:'1만',bet100k:'10만',
    metaBtn:'📖 도감 · 레벨',metaTitle:'📖 진행 · 도감',themeL:'🎨 테이블 테마',collectionL:'🀄 역 도감',lvUnlock:'해금',levelUpT:'🎉 레벨 업!',dailyB:'일일 첫 승 +50',winsL:'승리',handsL:'판수',collectedL:'수집',themeUnlocked:'새 테마 해금!',maxLv:'MAX'},
- 'zh-TW':{title:'🀄 台灣麻將',subtitle:'1位玩家 + 3位電腦<br>16張手牌 · 台灣規則',start:'開始遊戲',howto:'玩法說明',settings:'⚙ 設定',close:'關閉',
+ 'zh-TW':{title:'🀄 台灣麻將',subtitle:'1位玩家 + 3位電腦<br>16張手牌 · 台灣規則',tvPlay:'電視觀戰模式 · 不列入排行榜',start:'開始遊戲',howto:'玩法說明',settings:'⚙ 設定',close:'關閉',
    kan:'槓',tsumo:'自摸',discard:'打牌',ron:'胡',pon:'碰',chi:'吃',pass:'過',
    myTurn:'輪到你',selectDiscard:'請選擇要打出的牌',timeUp:'超時 — 自動打牌',
    claimQ:'要的牌',claimFrom:'打出的牌',nextRound:'下一局',extendRound:'連莊',exit:'離開',
@@ -427,7 +429,7 @@ const I18N={
    dealInTag:'（放槍）',tsumoAllPay:'自摸（全員支付）',dealerX2:'× 2（莊家）',balance:'餘額',baseYaku:'基本5 + 役',betLabel:'底注',myGold:'持有金幣',drawSpoken:'流局，平手',
    cpuS:'電腦 南',cpuW:'電腦 西',cpuN:'電腦 北',titleSmaller:'牌縮小',titleBigger:'牌放大',titleSettings:'設定',titleFs:'橫向全螢幕',voiceDesc:'🎤 按下說話，再按一次停止，該音效就會換成你的聲音。↺ 還原預設。僅儲存在此瀏覽器。',voiceResetAll:'全部還原為預設音',recStop:'⏹ 停止',bet1k:'1千',bet10k:'1萬',bet100k:'10萬',
    metaBtn:'📖 圖鑑 · 等級',metaTitle:'📖 進度 · 圖鑑',themeL:'🎨 桌面主題',collectionL:'🀄 役種圖鑑',lvUnlock:'解鎖',levelUpT:'🎉 升級！',dailyB:'每日首勝 +50',winsL:'勝場',handsL:'局數',collectedL:'已收集',themeUnlocked:'新主題解鎖！',maxLv:'MAX'},
- en:{title:'🀄 Taiwanese Mahjong',subtitle:'1 Player + 3 CPU<br>16-tile hand · Taiwanese rules',start:'Start Game',howto:'How to Play',settings:'⚙ Settings',close:'Close',
+ en:{title:'🀄 Taiwanese Mahjong',subtitle:'1 Player + 3 CPU<br>16-tile hand · Taiwanese rules',tvPlay:'TV mode · Unranked',start:'Start Game',howto:'How to Play',settings:'⚙ Settings',close:'Close',
    kan:'Kong',tsumo:'Self-draw',discard:'Discard',ron:'Ron',pon:'Pong',chi:'Chi',pass:'Pass',
    myTurn:'Your turn',selectDiscard:'Select a tile to discard',timeUp:'Time out — auto discard',
    claimQ:'Claim',claimFrom:'discarded',nextRound:'Next round',extendRound:'Dealer repeat',exit:'Exit',
