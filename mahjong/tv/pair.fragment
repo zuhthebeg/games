@@ -1,0 +1,8 @@
+<dialog id="tv-pair" aria-labelledby="tv-dialog-title">
+  <div class="tv-dialog-head"><h2 id="tv-dialog-title"></h2><button id="tv-close" type="button" class="fs-btn"></button></div>
+  <p id="tv-status" role="status"></p>
+  <canvas id="tv-qr" hidden aria-label="QR"></canvas>
+  <input id="tv-link" type="url" readonly hidden aria-label="TV link">
+  <button id="tv-copy" type="button" class="fs-btn" hidden></button>
+  <button id="tv-end" type="button" class="fs-btn" hidden></button>
+</dialog>

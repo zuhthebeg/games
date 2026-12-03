@@ -1,0 +1,44 @@
+body{--wallet-bar-h:0px}
+[hidden],#game-container[hidden]{display:none!important}
+#tv-launch{min-height:34px;font-weight:800}
+#mj-local{font-size:.8rem!important}
+#tv-pair{margin:auto;width:min(360px,92vw);max-height:90dvh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text)}
+#tv-pair::backdrop{background:#0009}
+.tv-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tv-pair h2{font-size:1.15rem;color:var(--accent)}
+#tv-pair p{margin:.8em 0}
+#tv-pair button{min-height:40px;margin:3px 0}
+#tv-qr{display:block;width:min(208px,100%);height:auto;margin:12px auto;image-rendering:pixelated}
+#tv-link{display:block;width:100%;padding:10px 6px;margin:8px 0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;font:inherit}
+.tv-compact #opponent-areas,.tv-compact #score-row{display:none}
+.tv-compact #player-area{margin-top:auto;padding-top:12px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.tv-compact #turn-indicator{font-size:1rem;color:var(--text);margin:2px 0 8px}
+.tv-compact #action-btns button{min-height:44px}
+.tv-compact #player-hand-row{padding-top:11px}
+.tv-view{--tz:clamp(0.7, calc(100vh / 550px), 2);padding:0;background:radial-gradient(ellipse at 50% 44%,#143027,var(--bg) 80%)}
+.tv-view #game-container{padding:clamp(8px,1.3vw,24px);gap:clamp(5px,1vh,12px);width:min(100%,2300px);margin:auto}
+.tv-view #round-info{justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 18px;font-size:clamp(.8rem,1.35vw,1.6rem);gap:4px}
+.tv-view .ri-label{font-size:.72em;color:#bbc7d7}
+.tv-view #tv-fullscreen{font-size:.85em;padding:4px 9px}
+.tv-view #opponent-areas{grid-template-columns:minmax(0,17%) minmax(0,1fr) minmax(0,17%);overflow:visible;gap:clamp(5px,1vw,17px);padding:0}
+.tv-view .cpu-area{padding:5px 4px;justify-content:center;min-height:0;overflow:visible;border:1px solid var(--line)}
+.tv-view .cpu-area.top,.tv-view .cpu-area.bottom{min-height:clamp(36px,6.2vh,72px)}
+.tv-view .cpu-area.bottom{align-self:center;width:66%;flex:none}
+.tv-view .cpu-name{font:700 clamp(.62rem,1.4vw,1.65rem)/1.3 system-ui;color:var(--text);text-align:center;white-space:normal}
+.tv-view .cpu-name.active{color:#0a0f1a}
+.tv-view .cpu-melds,.tv-view .cpu-flowers{gap:3px;margin:0;min-width:0}
+.tv-view .cpu-melds .tile-sm,.tv-view .cpu-flowers .tile-sm{width:clamp(10px,2vw,36px);height:clamp(13px,2.44vw,44px)}
+.tv-view #center-area{display:grid;grid-template-columns:1fr 1.6fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:4px;padding:5px;box-shadow:inset 0 0 35px #0006;border:1px solid #40576a;overflow:hidden}
+.tv-view #center-area .dz{position:static;transform:none;max-width:none;max-height:none;min-width:0;min-height:0;align-self:stretch;overflow:auto;padding:5px;gap:2px;scrollbar-width:thin}
+.tv-view #dz-top{grid-area:1 / 1 / 2 / 4;align-content:start}
+.tv-view #dz-bottom{grid-area:3 / 1 / 4 / 4;align-content:end}
+.tv-view #dz-left{grid-area:2 / 1 / 3 / 2;align-content:center}
+.tv-view #dz-right{grid-area:2 / 3 / 3 / 4;align-content:center}
+.tv-view .dz .tile-sm{width:clamp(12px, min(2.8vw,5.5vh), 51px);height:clamp(15px, min(3.42vw,6.7vh), 62px)}
+.tv-view .dz.crowded .tile-sm{width:clamp(9px, min(2.1vw,4vh), 36px);height:clamp(11px,min(2.56vw,4.9vh),44px)}
+.tv-view #result-overlay{background:#071018ed;border:1px solid var(--line);inset:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,70vw);max-height:82vh;overflow:auto;border-radius:14px;padding:clamp(12px,2vw,26px);gap:10px;box-shadow:0 8px 40px #000a}
+.tv-view #result-title{font-size:clamp(1rem,2.3vw,2.7rem)}
+.tv-view #result-detail{max-width:100%;font-size:clamp(.8rem,1.25vw,1.45rem);line-height:1.45}
+.tv-view #tv-connection{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);padding:.6em 1em;background:var(--bg);border:1px solid var(--line);border-radius:20px;font-weight:700;font-size:clamp(.85rem,1.4vw,1.5rem)}
+.tv-view #claim-pop{top:50%}
+@media(prefers-reduced-motion:reduce){.tv-view *, .tv-compact *{animation:none!important;transition:none!important}}

@@ -1,0 +1,20 @@
+<body class="tv-view">
+  <main id="game-container" hidden>
+    <header id="round-info">
+      <strong>🀄 <span id="tv-title"></span></strong>
+      <div class="ri-item"><span class="ri-label" id="label-round"></span><span class="ri-val" id="ri-round"></span></div>
+      <div class="ri-item"><span class="ri-label" id="label-wall"></span><span class="ri-val" id="ri-wall"></span></div>
+      <div class="ri-item"><span class="ri-label" id="label-honba"></span><span class="ri-val" id="ri-honba"></span></div>
+      <button id="tv-fullscreen" class="fs-btn" type="button"></button>
+    </header>
+    <!-- ORIGINAL_TABLE -->
+    <section class="cpu-area bottom" id="area-p0">
+      <div class="cpu-name" id="name-p0"></div>
+      <div class="cpu-flowers" id="flowers-p0"></div>
+      <div class="cpu-melds" id="melds-p0"></div>
+    </section>
+    <div id="claim-pop" aria-hidden="true"></div>
+    <section id="result-overlay" aria-label="Result"><div id="result-title"></div><div id="result-detail"></div></section>
+  </main>
+  <p id="tv-connection" role="status"></p>
+  <script type="module" src="/mahjong/tv/viewer.mjs"></script>
