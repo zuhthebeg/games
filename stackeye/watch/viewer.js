@@ -1,6 +1,8 @@
 import { copyFor, languages } from './strings.js?v=33949a';
 import { connect, readKey } from './transport.js?v=33949a';
 
+import { playback } from './playback.mjs?v=33985';
+
 // No game runtime, account, analytics, or ranking assets are loaded here.
 const [lang, key, extra] = location.hash.slice(1).split('.');
 const chosen = languages.includes(lang) ? lang : (languages.includes(navigator.language) ? navigator.language : 'en');
@@ -23,9 +25,26 @@ if (document.fullscreenEnabled) {
   document.addEventListener('fullscreenchange', () => full.setAttribute('aria-pressed', Boolean(document.fullscreenElement)));
 }
 const format = new Intl.NumberFormat(chosen);
-let perfectTimer = 0, frame = null, changed = 0, cam = 0, raf = 0;
+const stream = playback();
+let frame = null, received = false, cam = null, raf = 0, last = 0, effects = [], perfectUntil = 0;
 function message(text) { if (status.textContent !== text) status.textContent = text; }
+function display(next, effect, at) {
+  if (next.state === 'ready' || (next.state === 'play' && frame?.state !== 'play') || next.floor < frame?.floor) {
+    cam = null; effects = []; perfectUntil = 0;
+  }
+  frame = next;
+  if (effect) {
+    if (effect.kind === 'perfect') perfectUntil = at + 700;
+    if (effect.kind === 'perfect' || !reduced.matches) effects.push({ ...effect, at });
+  }
+  const count = format.format(next.floor);
+  if (score.textContent !== count) score.textContent = count;
+  score.hidden = next.state === 'ready';
+}
+function animate() { if (!raf && !document.hidden) raf = requestAnimationFrame(render); }
 function render(now) {
+  raf = 0;
+  stream.advance(now, false, display);
   const dpr = Math.min(2, devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
@@ -34,59 +53,88 @@ function render(now) {
   const bg = ctx.createLinearGradient(0, 0, 0, h);
   bg.addColorStop(0, '#0e1a3a'); bg.addColorStop(1, '#29456b');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-  if (!frame) return;
+  if (!frame) { if (stream.pending) animate(); return; }
+  const still = reduced.matches, dt = Math.min(Math.max(0, now - last), 50) / 1000;
+  last = now;
   const s = Math.min(w / 350, h / 365), ox = (w - 300 * s) / 2;
-  const target = Math.max(0, (frame.floor + 2) * 22 - h * .44 / s);
-  cam = reduced.matches ? target : cam + (target - cam) * .22;
-  function block([x, width], level, active = false) {
-    const y = h * .84 - ((level + 1) * 22 - cam) * s, hue = (196 + level * 9) % 360;
+  const target = frame.state === 'ready' ? 0 : Math.max(0, (frame.floor + 2) * 22 - h * .46 / s);
+  cam = still || cam == null ? target : cam + (target - cam) * (1 - Math.exp(-7 * dt));
+  const yAt = level => h * .84 - ((level + 1) * 22 - cam) * s;
+  const xAt = x => ox + x * s;
+  function block(x, y, width, level, active = false) {
+    const hue = (196 + level * 9) % 360;
     ctx.fillStyle = `hsl(${hue}, 81%, ${active ? '69%' : '58%'})`;
-    ctx.fillRect(ox + x * s, y, width * s, 21 * s);
+    ctx.fillRect(x, y, width * s, 21 * s);
     ctx.fillStyle = 'rgba(255,255,255,.32)';
-    ctx.fillRect(ox + x * s, y, width * s, 2 * s);
+    ctx.fillRect(x, y, width * s, 2 * s);
   }
-  for (let i = 0; i < frame.blocks.length; i++) block(frame.blocks[i], frame.floor + 1 - frame.blocks.length + i);
-  if (frame.moving) {
-    const [x, width, dir] = frame.moving;
-    const [topX] = frame.blocks.at(-1);
-    const lo = Math.min(-40, topX - width - 24), hi = Math.max(340 - width, topX + width + 24);
-    const span = hi - lo, period = 2 * span;
-    const speed = Math.min(430, 150 + 8 * frame.floor);
-    const elapsed = reduced.matches ? 0 : Math.min(12, (now - changed) / 1000);
-    const phase = (((dir > 0 ? x - lo : period - (x - lo)) + elapsed * speed) % period + period) % period;
-    block([reduced.matches ? x : lo + Math.min(phase, period - phase), width], frame.floor + 1, true);
+  effects = effects.filter(f => now - f.at < (f.kind === 'perfect' ? 700 : 1250));
+  const impact = effects.findLast(f => f.kind !== 'perfect');
+  ctx.save();
+  if (!still && impact) {
+    const age = (now - impact.at) / 1000, shake = (impact.kind === 'miss' ? 8 : 3) * Math.exp(-11 * age);
+    if (shake > .1) ctx.translate(Math.sin(age * 109) * shake / 2, Math.cos(age * 83) * shake / 2);
   }
-  raf = requestAnimationFrame(render);
-}
-function display(next) {
-  const newPerfect = next.perfect && (next.floor !== frame?.floor || frame?.state !== 'play');
-  changed = performance.now();
-  frame = next;
-  const count = format.format(next.floor);
-  if (score.textContent !== count) score.textContent = count;
-  score.hidden = next.state === 'ready';
-  if (newPerfect || status.textContent !== T.perfect || next.state !== 'play') {
-    clearTimeout(perfectTimer);
-    message(next.state === 'over' ? T.over : next.state === 'ready' ? T.waiting : newPerfect ? T.perfect : T.live);
-    if (newPerfect) perfectTimer = setTimeout(() => message(T.live), 700);
+  for (const [i, [x, width]] of frame.blocks.entries()) {
+    const level = frame.floor + 1 - frame.blocks.length + i;
+    block(xAt(x), yAt(level), width, level);
   }
-  if (!raf) raf = requestAnimationFrame(render);
+  if (frame.moving) block(xAt(stream.movingX(now, still)), yAt(frame.floor + 1), frame.moving[1], frame.floor + 1, true);
+  for (const f of effects) {
+    const t = Math.max(0, now - f.at) / 1000, y = yAt(f.level);
+    if (f.kind === 'perfect') {
+      if (!still && t < .35) {
+        const grow = 3 + t / .35 * 12;
+        ctx.strokeStyle = `rgba(255,240,180,${1 - t / .35})`;
+        ctx.lineWidth = 2; ctx.strokeRect(xAt(f.x) - grow, y - grow, f.w * s + 2 * grow, 22 * s + 2 * grow);
+      }
+      ctx.globalAlpha = still ? 1 : 1 - t / .7;
+      ctx.fillStyle = '#fff3b8'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.font = '800 16px system-ui,sans-serif';
+      const label = f.combo >= 2 ? `${T.perfect} ×${format.format(f.combo)}` : T.perfect;
+      ctx.fillText(label, xAt(f.x + f.w / 2), y - 6 - (still ? 0 : t / .7 * 22));
+      ctx.globalAlpha = 1;
+    } else if (!still) {
+      const dx = xAt(f.x + 50 * f.dir * t), dy = y + (450 * t * t - 40 * t) * s;
+      if (dy > h + 80) continue;
+      const cx = dx + f.w * s / 2, cy = dy + 11 * s;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(2.6 * f.dir * t); ctx.translate(-cx, -cy);
+      ctx.globalAlpha = .92; block(dx, dy, f.w, f.level); ctx.restore();
+    }
+  }
+  ctx.restore();
+  message(frame.state === 'over' ? T.over : frame.state === 'ready' ? T.waiting : now < perfectUntil ? T.perfect : T.live);
+  if (stream.pending || frame.moving || effects.length || Math.abs(target - cam) > .05) animate();
 }
 function erase() {
-  clearTimeout(perfectTimer);
-  frame = null; cam = 0;
+  stream.reset(); received = false;
+  frame = cam = null; effects = []; perfectUntil = 0;
   cancelAnimationFrame(raf); raf = 0;
   score.hidden = true;
   render(performance.now());
 }
-window.addEventListener('resize', () => { if (!raf) render(performance.now()); });
+window.addEventListener('resize', animate);
+reduced.addEventListener('change', () => {
+  if (reduced.matches) effects = effects.filter(f => f.kind === 'perfect');
+  animate();
+});
+document.addEventListener('visibilitychange', () => {
+  cam = null; effects = []; perfectUntil = 0;
+  stream.advance(performance.now(), true, display);
+  animate();
+});
 render(performance.now());
 if (!extra && readKey.test(key || '') && languages.includes(lang)) {
   message(T.joining);
   const connection = connect({ read: key }, {
     received: data => {
-      if (data === 'h') return Boolean(frame);
-      try { display(JSON.parse(data)); return true; } catch (_) { return false; }
+      if (data === 'h') return received;
+      try {
+        stream.push(JSON.parse(data), performance.now()); received = true;
+        if (document.hidden) stream.advance(performance.now(), true, display);
+        else animate();
+        return true;
+      } catch (_) { return false; }
     },
     retrying: () => { erase(); message(T.retry); },
     ended: () => { erase(); message(T.ended); }

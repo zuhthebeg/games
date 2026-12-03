@@ -8,7 +8,7 @@
 <title>Stack Eye</title>
 <link rel="icon" href="/stackeye/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./viewer.css?v=33949a">
-<script type="module" src="./viewer.js?v=33949a"></script>
+<script type="module" src="./viewer.js?v=33985"></script>
 </head>
 <body>
 <main>

@@ -45,7 +45,7 @@ for (const page of PAGES) {
   put(`stackeye/${page.dir}index.html`, html);
 }
 put('stackeye/watch/index.html', input('viewer.template'));
-for (const f of ['publisher.js','viewer.js','viewer.css','broadcast.css','transport.js','strings.js','qrcode.js','QR-LICENSE.txt']) put(`stackeye/watch/${f}`, input(f));
+for (const f of ['publisher.js','viewer.js','playback.mjs','viewer.css','broadcast.css','transport.js','strings.js','qrcode.js','QR-LICENSE.txt']) put(`stackeye/watch/${f}`, input(f));
 for (const f of ['game.js','icon.svg']) put(`stackeye/${f}`, input('../' + f));
 put('_headers', `/*\n  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ${ws}/v1/stackeye/socket; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'\n  Referrer-Policy: no-referrer\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Resource-Policy: same-origin\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  X-Robots-Tag: noindex, nofollow\n`);
 console.log('Isolated StackEye assets built');
