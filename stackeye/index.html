@@ -76,6 +76,7 @@ body{position:fixed;inset:0;color:var(--ink);font:16px/1.45 system-ui,-apple-sys
 .start .sub{margin:2px 0 0;color:var(--gold);font-weight:700;font-size:15px;letter-spacing:.02em}
 .start .hint{margin:22px 0 0;color:var(--dim);font-size:15px}
 .start .sbest{margin:6px 0 0;color:var(--ink);font-weight:700;font-size:15px;min-height:1.3em}
+#watchPlay{display:grid;place-items:center;min-height:44px;margin-top:4px;padding:0 8px;color:var(--dim);font-size:13px;text-underline-offset:3px}
 .start .go{margin-top:34px;padding:12px 26px;border-radius:999px;border:1px solid rgba(255,214,107,.6);color:var(--gold);font-weight:800;font-size:17px;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.05);opacity:.75}}
 .over{background:rgba(6,10,26,.55)}
@@ -142,6 +143,7 @@ button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
       <button id="rankBtn" type="button" class="pill">🏆 <span data-t="rank">랭킹</span></button>
       <label class="langsel"><span aria-hidden="true">🌐</span><select id="langSel"></select></label>
     </div>
+    <a id="watchPlay" href="https://stackeye-watch.zuhejbeg.workers.dev/stackeye/" rel="noreferrer">관전용 플레이 · 랭킹 미반영</a>
   </section>
   <section id="over" class="ov over" hidden role="dialog" aria-modal="true" aria-labelledby="oFloors">
     <div class="card">
@@ -177,6 +179,17 @@ button:focus-visible{outline:3px solid #9fd0ff;outline-offset:2px}
     </div>
   </section>
 </main>
+<script>
+(function(){
+  var link=document.getElementById('watchPlay');
+  var locale=window.STACKEYE_LANG;
+  var text={en:'Broadcast play · Unranked',ja:'観戦用プレイ・ランキング対象外','zh-TW':'觀戰模式・不列入排行榜',es:'Modo de emisión · Sin clasificación',pt:'Modo de transmissão · Sem ranking',id:'Mode siaran · Tanpa peringkat'};
+  if(Object.hasOwn(text,locale)){
+    link.textContent=text[locale];
+    link.href+=(locale==='zh-TW'?'zh-tw':locale)+'/';
+  }
+})();
+</script>
 <script src="/stackeye/game.js?v=20261203b"></script>
 </body>
 </html>
