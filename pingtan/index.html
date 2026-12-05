@@ -8968,7 +8968,7 @@ https://game.cocy.io/pingtan/`;
         const res = await fetch("https://llm.cocy.io/v2/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer choon150622" },
-          body: JSON.stringify({ model: "gpt-5.4-mini", messages: [{ role: "user", content: prompt }], max_tokens: 80 })
+          body: JSON.stringify({ model: "gpt-6.2-sol", messages: [{ role: "user", content: prompt }], max_tokens: 80 })
         });
         if (!res.ok) throw new Error("llm reaction failed");
         const data = await res.json();
@@ -9048,7 +9048,7 @@ https://game.cocy.io/pingtan/`;
         const res = await fetch("https://llm.cocy.io/v2/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer choon150622" },
-          body: JSON.stringify({ model: "gpt-5.4-mini", messages: [{ role: "user", content: prompt }], max_tokens: 300 })
+          body: JSON.stringify({ model: "gpt-6.2-sol", messages: [{ role: "user", content: prompt }], max_tokens: 300 })
         });
         if (!res.ok) throw new Error("llm variation failed");
         const data = await res.json();
@@ -9811,7 +9811,7 @@ https://game.cocy.io/pingtan/`;
         const res = await fetch("https://llm.cocy.io/v2/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer choon150622" },
-          body: JSON.stringify({ model: "gpt-5.4-mini", messages: [{ role: "user", content: stateStr }], max_tokens: 100 })
+          body: JSON.stringify({ model: "gpt-6.2-sol", messages: [{ role: "user", content: stateStr }], max_tokens: 100 })
         });
         if (!res.ok) return { target, accept: heuristic.fallbackAccept, dialogue: heuristic.dialogue || "좋아" };
         const data = await res.json();
@@ -9908,7 +9908,7 @@ VP: 나${p.vp} vs 상대${human.vp} (목표${targetScoreForMap(state.selectedMap
         const res = await fetch("https://llm.cocy.io/v2/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer choon150622" },
-          body: JSON.stringify({ model: "gpt-5.4-mini", messages: [{ role: "user", content: stateStr }], max_tokens: 150 })
+          body: JSON.stringify({ model: "gpt-6.2-sol", messages: [{ role: "user", content: stateStr }], max_tokens: 150 })
         });
         if (!res.ok) return null;
         const data = await res.json();
@@ -9990,7 +9990,7 @@ VP: 나${p.vp} vs 상대${human.vp} (목표10)
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer choon150622" },
           body: JSON.stringify({
-            model: "gpt-5.4-mini",
+            model: "gpt-6.2-sol",
             messages: [{ role: "user", content: stateStr }],
             max_tokens: 150,
           })

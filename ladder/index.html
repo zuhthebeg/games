@@ -690,19 +690,20 @@ function extractCountFromText(text) {
   return Number.isFinite(count) ? count : null;
 }
 
-async function callLlm(model, messages, maxTokens = 220) {
+async function callLlm(messages, maxTokens = 220) {
   const res = await fetch(LLM_ENDPOINT, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': LLM_AUTH
     },
-    body: JSON.stringify({ model, messages, max_tokens: maxTokens })
+    body: JSON.stringify({ model: 'gpt-6.2-sol', messages, max_tokens: maxTokens, response_format: { type: 'json_object' } })
   });
   if (!res.ok) {
     throw new Error(`API 오류(${res.status})`);
   }
   const data = await res.json();
+  if (data.model !== 'gpt-6.2-sol') throw new Error('AI 모델 응답 불일치');
   return data?.choices?.[0]?.message?.content ?? '';
 }
 
@@ -716,7 +717,7 @@ async function applyAiText() {
 
   setAiLoading(true);
   try {
-    const content = await callLlm('mini', [
+    const content = await callLlm([
       {
         role: 'system',
         content: '사다리 게임 참가자 추출기다. 사용자 문장에서 이름 목록 또는 인원수를 추출하라. 반드시 JSON만 반환: {"names": string[], "count": number|null}. 이름이 있으면 names 우선, 없고 인원수만 있으면 count 사용.'
@@ -768,7 +769,7 @@ async function applyAiImage(event) {
   setAiLoading(true);
   try {
     const dataUrl = await fileToDataUrl(file);
-    const content = await callLlm('sonnet', [{
+    const content = await callLlm([{
       role: 'user',
       content: [
         { type: 'text', text: '이미지를 분석해라.\n1. 이름표, 명찰, 텍스트로 된 이름이 보이면 이름을 추출: {"names": ["이름1", "이름2"]}\n2. 이름은 안 보이지만 사람들이 보이면, 각 사람을 간단히 묘사해서 구분 가능한 별명으로: {"names": ["안경 쓴 남자", "빨간 모자 여자", "긴머리 여자"]}\n3. 사람도 이름도 없으면: {"names": []}\n반드시 JSON만 반환.' },

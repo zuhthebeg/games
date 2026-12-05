@@ -921,8 +921,8 @@ async function photoPlace(file){
   let parsed;
   try{
     const r=await fetch('https://llm.cocy.io/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json'},
-      body:JSON.stringify({messages:[{role:'user',content:[{type:'image_url',image_url:{url:dataUrl}},{type:'text',text:VPROMPT}]}]})});
-    const j=await r.json(); const txt=(((j.choices||[])[0]||{}).message||{}).content||'';
+      body:JSON.stringify({model:'gpt-6.2-sol',response_format:{type:'json_object'},messages:[{role:'user',content:[{type:'image_url',image_url:{url:dataUrl}},{type:'text',text:VPROMPT}]}]})});
+    const j=await r.json(); if(!r.ok||j.model!=='gpt-6.2-sol')throw new Error('vision unavailable'); const txt=(((j.choices||[])[0]||{}).message||{}).content||'';
     parsed=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
   }catch(e){ showToast('인식 실패 — 다시 찍거나 수동 배치해줘.',3500); return; }
   const c=parsed.corners||{}, b=parsed.balls||{};
