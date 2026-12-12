@@ -1,5 +1,5 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261117wl1';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
@@ -10,6 +10,7 @@ import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, disposeHunterActors } from 'bh/models';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
 import { GSSoundView } from './gs-sound.js?v=20261117mt1';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh1';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -71,7 +72,7 @@ export class Hunt {
       cone: mk(flat(new THREE.CircleGeometry(1, 20, -PI / 2 - .75, 1.5))), breath: mk(flat(new THREE.CircleGeometry(1, 20, -PI / 2 - .5, 1.0))),
     };
     this.pm = {}; for (const k in PCOL) this.pm[k] = new THREE.MeshBasicMaterial({ color: PCOL[k] });
-    const pg = new THREE.OctahedronGeometry(.2, 0); this.parts = [];
+    const pg = new THREE.OctahedronGeometry(.2, 0); this.parts = []; this.debris = [];
     for (let i = 0; i < 170; i++) { const m = new THREE.Mesh(pg, this.pm.spark); m.visible = false; sc.add(m); this.parts.push({ m, life: 0, max: 1, vx: 0, vy: 0, vz: 0, g: 0 }); }
     this.pi = 0; this.gsImpacts = new GSImpacts(sc, /[?&]lowfx=1/.test(location.search));
     const sg = new THREE.SphereGeometry(1, 8, 6); this.projPool = [];
@@ -123,7 +124,7 @@ export class Hunt {
         case 'guard': this.gsSound.event(e,this.sim.players.find(p=>p.id===e.playerId)||this.p,this.p); break;
         case 'toast': this.ui.toast(e.key, e.kind); if (e.key === 'topple') this.stats.topples++; break;
         case 'flash': this.ui.flash(); break;
-        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls === 'weak') this.stats.weak++; } break;
+        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls === 'weak') this.stats.weak++; this.gsHitFeel(e); } break;
         case 'shake': this.shake = Math.max(this.shake,e.amount); break;
         case 'burst': this.burst(...e.args); break;
         case 'chanceBurst': if (Math.random() < e.chance) this.burst(...e.args); break;
@@ -160,6 +161,17 @@ export class Hunt {
       return false;
     });
   }
+  // View-only greatsword connect: sparks and blood scaled by the move's power,
+  // a camera punch, and a ground shock ring on combo finishers (2026-12-13).
+  gsHitFeel(e) {
+    const p = this.p; if (!p || p.weapon !== 'gs' || !this.parts) return;
+    const mv = p.cur?.mv || 1, big = mv >= 1.5 || p.combo === -1, y = e.y - .6;
+    this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, big ? 14 : 8, big ? 9 : 6, .4, 6);
+    this.burst('blood', e.x, y, e.z, big ? 8 : 4, big ? 6 : 4, .55);
+    this.shake = Math.max(this.shake, .18 + mv * .2);
+    this.fovPunch = Math.max(this.fovPunch || 0, .5 + mv * .6);
+    if (big && p.combo !== -1 && this.gsImpacts) this.gsImpacts.spawn({ ...p, frac: .4 }, { x: e.x, z: e.z });
+  }
   breakVisual(part) {
     const G = this.G;
     // Biped actors (Mixamo and Warrok) burst at the broken part; no quadruped fragments.
@@ -168,6 +180,14 @@ export class Hunt {
       const d = this.def.dims;
       const [x, z] = part === 'head' ? this.mPt(0, d.headZ + .8) : this.mPt(0, d.armZ);
       this.burst(part === 'head' ? 'dust' : 'blood', x, part === 'head' ? d.h * this.def.scale * .95 : d.h * this.def.scale * .6, z, 18, 6, .7);
+      // Mixamo actors: horns snap off (head) / the weapon head shatters (arms).
+      const w = G.motion, pieces = part === 'head' ? (w?.crest?.snap() || []) : [w?.weapon?.shatter()].filter(Boolean);
+      for (const piece of pieces) {
+        this.scene.add(piece); const a = Math.random() * TAU, s = 2 + Math.random() * 2.5;
+        (this.debris ||= []).push({ m: piece, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 4 + Math.random() * 3, rx: (Math.random() - .5) * 14, rz: (Math.random() - .5) * 14, rest: false });
+        this.burst(part === 'head' ? 'dust' : 'spark', piece.position.x, piece.position.y, piece.position.z, 10, 5, .5);
+      }
+      if (pieces.length) { this.shake = Math.max(this.shake, .5); this.impactStop = Math.max(this.impactStop || 0, .08); }
       return;
     }
     if (part === 'head') {
@@ -226,6 +246,7 @@ export class Hunt {
     if(this.session){const ids=new Set([this.localId,...this.session.rep.hunters.keys()]);this.gsSound?.prune(ids);this.weaponSound?.prune(ids);}
     this.gsImpacts?.update(rdt);
     const dt = this.stop > 0 ? 0 : this.slow > 0 ? rdt*.28 : rdt;
+    for (const b of this.debris || []) if (!b.rest) { b.vy -= 18 * dt; const o = b.m.position; o.x += b.vx * dt; o.y += b.vy * dt; o.z += b.vz * dt; b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt; if (o.y < .12) { o.y = .12; if (b.vy < -2.5) { b.vy *= -.28; b.vx *= .5; b.vz *= .5; b.rx *= .4; b.rz *= .4; } else b.rest = true; } }
     for (const q of this.parts) if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; const o = q.m.position; o.x += q.vx * dt; o.y += q.vy * dt; o.z += q.vz * dt; if (o.y < .05) { o.y = .05; q.vy *= -.3; } const k = q.life / q.max; q.m.scale.setScalar(Math.max(.01, k) * 1.2); q.m.rotation.x += dt * 9; if (q.life <= 0) q.m.visible = false; }
     this.arena.update(dt,this.clock); this.syncModels(dt);
     const alpha = this.ticker.alpha;
@@ -297,6 +318,11 @@ export class Hunt {
       this.gsSound?.slam(p,this.p,f.tier);
       if (!this.gsImpacts.low) this.burst('dust',f.x,.15,f.z,6+f.tier*3,2.5+f.tier,.55);
       if (p.id === this.localId) { this.impactStop=[.06,.09,.12][f.tier]; this.shake=Math.max(this.shake,.55+f.tier*.25); this.fovPunch=1.2+f.tier*.8; this.cam.fov=58-this.fovPunch; this.cam.updateProjectionMatrix(); }
+    }
+    if (p.weapon === 'gs' && H.gs && this.scene) {
+      H.trail ||= new GSTrail(this.scene, !!this.gsImpacts?.low);
+      const a = p.cur, active = p.state === 'atk' && !!a && p.t >= a.h0 - .06 && p.t <= a.h1 + .05;
+      H.trail.update(dt, H.gs.sword.getObjectByName('hunter-blade'), active, trailStage(p));
     }
     if (skinned) return;
     const t = this.clock, kf = dt > 0 ? 1 - Math.exp(-16 * dt) : 1;

@@ -1,4 +1,5 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261117wl1';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh1';
+import {attachHeadCrest} from './monster-break.js?v=20261213bh1';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -30,6 +31,7 @@ export function buildMonsterActor(id,height){
   const mixer=new THREE.AnimationMixer(model),actions=Object.fromEntries(clips.map(c=>[c.name,mixer.clipAction(c)])),v=new THREE.Vector3();
   const w=actor.motion={model,mixer,actions,current:null,clock:0};
   w.weapon=attachMonsterWeapon(model,id,height,root);
+  w.crest=attachHeadCrest(model,id,height);
   let hips;model.traverse(o=>{if(o.isBone&&(o.name.endsWith('Hips')||o.name==='hynzbr'))hips=o;});
   const support=(MONSTER_SUPPORTS[name]||[]).map(([mi,i])=>[meshes[mi],i]);
   w.ground=()=>{model.position.set(0,0,0);root.updateMatrixWorld(true);if(hips){root.worldToLocal(hips.getWorldPosition(v));model.position.x=-v.x;model.position.z=-v.z;if(w.baseHipY===undefined)w.baseHipY=v.y;if(w.inPlaceLeap)model.position.y=-Math.max(0,v.y-w.baseHipY);root.updateMatrixWorld(true);}let min=Infinity;for(const [mesh,i] of support){mesh.getVertexPosition(i,v);min=Math.min(min,v.applyMatrix4(mesh.matrixWorld).y-root.position.y);}if(!Number.isFinite(min))throw new Error('Invalid monster support');model.position.y+=Math.max(0,-min+.015);root.updateMatrixWorld(true);w.weapon?.sync();return min;};
