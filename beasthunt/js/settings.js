@@ -1,0 +1,33 @@
+// Beast Hunt — local player settings (camera, sound, graphics, vibration).
+export const SETTINGS_KEY = 'beasthunt_settings_v1';
+export const DEFAULTS = Object.freeze({ sens: 1, invertY: false, shake: 1, volume: .5, muted: false, quality: 'auto', vibrate: true });
+const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+export function sanitize(s) {
+  const o = s && typeof s === 'object' ? s : {};
+  return {
+    sens: Math.round(num(o.sens, .4, 2, DEFAULTS.sens) * 10) / 10,
+    invertY: o.invertY === true,
+    shake: [0, .5, 1].includes(o.shake) ? o.shake : DEFAULTS.shake,
+    volume: Math.round(num(o.volume, 0, 1, DEFAULTS.volume) * 100) / 100,
+    muted: o.muted === true,
+    quality: o.quality === 'low' ? 'low' : 'auto',
+    vibrate: o.vibrate !== false,
+  };
+}
+export function loadSettings(storage = globalThis.localStorage) {
+  try { return sanitize(JSON.parse(storage?.getItem(SETTINGS_KEY) || 'null')); } catch (_) { return sanitize(null); }
+}
+export function saveSettings(s, storage = globalThis.localStorage) {
+  const clean = sanitize(s);
+  try { storage?.setItem(SETTINGS_KEY, JSON.stringify(clean)); } catch (_) { /* private mode */ }
+  return clean;
+}
+// Camera options the Hunt reads every frame; presentation only, never on the wire.
+export const viewOf = (s) => ({ sens: s.sens, invertY: s.invertY, shake: s.shake });
+// Graphics quality rides the existing ?lowfx=1 switch. Returns the URL to load, or null if unchanged.
+export function qualityHref(href, quality) {
+  const u = new URL(href), low = u.searchParams.get('lowfx') === '1';
+  if (quality === 'low' && !low) { u.searchParams.set('lowfx', '1'); return u.href; }
+  if (quality !== 'low' && low) { u.searchParams.delete('lowfx'); return u.href; }
+  return null;
+}

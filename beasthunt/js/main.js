@@ -1,16 +1,17 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261117wl1';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh1';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261117wl1';
+import { Coop } from './net/coop.js?v=20261213bh1';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES } from 'bh/data';
+import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable } from 'bh/data';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh1';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261117wl1';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh1';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, loadHunterBow, loadHunterDb, loadWarrok, disposeHunterActors } from 'bh/models';
-import { initAudio, sfx, setMuted, isMuted, preloadGS, preloadWeapon } from 'bh/audio';
+import { initAudio, sfx, setMuted, isMuted, setVolume, preloadGS, preloadWeapon } from 'bh/audio';
 import { t, getLang, nextLang, matName, LANG_LABEL } from 'bh/i18n';
 
 const $ = (id) => document.getElementById(id);
@@ -34,10 +35,13 @@ const save = load();
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) { /* ignore */ } };
 const fmtT = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
+let settings = loadSettings(), huntView = viewOf(settings); setVolume(settings.volume); setMuted(settings.muted);
+const LOWFX = /[?&]lowfx=1/.test(location.search);
+
 const canvas = $('cv'), stage = $('stage');
 const coarse = matchMedia('(pointer:coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOWFX ? 1 : coarse ? 1.5 : 2));
 renderer.shadowMap.enabled = !coarse && !/[?&]lowfx=1/.test(location.search); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const input = new Input(canvas, $('touch'));
 
@@ -80,6 +84,74 @@ function framePreview(dt) {
 // ---------- hub ----------
 const need = (cost) => Object.entries(cost).map(([k, n]) => ({ k, n, have: save.mats[k] || 0 }));
 const canPay = (u, kind) => save.shards >= u.shards && need(u[kind]).every((x) => x.have >= x.n);
+// Pre-hunt brief: difficulty, weak/breakable parts, main attacks, drops and recommended gear.
+function attackName(d, key) {
+  if (key === 'bite' && d.biped) return t('a_swipe');
+  if (key === 'spit') return t('a_spit_' + (d.proj || 'fire'));
+  return t('a_' + key);
+}
+function questInfo(q) {
+  if (!q) return '';
+  const d = MONSTERS[q.mon], stars = questStars(q), rec = QUEST_REC[q.id] || 1;
+  const weak = Object.entries(d.parts).filter(([, v]) => v >= 1.2).sort((a, b) => b[1] - a[1]).map(([k]) => t('part_' + k));
+  const brk = ['head', 'arms', 'tail'].filter((k) => d.brk[k] != null).map((k) => t('part_' + k));
+  const atks = Object.entries(d.atks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => attackName(d, k));
+  const low = save.w[save.weapon] < rec || save.armor < rec;
+  const drops = lootTable(q).map((x) => `<span class="mt">${matName(x.k)}${x.cond ? `<small>${t(x.cond)}</small>` : ''}</span>`).join('');
+  return `<div class="qh"><b>${t('mon_' + q.mon)} · ${t('rank' + q.hr)}</b><span class="st" title="${t('qi_diff')}">${'★'.repeat(stars)}<i>${'★'.repeat(5 - stars)}</i></span></div>
+    <div class="ql"><span><em>${t('qi_weak')}</em><b class="wk">${weak.join(', ') || t('none')}</b></span><span><em>${t('qi_break')}</em>${brk.join(', ') || t('none')}</span>${d.brk.legs != null ? `<span><em>${t('qi_down')}</em>${t('part_legs')}</span>` : ''}</div>
+    <div class="ql atk"><span><em>${t('qi_atks')}</em>${atks.join(', ')}</span></div>
+    <div class="ql"><span><em>${t('qi_rec')}</em>${t(TIERS[rec - 1])} ${t('qi_rec_tier')}</span>${low ? `<span class="lo">${t('qi_rec_low')}</span>` : ''}</div>
+    <div>${drops}</div>`;
+}
+// Result card guidance: what the equipped weapon and the armor still need for their next tier.
+function nextUpgrades() {
+  return [[save.weapon, t('w_' + save.weapon), save.w[save.weapon], 'w'], ['armor', t('armor'), save.armor, 'a']].map(([, name, tier, kind]) => {
+    const u = UPG[tier];
+    if (!u) return { name, ready: false, text: t('r_maxed') };
+    if (canPay(u, kind)) return { name, ready: true, text: t('r_ready') + ' → ' + t(TIERS[tier]) };
+    const short = need(u[kind]).filter((x) => x.have < x.n).map((x) => `${matName(x.k)} ${x.n - x.have}`);
+    if (save.shards < u.shards) short.push(`${t('currency')} ${(u.shards - save.shards).toLocaleString()}`);
+    return { name, ready: false, text: short.join(', ') + ' ' + t('r_short') };
+  });
+}
+// ---------- settings ----------
+function openSettings() {
+  const s = settings, f = $('setForm'), vib = 'vibrate' in navigator;
+  $('setTitle').textContent = t('settings'); $('setClose').textContent = t('close'); $('setNote').textContent = '';
+  f.innerHTML = `<label>${t('set_sens')}<input type="range" id="sSens" min="0.4" max="2" step="0.1" value="${s.sens}"><output id="sSensV">${s.sens.toFixed(1)}×</output></label>
+    <label>${t('set_invert')}<input type="checkbox" id="sInv" ${s.invertY ? 'checked' : ''}></label>
+    <label>${t('set_shake')}<select id="sShake">${[[0, 'shake_0'], [.5, 'shake_half'], [1, 'shake_full']].map(([v, k]) => `<option value="${v}" ${s.shake === v ? 'selected' : ''}>${t(k)}</option>`).join('')}</select></label>
+    <label>${t('set_volume')}<input type="range" id="sVol" min="0" max="100" step="5" value="${Math.round(s.volume * 100)}"><output id="sVolV">${Math.round(s.volume * 100)}</output></label>
+    <label>${t('set_quality')}<select id="sQ"><option value="auto" ${s.quality !== 'low' ? 'selected' : ''}>${t('q_auto')}</option><option value="low" ${s.quality === 'low' ? 'selected' : ''}>${t('q_low')}</option></select></label>
+    ${vib ? `<label>${t('set_vibrate')}<input type="checkbox" id="sVib" ${s.vibrate ? 'checked' : ''}></label>` : ''}`;
+  $('settings').hidden = false;
+}
+function applySettings(next) {
+  settings = saveSettings(next); setVolume(settings.volume);
+  huntView = viewOf(settings);
+}
+$('setForm').addEventListener('input', (e) => {
+  const id = e.target.id, v = e.target.value;
+  if (id === 'sSens') { applySettings({ ...settings, sens: Number(v) }); $('sSensV').textContent = settings.sens.toFixed(1) + '×'; }
+  else if (id === 'sVol') { applySettings({ ...settings, volume: Number(v) / 100 }); $('sVolV').textContent = Math.round(settings.volume * 100); }
+});
+$('setForm').addEventListener('change', (e) => {
+  const id = e.target.id;
+  if (id === 'sInv') applySettings({ ...settings, invertY: e.target.checked });
+  else if (id === 'sShake') applySettings({ ...settings, shake: Number(e.target.value) });
+  else if (id === 'sVib') applySettings({ ...settings, vibrate: e.target.checked });
+  else if (id === 'sVol') sfx('ui');
+  else if (id === 'sQ') {
+    applySettings({ ...settings, quality: e.target.value });
+    const href = qualityHref(location.href, settings.quality);
+    if (!href) return;
+    if (hunt) { $('setNote').textContent = t('quality_later'); pendingReload = href; return; }
+    $('setNote').textContent = t('quality_note'); setTimeout(() => location.replace(href), 350);
+  }
+});
+let pendingReload = null;
+
 function renderHub() {
   document.documentElement.lang = getLang() === 'zh-TW' ? 'zh-Hant' : getLang();
   $('sub').textContent = t('sub') + (DEBUG ? ' · DEBUG' : ''); $('shards').textContent = save.shards.toLocaleString() + ' ' + t('currency');
@@ -88,12 +160,13 @@ function renderHub() {
   $('tabQuest').classList.toggle('on', tab === 'quest'); $('tabForge').classList.toggle('on', tab === 'forge');
   $('panelQuest').hidden = tab !== 'quest'; $('panelForge').hidden = tab !== 'forge';
   $('practiceEntry').textContent=t('practice_entry'); $('practiceSkip').textContent=t('practice_skip');$('practiceRetry').textContent=t('practice_retry');$('loadRetry').textContent=t('practice_retry');$('loadLeave').textContent=t('back');
-  $('depart').textContent = t('depart'); $('coop').textContent = t('coop');
+  $('depart').textContent = t('depart'); $('coop').textContent = t('coop'); $('setBtn').title = t('settings'); $('pauseSet').textContent = t('settings');
+  $('qinfo').hidden = tab !== 'quest'; $('qinfo').innerHTML = questInfo(QUESTS.find((x) => x.id === sel));
   // quests
   $('quests').innerHTML = QUESTS.map((q) => {
     const open = unlocked(q), c = save.clears[q.id];
     return `<button class="q ${q.id === sel ? 'sel' : ''} ${open ? '' : 'lock'} b-${MONSTERS[q.mon].biome}" data-q="${q.id}" ${open ? '' : 'disabled'}>
-      <span class="qr">${'★'.repeat(QUESTS.indexOf(q) % 3 + 1)} ${t('rank' + q.hr)}</span>
+      <span class="qr">${'★'.repeat(questStars(q))} ${t('rank' + q.hr)}</span>
       <span class="qn">${open ? '' : '🔒 '}${t('q_hunt') + ' · ' + t('mon_' + q.mon)}</span>
       <span class="qm">${t('reward')}: ${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ': ' + fmtT(c.best) : ''}</span></button>`;
   }).join('');
@@ -133,7 +206,10 @@ $('hub').addEventListener('click', (e) => {
 $('tabQuest').onclick = () => { tab = 'quest'; sfx('ui'); renderHub(); };
 $('tabForge').onclick = () => { tab = 'forge'; sfx('ui'); renderHub(); };
 $('langBtn').onclick = () => { nextLang(); renderHub(); };
-$('muteBtn').onclick = () => { setMuted(!isMuted()); renderHub(); };
+$('muteBtn').onclick = () => { setMuted(!isMuted()); settings = saveSettings({ ...settings, muted: isMuted() }); renderHub(); };
+$('setBtn').onclick = () => { initAudio(); sfx('ui'); openSettings(); };
+$('pauseSet').onclick = () => openSettings();
+$('setClose').onclick = () => { $('settings').hidden = true; sfx('ui'); };
 $('depart').onclick = () => startHunt(sel);
 $('practiceEntry').onclick = () => startPractice();
 $('practiceSkip').onclick = () => endHunt();
@@ -152,7 +228,7 @@ const ui = {
     s.style.left = ((ndc.x * .5 + .5) * stage.clientWidth + (Math.random() - .5) * 26) + 'px'; s.style.top = ((-ndc.y * .5 + .5) * stage.clientHeight) + 'px';
     $('dmg').appendChild(s); setTimeout(() => s.remove(), 720);
   },
-  flash() { const e = $('flash'); e.className = ''; void e.offsetWidth; e.className = 'on'; },
+  flash() { const e = $('flash'); e.className = ''; void e.offsetWidth; e.className = 'on'; if (settings.vibrate && input.isTouch) try { navigator.vibrate?.(45); } catch (_) { /* unsupported */ } },
   pause() { setPaused(true); },
 };
 function setPaused(p) {
@@ -232,10 +308,17 @@ function onHuntEnd(res) {
   }
   if (!duplicate && window.gtag) window.gtag('event', 'bh_quest_end', { quest: q.id, win: res.win ? 1 : 0, time: Math.round(res.time) });
   $('resTitle').textContent = t(res.win ? 'res_win' : 'res_fail'); $('result').className = 'overlay ' + (res.win ? 'win' : 'fail');
-  const rows = [[t('time'), fmtT(res.time) + (rec ? ' · ' + t('record') : '') + (trial ? ' · DEBUG' : '')], [t('faints'), res.carts]];
+  const st = hunt?.stats || { damage: 0, hits: 0, weak: 0, topples: 0 }, broken = Object.keys(res.broke || {}).filter((k) => res.broke[k]);
+  const rows = [[t('time'), fmtT(res.time) + (rec ? ' · ' + t('record') : '') + (trial ? ' · DEBUG' : '')], [t('faints'), res.carts],
+    [t('r_breaks'), broken.length ? broken.map((k) => t('part_' + k)).join(', ') : t('none')], [t('r_topples'), st.topples],
+    [t('r_damage'), st.damage.toLocaleString() + (st.hits ? ' · ' + t('r_weak') + ' ' + Math.round(st.weak / st.hits * 100) + '%' : '')]];
   if (res.win && !trial) { rows.push([t('reward'), q.shards + ' ' + t('currency')], [t('gold'), '+' + q.gold]); }
   $('resRows').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   $('resLoot').innerHTML = res.win && !trial ? `<h4>${t('loot')}</h4>` + Object.entries(res.loot).map(([k, n]) => `<span class="mt">${matName(k)}: ${n}</span>`).join('') : '';
+  const next = res.win && !trial ? nextUpgrades() : [];
+  $('resNext').innerHTML = next.length ? `<h4>${t('r_next')}</h4>` + next.map((x) => `<div><b>${x.name}</b><span class="${x.ready ? 'ok' : 'no'}">${x.text}</span></div>`).join('') : '';
+  const forge = !hunt?.session && next.some((x) => x.ready); $('resForge').hidden = !forge; $('resForge').textContent = t('to_forge');
+  $('resBack').className = forge ? 'btn alt' : 'btn';
   $('resBack').textContent=t(hunt?.session?'back_lobby':'back');
   $('result').hidden = false; $('touch').hidden = true;
 }
@@ -250,6 +333,7 @@ function endHunt() {
   const open = QUESTS.filter(unlocked); if (!open.find((q) => q.id === sel)) sel = open[open.length - 1].id;
   makePreview(); renderHub();
 }
+$('resForge').onclick = () => { sfx('ui'); tab = 'forge'; endHunt(); };
 $('resBack').onclick = () => { sfx('ui'); const wasCoop=!!hunt?.session; endHunt(); if(wasCoop)coop?.waiting(); };
 
 function resize() {
@@ -262,7 +346,9 @@ window.addEventListener('resize', resize); window.addEventListener('orientationc
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  try { if (hunt) {hunt.frame(dt);updatePractice();} else if (preview) framePreview(dt); } catch (err) { console.error('[beasthunt]', err); }
+  // A graphics change made mid-hunt reloads once the player is back in the solo hub.
+  if (pendingReload && !hunt && !coop) { const href = pendingReload; pendingReload = null; location.replace(href); }
+  try { if (hunt) {hunt.view = huntView; hunt.frame(dt);updatePractice();} else if (preview) framePreview(dt); } catch (err) { console.error('[beasthunt]', err); }
   requestAnimationFrame(loop);
 }
 makePreview(); renderHub(); requestAnimationFrame(loop);

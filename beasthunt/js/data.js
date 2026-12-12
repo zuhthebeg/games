@@ -93,10 +93,12 @@ for (const [id,archetype] of [['bramble','boar'],['legacy_frost','frost'],['lega
 }
 
 // Regional stats and persistent IDs stay unchanged; only anatomy is replaced.
+// Actor breaks mirror Warrok: head and arms break, legs build toward a topple.
+const ACTOR_BRK = { boar: { head: 230, arms: 190, legs: 260 }, frost: { head: 340, arms: 300, legs: 380 }, ember: { head: 480, arms: 420, legs: 520 } };
 for (const [id,actor,bw,h,headZ,armX] of [
  ['boar','Maw',.92,1.85,.32,1.05],['frost','Mutant',.9,1.9,.28,1],['ember','Pumpkinhulk',.95,2.1,.3,1.15],
 ]) {
- const d=MONSTERS[id];Object.assign(d,{actor,biped:true,brk:{},parts:{head:d.parts.head,body:d.parts.body,legs:d.parts.legs,arms:1.05}});
+ const d=MONSTERS[id];Object.assign(d,{actor,biped:true,brk:{...ACTOR_BRK[id]},parts:{head:d.parts.head,body:d.parts.body,legs:d.parts.legs,arms:1.05}});
  d.dims={h,bw,projectileY:{boar:2.7,frost:3.26,ember:3.7}[id],bh:h*.7,hz:.6,headZ,tailLen:0,tailN:0,tailW:0,legX:.4,legZ:0,armX,armZ:.12,sweepR:armX+1.3,legCoords:[[1,0],[-1,0]]};
 }
 
@@ -124,9 +126,32 @@ export function rollLoot(q, broke, rnd = Math.random) {
   const add = (k, n = 1) => { out[k] = (out[k] || 0) + n; };
   for (let i = 0; i < 3 + (q.hr ? 1 : 0); i++) add(rnd() < .55 ? p + '_hide' : p + '_fang');
   // Compatibility: former guaranteed break slots become clear slots, never stack.
-  if (MONSTERS[q.mon].actor || broke.head) add(p + '_horn');
-  if (MONSTERS[q.mon].actor || broke.tail) add(p + '_tail');
-  if (broke.arms) add(p + '_claw');
+  const actor = !!MONSTERS[q.mon].actor;
+  if (actor || broke.head) add(p + '_horn');
+  if (actor || broke.tail) add(p + '_tail');
+  // Actor break bonuses stay inside each region's existing recipe materials.
+  if (actor && broke.head) add(p + '_horn');
+  if (broke.arms) add(p + (actor ? '_fang' : '_claw'));
   if (q.hr) add(p + '_gem');
+  return out;
+}
+
+// ---------- hub presentation helpers (read-only; never used by the sim) ----------
+// Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
+export const QUEST_REC = Object.freeze({ q1: 1, q2: 2, q3: 3, q4: 3, q5: 4, q6: 4, q7: 5, q8: 5, q9: 5, q10: 5, q11: 5 });
+// Difficulty from effective HP x damage, on a 1–5 star log scale (boar dawn = 1).
+export function questStars(q) {
+  const d = MONSTERS[q.mon], hp = d.hp * (q.hr ? HR.hp : 1), dmg = d.dmg * (q.hr ? HR.dmg : 1);
+  return Math.max(1, Math.min(5, Math.round(Math.log2(hp * dmg / (MONSTERS.boar.hp * MONSTERS.boar.dmg))) + 1));
+}
+// Possible drops mirroring rollLoot: cond is the i18n key of the condition, null when guaranteed.
+export function lootTable(q) {
+  const d = MONSTERS[q.mon], p = PREFIX[q.mon], actor = !!d.actor, out = [];
+  out.push({ k: p + '_hide', cond: null }, { k: p + '_fang', cond: null });
+  out.push({ k: p + '_horn', cond: actor ? null : 'brk_head' });
+  if (actor || d.brk.tail != null) out.push({ k: p + '_tail', cond: actor ? null : 'brk_tail' });
+  if (actor && d.brk.head != null) out.push({ k: p + '_horn', cond: 'brk_head' });
+  if (d.brk.arms != null) out.push({ k: p + (actor ? '_fang' : '_claw'), cond: 'brk_arms' });
+  if (q.hr) out.push({ k: p + '_gem', cond: 'rank1' });
   return out;
 }

@@ -5,7 +5,7 @@ import {buildMonsterActor} from './monster-actor.js?v=20261117wl1';
 import * as THREE from 'three';
 import { VERSION } from './net/protocol.js?v=20261117mt1';
 import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261117wl1';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh1';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, disposeHunterActors } from 'bh/models';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
@@ -26,6 +26,8 @@ const PCOL = { spark: 0xffe27a, weak: 0xff9a2a, dust: 0xb9a888, fire: 0xff7a1e, 
 export class Hunt {
   constructor(renderer, quest, save, ui, input, onEnd, session = null, practice = null) {
     this.r = renderer; this.q = quest; this.save = save; this.ui = ui; this.in = input; this.onEnd = onEnd;
+    // Local presentation tally for the result card; never enters sim state or the wire.
+    this.stats = { damage: 0, hits: 0, weak: 0, topples: 0 };
     this.practice = practice; this.session = session; this.sim = practice?.sim || session?.sim || new Sim(quest, save, crypto.getRandomValues(new Uint32Array(1))[0]);
     this.localId = this.sim.players[0].id;
     this.gsSound = new GSSoundView(sfx,stopSfx); this.weaponSound = new WeaponSoundView(sfx); if(this.p.weapon==='gs')void preloadGS(); else void preloadWeapon(this.p.weapon);
@@ -119,9 +121,9 @@ export class Hunt {
           this.gsSound.event(e,monsterSwing?{...source,weapon:null}:source,this.p); break;
         }
         case 'guard': this.gsSound.event(e,this.sim.players.find(p=>p.id===e.playerId)||this.p,this.p); break;
-        case 'toast': this.ui.toast(e.key, e.kind); break;
+        case 'toast': this.ui.toast(e.key, e.kind); if (e.key === 'topple') this.stats.topples++; break;
         case 'flash': this.ui.flash(); break;
-        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); break;
+        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls === 'weak') this.stats.weak++; } break;
         case 'shake': this.shake = Math.max(this.shake,e.amount); break;
         case 'burst': this.burst(...e.args); break;
         case 'chanceBurst': if (Math.random() < e.chance) this.burst(...e.args); break;
@@ -160,9 +162,9 @@ export class Hunt {
   }
   breakVisual(part) {
     const G = this.G;
-    // Biped actors deliberately have no breakable parts or quadruped fragments.
-    if(G.status)return;
-    if (G.warrok !== undefined) {
+    // Biped actors (Mixamo and Warrok) burst at the broken part; no quadruped fragments.
+    if (G.status || G.warrok !== undefined) {
+      if (part !== 'head' && part !== 'arms') return; // stale/unsupported network part: safe no-op
       const d = this.def.dims;
       const [x, z] = part === 'head' ? this.mPt(0, d.headZ + .8) : this.mPt(0, d.armZ);
       this.burst(part === 'head' ? 'dust' : 'blood', x, part === 'head' ? d.h * this.def.scale * .95 : d.h * this.def.scale * .6, z, 18, 6, .7);
@@ -324,12 +326,12 @@ export class Hunt {
     H.root.visible = !(p.inv > 0 && p.state !== 'roll' && Math.floor(t * 20) % 2 === 0);
   }
   updCam(dt, snap) {
-    const p = this.p, m = this.m, lk = this.in.takeLook(), sens = this.in.isTouch ? .0052 : .0026;
-    this.cy -= lk.x * sens; this.cp = clamp(this.cp + lk.y * sens, .06, 1.15);
+    const p = this.p, m = this.m, lk = this.in.takeLook(), view = this.view || {}, sens = (this.in.isTouch ? .0052 : .0026) * (view.sens ?? 1);
+    this.cy -= lk.x * sens; this.cp = clamp(this.cp + lk.y * sens * (view.invertY ? -1 : 1), .06, 1.15);
     let dist = this.cd;
     if (this.lock && m.state !== 'dead') { const dm = Math.hypot(m.x - p.x, m.z - p.z); if (dm > 2.5) this.cy = turn(this.cy, Math.atan2(m.x - p.x, m.z - p.z), 3.2 * dt * (Math.abs(lk.x) > 0 ? 0 : 1)); dist += clamp(dm * .12, 0, 3.5); }
     const tk = snap ? 1 : 1 - Math.exp(-11 * dt); this.ct.x = lerp(this.ct.x, p.x, tk); this.ct.z = lerp(this.ct.z, p.z, tk);
-    const fx = Math.sin(this.cy), fz = Math.cos(this.cy), ch = Math.cos(this.cp), sh = this.shake; this.shake = Math.max(0, this.shake - (this.impactStop>0?0:dt) * 2.4);
+    const fx = Math.sin(this.cy), fz = Math.cos(this.cy), ch = Math.cos(this.cp), sh = this.shake * (view.shake ?? 1); this.shake = Math.max(0, this.shake - (this.impactStop>0?0:dt) * 2.4);
     this.cam.position.set(this.ct.x - fx * dist * ch + (Math.random() - .5) * sh * .5, 1.7 + dist * Math.sin(this.cp) + (Math.random() - .5) * sh * .5, this.ct.z - fz * dist * ch);
     this.fovPunch=Math.max(0,(this.fovPunch||0)-(this.impactStop>0?0:dt)*15);
     const fov=58-this.fovPunch;if(this.cam.fov!==fov){this.cam.fov=fov;this.cam.updateProjectionMatrix();}
