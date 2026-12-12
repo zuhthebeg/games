@@ -8,7 +8,7 @@ const LOOK = {
   frost: { color: 0xa9e2fa, tip: 0xeefaff, broken: 0xd8f6ff, glow: 0x4fb6ff, rough: .2, emissive: 0x2a7fb4 },
   ember: { color: 0x2f241e, tip: 0xff7a2a, broken: 0xffb070, glow: 0xff5a10, rough: .6 },
 };
-const SHAPE = { boar: { len: .95, spread: .34, rise: .55, back: .55, out: .45 }, frost: { len: .8, spread: .3, rise: .8, back: .25, out: .25 }, ember: { len: .7, spread: .36, rise: .7, back: .35, out: .55 } };
+const SHAPE = { frost: { len: .8, spread: .3, rise: .8, back: .25, out: .25 }, ember: { len: .7, spread: .36, rise: .7, back: .35, out: .55 } };
 const HEAD = /mixamorig(Head|HeadTop_End)$/;
 
 // Bind-pose head extent from vertices skinned mostly to the head bones.
@@ -30,6 +30,7 @@ export function measureHead(model) {
 export function attachHeadCrest(model, id, height) {
   const look = LOOK[id], shape = SHAPE[id];
   if (!look) return null;
+  if (id === 'boar') return attachFangShards(model, height);
   let bone = null;
   model.traverse((o) => { if (o.isBone && o.name === 'mixamorigHead') bone = o; });
   const box = bone && measureHead(model);
@@ -77,4 +78,31 @@ export function attachHeadCrest(model, id, height) {
     return pieces;
   };
   return crestApi;
+}
+
+// Maw (2026-12-13): horns did not suit it. It wears nothing extra; a head break
+// knocks a spray of fang shards out of its head instead.
+function attachFangShards(model, height) {
+  let bone = null;
+  model.traverse((o) => { if (o.isBone && o.name === 'mixamorigHead') bone = o; });
+  const box = bone && measureHead(model);
+  if (!box) return null;
+  const api = { group: null, horns: [], broken: false, shards: true };
+  api.snap = () => {
+    if (api.broken) return [];
+    api.broken = true; model.updateMatrixWorld(true);
+    const center = box.getCenter(new T.Vector3()), local = model.worldToLocal(center.clone());
+    bone.parent.updateMatrixWorld(true);
+    const at = new T.Vector3(), head = bone.getWorldPosition(new T.Vector3()), bind = model.localToWorld(local.clone());
+    at.copy(head).add(new T.Vector3(0, (bind.y - head.y) * .5, 0));
+    const tooth = new T.MeshStandardMaterial({ color: 0xf1e6c8, roughness: .5, flatShading: true }), pieces = [];
+    for (let i = 0; i < 6; i++) {
+      const len = height * (.05 + (i % 3) * .015), g = new T.ConeGeometry(height * .012, len, 5);
+      const piece = new T.Mesh(g, tooth); piece.name = 'monster-fang-debris'; piece.castShadow = true;
+      piece.position.copy(at).add(new T.Vector3(Math.sin(i * 1.7) * height * .05, Math.cos(i * 2.3) * height * .03, Math.cos(i * 1.7) * height * .05));
+      piece.rotation.set(i * .9, i * 1.3, i * .4); pieces.push(piece);
+    }
+    return pieces;
+  };
+  return api;
 }
