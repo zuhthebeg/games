@@ -98,6 +98,12 @@ Object.assign(D.ko, {
   a_bite_beak: '부리 찌르기', a_gust: '돌풍', a_skydive: '급강하', a_feathers: '칼깃 날리기',
   n_g_fang: '폭풍날개 부리', n_g_horn: '폭풍날개 금볏', n_g_blade: '폭풍날개 칼깃', n_g_tail: '폭풍날개 꼬리깃',
   part_head_gale: '금빛 볏', part_arms_gale: '날개깃', part_tail_gale: '꼬리깃', brk_head_gale: '볏 파괴', brk_arms_gale: '날개깃 파괴', brk_tail_gale: '꼬리깃 파괴',
+  ch4: '4장 · 근원', t_dune: '모래굴', t_bastion: '성채', t_lantern: '근원빛',
+  mon_wyrm: '모래굴뱀', m_d: '모래굴뱀',
+  qs_q15: '워록이 쓰러졌는데도 땅이 울린다. 빛은 더 깊은 곳에서 올라오고 있었다. 사막 모래 밑을 헤엄치는 거대한 뱀이 그 길목을 지킨다. 모래 속으로 사라지면 발밑을 조심하자.',
+  a_bite_mandible: '세 갈래 턱 물기', a_spit_sand: '모래 탄', a_burrow: '잠행 습격', a_quake: '지진 내려찍기',
+  n_d_fang: '모래굴뱀 비늘니', n_d_horn: '모래굴뱀 턱날', n_d_blade: '모래굴뱀 삽발톱', n_d_tail: '모래굴뱀 꼬리드릴',
+  part_head_wyrm: '세 갈래 턱', part_arms_wyrm: '삽 발톱', part_tail_wyrm: '꼬리 드릴', brk_head_wyrm: '턱 파괴', brk_arms_wyrm: '발톱 파괴', brk_tail_wyrm: '꼬리 드릴 파괴',
 });
 Object.assign(D.en, {
   mon_weaver: 'Swamp Weaver', m_v: 'Weaver',
@@ -109,6 +115,12 @@ Object.assign(D.en, {
   a_bite_beak: 'Beak strike', a_gust: 'Gale blast', a_skydive: 'Dive bomb', a_feathers: 'Blade feathers',
   n_g_fang: 'Gale Beak', n_g_horn: 'Gale Gold Crest', n_g_blade: 'Gale Blade Feather', n_g_tail: 'Gale Tail Plume',
   part_head_gale: 'Gold crest', part_arms_gale: 'Wing feathers', part_tail_gale: 'Tail fan', brk_head_gale: 'Crest Broken', brk_arms_gale: 'Wing Feathers Broken', brk_tail_gale: 'Tail Fan Broken',
+  ch4: 'Ch.4 · The Source', t_dune: 'Dune', t_bastion: 'Bastion', t_lantern: 'Sourcelight',
+  mon_wyrm: 'Dune Wyrm', m_d: 'Dune Wyrm',
+  qs_q15: 'Warrok has fallen, yet the ground still shakes. The light was rising from somewhere deeper. A giant serpent that swims beneath the desert sand guards the way. When it sinks out of sight, watch your feet.',
+  a_bite_mandible: 'Triple-jaw bite', a_spit_sand: 'Sand shot', a_burrow: 'Ambush from below', a_quake: 'Quake slam',
+  n_d_fang: 'Wyrm Scale Tooth', n_d_horn: 'Wyrm Mandible', n_d_blade: 'Wyrm Spade Claw', n_d_tail: 'Wyrm Tail Drill',
+  part_head_wyrm: 'Mandibles', part_arms_wyrm: 'Spade claws', part_tail_wyrm: 'Tail drill', brk_head_wyrm: 'Mandibles Broken', brk_arms_wyrm: 'Claws Broken', brk_tail_wyrm: 'Tail Drill Broken',
 });
 Object.assign(D['zh-TW'], {
   mon_weaver: '毒網蛛', m_v: '毒網蛛',
@@ -120,6 +132,12 @@ Object.assign(D['zh-TW'], {
   a_bite_beak: '喙擊', a_gust: '狂風', a_skydive: '俯衝', a_feathers: '刃羽齊射',
   n_g_fang: '暴風翼喙', n_g_horn: '暴風翼金冠', n_g_blade: '暴風翼刃羽', n_g_tail: '暴風翼尾羽',
   part_head_gale: '金冠', part_arms_gale: '翼羽', part_tail_gale: '尾羽', brk_head_gale: '金冠破壞', brk_arms_gale: '翼羽破壞', brk_tail_gale: '尾羽破壞',
+  ch4: '第四章 · 根源', t_dune: '沙穴', t_bastion: '堡壘', t_lantern: '源光',
+  mon_wyrm: '沙穴蛇', m_d: '沙穴蛇',
+  qs_q15: '沃洛克倒下了，大地卻仍在震動。光是從更深處湧上來的。一條在沙漠沙底游動的巨蛇守在路口。牠一沉入沙中，就要留意腳下。',
+  a_bite_mandible: '三叉顎咬', a_spit_sand: '沙彈', a_burrow: '潛沙突襲', a_quake: '震地重砸',
+  n_d_fang: '沙穴蛇鱗牙', n_d_horn: '沙穴蛇顎刃', n_d_blade: '沙穴蛇鏟爪', n_d_tail: '沙穴蛇尾鑽',
+  part_head_wyrm: '三叉顎', part_arms_wyrm: '鏟爪', part_tail_wyrm: '尾鑽', brk_head_wyrm: '顎部破壞', brk_arms_wyrm: '鏟爪破壞', brk_tail_wyrm: '尾鑽破壞',
 });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';

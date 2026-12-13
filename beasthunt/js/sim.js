@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT } from './data.js?v=20261213bh7';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT } from './data.js?v=20261213bh8';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -601,7 +601,7 @@ export class Sim {
   }
   spawnProj(x, z, yaw, sp, rad, dmg, heavy, kind) {
     if (this.projs.length >= 8) return; const fire = this.def.proj === 'fire';
-    this.projs.push({ id: this.nextEntity++, x, z, vx: Math.sin(yaw) * sp, vz: Math.cos(yaw) * sp, life: 1.9, rad, dmg, heavy, kind: kind || (fire ? 'fire' : 'ice') });
+    this.projs.push({ id: this.nextEntity++, x, z, vx: Math.sin(yaw) * sp, vz: Math.cos(yaw) * sp, life: 1.9, rad, dmg, heavy, kind: kind || (this.def.proj === 'sand' ? 'sand' : fire ? 'fire' : 'ice') });
   }
 
   // ---------- later monsters' patterns (web … nova) ----------

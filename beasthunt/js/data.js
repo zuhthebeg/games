@@ -1,13 +1,15 @@
 // Beast Hunt — static game data (original content).
 export const COOP_HP_SCALE = Object.freeze([1, 1.6, 2.2, 2.8]);
-export const ATK = [100, 135, 175, 220, 270, 330, 395];
+export const ATK = [100, 135, 175, 220, 270, 330, 395, 470];
 export const ARMOR = [
   { def: 0, hp: 0 }, { def: 10, hp: 10 }, { def: 22, hp: 20 }, { def: 36, hp: 35 }, { def: 52, hp: 50 }, { def: 66, hp: 70 }, { def: 80, hp: 90 },
+  { def: 94, hp: 110 },
 ];
 // Tier order follows the story order (2026-12-13): each region's beast forges the next tier,
 // the Crystal Reaper's parts come fifth, the changed ones' heart crystals forge starforge,
 // and Warrok's parts are the post-finale gear. Stored tier numbers keep their stats.
-export const TIERS = ['t_iron', 't_boar', 't_frost', 't_ember', 't_crystal', 't_starforge', 't_warrok'];
+// Chapter 4 (2026-12-13) adds one tier per new monster after Warrok, starting with dune gear.
+export const TIERS = ['t_iron', 't_boar', 't_frost', 't_ember', 't_crystal', 't_starforge', 't_warrok', 't_dune'];
 export const DMG_SCALE = 0.3;
 // Late-roll contact mitigation after the existing 0.38s invulnerability.
 export const ROLL_HIT_MULT = .5;
@@ -24,6 +26,8 @@ export const UPG = [null,
   // Starforge: the heart crystals of the three changed ones (Maw, Mutant, Pumpkinhulk).
   { shards: 5500, w: { b_gem: 1, f_gem: 1, e_gem: 1 }, a: { b_gem: 1, f_gem: 1, e_gem: 1, c_tail: 1 } },
   { shards: 7500, w: { w_hide: 3, w_fang: 2, w_gem: 1 }, a: { w_hide: 4, w_horn: 2, w_claw: 1 } },
+  // Chapter 4: each depth's monster forges the next tier.
+  { shards: 9500, w: { d_hide: 3, d_fang: 2, d_blade: 1, d_horn: 1 }, a: { d_hide: 4, d_fang: 1, d_tail: 1, w_horn: 1 } },
 ];
 
 export const WTYPES = {
@@ -148,6 +152,19 @@ MONSTERS.gale = {
   atkLabel: { bite: 'bite_beak', sweep: 'sweep_tail' },
 };
 
+// Dune Wyrm (2026-12-13): a burrowing sand serpent (assets/monsters/DuneWyrm.glb,
+// tools/monster-kit/wyrm.py). It dives under the sand (no blade or arrow reaches it) and
+// erupts beneath a hunter, slams a shock line ahead, lashes its long tail and spits sand.
+// Three mandibles (head), spade claws (arms) and the tail drill break.
+MONSTERS.wyrm = {
+  hp: 12500, scale: 1.2, speed: 6.8, turn: 2.4, dmg: 2.7, biome: 'dune', proj: 'sand', actor: 'DuneWyrm', loot: 'parts', fx: 'sand',
+  dims: { h: 2.1, bw: .95, bh: 1.0, hz: 1.4, headZ: 2.9, tailLen: 6.0, tailN: 5, tailW: .55, legX: 1.2, legZ: 1.1, armX: 1.25, armZ: 1.3, sweepR: 6.2, projectileY: 3.2, legCoords: [[1, 1], [-1, 1]] },
+  parts: { head: 1.3, body: .9, legs: .85, arms: 1.1, tail: 1.15 },
+  brk: { head: 1100, arms: 950, tail: 900, legs: 1250 },
+  atks: { bite: 2.6, sweep: 2.4, charge: 1.6, spit: 1.8, burrow: 1.4, quake: 2.2 },
+  atkLabel: { bite: 'bite_mandible', sweep: 'sweep_tail', spit: 'spit_sand' },
+};
+
 // Story order (2026-12-13). Chapter 1, wild beasts: the bramble boar, the frost mane and the
 // ember horn have turned savage, and the trail leads to the Crystal Reaper whose cave light
 // drives them. Chapter 2, the changed: once the Reaper falls, that light spills out and the
@@ -171,6 +188,8 @@ export const QUESTS = Object.freeze([
   quest('q2', 'frost', 2, 4, 8100, 2.06, 1.05, 4600, 130, true),
   quest('q3', 'ember', 2, 4, 8650, 2.15, 1.05, 5600, 150, true),
   quest('q7', 'warrok', 3, 5, 11550, 2.55, 1.1, 7000, 200, true),
+  // Chapter 4, the source: the light did not start with Warrok; it rises from deeper down.
+  quest('q15', 'wyrm', 4, 5, 12500, 2.7, 1.1, 8000, 230, true),
 ]);
 // Old dusk repeats fold into the dawn quest of the same monster.
 export const RETIRED = Object.freeze({ q4: 'q1', q5: 'q2', q6: 'q3', q8: 'q7' });
@@ -199,7 +218,7 @@ export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id
 export const LEGACY_ORDER = Object.freeze(['q9', 'q10', 'q11', 'q12', 'q1', 'q2', 'q3', 'q7']);
 export function keptOpen(clears = {}) { const list = LEGACY_ORDER.map((id) => QUESTS.find((q) => q.id === id)); return LEGACY_ORDER.filter((id) => openIn(list, id, clears)); }
 export const HR = { hp: 1.9, dmg: 1.45, spd: 1.1 };
-export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g' };
+export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 export const POTIONS = 5;
@@ -234,7 +253,7 @@ function partLoot(q, broke, rnd, p, out, add) {
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6 });
+export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q15: 7 });
 // Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
   if (q.stars) return q.stars;

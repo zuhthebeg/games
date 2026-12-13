@@ -127,9 +127,20 @@ def make_rig(name, body, rigid=()):
     bpy.ops.object.select_all(action='DESELECT'); body.select_set(True); rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    # Skin under a rigid part follows the nearest non-rigid ancestor instead (a vertex left
+    # with no weight at all would stay behind at the rest pose and stretch).
+    rigid = set(rigid)
     for n in rigid:
         g = body.vertex_groups.get(n)
-        if g: body.vertex_groups.remove(g)
+        if not g: continue
+        up = B[n][2]
+        while up in rigid: up = B[up][2]
+        if up:
+            dst = body.vertex_groups.get(up) or body.vertex_groups.new(name=up)
+            for v in body.data.vertices:
+                for ge in v.groups:
+                    if ge.group == g.index and ge.weight > 0: dst.add([v.index], ge.weight, 'ADD')
+        body.vertex_groups.remove(g)
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.vertex_group_normalize_all(lock_active=False)
     bpy.ops.object.vertex_group_limit_total(limit=4)

@@ -66,6 +66,34 @@ test('GaleWing GLB: 13 clips named for its attacks, grounded, crest/wing blades/
  for(const [state,ak] of [['atk','gust'],['atk','skydive'],['atk','feathers'],['atk','bite'],['atk','sweep'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
 });
 
+test('Dune Wyrm opens chapter 4 after Warrok; old saves keep everything and gain no free quest',()=>{
+ const ids=QUESTS.map((q)=>q.id),q=Q('q15');assert.equal(ids.indexOf('q15'),ids.indexOf('q7')+1);
+ assert.equal(q.mon,'wyrm');assert.equal(q.ch,4);assert.equal(questOpen(q,{}),false);assert.equal(questOpen(q,{q7:{n:1}}),true);
+ const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q15')>hp('q7'));assert.ok(Q('q15').shards>Q('q7').shards);
+ const d=MONSTERS.wyrm;assert.equal(d.actor,'DuneWyrm');assert.equal(d.biome,'dune');assert.ok(BIOMES.dune);assert.equal(d.proj,'sand');assert.equal(PREFIX.wyrm,'d');assert.equal(QUEST_REC.q15,7);
+ assert.ok(MONSTER_SUPPORTS.DuneWyrm.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^d_/);
+ assert.ok(Object.keys(UPG[7].w).includes('d_blade'));assert.ok(Object.keys(UPG[7].a).includes('d_hide'));for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
+ // A cleared-everything save from before chapter 4 now sees q15 open (it follows Warrok), nothing else changes.
+ assert.equal(questOpen(q,{q7:{n:3}},['q9','q13','q10','q11','q12','q1','q2','q3','q7']),true);
+});
+test('wyrm spits sand, not ice or fire',()=>{
+ const s=arena('q15');const kinds=new Set();play(s,'spit',T_ATK('spit'),(s)=>{for(const p of s.projs)kinds.add(p.kind);});assert.deepEqual([...kinds],['sand']);
+});
+test('wyrm names, story, attack labels and its own part names exist in all three languages',()=>{
+ const seen=new Set();for(let i=0;i<3;i++){const lang=I.nextLang();for(const k of ['mon_wyrm','m_d','qs_q15','ch4','t_dune','a_bite_mandible','a_spit_sand','a_burrow','a_quake','n_d_blade','n_d_tail','part_head_wyrm','brk_tail_wyrm'])assert.notEqual(I.t(k),k,lang+':'+k);seen.add(I.t('mon_wyrm'));
+  assert.equal(I.matName('d_tail'),I.t('n_d_tail'));assert.equal(I.matName('d_hide'),I.t('m_d')+' '+I.t('p_hide'));assert.equal(I.partName('wyrm','head'),I.t('part_head_wyrm'));}
+ assert.equal(seen.size,3);
+});
+test('DuneWyrm GLB: 13 clips incl. burrow and quake, grounded, mandibles/claws/tail drill snap off once',async()=>{
+ const d=MONSTERS.wyrm,h=d.dims.h*2*d.scale,a=buildMonsterActor('wyrm',h);await a.ready;assert.equal(a.status,'ready',a.error);
+ const w=a.motion;for(const clip of ['idle','walk','run','swipe','spin','rush','cast','burrow','quake','roar','flinch','topple','dead'])assert.ok(w.actions[clip],clip);
+ // The serpent's belly lies on the sand in its rest pose; the actor lifts it by a hand's width at most.
+ assert.ok(w.ground()>-.2);assert.ok(new T.Box3().setFromObject(a.root).min.y>-.01);
+ for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
+  const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);for(const t of tips)assert.equal(t.visible,false);assert.deepEqual(w.breaks.snap(part),[]);}
+ for(const [state,ak] of [['atk','burrow'],['atk','quake'],['atk','spit'],['atk','bite'],['atk','sweep'],['atk','charge'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
+});
+
 test('web shot snares the hunter: slower steps for a moment, then back to normal',()=>{
  const s=arena();let snared=false;play(s,'web',T_ATK('web')+80,(s)=>{if(s.p.snare>0)snared=true;});assert.ok(snared);
  const s2=arena();s2.p.snare=2;const x0=s2.p.x;for(let i=0;i<30;i++)s2.step({p1:{moveX:127}});const slow=Math.abs(s2.p.x-x0);

@@ -1,4 +1,4 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh7';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh8';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
@@ -22,8 +22,8 @@ function link(g,a,b,r0,r1,mat,n=6){const A=new THREE.Vector3(...a),B=new THREE.V
 function horn(g,points,r,mat){const list=[];for(let i=0;i<points.length-1;i++)list.push(link(g,points[i],points[i+1],r*(1-i/(points.length-1)),r*(1-(i+1)/(points.length-1)),mat,5));return list;}
 // Merge only rigid siblings, by shared material. Articulated pivots remain intact.
 function batch(root){root.traverse(g=>{if(g.isMesh)return;const bins=new Map();for(const c of [...g.children])if(c.isMesh&&!c.userData.breakable){const a=bins.get(c.material)||[];a.push(c);bins.set(c.material,a);}for(const [mat,items] of bins){if(items.length<2)continue;const gs=items.map(m=>{m.updateMatrix();return m.geometry.clone().applyMatrix4(m.matrix);});const merged=mergeGeometries(gs,false);if(merged){items.forEach(m=>{g.remove(m);m.geometry.dispose();});g.add(mesh(merged,mat));}gs.forEach(x=>x.dispose());}});}
-export const ARMOR_COL=[0x8b7355,0x7a4b2c,0x9cc9e3,0xb23a22,0x6b5bd6,0x4b3a78,0xffffff];
-export const WPN_COL=[0xc3c7cf,0xd9b77c,0x9fe4ff,0xff8440,0x5fe0f0,0xc79bff,0xffffff];
+export const ARMOR_COL=[0x8b7355,0x7a4b2c,0x9cc9e3,0xb23a22,0x6b5bd6,0x4b3a78,0xffffff,0xc9a25a];
+export const WPN_COL=[0xc3c7cf,0xd9b77c,0x9fe4ff,0xff8440,0x5fe0f0,0xc79bff,0xffffff,0xffb84a];
 function buildProceduralHunter(wt,wTier,aTier){
  const root=G(),hips=G(0,.92,0),torso=G();root.add(hips);hips.add(torso);
  const am=M(ARMOR_COL[aTier-1]),dark=M(0x283238),trim=M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),skin=M(0xd6a882),steel=M(WPN_COL[wTier-1],{metalness:.6,roughness:.3});
