@@ -171,11 +171,13 @@ function renderHub() {
       <span class="qm">${t('reward')}: ${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ': ' + fmtT(c.best) : ''}</span></button>`;
   }).join('');
   // Keep the picked quest in view: the newest unlock sits low in a long list.
-  { const panel = $('panelQuest'), picked = $('quests').querySelector?.('.q.sel');
-    if (picked && panel && !panel.hidden && picked.getBoundingClientRect && panel.getBoundingClientRect) {
+  // Measured a frame later, once the info panel and fonts have settled.
+  { const reveal = () => { const panel = $('panelQuest'), picked = $('quests').querySelector?.('.q.sel');
+      if (!picked || !panel || panel.hidden || !picked.getBoundingClientRect || !panel.getBoundingClientRect) return;
       const pr = panel.getBoundingClientRect(), qr = picked.getBoundingClientRect();
-      if (qr.bottom > pr.bottom) panel.scrollTop += qr.bottom - pr.bottom + 8; else if (qr.top < pr.top) panel.scrollTop -= pr.top - qr.top + 8;
-    } }
+      if (qr.bottom > pr.bottom - 4) panel.scrollTop += qr.bottom - pr.bottom + 12; else if (qr.top < pr.top + 4) panel.scrollTop -= pr.top - qr.top + 12;
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(reveal)); else reveal(); }
   // loadout
   $('loadout').innerHTML = Object.keys(WTYPES).map((k) => `<button class="wp ${save.weapon === k ? 'sel' : ''}" data-w="${k}"><b>${t('w_' + k)}</b><span>${t(TIERS[save.w[k] - 1])} · ${t('atk')}: ${ATK[save.w[k] - 1]}</span></button>`).join('')
     + `<div class="wp ar"><b>${t('armor')}</b><span>${t(TIERS[save.armor - 1])} · ${t('def')}: ${ARMOR[save.armor - 1].def}</span></div>`;
