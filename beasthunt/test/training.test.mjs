@@ -34,7 +34,7 @@ test('actual main loading callback cannot enable old hunt after skip/retry',asyn
 test('training fails on faint or timeout and dispose drops pending inputs',()=>{for(const reason of ['faint','timeout']){const p=new Training(real());if(reason==='faint')p.sim.carts=1;else p.elapsed=180;p.sim.step({});assert.equal(p.stage,'failed');p.sim.p.buffer={heavy:10};p.dispose();assert.deepEqual(p.sim.p.buffer,{});}});
 test('normal cooperative plan decoder rejects practice id; no permanent training key',()=>{
  assert.equal(QUESTS.some(q=>q.id==='practice'),false);
- const coop=fs.readFileSync(new URL('../js/net/coop.js',import.meta.url),'utf8');assert.ok(coop.includes('const quest=QUESTS.find(q=>q.id===plan.quest);if(!quest)return;'));
+ const coop=fs.readFileSync(new URL('../js/net/coop.js',import.meta.url),'utf8');assert.ok(coop.includes('let quest=QUESTS.find(q=>q.id===plan.quest);if(!quest)return;'));
  assert.ok(!fs.readFileSync(new URL('../js/training.js',import.meta.url),'utf8').includes('localStorage'));
 });
 

@@ -27,8 +27,8 @@ for(const [buttons,expected]of [[[0,0,1],[0,1,4]],[[0,1,0],[0,3,1]],[[0,0,0],[0,
 test('legacy integer A snapshots and optional attackHeld remain compatible',()=>{
  const s=sim();s.startAtk(WTYPES.gs.light[1],0,1,0,false);const snap=s.snapshot();delete snap.players[0].input.attackHeld;const t=sim().restore(snap);t.startCombo(0,0,false);assert.equal(t.p.combo,2);assert.equal(!!t.p.input.attackHeld,false);
 });
-test('priority replaces body only, never legs; gs only',()=>{
- for(const w of ['gs','db'])for(const best of ['body','legs']){const s=sim();s.p.weapon=w;s.p.x=s.p.z=s.p.yaw=0;s.m.state='flinch';s.mParts=()=>[{n:best,x:0,z:1,r:1},{n:'tail',x:0,z:2,r:.8}];let part;s.hitMonster=n=>part=n;s.meleeHit(WTYPES.gs.light[0]);assert.equal(part,w==='gs'&&best==='body'?'tail':best);}
+test('aimed nearest part wins for every weapon; no hidden body-to-tail swap',()=>{
+ for(const w of ['gs','db'])for(const best of ['body','legs']){const s=sim();s.p.weapon=w;s.p.x=s.p.z=s.p.yaw=0;s.m.state='flinch';s.partBand=()=>[0,9];s.mParts=()=>[{n:best,x:0,z:1,r:1},{n:'tail',x:0,z:2,r:.8}];let part;s.hitMonster=n=>part=n;s.meleeHit(WTYPES.gs.light[0]);assert.equal(part,best);}
 });
 for(const [buttons,expected]of [[[0,0,1],[0,1,4]],[[0,1,0],[0,3,1]],[[0,0,0],[0,1,2]],[[1,1],[3,4]]])test('buffered real updater combo '+buttons.join(''),()=>{
  const s=sim(),nodes=[];

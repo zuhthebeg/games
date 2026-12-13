@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf } from './data.js?v=20261213bh21';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules } from './data.js?v=20261213bh22';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -68,12 +68,26 @@ const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, 
 const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
+// Directional hits (2026-12-13). Every hit circle has a height band (fractions
+// of dims.h, before scale; bipeds stand 2h tall) and every swing reaches a band
+// of heights. Where the hunter aims picks the column, the swing picks the height:
+// overheads and rising thrusts reach heads, sweeps and spins take legs and bellies.
+const PART_BAND = {
+  quad: { head: [.55, 1.45], body: [.45, 1.55], legs: [0, .75], tail: [.25, 1.15], arms: [.3, 1.3] },
+  biped: { head: [1.55, 2.1], body: [.95, 1.75], arms: [.85, 1.8], legs: [0, 1.05], tail: [.2, 1.1] },
+};
+export const SWING_BAND = { v: [0, 4.5], h: [.5, 2.3], h2: [.5, 2.3], spin: [.3, 2.2], other: [.4, 2.8], thrust: [.9, 2.4], thrust2: [.9, 2.4], thrustHi: [1.5, 4.8], dash: [.7, 2.5], heavy: [0, 4.4] };
+const SWING_ANY = [.3, 3.0];
+// A downed monster lies low; a flinch bends it down a little.
+const POSE_LOW = { topple: .45, flinch: .85 };
+// Arrows: muzzle height, speed and spread (radians) by draw.
+export const ARROW = { y: 1.45, speed: 70, spread: .065, full: .02, counter: .01 };
 
 export class Sim {
   constructor(quest, save, seed = 1, network = null) {
     // Opt-in only: solo snapshots and execution remain byte-identical to R3.
     if (network) this.network = { ...network };
-    this.q = { ...quest }; this.def = MONSTERS[quest.mon]; this.hr = quest.scale || (quest.hr ? HR : { hp: 1, dmg: 1, spd: 1 });
+    this.q = { ...quest }; this.applyRules();
     const d = this.def, maxHp = 100 + ARMOR[save.armor - 1].hp;
     const player = { x: 0, z: -30, yaw: 0, hp: maxHp, maxHp, st: 100, stDelay: 0, state: 'idle', t: 0, inv: 0, walk: 0, moving: 0, potions: POTIONS, cur: null, hits: 0, combo: 0, mv: 1, kbx: 0, kbz: 0, clv: 0, healLeft: 0, spin: 0 };
     Object.assign(player, { id: 'p1', weapon: save.weapon, tier: save.w[save.weapon], armor: save.armor, lock: true, input: neutralInput(), buffer: {}, lastDamageTick: -100000, contribution: 0 });
@@ -96,6 +110,13 @@ export class Sim {
     this.rng = seed >>> 0; this.tick = 0; this.nextEntity = 1; this.events = [];
     this.time = 0; this.carts = 0; this.over = false; this.win = false; this.endT = 0; this.ended = false;
     this.stop = 0; this.slow = 0; this.clock = 0; this.dmgDealt = 0; this.projs = []; this.arrows = []; this.cachedResult = null;
+  }
+  // Monster definition and rate scales for this hunt. q.size (default 1) is the
+  // hunt's own monster size: hit circles, reach and HP/damage follow it.
+  applyRules() {
+    const q = this.q, base = MONSTERS[q.mon], hr = q.scale || (q.hr ? HR : { hp: 1, dmg: 1, spd: 1 }), r = sizeRules(q.size);
+    this.def = r.size === 1 ? base : { ...base, scale: base.scale * r.size };
+    this.hr = r.size === 1 ? hr : { ...hr, hp: hr.hp * r.hp, dmg: hr.dmg * r.dmg };
   }
   get p() { return this.players.find(p => p.id === this.activeId); }
   get wt() { return this.p.weapon; }
@@ -173,8 +194,7 @@ export class Sim {
   }
   restore(snapshot) {
     if (!Object.hasOwn(snapshot,'network')) delete this.network;
-    Object.assign(this, JSON.parse(JSON.stringify(snapshot))); this.def = MONSTERS[this.q.mon];
-    this.hr = this.q.scale || (this.q.hr ? HR : { hp: 1, dmg: 1, spd: 1 }); this.events = [];
+    Object.assign(this, JSON.parse(JSON.stringify(snapshot))); this.applyRules(); this.events = [];
     // The queue is owner-local snapshot state, never a count or a second input
     // lifetime. Reject malformed/stale fields instead of replaying a command.
     for (const p of this.players) {
@@ -205,6 +225,30 @@ export class Sim {
     return out;
   }
   sweepR() { const d = this.def.dims; return (d.sweepR ?? (d.hz + (this.m.broke.tail ? 1.4 : d.tailLen) + .6)) * this.def.scale; }
+  // Height band of a part right now (metres, world).
+  partBand(n) {
+    const d = this.def, H = d.dims.h * d.scale, f = (d.biped ? PART_BAND.biped : PART_BAND.quad)[n] || [.3, 1.3], k = POSE_LOW[this.m.state] || 1, lift = this.m.y || 0;
+    return [f[0] * H * k + lift, f[1] * H * k + lift];
+  }
+  swingBand(a) {
+    const b = SWING_BAND[a.sw] || SWING_ANY, up = a.mv1 !== undefined ? clamp(this.p.frac || 0, 0, 1) * .5 : 0;
+    return [b[0], b[1] + up];
+  }
+  // The part the hunter's camera points at: least angle off the aim ray beyond
+  // part of its own apparent width, nearer first on ties (face-on: head before
+  // body). An aim that points well off the monster falls back to its centre.
+  aimPart(p = this.p, yaw = p.input?.aimYaw ?? p.yaw) {
+    const m = this.m; if (m.state === 'dead') return null;
+    const toM = Math.atan2(m.x - p.x, m.z - p.z); let best = null, bs = 1e9, span = 0;
+    for (const c of this.mParts()) {
+      const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz) || 1e-3, b = Math.atan2(dx, dz), half = Math.asin(Math.min(1, c.r / Math.max(d, c.r)));
+      span = Math.max(span, Math.abs(angDiff(b, toM)) + half);
+      const s = Math.max(0, Math.abs(angDiff(b, yaw)) - half * .6) + d * .004; if (s < bs) { bs = s; best = c; }
+    }
+    return Math.abs(angDiff(yaw, toM)) <= span + .35 ? best : null;
+  }
+  // Yaw a locked hunter turns to: the aimed part, else the monster centre.
+  aimYawAt(p = this.p) { const m = this.m, c = this.aimPart(p) || m; return Math.atan2(c.x - p.x, c.z - p.z); }
   clampArena(o, R) { const r = Math.hypot(o.x, o.z); if (r > R) { o.x *= R / r; o.z *= R / r; return true; } return false; }
 
   // ---------- player ----------
@@ -220,7 +264,7 @@ export class Sim {
     delete p.counter; p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
     p.mv = move.mv !== undefined ? move.mv : move.mv0 + (move.mv1 - move.mv0) * Math.pow(frac, 1.3); p.frac = frac;
     const dm = Math.hypot(m.x - p.x, m.z - p.z), toM = Math.atan2(m.x - p.x, m.z - p.z);
-    if (this.lock && m.state !== 'dead' && (move.shot || dm < 10)) p.yaw = toM; else if (hasMv) p.yaw = myaw;
+    if (this.lock && m.state !== 'dead' && (move.shot || dm < 10)) p.yaw = this.aimYawAt(p); else if (hasMv) p.yaw = myaw;
     if (!move.shot) this.sound(p.mv > 1.5 || this.wt === 'gs' ? 'swingH' : 'swing');
   }
   updPlayer(dt, {recovery = false} = {}) {
@@ -295,7 +339,7 @@ export class Sim {
         if (recovery) { p.state = 'idle'; p.spin = 0; break; }
         // Hammer held past spinAt: the spin (stamina drains), released into the bat swing.
         const spinning = W.bat && p.t >= W.heavy.spinAt - 1e-9;
-        walk(W.speed * (spinning ? W.spinMove : W.chargeMove ?? .35)); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, Math.atan2(m.x - p.x, m.z - p.z), 8 * dt);
+        walk(W.speed * (spinning ? W.spinMove : W.chargeMove ?? .35)); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, this.aimYawAt(p), 8 * dt);
         const fr = clamp(p.t / W.heavy.charge, 0, 1), lv = spinning ? 4 : Math.floor(fr * 3 + .001); if (lv > p.clv) { p.clv = lv; this.sound('charge'); this.burst('spark', p.x, 1.4, p.z, spinning ? 10 : 5, spinning ? 5 : 3, .3, 0); }
         if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
         if (spinning) { p.st = Math.max(0, p.st - W.heavy.spinCost * dt); p.stDelay = .8; }
@@ -362,7 +406,7 @@ export class Sim {
   startCounter(myaw, hasMv) {
     const p = this.p, m = this.m, W = this.W; delete p.just; delete p.bPending; delete p.heavyPressAt; delete p.heavyReleasedAfter;
     this.startAtk(W.heavy, COUNTER_FRAC[this.wt] ?? 1, -1, myaw, hasMv); p.counter = true;
-    if (m.state !== 'dead' && (W.heavy.shot || Math.hypot(m.x - p.x, m.z - p.z) < 14)) p.yaw = Math.atan2(m.x - p.x, m.z - p.z);
+    if (m.state !== 'dead' && (W.heavy.shot || Math.hypot(m.x - p.x, m.z - p.z) < 14)) p.yaw = this.aimYawAt(p);
     this.emit('counter', { playerId: p.id, weapon: this.wt, x: p.x, z: p.z }); this.sound('counter');
   }
   startCombo(button,myaw,hasMv) {
@@ -386,24 +430,33 @@ export class Sim {
     else if (p.st >= h.cost) { p.st -= h.cost; p.stDelay = .8; this.startAtk(h, 0, -1, myaw, hasMv); }
   }
   meleeHit(a) {
-    const p = this.p; if (this.m.state === 'dead' || this.m.air || this.m.under) return false; let best = null, bd = 1e9, special=null, sdBest=1e9;
+    const p = this.p; if (this.m.state === 'dead' || this.m.air || this.m.under) return false;
+    const [lo, hi] = this.swingBand(a); let best = null, bd = 1e9, by = 0;
     for (const c of this.mParts()) {
       const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz); if (d > a.reach + c.r) continue;
       const ad = Math.abs(angDiff(Math.atan2(dx, dz), p.yaw)), slack = Math.asin(Math.min(1, c.r / Math.max(d, c.r)));
-      if (ad > a.arc / 2 + slack) continue; const sd = d - c.r + ad * .6; if (sd < bd) { bd = sd; best = c; }
-      if((this.wt==='gs' && (c.n==='tail'||c.n==='head'&&!this.m.broke.head) || this.wt==='hm' && c.n==='head') && sd<sdBest){special=c;sdBest=sd;}
+      if (ad > a.arc / 2 + slack) continue;
+      // Out of this swing's reach in height (a sweep under a raised head, an overhead over a low tail).
+      const [y0, y1] = this.partBand(c.n); if (y1 < lo || y0 > hi) continue;
+      const sd = d - c.r + ad * .6; if (sd < bd) { bd = sd; best = c; by = (Math.max(y0, lo) + Math.min(y1, hi)) / 2; }
     }
-    if(best?.n==='body' && special) best=special;
     if (!best) return false;
     const dx = best.x - p.x, dz = best.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - best.r * .7) / d;
-    this.hitMonster(best.n, this.atk * p.mv * DMG_SCALE, p.x + dx * k, p.z + dz * k, p.mv);
+    this.hitMonster(best.n, this.atk * p.mv * DMG_SCALE, p.x + dx * k, p.z + dz * k, p.mv, undefined, undefined, by);
     return true;
   }
   fireArrow() {
-    const p = this.p, m = this.m; let yaw = p.yaw;
-    if (this.lock && m.state !== 'dead') yaw = p.yaw = Math.atan2(m.x - p.x, m.z - p.z);
+    const p = this.p, m = this.m; let yaw = p.yaw, ty = ARROW.y, dist = 20;
+    const aim = this.aimPart(p);
+    if (this.lock && m.state !== 'dead') yaw = p.yaw = this.aimYawAt(p);
+    // Arrows rise or dip toward the aimed part's height when the bow points at it.
+    if (aim && Math.abs(angDiff(Math.atan2(aim.x - p.x, aim.z - p.z), yaw)) < .5) { const [y0, y1] = this.partBand(aim.n); ty = (y0 + y1) / 2; dist = Math.max(2, Math.hypot(aim.x - p.x, aim.z - p.z)); }
     if (this.arrows.length >= 12) return;
-    this.arrows.push({ ...(this.network ? { moveId: moveIdOf(p), actionTick: p.attackTick } : {}), id: this.nextEntity++, owner: p.id, frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, vx: Math.sin(yaw) * 70, vz: Math.cos(yaw) * 70, life: .75, raw: this.atk * p.mv * DMG_SCALE, mv: p.mv });
+    // Spread: a quick shot wanders, a full draw flies true, a counter shot is exact.
+    const S = p.counter ? ARROW.counter : lerp(ARROW.spread, ARROW.full, clamp(p.frac || 0, 0, 1));
+    yaw += (this.random() - .5) * 2 * S;
+    const pitch = Math.atan2(ty - ARROW.y, dist) + (this.random() - .5) * 1.6 * S, h = Math.cos(pitch) * ARROW.speed;
+    this.arrows.push({ ...(this.network ? { moveId: moveIdOf(p), actionTick: p.attackTick } : {}), id: this.nextEntity++, owner: p.id, frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, y: ARROW.y, vx: Math.sin(yaw) * h, vz: Math.cos(yaw) * h, vy: Math.sin(pitch) * ARROW.speed, life: .75, raw: this.atk * p.mv * DMG_SCALE, mv: p.mv });
     this.sound('shot');
   }
   hurtPlayers(predicate, dmg, sx, sz, heavy, once = false, chip) {
@@ -499,12 +552,12 @@ export class Sim {
     this.m.hitPlayers = {}; this.m.hitP = false;
     return { late, compressed: this.m.t, active: this.m.atk?.a ?? 0 };
   }
-  claimHit(part,raw,x,z,mv,moveId,actionTick) {
+  claimHit(part,raw,x,z,mv,moveId,actionTick,hy) {
     const m=this.m,p=this.p;
     if(m.state==='dead') return;
     const mult=this.def.parts[part]*(m.state==='topple'?1.1:1)*(m.guard?(m.broke.tail?.6:.2):1);
     const damage=Math.max(1,Math.round(raw*mult*(.95+this.random()*.1)));
-    const y=this.def.dims.h*this.def.scale*(part==='legs'?.45:.95),weak=mult>=1.2;
+    const y=hy??this.hitY(part),weak=mult>=1.2;
     this.emit('hit',{x,y:y+.6,z,damage,cls:weak?'weak':mult<.9?'dull':'',playerId:p.id});
     this.burst(weak?'weak':'spark',x,y,z,mv>1.4?12:6,mv>1.4?7:4.5,.35);
     this.sound(mv>1.4?'hitBig':'hit');if(weak)this.sound('weak');
@@ -515,11 +568,13 @@ export class Sim {
   }
 
   // ---------- monster ----------
-  hitMonster(part, raw, x, z, mv, moveId, actionTick) {
-    if (this.network?.role === 'owner') return this.claimHit(part,raw,x,z,mv,moveId,actionTick);
+  // Hit height for effects: the middle of the part's band, unless the blow says.
+  hitY(part) { const [y0, y1] = this.partBand(part); return (y0 + Math.min(y1, y0 + 2.4)) / 2; }
+  hitMonster(part, raw, x, z, mv, moveId, actionTick, hy) {
+    if (this.network?.role === 'owner') return this.claimHit(part,raw,x,z,mv,moveId,actionTick,hy);
     const m = this.m, d = this.def; if (m.state === 'dead') return;
     const mult = d.parts[part] * (m.state === 'topple' ? 1.1 : 1) * (m.guard ? (m.broke.tail ? .6 : .2) : 1), dmg = Math.max(1, Math.round(raw * mult * (.95 + this.random() * .1)));
-    m.hp -= dmg; this.dmgDealt += dmg; this.p.lastDamageTick = this.tick; this.p.contribution += dmg; m.stag += dmg; const y = d.dims.h * d.scale * (part === 'legs' ? .45 : .95), weak = mult >= 1.2;
+    m.hp -= dmg; this.dmgDealt += dmg; this.p.lastDamageTick = this.tick; this.p.contribution += dmg; m.stag += dmg; const y = hy ?? this.hitY(part), weak = mult >= 1.2;
     this.emit('hit', { x, y: y + .6, z, damage: dmg, cls: weak ? 'weak' : mult < .9 ? 'dull' : '', playerId: this.p.id });
     this.burst(weak ? 'weak' : 'spark', x, y, z, mv > 1.4 ? 12 : 6, mv > 1.4 ? 7 : 4.5, .35);
     this.sound(mv > 1.4 ? 'hitBig' : 'hit'); if (weak) this.sound('weak');
@@ -785,11 +840,13 @@ export class Sim {
     for (let i = this.arrows.length - 1; i >= 0; i--) {
       const a = this.arrows[i]; let hit = null;
       for (let sN = 0; sN < 3 && !hit; sN++) {
-        a.x += a.vx * dt / 3; a.z += a.vz * dt / 3;
-        if (this.m.state !== 'dead' && !this.m.under) { let bd = 1e9; for (const c of this.mParts()) { const dd = Math.hypot(a.x - c.x, a.z - c.z) - c.r; if (dd < .3 && dd < bd) { bd = dd; hit = c; } } }
+        a.x += a.vx * dt / 3; a.z += a.vz * dt / 3; a.y = (a.y ?? ARROW.y) + (a.vy || 0) * dt / 3;
+        if (a.y < 0) { a.life = 0; break; }
+        // An arrow passes over or under a part outside its height band.
+        if (this.m.state !== 'dead' && !this.m.under) { let bd = 1e9; for (const c of this.mParts()) { const dd = Math.hypot(a.x - c.x, a.z - c.z) - c.r, [y0, y1] = this.partBand(c.n); if (dd < .3 && dd < bd && a.y > y0 - .35 && a.y < y1 + .35) { bd = dd; hit = c; } } }
       }
       a.life -= dt;
-      if (hit) { this.activeId = a.owner; this.hitMonster(hit.n, a.raw, a.x, a.z, a.mv, a.moveId, a.actionTick); }
+      if (hit) { this.activeId = a.owner; this.hitMonster(hit.n, a.raw, a.x, a.z, a.mv, a.moveId, a.actionTick, a.y); }
       if (hit || a.life <= 0) { this.arrows.splice(i, 1); }
     }
   }

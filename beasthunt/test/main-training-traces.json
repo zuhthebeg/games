@@ -1,50 +1,50 @@
 {
-  "reason": "Mixamo biped actors break head/arms and topple from leg damage like Warrok (2026-12-13); regional stats, weapon rules and seed/input schedule unchanged.",
+  "reason": "Mixamo biped actors break head/arms and topple from leg damage like Warrok (2026-12-13); regional stats, weapon rules and seed/input schedule unchanged. Combat digests re-recorded 2026-12-13 when swings and arrows began reaching parts by height band and camera aim (arrows draw spread from the seeded RNG).",
   "combat": {
     "gs:1": {
-      "sha256": "41d20cf5d3e7199faefc4f01cf0948c7080750871e86c449b6d0b9188c2d5755",
+      "sha256": "7f39f3fc96acb20a3667d5a989d6772dd38f3506b9300182c498090cd090fcc0",
       "hp": 0,
-      "monsterHP": 1597
+      "monsterHP": 1622
     },
     "gs:42": {
-      "sha256": "6e595cb5ca9a58cfd602a395f64adb0c35d7f625438e3a175edc8451f36504f6",
+      "sha256": "5491ebda76ab153ac4e92b1b36bed672ddf8346902764d0e3f821e151167809d",
       "hp": 24,
-      "monsterHP": 1460
+      "monsterHP": 1500
     },
     "gs:999": {
-      "sha256": "f3a77c93bfac95b5e11121058bd9246785b0d22ab6bb0862c5a46a8f74877024",
+      "sha256": "75e536984bb2d3d851edd1b94f2de555726e4be5238bb53265f08ae28accb828",
       "hp": 24,
-      "monsterHP": 1437
+      "monsterHP": 1471
     },
     "db:1": {
-      "sha256": "82964f3769efb90ac63127acc13183e85f7d82fd2b28cdf1b25fb59b6dbd31e8",
+      "sha256": "c1160aa1b7cb6af7e7de20e879a8fdc8592205b5f70f80e2e021219635f31fa2",
       "hp": 0,
-      "monsterHP": 1672
+      "monsterHP": 1682
     },
     "db:42": {
-      "sha256": "f12875da0b9259f4dccef1a25d2dc8b2cda44974efba8086bce514fbb78245a9",
+      "sha256": "cb47dab3316cf4d2b1bfecf649956f134475c6fed3f9b288be12958fd0d0efe1",
       "hp": 0,
-      "monsterHP": 1665
+      "monsterHP": 1676
     },
     "db:999": {
-      "sha256": "cd446f52c28e686574f917369b70b8fa35b34b6bafae436e164da6f2b5210e37",
+      "sha256": "209ff05133c5dbf4fb6d541a98898d3109ec19f9c0ff02382ed50cbe595345dc",
       "hp": 100,
-      "monsterHP": 1693
+      "monsterHP": 1714
     },
     "bow:1": {
-      "sha256": "cae3bfa90ffe8937588734a04d0f9b44294caa31ee0f591eb40fd0c3381074ed",
-      "hp": 20,
-      "monsterHP": 1514
+      "sha256": "912abfbea9034847036eb297e43c8f07a8a989981b68c1f22b21b68dcf8eb4d6",
+      "hp": 10,
+      "monsterHP": 1559
     },
     "bow:42": {
-      "sha256": "ccccdfd22d09035937514a07f79d55adb9d37b3c7a46108572f2573a9d8c6f2e",
+      "sha256": "e069577e74939d496fea5d68f8a05c45e76ebee914d3f34292ba4accc061d0a8",
       "hp": 0,
-      "monsterHP": 1521
+      "monsterHP": 1614
     },
     "bow:999": {
-      "sha256": "22f5672ec8d8b884c95b7d585dada25b767ea3246a58c481043c5475d6559c84",
-      "hp": 40,
-      "monsterHP": 1519
+      "sha256": "e4c380ecdd31588198d0fbfd71547f1d1c34dedc64a9aedc890ebb5021b8fbb4",
+      "hp": 16,
+      "monsterHP": 1579
     }
   },
   "noncombat": {

@@ -1,16 +1,16 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh21';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh22';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261213bh21';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261213bh21';
-import { buildDualBlade } from './db-blade.js?v=20261213bh21';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261213bh21';
-import { syncHunterHammer } from './hammer-motion.js?v=20261213bh21';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261213bh21';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261213bh22';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261213bh22';
+import { buildDualBlade } from './db-blade.js?v=20261213bh22';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261213bh22';
+import { syncHunterHammer } from './hammer-motion.js?v=20261213bh22';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261213bh22';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -280,9 +280,10 @@ export function loadWarrok() {
   .catch(error => { warrokLoadState.status = 'failed'; warrokLoadState.error = String(error); return null; });
  return warrokLoad;
 }
-export function buildMonster(id){
- if(MONSTERS[id]?.actor)return buildMonsterActor(id,MONSTERS[id].dims.h*2*MONSTERS[id].scale);
- if (id === 'warrok') return buildWarrok();
+// size: this hunt's monster size (1 = authored); built in, so floors and sockets stay exact.
+export function buildMonster(id,size=1){
+ if(MONSTERS[id]?.actor)return buildMonsterActor(id,MONSTERS[id].dims.h*2*MONSTERS[id].scale*size);
+ if (id === 'warrok') return buildWarrok(size);
  const d=MONSTERS[id].dims,root=G(),body=G(0,d.h,0);root.add(body);
  const archetype=MONSTERS[id].archetype||id,boar=archetype==='boar',frost=archetype==='frost',ember=archetype==='ember';
  const C=boar?[0x624731,0x352f2a,0xdac49c,0xffd36b]:frost?[0xc4d9e2,0x48667d,0x8ad9ea,0x88eaff]:[0x943e32,0x352f44,0xe6a36b,0xffb23a];
@@ -311,7 +312,7 @@ export function buildMonster(id){
  if(ember){for(const s of [-1,1]){const w=G(s*.68,1.7,.1);body.add(w);const pts=[[0,0,0],[s*1.35,.8,-.2],[s*3.8,2.4,-.7],[s*3.1,.1,-1.15],[s*2.4,.4,-1.3],[s*1.5,-.8,-1.5],[s*.8,-.35,-1.1],[0,-.75,-.7]];const p=[];for(let i=1;i<pts.length-1;i++)p.push(...pts[0],...pts[i],...pts[i+1]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();w.add(mesh(g,M(0xa76e58,{side:THREE.DoubleSide})));link(w,pts[0],pts[1],.23,.15,ma);link(w,pts[1],pts[2],.15,.025,mc);for(const i of [3,5,7])link(w,pts[1],pts[i],.07,.02,mb);horn(w,[pts[1],[s*1.6,1.3,0],[s*1.8,1.35,.3]],.13,tooth);wings.push(w);}}
  const tail=[],segLen=d.tailLen/d.tailN;let parent=G(0,boar?-.1:frost?.35:-.2,-d.hz*.88);body.add(parent);const tailRoot=parent;
  for(let i=0;i<d.tailN;i++){const sg=G(0,0,i?-segLen:0);parent.add(sg);const r=d.tailW*(1-i/d.tailN*.82);sg.add(mesh(loft([[.05,0,r,r*.85],[-segLen*.5,.04,r*.75,r*.65],[-segLen,.05,d.tailW*(1-(i+1)/d.tailN*.82),d.tailW*(1-(i+1)/d.tailN*.82)*.85]],6),i%2?mb:ma));if(!boar&&i>0)horn(sg,[[0,r,-segLen*.3],[0,r+.35,-segLen*.55],[0,r+.4,-segLen*.85]],r*.35,mc);tail.push(sg);parent=sg;}
- const tip=mesh(frost?cone(.22,.7,5):sph(boar?.18:.25),mb,0,0,-segLen);if(frost)tip.rotation.x=-Math.PI/2;parent.add(tip);root.scale.setScalar(MONSTERS[id].scale);batch(root);
+ const tip=mesh(frost?cone(.22,.7,5):sph(boar?.18:.25),mb,0,0,-segLen);if(frost)tip.rotation.x=-Math.PI/2;parent.add(tip);root.scale.setScalar(MONSTERS[id].scale*size);batch(root);
  return {root,body,head,jaw,legs,knees,wings,tail,tailRoot,horns,headBaseY:head.position.y,brokenHornMat:M(0xffdda0,{emissive:0xff7a35,emissiveIntensity:.5}),eyeMat,eyeCol:C[3]};
 }
 
@@ -375,7 +376,7 @@ function warrokWeaponSocket(model) {
 
 // Warrok W Kurniawan skinned boss. A dim capsule stands in only while the local
 // GLB streams in; the real model replaces it, so no fake anatomy is animated.
-export function buildWarrok() {
+export function buildWarrok(size = 1) {
  const d = MONSTERS.warrok.dims, root = G(), body = G(0, d.h, 0); root.add(body);
  const ph = mesh(new THREE.CapsuleGeometry(d.bw * .7, d.h * .9, 4, 10), M(0x2c3428)); body.add(ph);
  const W = { root, body, head: body, jaw: G(), legs: [], knees: [], wings: [], tail: [], tailRoot: body, horns: [], headBaseY: 0, brokenHornMat: M(0x000000), eyeMat: M(0x000000), eyeCol: 0, warrok: null, weapon: null, weaponSocket: null };
@@ -393,7 +394,7 @@ export function buildWarrok() {
   // normalization grows Warrok ~236x and lifts his animated skin out of view.
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
-  const h = box.max.y - box.min.y, k = (d.h * 2) / h * 1.25; // render-only; simulation dims unchanged
+  const h = box.max.y - box.min.y, k = (d.h * 2) / h * 1.25 * size; // render-only; simulation dims unchanged
   model.scale.setScalar(k); model.position.y = 0; // warrok.ground is the sole floor owner
   const socket = warrokWeaponSocket(model);
   if (socket) { W.weaponSocket = socket; W.weapon = socket.userData.weapon; }

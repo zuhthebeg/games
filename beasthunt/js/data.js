@@ -296,6 +296,19 @@ export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id
 export const LEGACY_ORDER = Object.freeze(['q9', 'q10', 'q11', 'q12', 'q1', 'q2', 'q3', 'q7']);
 export function keptOpen(clears = {}) { const list = LEGACY_ORDER.map((id) => QUESTS.find((q) => q.id === id)); return LEGACY_ORDER.filter((id) => openIn(list, id, clears)); }
 export const HR = { hp: 1.9, dmg: 1.45, spd: 1.1 };
+// Monster size (2026-12-13): every hunt rolls its own. Most land between 90% and
+// 110%; about one in fourteen is a mini (82–88%) and one in fourteen a king
+// (116–124%). Hit circles and reach follow the size, and so do HP and damage.
+export const SIZE = Object.freeze({ min: .82, max: 1.24, mini: .88, king: 1.16 });
+export function rollSize(r1, r2) {
+  const s = r1 < .07 ? .82 + r2 * .06 : r1 > .93 ? 1.16 + r2 * .08 : .9 + r2 * .2;
+  return Math.round(s * 100) / 100;
+}
+export function sizeRules(size) {
+  const s = Number.isFinite(size) ? Math.min(SIZE.max, Math.max(SIZE.min, size)) : 1;
+  return { size: s, hp: 1 + (s - 1) * 1.2, dmg: 1 + (s - 1) * .6 };
+}
+export const sizeClass = (s) => !Number.isFinite(s) ? '' : s >= SIZE.king ? 'king' : s <= SIZE.mini ? 'mini' : '';
 export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;

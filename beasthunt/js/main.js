@@ -1,14 +1,14 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh21';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh22';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh21';
+import { Coop } from './net/coop.js?v=20261213bh22';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh21';
+import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize } from 'bh/data';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh22';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh21';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh21';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh22';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh22';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -290,7 +290,7 @@ $('coop').onclick = () => { if (coop || practice) return; coop = new Coop({save,
 // ---------- hunt HUD ----------
 const ui = {
   el: { hp: $('hpFill'), hpHeal: $('hpHeal'), st: $('stFill'), mon: $('monFill'), timer: $('timer'), potions: $('potions'), carts: $('carts'), rage: $('rage'), lock: $('lockBtn'), charge: $('charge'), chargeFill: $('chargeFill') },
-  setMon(mon) { $('monName').textContent = t('mon_' + mon); $('rage').textContent = t('rage'); },
+  setMon(mon, hr, size) { $('monName').textContent = t('mon_' + mon) + (size ? ' · ' + sizeLabel(size) : ''); $('rage').textContent = t('rage'); },
   toast(key, kind, mon) { const e = $('toast'); e.textContent = mon ? tx(key + '_' + mon, key) : t(key); e.className = ''; void e.offsetWidth; e.className = 'show ' + (kind || ''); },
   dmg(ndc, n, cls) {
     if (ndc.z > 1) return; const s = document.createElement('span'); s.className = 'dn ' + cls; s.textContent = n;
@@ -336,12 +336,15 @@ function startPractice(){
 }
 function updatePractice(){if(!practice)return;$('practiceInstruction').textContent=t('practice_'+practice.stage+(practice.stage==='attack'?'_'+practice.save.weapon:''));}
 function finishPractice(){if(!practice||hunt!==practice.owner)return;hunt.stopAudio();clearPracticeInput(input,$('touch'));if(document.pointerLockElement)document.exitPointerLock();hunt.sim.clearInputs();input.enabled=false;input.releaseAll?.();$('touch').hidden=true;updatePractice();}
+// Size as the hunter reads it: "112%", or "King size 121%" for a crown size.
+function sizeLabel(size) { const s = sizeRules(size).size, c = sizeClass(s); return (c ? t('size_' + c) + ' ' : '') + Math.round(s * 100) + '%'; }
 function startHunt(qid, session = null, debugOptions = null) {
   if(practice && session)return;
   const q = QUESTS.find((x) => x.id === qid); if (!q || (!session && !unlocked(q))) return;
   if (hunt) endHunt();
   initAudio(); sfx('ui'); clearCombatUI();
-  const owner=new Hunt(renderer,q,save,ui,input,res=>deliverHuntResult(hunt,owner,practice,res,onHuntEnd,()=>finishPractice()),session);hunt=owner;
+  // Each solo hunt rolls its own monster size; a coop session brings the plan's.
+  const owner=new Hunt(renderer,session?q:{...q,size:rollSize(Math.random(),Math.random())},save,ui,input,res=>deliverHuntResult(hunt,owner,practice,res,onHuntEnd,()=>finishPractice()),session);hunt=owner;
   attachGSChargePresentation(hunt);
   attachBowChargePresentation(hunt);
   attachHuntDebug(hunt, {search:location.search, mount:$('stage'), initial:debugOptions, restart:options=>startHunt(qid,null,options)});
@@ -349,6 +352,8 @@ function startHunt(qid, session = null, debugOptions = null) {
   $('hub').hidden = true; $('hud').hidden = false; $('touch').hidden = !input.isTouch; $('result').hidden = true; $('pause').hidden = true;
   document.body.classList.add('hunting'); input.clear(); input.enabled = true; resize();watchMonster(owner);
   if (!DEBUG && window.gtag) window.gtag('event', 'bh_quest_start', { quest: q.id, weapon: save.weapon });
+  // First three hunts: say once that attacks go where the camera aims.
+  try { const n = +localStorage.getItem('beasthunt_aimhint_v1') || 0; if (n < 3) { localStorage.setItem('beasthunt_aimhint_v1', n + 1); setTimeout(() => { if (hunt === owner && !hunt.over) ui.toast('aim_hint', 'good'); }, 1600); } } catch (_) { /* storage optional */ }
 }
 const rewarded = new Set();
 function onHuntEnd(res) {
@@ -364,6 +369,14 @@ function onHuntEnd(res) {
   hunt?.stopAudio?.(); input.enabled = false; if (document.pointerLockElement) document.exitPointerLock();
   const q = res.quest; let rec = false;
   const trial = DEBUG && !hunt?.session; if (trial) duplicate = true;
+  // Size records per monster (wins only): the largest and smallest hunted.
+  let sizeRec = '';
+  if (res.win && !duplicate && Number.isFinite(q.size)) {
+    const all = save.sizes && typeof save.sizes === 'object' ? save.sizes : (save.sizes = {}), r = all[q.mon];
+    if (!r || q.size > r.max) sizeRec = 'size_new_max'; else if (q.size < r.min) sizeRec = 'size_new_min';
+    all[q.mon] = { min: Math.min(r?.min ?? q.size, q.size), max: Math.max(r?.max ?? q.size, q.size) };
+    if (!r) sizeRec = '';
+  }
   if (res.win && !duplicate) {
     save.shards += q.shards; for (const [k, n] of Object.entries(res.loot)) save.mats[k] = (save.mats[k] || 0) + n;
     const c = save.clears[q.id] || (save.clears[q.id] = { n: 0, best: 1e9 }); c.n++; if (res.time < c.best) { c.best = res.time; rec = true; }
@@ -381,6 +394,7 @@ function onHuntEnd(res) {
   const rows = [[t('time'), fmtT(res.time) + (rec ? ' · ' + t('record') : '') + (trial ? ' · DEBUG' : '')], [t('faints'), res.carts],
     [t('r_breaks'), broken.length ? broken.map((k) => partName(q.mon, k)).join(', ') : t('none')], [t('r_topples'), st.topples],
     [t('r_damage'), st.damage.toLocaleString() + (st.hits ? ' · ' + t('r_weak') + ' ' + Math.round(st.weak / st.hits * 100) + '%' : '')]];
+  if (Number.isFinite(q.size)) rows.push([t('r_size'), sizeLabel(q.size) + (sizeRec ? ' · ' + t(sizeRec) : '')]);
   if (res.win && !trial) { rows.push([t('reward'), q.shards + ' ' + t('currency')], [t('gold'), '+' + q.gold]); }
   $('resRows').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   $('resLoot').innerHTML = res.win && !trial ? `<h4>${t('loot')}</h4>` + Object.entries(res.loot).map(([k, n]) => `<span class="mt">${matName(k)}: ${n}</span>`).join('') : '';

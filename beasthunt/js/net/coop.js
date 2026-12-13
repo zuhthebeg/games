@@ -1,12 +1,12 @@
 import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
-import {QUESTS,WTYPES,questOpen,moveOf} from 'bh/data';
+import {QUESTS,WTYPES,questOpen,moveOf,rollSize,sizeRules} from 'bh/data';
 import {buildHunter} from 'bh/models';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261213bh21';
-import {WorkerHost} from './worker-host.js?v=20261213bh21';
+import {GuestSession} from './guest.js?v=20261213bh22';
+import {WorkerHost} from './worker-host.js?v=20261213bh22';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261213bh21';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261213bh22';
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
@@ -93,7 +93,7 @@ export class Coop {
     const players=this.roster.players;
     if(players.length<2 || players.length>4 || players.some(p=>this.profiles.get(p.user)?.v!==VERSION)){this.status('version_mismatch');this.lobby.goToWaitingRoom();return;}
     const roster=Object.fromEntries(players.map(p=>[p.user,{name:p.nick||p.user,save:this.profiles.get(p.user).save}]));
-    const plan={v:VERSION,id:crypto.randomUUID(),host:this.uid,quest:this.selectedQuest||this.quest(),roster,seed:crypto.getRandomValues(new Uint32Array(1))[0]};
+    const plan={v:VERSION,id:crypto.randomUUID(),host:this.uid,quest:this.selectedQuest||this.quest(),roster,seed:crypto.getRandomValues(new Uint32Array(1))[0],size:rollSize(Math.random(),Math.random())};
     this.ws.sendAction({type:'BH_BEGIN',from:this.uid,plan,__snapshot:plan});this.begin(plan);
   }
   event(e){
@@ -105,7 +105,9 @@ export class Coop {
     if(plan?.v!==VERSION){this.status('version_mismatch');return;}
     if(plan.host!==this.roster.hostUser || this.plan?.id===plan.id)return;
     if(!Object.hasOwn(plan.roster,this.uid)){this.locked=true;this.lobby.goToWaitingRoom();this.decorate();return;}
-    const quest=QUESTS.find(q=>q.id===plan.quest);if(!quest)return;
+    let quest=QUESTS.find(q=>q.id===plan.quest);if(!quest)return;
+    // Every hunter's sim and view take the plan's one monster size.
+    quest={...quest,size:sizeRules(plan.size).size};
     this.stop();this.plan=plan;this.waitSince=performance.now();this.actions.clear();this.frames=[];
     this.owner=new GuestSession({quest,save:this.save,seed:crypto.getRandomValues(new Uint32Array(1))[0],hunt:plan.id,host:plan.host,uid:this.uid,
       transport:{sendState:p=>this.send(p,'state'),sendEvent:p=>this.send(p,'event'),isOpen:()=>this.lobby._ws?._ws?.readyState===1}});

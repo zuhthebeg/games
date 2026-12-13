@@ -1,20 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh21';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh22';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh21';
-import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh21';
+import { VERSION } from './net/protocol.js?v=20261213bh22';
+import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules } from 'bh/data';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh22';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh21';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh21';
+import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh22';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh22';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh21';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh21';
+import { GSSoundView } from './gs-sound.js?v=20261213bh22';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh22';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh21';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh22';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -37,7 +37,10 @@ export class Hunt {
     this.r = renderer; this.q = quest; this.save = save; this.ui = ui; this.in = input; this.onEnd = onEnd;
     // Local presentation tally for the result card; never enters sim state or the wire.
     this.stats = { damage: 0, hits: 0, weak: 0, topples: 0 };
-    this.practice = practice; this.session = session; this.sim = practice?.sim || session?.sim || new Sim(quest, save, crypto.getRandomValues(new Uint32Array(1))[0]);
+    this.practice = practice; this.session = session;
+    // quest.size is this hunt's monster size (main.js rolls one per solo hunt; coop brings the plan's); ?debug=1&size= forces one.
+    const forced = /[?&]debug=1/.test(location.search) ? Number(/[?&]size=([\d.]+)/.exec(location.search)?.[1]) : NaN;
+    this.sim = practice?.sim || session?.sim || new Sim(forced > 0 ? { ...quest, size: forced } : quest, save, crypto.getRandomValues(new Uint32Array(1))[0]);
     this.localId = this.sim.players[0].id;
     this.gsSound = new GSSoundView(sfx,stopSfx); this.weaponSound = new WeaponSoundView(sfx); if(['gs','hm','ln'].includes(this.p.weapon))void preloadGS(); else void preloadWeapon(this.p.weapon);
     // Compatibility aliases for the HUD and existing __bh debug consumers.
@@ -58,7 +61,7 @@ export class Hunt {
     }
     this.cam = new THREE.PerspectiveCamera(58, 1, .2, 420);
     this.H = buildHunter(this.wt, save.w[this.wt], save.armor); sc.add(this.H.root);
-    this.G = practice ? buildMonsterActor('practice',3.7) : buildMonster(quest.mon); sc.add(this.G.root);
+    this.G = practice ? buildMonsterActor('practice',3.7) : buildMonster(quest.mon, sizeRules(this.sim.q.size).size); sc.add(this.G.root);
     if (d.biome === 'volcano') { const rim = new THREE.DirectionalLight(0x9ddcff, 2.4); rim.position.set(-12, 9, -8); sc.add(rim); }
     if (d.biome === 'crystal') { const rim = new THREE.DirectionalLight(0xc4a8ff, 2.2); rim.position.set(10, 8, -12); sc.add(rim); }
     const RIM = { swamp: [0xa6ff7a, 1.4], cliff: [0xffe0b0, 1.2], dune: [0xffc890, 1.2], shore: [0xb0f0ff, 1.4], abyss: [0x8fd0ff, 2.4] }[d.biome];
@@ -70,7 +73,7 @@ export class Hunt {
     this.cy = 0; this.cp = .32; this.cd = input.isTouch ? 11 : 9.5; this.ct = new THREE.Vector3(0, 1.7, -30); this.shake = 0;
     this.paused = false; this.buildFx();
     this.syncModels(0); this.contactShadows.update(); this.updCam(0, true); this.updHud();
-    ui.setMon(quest.mon, quest.hr);
+    ui.setMon(quest.mon, quest.hr, practice ? null : this.sim.q.size);
   }
 
   buildFx() {
@@ -109,6 +112,12 @@ export class Hunt {
     for (let i = 0; i < 2; i++) { const core = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xfff8d8, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })), glow = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); core.visible = glow.visible = false; sc.add(core, glow); this.beams.push({ core, glow }); }
     const lg = new THREE.RingGeometry(.9, 1, 24); lg.rotateX(-PI / 2);
     this.lockRing = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xffd35a, transparent: true, opacity: .7, depthWrite: false })); this.lockRing.position.y = .08; sc.add(this.lockRing);
+    // Aim mark: the part a locked hunter's camera points at, drawn over the monster.
+    const am = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .9, depthTest: false, depthWrite: false }), mark = this.aimMark = new THREE.Group();
+    mark.add(new THREE.Mesh(new THREE.RingGeometry(.78, .9, 32), am));
+    for (let i = 0; i < 4; i++) { const tick = new THREE.Mesh(new THREE.PlaneGeometry(.09, .34), am); const a = i * PI / 2; tick.position.set(Math.sin(a) * 1.05, Math.cos(a) * 1.05, 0); tick.rotation.z = -a; mark.add(tick); }
+    mark.add(new THREE.Mesh(new THREE.CircleGeometry(.09, 12), am));
+    mark.traverse(o => { o.renderOrder = 9; }); mark.visible = false; sc.add(mark);
   }
 
   burst(kind, x, y, z, n, sp, life, g = 9) {
@@ -314,9 +323,9 @@ export class Hunt {
       pool.forEach(mesh => { mesh.visible = false; });
       items.forEach((q,i) => {
         const mesh = pool[i], before = old.find(p => p.id === q.id) || q;
-        mesh.visible = true; mesh.position.set(lerp(before.x,q.x,alpha),arrow ? 1.45 : lerp(before.y || 1.1,q.y || 1.1,alpha),lerp(before.z,q.z,alpha));
+        mesh.visible = true; mesh.position.set(lerp(before.x,q.x,alpha),arrow ? lerp(before.y ?? 1.45,q.y ?? 1.45,alpha) : lerp(before.y || 1.1,q.y || 1.1,alpha),lerp(before.z,q.z,alpha));
         if (arrow) {
-          mesh.rotation.y = q.yaw; mesh.scale.set(1+q.frac*1.5,1+q.frac*1.5,1+q.frac*.6);
+          const r = mesh.rotation; if (r.set) r.set(-Math.atan2(q.vy || 0, Math.hypot(q.vx, q.vz)), q.yaw, 0, 'YXZ'); else r.y = q.yaw; mesh.scale.set(1+q.frac*1.5,1+q.frac*1.5,1+q.frac*.6);
           const glow = mesh.children?.[0], hot = q.counter ? 1 : q.frac || 0;
           mesh.material.color.setHex(q.counter ? 0xffe08a : 0xfff3c4);
           if (glow) { glow.visible = hot > .05; glow.material.color.setHex(q.counter ? FX_COL.counter : FX_COL.bowCharged); glow.material.opacity = .25 + .45 * hot; const thin = (1 + .6 * hot) / (1 + q.frac * 1.5); glow.scale.set(thin, thin, (2.5 + 4 * hot) / (1 + q.frac * .6)); }
@@ -540,7 +549,7 @@ export class Hunt {
     const p = this.p, m = this.m, lk = this.in.takeLook(), view = this.view || {}, sens = (this.in.isTouch ? .0052 : .0026) * (view.sens ?? 1);
     this.cy -= lk.x * sens; this.cp = clamp(this.cp + lk.y * sens * (view.invertY ? -1 : 1), .06, 1.15);
     let dist = this.cd;
-    if (this.lock && m.state !== 'dead') { const dm = Math.hypot(m.x - p.x, m.z - p.z); if (dm > 2.5) this.cy = turn(this.cy, Math.atan2(m.x - p.x, m.z - p.z), 3.2 * dt * (Math.abs(lk.x) > 0 ? 0 : 1)); dist += clamp(dm * .12, 0, 3.5); }
+    if (this.lock && m.state !== 'dead') { const dm = Math.hypot(m.x - p.x, m.z - p.z), c = this.sim.aimPart(p, this.cy) || m; if (dm > 2.5) this.cy = turn(this.cy, Math.atan2(c.x - p.x, c.z - p.z), 3.2 * dt * (Math.abs(lk.x) > 0 ? 0 : 1)); dist += clamp(dm * .12, 0, 3.5); }
     const tk = snap ? 1 : 1 - Math.exp(-11 * dt); this.ct.x = lerp(this.ct.x, p.x, tk); this.ct.z = lerp(this.ct.z, p.z, tk);
     const fx = Math.sin(this.cy), fz = Math.cos(this.cy), ch = Math.cos(this.cp), sh = this.shake * (view.shake ?? 1); this.shake = Math.max(0, this.shake - (this.impactStop>0?0:dt) * 2.4);
     this.cam.position.set(this.ct.x - fx * dist * ch + (Math.random() - .5) * sh * .5, 1.7 + dist * Math.sin(this.cp) + (Math.random() - .5) * sh * .5, this.ct.z - fz * dist * ch);
@@ -548,6 +557,16 @@ export class Hunt {
     const fov=58-this.fovPunch;if(this.cam.fov!==fov){this.cam.fov=fov;this.cam.updateProjectionMatrix();}
     this.cam.lookAt(this.ct.x + fx * 2.5, 1.9, this.ct.z + fz * 2.5);
     this.sun.target.position.set(p.x, 0, p.z); this.sun.position.set(p.x + 16, 30, p.z + 10);
+    this.updAimMark?.();
+  }
+  // Locked: a mark on the part the camera points at (where the next blow goes).
+  updAimMark() {
+    const mk = this.aimMark; if (!mk) return;
+    const p = this.p, m = this.m, c = this.lock && m.state !== 'dead' && !m.under && !this.over ? this.sim.aimPart(p, this.cy) : null;
+    mk.visible = !!c; if (!c) return;
+    const [y0, y1] = this.sim.partBand(c.n), y = (y0 + Math.min(y1, y0 + 2.4)) / 2, k = this.aimK = lerp(this.aimK ?? 1, this.aimLast === c.n ? 1 : 1.6, .25);
+    this.aimLast = c.n;
+    mk.position.set(c.x, y, c.z); mk.quaternion.copy(this.cam.quaternion); mk.scale.setScalar(clamp(c.r * .75, .45, 1.6) * k * (1 + Math.sin(this.clock * 6) * .05));
   }
   updHud() {
     const p = this.p, m = this.m, e = this.ui.el, left = Math.max(0, this.practice ? 180 - this.practice.elapsed : TIME_LIMIT - this.time);
