@@ -52,33 +52,82 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 h1,h4,.qn,.up,#depart,#toast,.dn,#resTitle,.tab{font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-weight:400}
 
 /* ---------- hub ---------- */
-#hub{position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:none;padding:14px clamp(12px,3vw,36px) calc(12px + env(safe-area-inset-bottom))}
+/* Portrait / narrow first: scene on top, a bottom sheet with the quest strip, gear and Depart.
+   Wide screens (see the media query below) split into quest list | monster | hunt panel. */
+#hub{--pad:clamp(10px,2.6vw,30px);position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;pointer-events:none;padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
+#hub::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 70% at 50% 34%,transparent 40%,rgba(8,6,5,.55) 100%),linear-gradient(to top,rgba(10,8,6,.95) 0,rgba(10,8,6,.8) 38%,rgba(10,8,6,0) 62%)}
 #hub>*{pointer-events:auto}
-#top{display:flex;align-items:flex-start;gap:10px}
+#top{display:flex;align-items:flex-start;gap:10px;flex-shrink:0}
 #brand{flex:1;min-width:0}
-h1{margin:0;font-size:clamp(30px,6vw,56px);letter-spacing:.04em;line-height:.95;color:var(--bone);text-shadow:0 3px 0 #000,0 0 26px rgba(233,196,106,.35)}
+h1{position:relative;margin:0;font-size:clamp(30px,8.4vw,64px);letter-spacing:.03em;line-height:.92;color:var(--bone);text-shadow:0 3px 0 #000,0 0 28px rgba(233,196,106,.35);white-space:nowrap}
 h1 i{font-style:normal;color:var(--gold)}
-#sub{font-size:14px;letter-spacing:.5em;color:var(--gold);margin-top:4px;text-shadow:0 1px 2px #000}
-.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:14px;white-space:nowrap}
-#shards{color:var(--gold);font-weight:700}
-#body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;width:min(440px,100%);margin-top:10px}
+h1 .claw{position:absolute;left:-.12em;top:-.18em;width:1.9em;height:1em;z-index:-1;fill:none;stroke:#b8341f;stroke-width:7;stroke-linecap:round;opacity:.55;filter:drop-shadow(0 0 6px rgba(226,82,60,.45))}
+#sub{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;letter-spacing:.32em;color:var(--gold);text-shadow:0 1px 2px #000;white-space:nowrap}
+#sub::before,#sub::after{content:"";height:1px;width:22px;background:linear-gradient(90deg,transparent,var(--gold))}#sub::after{transform:scaleX(-1)}
+#chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:14px;white-space:nowrap;backdrop-filter:blur(4px)}
+.chip.ic{width:36px;height:36px;padding:0;display:grid;place-items:center;font-size:16px}
+#chips .chip{height:36px}
+#shards{color:var(--gold);font-weight:700;display:inline-flex;align-items:center}
+#shards::before{content:"";width:10px;height:10px;margin-right:6px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 8px var(--gold)}
+
+/* hero caption: the selected monster, over the scene */
+#hero{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;pointer-events:none;padding:0 4px}
+#heroCh{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.28em;color:var(--gold);text-shadow:0 1px 3px #000}
+#heroCh::before,#heroCh::after{content:"";height:1px;width:clamp(18px,6vw,60px);background:linear-gradient(90deg,transparent,var(--gold))}#heroCh::after{transform:scaleX(-1)}
+#heroName{font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-size:clamp(40px,12vw,96px);line-height:1;margin:4px 0 2px;letter-spacing:.04em;color:#fff6e2;text-shadow:0 4px 0 #000,0 0 34px rgba(0,0,0,.85),0 0 60px var(--biome,rgba(233,196,106,.35))}
+#heroStars{font-size:15px;letter-spacing:.25em;color:var(--gold);text-shadow:0 1px 3px #000}#heroStars i{font-style:normal;color:rgba(255,255,255,.22)}
+#heroStory{margin:6px 0 0;max-width:34em;font-size:13px;line-height:1.55;color:#e8dcc4;text-shadow:0 1px 3px #000,0 0 10px #000;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;pointer-events:auto;cursor:pointer}
+#heroStory.full{-webkit-line-clamp:unset}
+
+/* quest / forge panel */
+#side{flex-shrink:0;display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;gap:4px}
-.tab{padding:9px 20px;font-size:17px;background:rgba(22,18,15,.6);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;color:#a89880}
+.tab{padding:8px 18px;font-size:16px;background:rgba(22,18,15,.55);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;color:#a89880}
 .tab.on{background:var(--panel);color:var(--gold)}
-.panel{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:10px;overflow-y:auto;min-height:0;max-height:min(58vh,520px)}
-#quests{display:grid;gap:6px}
-.panel,.card{scrollbar-width:thin;scrollbar-color:#6b5a40 transparent}.panel::-webkit-scrollbar,.card::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb,.card::-webkit-scrollbar-thumb{background:#6b5a40;border-radius:4px}.panel::-webkit-scrollbar-track,.card::-webkit-scrollbar-track{background:transparent}
-.q{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;padding:9px 12px;border-radius:9px;border:1px solid #3d3226;background:linear-gradient(90deg,rgba(255,255,255,.05),transparent);border-left:5px solid #666}
-.q.b-forest{border-left-color:#6f9a45}.q.b-snow{border-left-color:#9fd3ee}.q.b-volcano{border-left-color:#e2623c}.q.b-crystal{border-left-color:#8a6cff}.q.b-swamp{border-left-color:#7fa43a}.q.b-cliff{border-left-color:#b9c9da}.q.b-dune{border-left-color:#d9a55a}.q.b-shore{border-left-color:#4fb6cf}.q.b-abyss{border-left-color:#5a7cff}
-.q.sel{border-color:var(--gold);background:linear-gradient(90deg,rgba(233,196,106,.22),transparent)}
-.q.lock{opacity:.4;cursor:default}
-.qr{grid-column:1/3;font-size:11px;color:var(--gold);letter-spacing:.08em}
-.qn{font-size:19px}.qm{grid-column:1/3;font-size:12px;color:#b9ab94}
-#loadout{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
-.wp{display:flex;flex-direction:column;gap:2px;padding:7px 4px;border-radius:8px;border:1px solid #3d3226;background:rgba(0,0,0,.3);text-align:center;font-size:11px;color:#b9ab94}
-.wp b{font-size:14px;color:var(--bone)}.wp.sel{border-color:var(--gold);background:rgba(233,196,106,.18)}.wp.ar{opacity:.85}
-#depart{flex-shrink:0;width:100%;margin-top:9px;padding:13px;font-size:24px;letter-spacing:.3em;color:#1b1206;background:linear-gradient(#f4d58a,#d9a441);border-radius:10px;box-shadow:0 4px 0 #7a5516,0 8px 18px rgba(0,0,0,.5)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:8px;overflow:auto;min-height:0;backdrop-filter:blur(6px)}
+.panel,.card{scrollbar-width:thin;scrollbar-color:#6b5a40 transparent}.panel::-webkit-scrollbar,.card::-webkit-scrollbar{width:8px;height:6px}.panel::-webkit-scrollbar-thumb,.card::-webkit-scrollbar-thumb{background:#6b5a40;border-radius:4px}.panel::-webkit-scrollbar-track,.card::-webkit-scrollbar-track{background:transparent}
+#panelForge{max-height:42vh}
+/* narrow: one horizontal strip of quest cards */
+#quests{display:flex;gap:6px}
+#panelQuest{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+.chh{display:none}
+.q{--b:#666;position:relative;flex:0 0 auto;width:128px;display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px 8px 12px;border-radius:9px;border:1px solid #3d3226;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(0,0,0,.15));scroll-snap-align:start;overflow:hidden}
+.q::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--b)}
+.b-forest{--b:#6f9a45}.b-snow{--b:#9fd3ee}.b-volcano{--b:#e2623c}.b-crystal{--b:#8a6cff}.b-swamp{--b:#7fa43a}.b-cliff{--b:#b9c9da}.b-dune{--b:#d9a55a}.b-shore{--b:#4fb6cf}.b-abyss{--b:#5a7cff}
+.q.sel{border-color:var(--gold);background:linear-gradient(160deg,rgba(233,196,106,.28),rgba(233,196,106,.04));box-shadow:0 0 0 1px var(--gold) inset,0 0 18px rgba(233,196,106,.18)}
+.q.lock{opacity:.42;cursor:default}
+.qr{display:flex;justify-content:space-between;gap:6px;font-size:10px;color:#a89880;letter-spacing:.04em;white-space:nowrap}
+.qr i{font-style:normal;color:var(--gold);letter-spacing:.05em}
+.qn{font-size:17px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qm{font-size:11px;color:#b9ab94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q .qok{position:absolute;right:7px;bottom:7px;font-size:11px;color:var(--green)}
+
+/* hunt panel: briefing, gear, depart */
+#hunt{flex-shrink:0;display:flex;flex-direction:column;gap:7px;min-height:0}
+#qinfo{font-size:12px;line-height:1.45;color:#cdbfa6}
+.qtags{display:flex;flex-wrap:wrap;gap:5px}
+.tg{display:inline-flex;gap:5px;align-items:baseline;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #4a3c2b;font-size:12px;color:var(--bone)}
+.tg em{font-style:normal;color:#9d8f78;font-size:11px}.tg.wk b{color:#ffb32a;font-weight:400}.tg.lo{border-color:#8a3a2c;color:#f0a090}
+.qmore{margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.qmore summary{cursor:pointer;list-style:none;padding:7px 0;font-size:12px;color:var(--gold);letter-spacing:.06em;display:flex;justify-content:space-between}
+.qmore summary::-webkit-details-marker{display:none}.qmore summary::after{content:"▾";transition:transform .2s}.qmore[open] summary::after{transform:rotate(180deg)}
+.qmore .row2{display:flex;gap:8px;padding:2px 0 4px}.qmore .row2 em{font-style:normal;color:#8f8270;flex-shrink:0;min-width:4.5em}
+.qmore .drops{padding:2px 0 8px}.qmore .mt{margin:2px 4px 2px 0;padding:2px 7px;font-size:11px}.qmore .mt small{color:#a89880;margin-left:3px}
+#loadout{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.wp{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 3px 5px;border-radius:9px;border:1px solid #3d3226;background:rgba(14,11,9,.72);text-align:center;font-size:10px;color:#b9ab94;min-width:0}
+.wp svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:#cdbfa6}
+.wp b{font-size:13px;color:var(--bone);font-weight:400;font-family:"Black Han Sans","Gowun Dodum",sans-serif}
+.wp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.wp.sel{border-color:var(--gold);background:linear-gradient(rgba(233,196,106,.26),rgba(233,196,106,.08))}.wp.sel svg{color:var(--gold)}.wp.ar{opacity:.85;cursor:default}
+#depart{position:relative;overflow:hidden;width:100%;padding:12px;font-size:26px;letter-spacing:.32em;text-indent:.32em;color:#1b1206;background:linear-gradient(#f7dc95,#d9a441 60%,#c38a2c);border-radius:12px;box-shadow:0 4px 0 #7a5516,0 10px 24px rgba(0,0,0,.55),0 0 0 1px rgba(255,240,200,.5) inset}
+#depart::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 3.2s ease-in-out infinite}
 #depart:active{transform:translateY(3px);box-shadow:0 1px 0 #7a5516}
+@keyframes shine{0%,55%{left:-60%}85%,100%{left:130%}}
+#acts{display:flex;gap:6px}#acts .chip{flex:1;font-size:13px;padding:8px 6px;overflow:hidden;text-overflow:ellipsis}
+#coop{border-color:#8a6d3b}
+
+/* forge rows */
 .fr{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:9px 4px;border-bottom:1px solid #33291f;align-items:center}
 .fh{display:flex;gap:8px;align-items:baseline}.fh b{font-size:16px}
 .tier{font-size:12px;color:var(--gold)}.fs{font-size:12px;color:#b9ab94;grid-column:1}
@@ -87,8 +136,46 @@ h1 i{font-style:normal;color:var(--gold)}
 .up:disabled{background:#3a3229;color:#7d7262;cursor:default}.mx{grid-column:2;grid-row:1/4;color:var(--gold);font-size:13px}
 h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
 .mt{display:inline-block;margin:0 5px 5px 0;padding:4px 9px;border-radius:6px;background:rgba(255,255,255,.07);font-size:12px}
-#controls{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:8px;font-size:11px;color:#a89880;text-shadow:0 1px 2px #000}
-#controls b{color:var(--bone)}
+/* controls (help overlay) */
+#controls{display:grid;grid-template-columns:1fr auto;gap:0;text-align:left;margin:8px 0 4px;font-size:15px}
+#controls span{display:contents}#controls span>*{padding:7px 4px;border-bottom:1px solid #33291f}
+#controls em{font-style:normal;color:#cdbfa6}#controls b{color:var(--gold);font-weight:400;text-align:right}
+
+/* narrow phones */
+@media (max-width:420px){.chip{padding:7px 10px;font-size:13px}#chips{gap:4px}.chip.ic,#chips .chip{height:32px}.chip.ic{width:32px}#heroStory{font-size:12px}#depart{font-size:22px;padding:11px}}
+@media (max-width:360px){#sub{display:none}}
+/* portrait phones that are short (old devices, browser chrome) */
+@media (max-height:700px) and (max-aspect-ratio:23/20){#heroStory{-webkit-line-clamp:1}#heroName{font-size:clamp(34px,10vw,56px)}.q{width:116px;padding:6px 8px 6px 11px}.qn{font-size:15px}.qm{display:none}}
+
+/* wide: quest list | monster | hunt panel */
+@media (min-width:761px) and (min-aspect-ratio:23/20){
+  #hub{--L:clamp(250px,22vw,340px);--R:clamp(290px,24vw,370px);display:grid;grid-template-columns:var(--L) minmax(0,1fr) var(--R);grid-template-rows:auto minmax(0,1fr);gap:14px clamp(14px,2vw,32px);padding:16px var(--pad) calc(16px + env(safe-area-inset-bottom))}
+  #hub::before{background:linear-gradient(90deg,rgba(10,8,6,.86) 0,rgba(10,8,6,.55) calc(var(--L) + 3vw),rgba(10,8,6,0) calc(var(--L) + 14vw)),linear-gradient(270deg,rgba(10,8,6,.85) 0,rgba(10,8,6,.5) calc(var(--R) + 3vw),rgba(10,8,6,0) calc(var(--R) + 14vw)),linear-gradient(to top,rgba(10,8,6,.7),transparent 32%)}
+  #top{grid-column:1/-1}
+  h1{font-size:clamp(40px,4.2vw,68px)}
+  #side{grid-column:1;grid-row:2}
+  #side .panel{flex:1}
+  #panelForge{max-height:none}
+  #panelQuest{overflow-x:hidden;overflow-y:auto;scroll-snap-type:none}
+  #quests{display:flex;flex-direction:column;gap:5px}
+  .chh{display:flex;align-items:center;gap:8px;margin:8px 2px 2px;font-size:12px;letter-spacing:.14em;color:var(--gold);font-family:"Black Han Sans","Gowun Dodum",sans-serif}
+  .chh:first-child{margin-top:2px}.chh::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#5b4a36,transparent)}
+  .q{width:auto;padding:8px 12px 8px 14px}.qr .qch{display:none}.qr{justify-content:flex-start}
+  #hero{grid-column:2;grid-row:2;padding-bottom:6px}
+  #heroName{font-size:clamp(48px,6vw,104px)}
+  #heroStory{-webkit-line-clamp:3;font-size:14px}
+  #hunt{grid-column:3;grid-row:2;justify-content:flex-end}
+  #depart{font-size:30px;padding:14px}
+}
+@media (min-width:761px) and (min-aspect-ratio:23/20) and (max-height:560px){
+  #hub{gap:8px 14px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  h1{font-size:30px}#sub{display:none}
+  #heroName{font-size:clamp(34px,5vw,56px)}#heroStory{-webkit-line-clamp:2;font-size:12px}#heroCh{font-size:11px}
+  .q{padding:5px 10px 5px 12px}.qn{font-size:15px}.qm{display:none}
+  .tab{padding:5px 14px;font-size:14px}
+  #hunt{gap:5px}.qmore{display:none}.wp{padding:4px 2px}.wp svg{width:16px;height:16px}.wp span{display:none}
+  #depart{font-size:22px;padding:8px}#acts .chip{padding:5px}
+}
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;pointer-events:none}
@@ -143,24 +230,15 @@ h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
 body.hunting #sw-bar{display:none!important}
 body.hunting #stage{top:0}
 body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{margin-top:env(safe-area-inset-top)}
-@media (max-height:520px){.panel{max-height:46vh}h1{font-size:28px}#controls{display:none}}
-@media (max-width:600px){.mn{top:76px;left:12px;transform:none;width:calc(100% - 24px)}.mname{font-size:15px;letter-spacing:.03em}.pl{width:calc(100% - 130px)}#sub{letter-spacing:.12em;font-size:12px}#top{gap:5px}.chip{padding:7px 8px}#controls{font-size:10px}.wp b{font-size:12px}}
-@media (min-width:900px){#body{width:440px}}
-#coop{margin-top:8px;flex-shrink:0;border-color:var(--gold)}
+@media (max-width:600px){.mn{top:76px;left:12px;transform:none;width:calc(100% - 24px)}.mname{font-size:15px;letter-spacing:.03em}.pl{width:calc(100% - 130px)}}
 #party{position:absolute;left:12px;top:116px;width:145px;font-size:11px;text-shadow:0 1px 3px #000}#party div{display:flex;gap:5px;align-items:center}#party span{width:75px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#party meter{width:65px;height:12px}#latency{position:absolute;right:12px;top:54px;font-size:11px}#names{position:absolute;inset:0;pointer-events:none;overflow:hidden}.hunter-name{position:absolute;transform:translate(-50%,-100%);font-size:12px;color:#fff;background:#181d26bb;border-radius:4px;padding:2px 6px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bh-quest{width:100%;padding:8px;background:#202938;color:white;border:1px solid #806737;border-radius:6px}.mpl-card{max-height:94dvh;overflow:auto}.mpl-card img{display:none}
 .hunt-debug{position:absolute;right:12px;top:88px;z-index:8;max-width:min(230px,calc(100vw - 24px));max-height:60dvh;overflow:auto;padding:8px 10px;border:1px solid #776443;border-radius:8px;background:#151b24ed;color:#eee;font-size:12px;pointer-events:auto}.hunt-debug summary{cursor:pointer}.hunt-debug label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}.hunt-debug input{width:18px;height:18px}.hunt-debug button{margin-top:10px;width:100%;padding:8px}.hunt-debug select{padding:4px;background:#242e3c;color:#fff}
-#qinfo{flex-shrink:0;margin-top:6px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:12px;line-height:1.5;color:#cdbfa6}
-#qinfo .qh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}#qinfo .qh b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:15px;color:var(--bone)}
-#qinfo .st{color:var(--gold);letter-spacing:.05em;white-space:nowrap}#qinfo .st i{font-style:normal;color:#5b4a36}
-#qinfo .qs{margin:3px 0 4px;color:#e9dcc2;font-size:12px;line-height:1.45}#qinfo .ql{display:flex;flex-wrap:wrap;gap:2px 10px}#qinfo .ql span em{font-style:normal;color:#8f8270;margin-right:4px}
-#qinfo .ql .wk{color:#ffb32a}#qinfo .lo{color:#e58a7a}#qinfo .mt{margin:3px 4px 0 0;padding:2px 7px;font-size:11px}#qinfo .mt small{color:#a89880;margin-left:3px}
 #resNext{margin-top:10px;text-align:left;font-size:13px}#resNext h4{margin:6px 0}#resNext div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}#resNext span.no{text-align:right}
 .set{display:grid;gap:10px;text-align:left;margin:6px 0 4px}.set label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
 .set input[type=range]{flex:1;max-width:170px;accent-color:#d9a441}.set input[type=checkbox]{width:20px;height:20px;accent-color:#d9a441}
 .set select{font:inherit;padding:5px 8px;border-radius:7px;background:#2a231c;color:var(--bone);border:1px solid var(--line)}.set output{min-width:40px;text-align:right;color:var(--gold);font-size:13px}
 #setNote{font-size:12px;color:#a89880;min-height:1em;margin:4px 0 0}#settings{z-index:20}
-@media (max-height:620px){#qinfo .ql.atk{display:none}}
-#practiceEntry{margin:6px 0}#practiceHud{position:absolute;z-index:4;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(430px,90%);text-align:center;background:#151b24e8;padding:10px;border-radius:10px;pointer-events:auto}#practiceHud p{margin:0 0 8px}@media(max-width:600px){#practiceHud{top:calc(116px + env(safe-area-inset-top))}}#assetLoad{z-index:30}
+#practiceHud{position:absolute;z-index:4;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(430px,90%);text-align:center;background:#151b24e8;padding:10px;border-radius:10px;pointer-events:auto}#practiceHud p{margin:0 0 8px}@media(max-width:600px){#practiceHud{top:calc(116px + env(safe-area-inset-top))}}#assetLoad{z-index:30}
 </style>
 </head>
 <body>
@@ -169,20 +247,26 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 
   <div id="hub">
     <div id="top">
-      <div id="brand"><h1>BEAST <i>HUNT</i></h1><div id="sub"></div></div>
-      <span class="chip" id="shards"></span>
-      <button class="chip" id="langBtn"></button>
-      <button class="chip" id="muteBtn"></button>
-      <button class="chip" id="setBtn" aria-label="settings">⚙</button>
+      <div id="brand"><h1><svg class="claw" viewBox="0 0 120 60" aria-hidden="true"><path d="M18 56 52 4M40 58 74 6M62 58 96 8"/></svg>BEAST <i>HUNT</i></h1><div id="sub"></div></div>
+      <div id="chips">
+        <span class="chip" id="shards"></span>
+        <button class="chip" id="langBtn"></button>
+        <button class="chip ic" id="muteBtn"></button>
+        <button class="chip ic" id="helpBtn" aria-label="controls">?</button>
+        <button class="chip ic" id="setBtn" aria-label="settings">⚙</button>
+      </div>
     </div>
-    <div id="body">
+    <div id="side">
       <div class="tabs"><button class="tab" id="tabQuest"></button><button class="tab" id="tabForge"></button></div>
       <div class="panel" id="panelQuest"><div id="quests"></div></div>
       <div class="panel" id="panelForge" hidden><div id="forge"></div><div id="inv"></div></div>
+    </div>
+    <div id="hero"><div id="heroCh"></div><div id="heroName"></div><div id="heroStars"></div><p id="heroStory"></p></div>
+    <div id="hunt">
       <div id="qinfo"></div>
       <div id="loadout"></div>
-      <button id="practiceEntry" class="chip"></button><button id="depart"></button><button id="coop" class="chip"></button>
-      <div id="controls"></div>
+      <button id="depart"></button>
+      <div id="acts"><button id="practiceEntry" class="chip"></button><button id="coop" class="chip"></button></div>
     </div>
   </div>
 
@@ -210,6 +294,7 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 
   <div id="result" class="overlay" hidden><div class="card"><h2 id="resTitle"></h2><div id="resRows"></div><div id="resLoot"></div><div id="resNext"></div><button class="btn" id="resForge" hidden></button><button class="btn" id="resBack"></button></div></div>
   <div id="pause" class="overlay" hidden><div class="card"><div id="pauseTitle"></div><button class="btn" id="resume"></button><button class="btn alt" id="pauseSet"></button><button class="btn alt" id="abandon"></button></div></div>
+  <div id="help" class="overlay" hidden><div class="card"><div id="helpTitle" class="pauseTitleLike"></div><div id="controls"></div><button class="btn" id="helpClose"></button></div></div>
   <div id="settings" class="overlay" hidden><div class="card"><div id="setTitle" class="pauseTitleLike"></div><div class="set" id="setForm"></div><p id="setNote"></p><button class="btn" id="setClose"></button></div></div>
 </div>
 <script src="/lib/multiplayer.js?v=20260927rt"></script>

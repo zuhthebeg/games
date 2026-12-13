@@ -74,9 +74,9 @@ function makePreview() {
   preview = { scene, cam, G, H, d, t: 0 }; resize();
 }
 function framePreview(dt) {
-  const p = preview; p.t += dt; const a = p.t * .22 + .9, wide = stage.clientWidth > stage.clientHeight * 1.15, r = (wide ? 15 : 21) * p.d.scale;
+  const p = preview; p.t += dt; const f = previewFocus(), wide = f.wide, a = p.t * .22 + .9, r = (wide ? 15 : 21) * f.zoom * p.d.scale;
   p.cam.position.set(Math.sin(a) * r, 5.2, Math.cos(a) * r); p.cam.lookAt(0, wide ? 2.2 : 3.4, 0);
-  if (wide) p.cam.setViewOffset(stage.clientWidth, stage.clientHeight, -stage.clientWidth * .2, 0, stage.clientWidth, stage.clientHeight); else p.cam.clearViewOffset();
+  if (f.x || f.y) p.cam.setViewOffset(f.w, f.h, f.x, f.y, f.w, f.h); else p.cam.clearViewOffset();
   if (p.G.status) {p.G.motion?.sync({state:'idle',t:p.t},dt);}
   else if (p.G.warrok !== undefined) {
     if (p.G.warrok) p.G.warrok.sync({ state: 'idle', t: p.t, dur: 0, enr: false, moving: 0, atk: null, ak: null }, dt, false);
@@ -88,6 +88,31 @@ function framePreview(dt) {
   if (save.weapon === 'gs') syncHunterGS(pose, p.H, dt, p.t); else if (save.weapon === 'bow') syncHunterBow(pose, p.H, dt, p.t); else if (save.weapon === 'db') syncHunterDb(pose, p.H, dt, p.t);
   renderer.render(p.scene, p.cam);
 }
+
+// The hub panels cover part of the canvas: centre the monster in the open area between them.
+// Same breakpoint as the wide layout in index.html.
+const wideHub = matchMedia('(min-width:761px) and (min-aspect-ratio:23/20)');
+let focus = null;
+function previewFocus() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (focus && focus.w === w && focus.h === h) return focus;
+  const wide = wideHub.matches, box = (id) => $(id)?.getBoundingClientRect?.(), st = stage.getBoundingClientRect?.() || { left: 0, top: 0 };
+  let x = 0, y = 0, zoom = 1;
+  const top = box('top'), side = box('side'), panel = box('hunt');
+  if (!$('hub').hidden && top && side && panel) {
+    if (wide) { const cx = (side.right + panel.left) / 2 - st.left; x = w / 2 - cx; }
+    else { const free = Math.min(side.top, panel.top) - top.bottom, cy = top.bottom + free / 2 - st.top; y = Math.max(0, h / 2 - cy); zoom = Math.min(1.45, Math.max(1, Math.sqrt(h / Math.max(160, free)) * .9)); }
+  }
+  focus = { w, h, x: Math.round(x), y: Math.round(y), zoom, wide };
+  return focus;
+}
+const ICON = {
+  gs: '<svg viewBox="0 0 24 24"><path d="M5 19 16.5 7.5l1-4 2.9-1.4-1.4 2.9-4 1L3.5 17.5"/><path d="m3 15 6 6M5.5 18.5 3 21"/></svg>',
+  db: '<svg viewBox="0 0 24 24"><path d="M4 4l11 11M20 4 9 15"/><path d="m13 17 4 4M11 17l-4 4M15 13l2 2M9 13l-2 2"/></svg>',
+  bow: '<svg viewBox="0 0 24 24"><path d="M6 3c9 2 13 9 13 18"/><path d="M6 3l13 18"/><path d="M3 21 15 9M15 9l-3.5.5M15 9l-.5 3.5"/></svg>',
+  armor: '<svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z"/><path d="M12 7v10M8.5 10.5h7"/></svg>',
+};
+let moreOpen = false;
 
 // ---------- hub ----------
 const need = (cost) => Object.entries(cost).map(([k, n]) => ({ k, n, have: save.mats[k] || 0 }));
@@ -101,18 +126,17 @@ function attackName(d, key) {
 }
 function questInfo(q) {
   if (!q) return '';
-  const d = MONSTERS[q.mon], stars = questStars(q), rec = QUEST_REC[q.id] || 1;
+  const d = MONSTERS[q.mon], rec = QUEST_REC[q.id] || 1;
   const weak = Object.entries(d.parts).filter(([, v]) => v >= 1.2).sort((a, b) => b[1] - a[1]).map(([k]) => partName(q.mon, k));
   const brk = ['head', 'arms', 'tail'].filter((k) => d.brk[k] != null).map((k) => partName(q.mon, k));
   const atks = Object.entries(d.atks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => attackName(d, k));
   const low = save.w[save.weapon] < rec || save.armor < rec;
   const drops = lootTable(q).map((x) => `<span class="mt">${matName(x.k)}${x.cond ? `<small>${t(x.cond)}</small>` : ''}</span>`).join('');
-  return `<div class="qh"><b>${t('mon_' + q.mon)} · ${t('ch' + q.ch)}</b><span class="st" title="${t('qi_diff')}">${'★'.repeat(stars)}<i>${'★'.repeat(5 - stars)}</i></span></div>
-    <div class="ql"><span><em>${t('qi_weak')}</em><b class="wk">${weak.join(', ') || t('none')}</b></span><span><em>${t('qi_break')}</em>${brk.join(', ') || t('none')}</span>${d.brk.legs != null ? `<span><em>${t('qi_down')}</em>${t('part_legs')}</span>` : ''}</div>
-    <p class="qs">${t('qs_' + q.id)}</p>
-    <div class="ql atk"><span><em>${t('qi_atks')}</em>${atks.join(', ')}</span></div>
-    <div class="ql"><span><em>${t('qi_rec')}</em>${t(TIERS[rec - 1])} ${t('qi_rec_tier')}</span>${low ? `<span class="lo">${t('qi_rec_low')}</span>` : ''}</div>
-    <div>${drops}</div>`;
+  return `<div class="qtags"><span class="tg wk"><em>${t('qi_weak')}</em><b>${weak.join(', ') || t('none')}</b></span><span class="tg"><em>${t('qi_break')}</em>${brk.join(', ') || t('none')}</span>${d.brk.legs != null ? `<span class="tg"><em>${t('qi_down')}</em>${t('part_legs')}</span>` : ''}${low ? `<span class="tg lo">${t('qi_rec_low')}</span>` : ''}</div>
+    <details class="qmore" ${moreOpen ? 'open' : ''}><summary>${t('more_info')}</summary>
+    <div class="row2"><em>${t('qi_atks')}</em><span>${atks.join(', ')}</span></div>
+    <div class="row2"><em>${t('qi_rec')}</em><span>${t(TIERS[rec - 1])} ${t('qi_rec_tier')}</span></div>
+    <div class="row2"><em>${t('qi_drops')}</em></div><div class="drops">${drops}</div></details>`;
 }
 // Result card guidance: what the equipped weapon and the armor still need for their next tier.
 function nextUpgrades() {
@@ -171,26 +195,34 @@ function renderHub() {
   $('panelQuest').hidden = tab !== 'quest'; $('panelForge').hidden = tab !== 'forge';
   $('practiceEntry').textContent=t('practice_entry'); $('practiceSkip').textContent=t('practice_skip');$('practiceRetry').textContent=t('practice_retry');$('loadRetry').textContent=t('practice_retry');$('loadLeave').textContent=t('back');
   $('depart').textContent = t('depart'); $('coop').textContent = t('coop'); $('setBtn').title = t('settings'); $('pauseSet').textContent = t('settings');
-  $('qinfo').hidden = tab !== 'quest'; $('qinfo').innerHTML = questInfo(QUESTS.find((x) => x.id === sel));
+  const cur = QUESTS.find((x) => x.id === sel), curStars = questStars(cur);
+  $('qinfo').innerHTML = questInfo(cur);
+  $('heroCh').textContent = t('ch' + cur.ch); $('heroName').textContent = t('mon_' + cur.mon);
+  $('heroStars').innerHTML = '★'.repeat(curStars) + '<i>' + '★'.repeat(5 - curStars) + '</i>'; $('heroStars').title = t('qi_diff');
+  $('heroStory').textContent = t('qs_' + cur.id);
+  $('helpBtn').title = t('controls'); $('helpTitle').textContent = t('controls'); $('helpClose').textContent = t('close');
   // quests
-  $('quests').innerHTML = QUESTS.map((q) => {
-    const open = unlocked(q), c = save.clears[q.id];
-    return `<button class="q ${q.id === sel ? 'sel' : ''} ${open ? '' : 'lock'} b-${MONSTERS[q.mon].biome}" data-q="${q.id}" ${open ? '' : 'disabled'}>
-      <span class="qr">${'★'.repeat(questStars(q))} ${t('ch' + q.ch)}</span>
-      <span class="qn">${open ? '' : '🔒 '}${t('q_hunt') + ' · ' + t('mon_' + q.mon)}</span>
-      <span class="qm">${t('reward')}: ${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ': ' + fmtT(c.best) : ''}</span></button>`;
+  $('quests').innerHTML = QUESTS.map((q, i) => {
+    const open = unlocked(q), c = save.clears[q.id], head = i === 0 || QUESTS[i - 1].ch !== q.ch ? `<div class="chh">${t('ch' + q.ch)}</div>` : '';
+    return `${head}<button class="q ${q.id === sel ? 'sel' : ''} ${open ? '' : 'lock'} b-${MONSTERS[q.mon].biome}" data-q="${q.id}" ${open ? '' : 'disabled'}>
+      <span class="qr"><i>${'★'.repeat(questStars(q))}</i><span class="qch">${t('ch' + q.ch)}</span></span>
+      <span class="qn">${open ? '' : '🔒 '}${t('mon_' + q.mon)}</span>
+      <span class="qm">${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}</span>${c ? '<span class="qok">✔</span>' : ''}</button>`;
   }).join('');
+  $('hero').style.setProperty('--biome', getComputedStyle($('quests').querySelector('.q.sel') || document.body).getPropertyValue('--b').trim() || 'rgba(233,196,106,.35)');
   // Keep the picked quest in view: the newest unlock sits low in a long list.
   // Measured a frame later, once the info panel and fonts have settled.
   { const reveal = () => { const panel = $('panelQuest'), picked = $('quests').querySelector?.('.q.sel');
       if (!picked || !panel || panel.hidden || !picked.getBoundingClientRect || !panel.getBoundingClientRect) return;
       const pr = panel.getBoundingClientRect(), qr = picked.getBoundingClientRect();
       if (qr.bottom > pr.bottom - 4) panel.scrollTop += qr.bottom - pr.bottom + 12; else if (qr.top < pr.top + 4) panel.scrollTop -= pr.top - qr.top + 12;
+      if (qr.right > pr.right - 4) panel.scrollLeft += qr.right - pr.right + 12; else if (qr.left < pr.left + 4) panel.scrollLeft -= pr.left - qr.left + 12;
+      focus = null;
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(reveal)); else reveal(); }
   // loadout
-  $('loadout').innerHTML = Object.keys(WTYPES).map((k) => `<button class="wp ${save.weapon === k ? 'sel' : ''}" data-w="${k}"><b>${t('w_' + k)}</b><span>${t(TIERS[save.w[k] - 1])} · ${t('atk')}: ${ATK[save.w[k] - 1]}</span></button>`).join('')
-    + `<div class="wp ar"><b>${t('armor')}</b><span>${t(TIERS[save.armor - 1])} · ${t('def')}: ${ARMOR[save.armor - 1].def}</span></div>`;
+  $('loadout').innerHTML = Object.keys(WTYPES).map((k) => `<button class="wp ${save.weapon === k ? 'sel' : ''}" data-w="${k}" title="${t(TIERS[save.w[k] - 1])} · ${t('atk')} ${ATK[save.w[k] - 1]}">${ICON[k] || ''}<b>${t('w_' + k)}</b><span>${t(TIERS[save.w[k] - 1])} · ${ATK[save.w[k] - 1]}</span></button>`).join('')
+    + `<div class="wp ar" title="${t(TIERS[save.armor - 1])} · ${t('def')} ${ARMOR[save.armor - 1].def}">${ICON.armor}<b>${t('armor')}</b><span>${t(TIERS[save.armor - 1])} · ${ARMOR[save.armor - 1].def}</span></div>`;
   // forge
   const row = (key, name, tier, kind, stat) => {
     const u = UPG[tier], costHtml = u ? need(u[kind]).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}">${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= u.shards ? 'ok' : 'no'}">${u.shards} ${t('currency')}</span>` : '';
@@ -206,7 +238,7 @@ function renderHub() {
   const C = input.isTouch
     ? [['c_move', t('k_stick')], ['c_sprint', t('k_stickfar')], ['c_cam', t('k_drag')], ['c_atk', '⚔'], ['c_heavy', '✦'], ['c_roll', '➤'], ['c_potion', '✚'], ['c_lock', '◎']]
     : [['c_move', 'WASD'], ['c_cam', t('k_mouse')], ['c_atk', t('k_lmb') + ' / J'], ['c_heavy', t('k_rmb') + ' / K'], ['c_roll', 'Space'], ['c_sprint', 'Shift'], ['c_potion', 'E'], ['c_lock', 'Q']];
-  $('controls').innerHTML = C.map(([k, v]) => `<span>${t(k)}: <b>${v}</b></span>`).join('');
+  $('controls').innerHTML = C.map(([k, v]) => `<span><em>${t(k)}</em><b>${v}</b></span>`).join('');
   $('resBack').textContent = t('back'); $('pauseTitle').textContent = t('paused'); $('resume').textContent = t('resume'); $('abandon').textContent = t('abandon');
 }
 $('hub').addEventListener('click', (e) => {
@@ -228,6 +260,11 @@ $('muteBtn').onclick = () => { setMuted(!isMuted()); settings = saveSettings({ .
 $('setBtn').onclick = () => { initAudio(); sfx('ui'); openSettings(); };
 $('pauseSet').onclick = () => openSettings();
 $('setClose').onclick = () => { $('settings').hidden = true; sfx('ui'); };
+$('helpBtn').onclick = () => { initAudio(); sfx('ui'); $('help').hidden = false; };
+$('helpClose').onclick = () => { $('help').hidden = true; sfx('ui'); };
+$('help').onclick = (e) => { if (e.target.id === 'help') $('help').hidden = true; };
+$('heroStory').onclick = () => $('heroStory').classList.toggle('full');
+$('qinfo').addEventListener('toggle', (e) => { if (e.target.classList?.contains('qmore')) { moreOpen = e.target.open; focus = null; } }, true);
 $('depart').onclick = () => startHunt(sel);
 $('practiceEntry').onclick = () => startPractice();
 $('practiceSkip').onclick = () => endHunt();

@@ -169,6 +169,10 @@ Object.assign(D['zh-TW'], {
   n_l_fang: '源光燈晶牙', n_l_horn: '源光燈誘餌晶', n_l_blade: '源光燈鰭條', n_l_tail: '源光燈尾扇',
   part_head_lantern: '光之誘餌', part_arms_lantern: '鰭條', part_tail_lantern: '尾扇', brk_head_lantern: '誘餌破壞', brk_arms_lantern: '鰭條破壞', brk_tail_lantern: '尾扇破壞',
 });
+// Hub redesign (2026-12-13): collapsible quest details and a controls sheet.
+Object.assign(D.ko, { more_info: '상세 정보', controls: '조작법' });
+Object.assign(D.en, { more_info: 'Details', controls: 'Controls' });
+Object.assign(D['zh-TW'], { more_info: '詳細資訊', controls: '操作方式' });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
 try {
