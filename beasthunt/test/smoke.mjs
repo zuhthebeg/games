@@ -129,7 +129,7 @@ for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 780, touch
   for (const pair of models.iou) ok(pair.value < .6, vp.width + ' silhouette ' + pair.a + '/' + pair.b + ' IoU ' + pair.value.toFixed(4));
   await page.evaluate(() => localStorage.setItem('beasthunt_save_v1', JSON.stringify({v:1,z:1234,mats:{b_gem:2},w:{gs:3,db:2,bow:1},armor:2,weapon:'db',clears:{q1:{n:4,best:25}}})));
   await page.reload({waitUntil:'load'}); await page.waitForFunction(() => window.__bh);
-  ok(await page.evaluate(() => {const s=window.__bh.save;return s.shards===1234 && !('z' in s) && s.mats.b_gem===2 && s.w.gs===3 && s.weapon==='db' && s.armor===2 && s.clears.q1.n===4 && JSON.parse(localStorage.getItem('beasthunt_save_v1')).shards===1234;}), vp.width + ' lossless legacy save migration');
+  ok(await page.evaluate(() => {const s=window.__bh.save;return s.shards===1234 && !('z' in s) && s.mats.m_gem===2 && !s.mats.b_gem && s.w.gs===3 && s.weapon==='db' && s.armor===2 && s.clears.q1.n===4 && JSON.parse(localStorage.getItem('beasthunt_save_v1')).shards===1234;}), vp.width + ' lossless legacy save migration');
   await ctx.close();
 }
 ok(errors.length === 0, 'no page/console errors' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));

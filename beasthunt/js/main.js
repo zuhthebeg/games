@@ -4,7 +4,7 @@ import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 import { Coop } from './net/coop.js?v=20261213bh30';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult } from 'bh/data';
+import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats } from 'bh/data';
 import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh30';
 import { Hunt } from 'bh/game';
 import { attachHuntDebug } from './hunt-debug.js?v=20261213bh30';
@@ -37,6 +37,8 @@ function load() {
       // New monsters slot in between old quests: keep what this save already had open.
       if (!Array.isArray(s.open)) migrated.open = keptOpen(migrated.clears);
       recordOpen(migrated);
+      // Maw, Mutant and Pumpkinhulk now drop their own materials (2026-12-13).
+      migrated.mats = migrateMats(migrated.mats && typeof migrated.mats === 'object' ? migrated.mats : {});
       // Weapon tree (2026-12-13): each weapon keeps the line it was forged on.
       migrateForge(migrated, Object.keys(WTYPES));
       localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));

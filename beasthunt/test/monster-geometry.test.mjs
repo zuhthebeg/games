@@ -20,11 +20,13 @@ test('Mixamo main bodies have no invisible tails and break head/arms like Warrok
  assert.deepEqual(QUESTS.map(q=>q.id),['q9','q13','q10','q14','q11','q12','q1','q2','q3','q7','q15','q16','q17']);
 });
 test('legacy forge tail/horn costs stay reachable; the changed ones carry heart crystals',()=>{
+ // Material audit (2026-12-13): the changed ones drop their own m/u/h parts, a fang in place
+ // of the tail they do not have, and a weapon blade when their arms break.
  for(const mon of ['boar','frost','ember']){
  const q=QUESTS.find(q=>q.mon===mon),a=rollLoot(q,{},()=>.1),b=rollLoot(q,{head:true,arms:true},()=>.1);
- const p={boar:'b',frost:'f',ember:'e'}[mon];assert.equal(a[p+'_horn'],1);assert.equal(a[p+'_tail'],1);assert.equal(a[p+'_gem'],1);
+ const p={boar:'m',frost:'u',ember:'h'}[mon];assert.equal(a[p+'_horn'],1);assert.equal(a[p+'_tail'],undefined);assert.equal(a[p+'_gem'],1);
  assert.equal(Object.values(a).reduce((a,b)=>a+b,0),7);
- assert.equal(b[p+'_horn'],2);assert.equal(b[p+'_tail'],1);assert.equal(b[p+'_fang']||0,(a[p+'_fang']||0)+1);assert.equal(b[p+'_claw'],undefined);
+ assert.equal(b[p+'_horn'],2);assert.equal(b[p+'_blade'],1);assert.equal(b[p+'_fang'],a[p+'_fang']);assert.equal(b[p+'_claw'],undefined);
  assert.equal(Object.values(b).reduce((a,b)=>a+b,0),9);
  }
  const w=rollLoot(QUESTS.find(q=>q.mon==='warrok'),{head:true,arms:true},()=>.1);assert.equal(w.w_claw,1);assert.equal(w.w_gem,1);

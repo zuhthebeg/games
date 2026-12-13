@@ -25,7 +25,7 @@ export const UPG = [null,
   // Crystal Reaper tier: the armor wants a tail club.
   { shards: 2500, a: { c_hide: 4, c_fang: 1, c_tail: 1, e_tail: 1 } },
   // Starforge: the heart crystals of the three changed ones (Maw, Mutant, Pumpkinhulk).
-  { shards: 5500, a: { b_gem: 1, f_gem: 1, e_gem: 1, c_tail: 1 } },
+  { shards: 5500, a: { m_gem: 1, u_gem: 1, h_gem: 1, c_tail: 1 } },
   { shards: 7500, a: { w_hide: 4, w_horn: 2, w_claw: 1 } },
   // Chapter 4: each depth's monster forges the next tier.
   { shards: 9500, a: { d_hide: 4, d_fang: 1, d_tail: 1, w_horn: 1 } },
@@ -310,7 +310,9 @@ export function sizeRules(size) {
   return { size: s, hp: 1 + (s - 1) * 1.2, dmg: 1 + (s - 1) * .6 };
 }
 export const sizeClass = (s) => !Number.isFinite(s) ? '' : s >= SIZE.king ? 'king' : s <= SIZE.mini ? 'mini' : '';
-export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l' };
+// Every monster has its own material prefix (2026-12-13): Maw, Mutant and Pumpkinhulk used to
+// share the beasts' b/f/e, so a Maw dropped Bramble hide. They now drop m/u/h.
+export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 export const POTIONS = 5;
@@ -322,12 +324,13 @@ export function rollLoot(q, broke, rnd = Math.random) {
   const rich = q.gem || q.hr;
   for (let i = 0; i < 3 + (rich ? 1 : 0); i++) add(rnd() < .55 ? p + '_hide' : p + '_fang');
   // Compatibility: former guaranteed break slots become clear slots, never stack.
+  // The changed ones (Maw, Mutant, Pumpkinhulk) have no tail: their second clear slot is a
+  // fang, and breaking their arms shatters the weapon they carry, which pays its blade.
   const actor = !!MONSTERS[q.mon].actor;
   if (actor || broke.head) add(p + '_horn');
-  if (actor || broke.tail) add(p + '_tail');
-  // Actor break bonuses stay inside each region's existing recipe materials.
+  if (actor) add(p + '_fang'); else if (broke.tail) add(p + '_tail');
   if (actor && broke.head) add(p + '_horn');
-  if (broke.arms) add(p + (actor ? '_fang' : '_claw'));
+  if (broke.arms) add(p + (actor ? '_blade' : '_claw'));
   if (rich) add(p + '_gem');
   return out;
 }
@@ -362,9 +365,9 @@ export function lootTable(q) {
     return out;
   }
   out.push({ k: p + '_horn', cond: actor ? null : 'brk_head' });
-  if (actor || d.brk.tail != null) out.push({ k: p + '_tail', cond: actor ? null : 'brk_tail' });
+  if (!actor && d.brk.tail != null) out.push({ k: p + '_tail', cond: 'brk_tail' });
   if (actor && d.brk.head != null) out.push({ k: p + '_horn', cond: 'brk_head' });
-  if (d.brk.arms != null) out.push({ k: p + (actor ? '_fang' : '_claw'), cond: 'brk_arms' });
+  if (d.brk.arms != null) out.push({ k: p + (actor ? '_blade' : '_claw'), cond: 'brk_arms' });
   if (q.gem || q.hr) out.push({ k: p + '_gem', cond: null });
   return out;
 }
@@ -415,19 +418,19 @@ export function monsterElems(mon) {
 const R = (rank, src, mats) => ({ rank, src, mats });
 const LINES = {
   raw: [R(2, 'b', { b_hide: 2, b_fang: 2, b_horn: 1 }), R(3, 'b', { b_hide: 3, b_fang: 2, b_tail: 1 }), R(4, 'b', { b_hide: 4, b_fang: 3, b_horn: 2 }),
-    R(5, 'b', { b_hide: 3, b_fang: 3, c_hide: 2, c_fang: 1 }), R(6, 'b', { b_gem: 1, b_hide: 3, b_tail: 1 }), R(7, 'b', { b_gem: 1, b_horn: 2, w_hide: 3, w_fang: 2 }),
+    R(5, 'b', { b_hide: 3, b_fang: 3, c_hide: 2, c_fang: 1 }), R(6, 'm', { m_gem: 1, m_hide: 2, m_fang: 2, m_horn: 1 }), R(7, 'm', { m_gem: 1, m_horn: 1, m_blade: 1, w_hide: 3, w_fang: 2 }),
     R(8, 'd', { d_hide: 3, d_fang: 2, d_horn: 1, d_blade: 1 }), R(9, 'd', { d_tail: 1, d_horn: 1, k_hide: 3, k_fang: 2 }), R(10, 'd', { d_blade: 1, d_tail: 1, l_hide: 3, l_fang: 2 })],
   poison: [R(2, 'v', { v_hide: 2, v_fang: 2, v_horn: 1 }), R(3, 'v', { v_hide: 3, v_fang: 2, v_blade: 1 }), R(4, 'v', { v_hide: 4, v_fang: 3, v_tail: 1 }),
     R(5, 'v', { v_blade: 2, v_tail: 1, c_hide: 2, c_fang: 2 }), R(6, 'v', { v_hide: 4, v_horn: 2, c_tail: 1 }), R(7, 'v', { v_blade: 2, v_tail: 2, w_hide: 3, w_fang: 2 }),
     R(8, 'v', { v_horn: 2, v_blade: 1, d_hide: 3, d_fang: 2 }), R(9, 'v', { v_tail: 2, k_hide: 3, k_fang: 2, k_horn: 1 }), R(10, 'v', { v_blade: 2, v_horn: 2, l_hide: 3, l_fang: 2 })],
   ice: [R(3, 'f', { f_hide: 2, f_fang: 2, f_horn: 1 }), R(4, 'f', { f_hide: 3, f_fang: 2, f_tail: 1 }), R(5, 'f', { f_horn: 2, f_tail: 1, c_hide: 2, c_fang: 2 }),
-    R(6, 'f', { f_gem: 1, f_hide: 3, f_fang: 2 }), R(7, 'f', { f_gem: 1, f_tail: 2, w_hide: 3, w_fang: 2 }), R(8, 'f', { f_horn: 2, f_tail: 1, d_hide: 3, d_fang: 2 }),
+    R(6, 'u', { u_gem: 1, u_hide: 3, u_fang: 2 }), R(7, 'u', { u_gem: 1, u_horn: 1, u_blade: 1, w_hide: 3, w_fang: 2 }), R(8, 'f', { f_horn: 2, f_tail: 1, d_hide: 3, d_fang: 2 }),
     R(9, 'k', { k_hide: 3, k_fang: 2, k_horn: 1, k_tail: 1 }), R(10, 'k', { k_blade: 1, k_tail: 1, l_hide: 3, l_fang: 2 })],
   thunder: [R(3, 'g', { g_hide: 2, g_fang: 2, g_horn: 1 }), R(4, 'g', { g_hide: 3, g_fang: 2, g_blade: 1 }), R(5, 'g', { g_blade: 1, g_tail: 1, c_hide: 2, c_fang: 2 }),
     R(6, 'g', { g_hide: 4, g_horn: 2, g_tail: 1, c_horn: 1 }), R(7, 'g', { g_blade: 2, g_tail: 1, w_hide: 3, w_fang: 2 }), R(8, 'g', { g_horn: 2, g_blade: 1, d_hide: 3, d_fang: 2 }),
     R(9, 'g', { g_tail: 2, g_blade: 1, k_hide: 3, k_fang: 2 }), R(10, 'g', { g_horn: 2, g_tail: 1, l_hide: 3, l_fang: 2 })],
-  fire: [R(4, 'e', { e_hide: 2, e_fang: 2, e_horn: 1 }), R(5, 'e', { e_hide: 3, e_fang: 2, e_tail: 1, c_fang: 1 }), R(6, 'e', { e_gem: 1, e_hide: 3, e_horn: 1 }),
-    R(7, 'w', { w_hide: 3, w_fang: 2, w_gem: 1 }), R(8, 'w', { w_hide: 2, w_claw: 1, d_hide: 3, d_fang: 2 }), R(9, 'w', { w_gem: 1, e_tail: 1, k_hide: 3, k_fang: 2 }),
+  fire: [R(4, 'e', { e_hide: 2, e_fang: 2, e_horn: 1 }), R(5, 'e', { e_hide: 3, e_fang: 2, e_tail: 1, c_fang: 1 }), R(6, 'h', { h_gem: 1, h_hide: 2, h_fang: 2, h_horn: 1 }),
+    R(7, 'w', { w_hide: 3, w_fang: 2, w_gem: 1, h_blade: 1 }), R(8, 'w', { w_hide: 2, w_claw: 1, d_hide: 3, d_fang: 2 }), R(9, 'w', { w_gem: 1, e_tail: 1, k_hide: 3, k_fang: 2 }),
     R(10, 'w', { w_horn: 1, w_gem: 1, l_hide: 3, l_fang: 2 })],
   crystal: [R(5, 'c', { c_hide: 3, c_fang: 2, c_blade: 1, c_horn: 1 }), R(6, 'c', { c_hide: 3, c_horn: 2, c_tail: 1 }), R(7, 'c', { c_blade: 2, c_tail: 1, w_hide: 3, w_fang: 2 }),
     R(8, 'c', { c_horn: 2, c_blade: 1, d_hide: 3, d_fang: 2 }), R(9, 'c', { c_tail: 2, c_blade: 1, k_hide: 3, k_fang: 2 }), R(10, 'l', { l_hide: 3, l_fang: 2, l_horn: 1, l_blade: 1 })],
@@ -481,4 +484,21 @@ export function elemOfSave(save) {
 export function weaponLook(save, k) {
   const n = FORGE[save?.we?.[k]], tier = save?.w?.[k] || 1;
   return n && ELEM_COL[n.elem] ? { tier, color: ELEM_COL[n.elem] } : tier;
+}
+
+// Material split (2026-12-13): Maw, Mutant and Pumpkinhulk dropped the beasts' b/f/e parts.
+// Their heart crystals could only ever come from them, so an old save's b/f/e_gem move to
+// m/u/h_gem, and with each crystal a few of the beast parts the old recipe paired it with
+// (up to 3 hide, 2 fang, 2 horn), so nothing a save could forge before goes out of reach.
+// Runs on every load; once the gems have moved there is nothing left to move.
+export const MAT_SPLIT = Object.freeze({ b: 'm', f: 'u', e: 'h' });
+export function migrateMats(mats) {
+  if (!mats || typeof mats !== 'object') return mats;
+  const move = (from, to, n) => { const k = Math.min(n, mats[from] || 0); if (k <= 0) return; mats[from] -= k; if (!mats[from]) delete mats[from]; mats[to] = (mats[to] || 0) + k; };
+  for (const [old, now] of Object.entries(MAT_SPLIT)) {
+    const gems = mats[old + '_gem'] || 0; if (!gems) continue;
+    move(old + '_gem', now + '_gem', gems);
+    move(old + '_hide', now + '_hide', 3 * gems); move(old + '_fang', now + '_fang', 2 * gems); move(old + '_horn', now + '_horn', 2 * gems);
+  }
+  return mats;
 }

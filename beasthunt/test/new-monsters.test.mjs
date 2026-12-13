@@ -54,7 +54,7 @@ test('Gale Wing sits between Frost and Ember in chapter 1; saves that had Ember 
 });
 test('gale names, story, attack labels and its own part names exist in all three languages',()=>{
  const seen=new Set();for(let i=0;i<3;i++){const lang=I.nextLang();for(const k of ['mon_gale','m_g','qs_q14','a_bite_beak','a_gust','a_skydive','a_feathers','n_g_blade','part_arms_gale','brk_arms_gale'])assert.notEqual(I.t(k),k,lang+':'+k);seen.add(I.t('mon_gale'));
-  assert.equal(I.matName('g_blade'),I.t('n_g_blade'));assert.equal(I.matName('g_hide'),I.t('m_g')+' '+I.t('p_hide'));assert.equal(I.partName('gale','arms'),I.t('part_arms_gale'));assert.equal(I.partName('boar','arms'),I.t('part_arms'));}
+  assert.equal(I.matName('g_blade'),I.t('n_g_blade'));assert.equal(I.matName('g_hide'),I.t('n_g_hide'));assert.equal(I.partName('gale','arms'),I.t('part_arms_gale'));assert.equal(I.partName('boar','arms'),I.t('part_arms'));}
  assert.equal(seen.size,3);
 });
 test('GaleWing GLB: 13 clips named for its attacks, grounded, crest/wing blades/tail fan snap off once',async()=>{
@@ -81,7 +81,7 @@ test('wyrm spits sand, not ice or fire',()=>{
 });
 test('wyrm names, story, attack labels and its own part names exist in all three languages',()=>{
  const seen=new Set();for(let i=0;i<3;i++){const lang=I.nextLang();for(const k of ['mon_wyrm','m_d','qs_q15','ch4','t_dune','a_bite_mandible','a_spit_sand','a_burrow','a_quake','n_d_blade','n_d_tail','part_head_wyrm','brk_tail_wyrm'])assert.notEqual(I.t(k),k,lang+':'+k);seen.add(I.t('mon_wyrm'));
-  assert.equal(I.matName('d_tail'),I.t('n_d_tail'));assert.equal(I.matName('d_hide'),I.t('m_d')+' '+I.t('p_hide'));assert.equal(I.partName('wyrm','head'),I.t('part_head_wyrm'));}
+  assert.equal(I.matName('d_tail'),I.t('n_d_tail'));assert.equal(I.matName('d_hide'),I.t('n_d_hide'));assert.equal(I.partName('wyrm','head'),I.t('part_head_wyrm'));}
  assert.equal(seen.size,3);
 });
 test('DuneWyrm GLB: 13 clips incl. burrow and quake, grounded, mandibles/claws/tail drill snap off once',async()=>{

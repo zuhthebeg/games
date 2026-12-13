@@ -212,6 +212,35 @@ export const getLang = () => lang;
 export function nextLang() { lang = ORDER[(ORDER.indexOf(lang) + 1) % ORDER.length]; try { localStorage.setItem('beasthunt_lang', lang); } catch (_) { /* ignore */ } return lang; }
 // A monster may name its own parts (n_<mat> for a material, part_<part>_<mon> for a body part).
 export const tx = (k, alt) => { const s = t(k); return s === k ? t(alt) : s; };
+// Material audit (2026-12-13): each monster drops parts named for what it actually has.
+// Maw, Mutant and Pumpkinhulk got their own prefixes (m/u/h) instead of the beasts' b/f/e.
+Object.assign(D.ko, {
+  m_m: '모우', m_u: '뮤턴트', m_h: '펌킨헐크',
+  n_m_fang: '모우 이빨', n_m_horn: '모우 턱뼈', n_m_blade: '모우 도끼날',
+  n_u_fang: '뮤턴트 발톱', n_u_horn: '뮤턴트 얼음뿔', n_u_blade: '뮤턴트 얼음날',
+  n_h_hide: '펌킨헐크 호박껍질', n_h_fang: '펌킨헐크 덩굴', n_h_horn: '펌킨헐크 숯뿔', n_h_blade: '펌킨헐크 망치머리',
+  n_b_horn: '가시엄니 엄니', n_w_claw: '워록 식칼 파편',
+  n_c_hide: '수정낫 갑각', n_c_fang: '수정낫 결정 파편', n_c_horn: '수정낫 왕관', n_c_tail: '수정낫 꼬리곤봉',
+  n_v_hide: '독그물 외피', n_v_fang: '독그물 거미실', n_g_hide: '폭풍날개 깃털', n_d_hide: '모래굴뱀 비늘가죽', n_k_hide: '성채게 껍데기', n_l_hide: '근원등불 비늘',
+});
+Object.assign(D.en, {
+  m_m: 'Maw', m_u: 'Mutant', m_h: 'Pumpkinhulk',
+  n_m_fang: 'Maw Tooth', n_m_horn: 'Maw Jawbone', n_m_blade: 'Maw Axe Blade',
+  n_u_fang: 'Mutant Claw', n_u_horn: 'Mutant Ice Horn', n_u_blade: 'Mutant Ice Blade',
+  n_h_hide: 'Pumpkinhulk Rind', n_h_fang: 'Pumpkinhulk Vine', n_h_horn: 'Pumpkinhulk Char Horn', n_h_blade: 'Pumpkinhulk Maul Head',
+  n_b_horn: 'Bramble Tusk', n_w_claw: 'Warrok Cleaver Shard',
+  n_c_hide: 'Reaper Carapace', n_c_fang: 'Reaper Crystal Shard', n_c_horn: 'Reaper Crown', n_c_tail: 'Reaper Tail Club',
+  n_v_hide: 'Weaver Carapace', n_v_fang: 'Weaver Silk', n_g_hide: 'Gale Down', n_d_hide: 'Wyrm Scale Hide', n_k_hide: 'Crab Shell', n_l_hide: 'Lantern Scale',
+});
+Object.assign(D['zh-TW'], {
+  m_m: '巨口魔', m_u: '變異魔', m_h: '南瓜巨魔',
+  n_m_fang: '巨口魔利齒', n_m_horn: '巨口魔顎骨', n_m_blade: '巨口魔斧刃',
+  n_u_fang: '變異魔利爪', n_u_horn: '變異魔冰角', n_u_blade: '變異魔冰刃',
+  n_h_hide: '南瓜巨魔瓜皮', n_h_fang: '南瓜巨魔藤蔓', n_h_horn: '南瓜巨魔焦角', n_h_blade: '南瓜巨魔錘頭',
+  n_b_horn: '棘牙獠牙', n_w_claw: '岩魔砍刀碎片',
+  n_c_hide: '晶鐮甲殼', n_c_fang: '晶鐮晶片', n_c_horn: '晶鐮王冠', n_c_tail: '晶鐮尾錘',
+  n_v_hide: '毒網蛛外殼', n_v_fang: '毒網蛛蛛絲', n_g_hide: '暴風翼絨羽', n_d_hide: '沙穴蛇鱗皮', n_k_hide: '堡壘蟹甲殼', n_l_hide: '源光燈鱗片',
+});
 export const matName = (id) => { const [m, p] = id.split('_'), n = t('n_' + id); return n !== 'n_' + id ? n : t('m_' + m) + ' ' + t('p_' + p); };
 export const partName = (mon, k) => tx('part_' + k + '_' + mon, 'part_' + k);
 export const LANG_LABEL = { ko: '한국어', en: 'English', 'zh-TW': '繁體中文' };
