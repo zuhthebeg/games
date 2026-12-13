@@ -77,9 +77,9 @@ test('code-built hammer, lance and shield have shaped parts, not plain bars', ()
   assert.equal(h.userData.weaponColor, 0xc3c7cf);
 });
 
-test('hammer spin view speeds up with charge and the slam fires once per swing', () => {
-  let last = 0; for (let t = .05; t < 2; t += .05) { const a = hammerSpin(t); assert.ok(a >= last); last = a; }
-  assert.ok(hammerSpin(1.3) - hammerSpin(1.2) > hammerSpin(.5) - hammerSpin(.4));
+test('hammer spin view speeds up as it spins and the slam fires once per swing', () => {
+  assert.equal(hammerSpin(0), 0); let last = 0; for (let t = .05; t < 2; t += .05) { const a = hammerSpin(t); assert.ok(a >= last); last = a; }
+  assert.ok(hammerSpin(1.3) - hammerSpin(1.2) > hammerSpin(.3) - hammerSpin(.2));
   const view = {}, cur = WTYPES.hm.heavy, p = { weapon: 'hm', state: 'atk', cur, t: 0 };
   let fired = 0; for (let t = 0; t < cur.dur; t += 1 / 60) { p.t = t; if (crossedSlam(p, view)) fired++; }
   assert.equal(fired, 1);
@@ -121,5 +121,36 @@ test('hammer poses are its own: shoulder carry, side swing, floor uppercut, buri
   const uw = hammerPose({ state: 'atk', cur: h2, t: h2.h0 * .62 }), uh = hammerPose({ state: 'atk', cur: h2, t: h2.h0 });
   assert.ok(uw.d[2] < 0 && uh.d[2] > .5, 'uppercut rises from low');
   const vh = hammerPose({ state: 'atk', cur: v, t: v.h0 }); assert.ok(vh.d[2] < 0 && vh.crouch > .25, 'slam into the floor');
-  const sp = hammerPose({ state: 'charge', t: 1 }); assert.ok(sp.d[1] > .8, 'spin holds the head out to the side');
+  const ch = hammerPose({ state: 'charge', t: 1 }); assert.ok(ch.d[2] < 0 && ch.d[0] < 0 && ch.crouch > .25, 'wind-up drags the head low behind');
+  const sp = hammerPose({ state: 'charge', t: WTYPES.hm.heavy.spinAt + .5 }); assert.ok(sp.d[1] > .8, 'spin holds the head out to the side');
+  // Linked blows start from the last follow-through, not the shoulder.
+  const l2 = hammerPose({ state: 'atk', cur: h2, combo: 1, t: 0 }), f1 = hammerPose({ state: 'atk', cur: h, combo: 0, t: h.h1 });
+  assert.ok(Math.abs(l2.d[1] - f1.d[1]) < .05 && l2.d[1] < -.5, 'uppercut picks up from the swing ending on the left');
+  const bat = WTYPES.hm.bat, bw = hammerPose({ state: 'atk', cur: bat, combo: -2, t: bat.h0 * .78 }), bh = hammerPose({ state: 'atk', cur: bat, combo: -2, t: bat.h0 });
+  assert.ok(bw.d[1] > .4 && bw.twist < -.5 && bh.d[0] > .8 && Math.abs(bh.d[2]) < .2, 'bat loads on the right, hits flat in front');
+});
+
+test('hammer heavy: a short hold slams, a long hold spins (stamina drains) and releases into the bat swing', () => {
+  const H = WTYPES.hm.heavy, B = WTYPES.hm.bat;
+  const hold = (n) => { const s = at('hm'), p = s.p; p.inv = 999; s.m.z = 40; const step = i => s.step({ [p.id]: { aimYaw: 0, ...i } });
+    step({ heavy: true, heavyHeld: true }); for (let i = 0; i < n; i++) step({ heavyHeld: true }); return { s, p, step }; };
+  // Short: slam at full charge, just before the spin point.
+  { const { p, step } = hold(Math.round(H.charge * 60) + 5); assert.equal(p.state, 'charge'); step({}); assert.equal(p.state, 'atk'); assert.equal(p.cur.sw, 'heavy'); assert.equal(p.combo, -1); assert.ok(p.frac > .99); }
+  // Long: spins, stamina falls, the release is the bat.
+  { const { s, p, step } = hold(Math.round((H.spinAt + .6) * 60)); assert.equal(p.state, 'charge'); assert.equal(p.clv, 4); assert.ok(p.st < 100 - H.spinCost * .5);
+    step({}); assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, B); assert.equal(p.combo, -2); assert.ok(p.frac > .4 && p.frac < .6);
+    assert.ok(p.mv > B.mv0 && p.mv < B.mv1); s.m.x = p.x; s.m.z = p.z + 3; s.drainEvents(); for (let i = 0; i < 40; i++) step({}); assert.ok(s.drainEvents().some(e => e.type === 'hit'), 'bat connects'); }
+  // Empty stamina ends the spin with the swing on its own.
+  { const { s, p, step } = hold(Math.round(H.spinAt * 60) + 2); p.st = 2; let g = 0; while (p.state === 'charge' && g++ < 30) step({ heavyHeld: true }); assert.equal(p.state, 'atk'); assert.equal(p.cur.sw, 'bat'); }
+});
+
+test('coop: the bat is its own wire move with its own power cap', async () => {
+  const { moveIdOf, moveOf } = await import('../js/data.js');
+  assert.equal(moveIdOf({ combo: -2 }), 'bat'); assert.equal(moveIdOf({ combo: -1 }), 'heavy'); assert.equal(moveIdOf({ combo: 2 }), 'light:2');
+  assert.equal(moveOf(WTYPES.hm, 'bat'), WTYPES.hm.bat); assert.equal(moveOf(WTYPES.gs, 'bat'), null);
+  const s = at('hm'); s.m.z = 3; const v = new HitClaims(); v.record(s);
+  const p = { ...s.p, tier: 1 }, part = s.mParts().find(q => q.n === 'head') || s.mParts()[0];
+  const raw = ATK[0] * WTYPES.hm.bat.mv1 * DMG_SCALE;
+  assert.equal(v.validate(p.id, { seq: 0, hostTick: s.tick, actionTick: s.tick, moveId: 'bat', part: part.n, raw }, p, s).ok, true);
+  assert.equal(v.validate(p.id, { seq: 1, hostTick: s.tick, actionTick: s.tick, moveId: 'heavy', part: part.n, raw }, p, s).reason, 'raw');
 });

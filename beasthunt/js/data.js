@@ -71,16 +71,21 @@ export const WTYPES = {
     heavy: { charge: 1.2, mv0: .5, mv1: 2.0, dur: .55, h0: .12, h1: .12, shot: true, sw: 'bow' },
   },
   // Hammer (2026-12-13): side swing, return swing, overhead slam. Holding heavy
-  // spins the hunter (faster each level, movable); release is the ground slam.
-  // Head hits build a knock-out (KO) meter that topples the monster.
+  // winds up (three levels, movable); a release before spinAt is the ground slam.
+  // Held past spinAt the hunter spins on the spot with the hammer out (stamina
+  // drains); the release (or empty stamina) is the bat swing, stronger the longer
+  // it spun. Head hits build a knock-out (KO) meter that topples the monster.
   hm: {
-    speed: 5.6, rollCost: 22, chargeMove: .6,
+    speed: 5.6, rollCost: 22, chargeMove: .6, spinMove: .75,
     light: [
       { dur: .62, h0: .24, h1: .36, mv: .9, reach: 3.5, arc: 1.5, lunge: 1.6, sw: 'h' },
       { dur: .64, h0: .25, h1: .37, mv: 1.0, reach: 3.5, arc: 1.5, lunge: 1.4, sw: 'h2' },
       { dur: 1.0, h0: .44, h1: .54, mv: 1.65, reach: 3.7, arc: 1.0, lunge: 2.2, sw: 'v', slam: true },
     ],
-    heavy: { charge: 1.3, mv0: 1.1, mv1: 3.7, dur: .92, h0: .26, h1: .42, reach: 4.0, arc: 1.6, lunge: 2.6, sw: 'heavy', slam: true },
+    heavy: { charge: 1.3, spinAt: 1.7, spinCost: 16, mv0: 1.1, mv1: 3.7, dur: .92, h0: .26, h1: .42, reach: 4.0, arc: 1.6, lunge: 2.6, sw: 'heavy', slam: true },
+    // Bat swing out of the spin: one last fast turn, then a flat full-body sweep.
+    // frac = how long it spun (spinFull s for the most power).
+    bat: { spinFull: 1.2, mv0: 3.9, mv1: 5.0, dur: 1.12, h0: .4, h1: .54, reach: 4.4, arc: 2.6, lunge: 1.8, sw: 'bat' },
   },
   // Lance: three quick reaching thrusts. Holding heavy raises the tower shield
   // (frontal guard; a block early in the hold is a perfect guard that fills the
@@ -95,6 +100,15 @@ export const WTYPES = {
     heavy: { charge: 1.1, mv0: .45, mv1: 1.2, dur: .95, h0: .14, h1: .62, multi: 3, reach: 3.4, arc: .9, dash: [3.5, 11], sw: 'dash', guard: true },
   },
 };
+// Wire identity of a hunter's current move: 'heavy', the hammer's 'bat', or 'light:N'.
+export const moveIdOf = p => p.combo === -2 ? 'bat' : p.combo < 0 ? 'heavy' : 'light:' + p.combo;
+// The move a wire id names for a weapon (null when it names none).
+export function moveOf(W, id) {
+  if (id === 'heavy') return W?.heavy || null;
+  if (id === 'bat') return W?.bat || null;
+  const node = typeof id === 'string' && /^light:[0-9]+$/.test(id) ? Number(id.slice(6)) : -1;
+  return node >= 0 ? W?.light[node] || W?.combo?.moves[node] || null : null;
+}
 // Frontal guard half-angle while a lance is held in charge, and the opening span
 // of a hold that counts as a perfect guard.
 // arm: how long the first attack press must be held before it becomes the guard

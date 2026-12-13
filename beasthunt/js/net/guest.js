@@ -1,8 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261213bh18';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261213bh18';
+import {Sim,FIXED_DT} from '../sim.js?v=20261213bh19';
+import {moveIdOf} from '../data.js?v=20261213bh19';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261213bh19';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261213bh18';
+import {GuestReplication} from './replication.js?v=20261213bh19';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -234,7 +235,7 @@ export class GuestSession {
     }
     if(s.p.state!==prev.state || s.p.t<prev.t) {
       this.transport.sendEvent(envelope('hunterAction',this.hunt,this.seq++,{
-        startTick:Math.round(viewTick),id:this.uid,state:s.p.state,yaw:s.p.yaw,moveId:s.p.combo<0?'heavy':'light:'+s.p.combo}));
+        startTick:Math.round(viewTick),id:this.uid,state:s.p.state,yaw:s.p.yaw,moveId:moveIdOf(s.p)}));
     }
     if(s.tick%4===0) this.transport.sendState(encodeHunter(s.p,Math.round(viewTick),this.seq++,this.hunt));
     return this.drainEvents();

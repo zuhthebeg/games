@@ -1,75 +1,100 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld, crouch } from './limb-ik.js?v=20261213bh18';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh18';
-// Hammer hunter presentation (2026-12-13, rev 2), view only. Maria's own
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261213bh19';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh19';
+// Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
-// shoulder at rest, a wide waist-high side swing, a rising uppercut from the
-// floor, an arched overhead slam, a low spin with the head trailing out at
-// arm's length while charging, and a hop-over charged slam that buries the
-// head in the ground. Nothing here writes simulation or wire state.
+// shoulder at rest; the three normal blows flow into each other (a waist-high
+// side swing ends low on the left, where the floor uppercut starts; the
+// uppercut ends overhead, where the slam starts); the hips step into each blow
+// and the head keeps looking ahead. Holding heavy winds up low behind the
+// right hip; past the spin point the hunter spins with the hammer at arm's
+// length, and the release is one last fast turn into a flat bat swing.
+// Nothing here writes simulation or wire state.
 const TAU = Math.PI * 2;
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
-const ease = k => k * k * (3 - 2 * k), accel = k => k * k * k;
+const ease = k => k * k * (3 - 2 * k), accel = k => k * k * k, out2 = k => 1 - (1 - k) * (1 - k);
 const V = () => new THREE.Vector3();
-const WIND = .28;
-// Turns of the hold: eases in, then 0.8 -> 2.2 turns/s across the charge, then holds.
-export function hammerSpin(t, charge = 1.3) {
-  const w0 = .8, w1 = 2.2, a = Math.min(t, WIND), ramp = a * a / (2 * WIND) * w0;
-  const u = Math.min(Math.max(t - WIND, 0), charge - WIND), mid = w0 * u + (w1 - w0) * u * u / (2 * (charge - WIND));
-  const rest = Math.max(0, t - charge) * w1;
-  return (ramp + mid + rest) * TAU;
+// Spin turns from the spin point on: eases in over SPIN_IN, then 1.7 -> 2.3 turns/s across `full` s.
+const SPIN_IN = .35, W0 = 1.7, W1 = 2.3;
+export function hammerSpin(u, full = 1.2) {
+  if (u <= 0) return 0;
+  const a = u < SPIN_IN ? W0 * u * u / (2 * SPIN_IN) : W0 * (u - SPIN_IN / 2);
+  const v = Math.max(0, u - SPIN_IN), f = Math.min(v, full), extra = (W1 - W0) * (f * f / (2 * full) + Math.max(0, v - full));
+  return (a + extra) * TAU;
 }
-const wrap = a => { a %= TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a += TAU; return a; };
 
 // Poses for a 1.45 m shoulder: [forward, right, up]. g grip (right palm),
-// d toward the head, s the striking face's travel, lift raises the whole body.
-const P = (g, d, s, crouch = 0, lean = 0, twist = 0, lift = 0) => ({ g, d, s, crouch, lean, twist, lift });
+// d toward the head, s the striking face's travel, lift raises the whole body,
+// shift moves the hips [forward, right] (a step into the blow), hip is the
+// share of the twist the hips take (the feet stay planted).
+const P = (g, d, s, crouch = 0, lean = 0, twist = 0, shift = [0, 0], lift = 0, hip = .35) => ({ g, d, s, crouch, lean, twist, shift, lift, hip, ext: 0 });
 const REST = P([.16, .2, 1.1], [-.62, .2, .76], [1, 0, 0], 0, .02, -.04);
-const SPIN = P([.26, .36, .92], [-.3, .94, -.14], [1, 0, 0], .2, .16, -.38);
+// Wind-up while charging: low, the head dragged behind the right hip.
+const CHARGE = P([.0, .36, .84], [-.72, .45, -.52], [1, -.1, 0], .3, .24, -.6, [-.04, .06]);
+// Spinning: arms out, the head at arm's length to the right, leaning back against it.
+const SPIN = P([.22, .5, 1.0], [-.1, .99, -.06], [1, 0, 0], .2, -.1, -.25, [0, -.04], 0, .2);
 const MOVES = {
-  // Light 1: wound back to the right, then a flat swing across the body.
-  h: { wind: P([-.06, .44, 1.0], [-.55, .82, .12], [.5, -.8, 0], .12, -.04, -.72),
-    hit: P([.52, .06, 1.0], [.96, -.26, -.06], [-.2, -1, 0], .17, .24, .26),
-    follow: P([.3, -.42, 1.02], [.14, -1, -.04], [-.6, -.7, 0], .13, .18, .82) },
+  // Light 1: wound back to the right, then a flat swing across the body that ends low on the left.
+  h: { wind: P([-.04, .42, 1.0], [-.5, .84, .18], [.5, -.8, 0], .14, -.04, -.8, [-.06, .08]),
+    hit: P([.5, .08, 1.0], [.96, -.24, -.08], [-.2, -1, 0], .2, .24, .22, [.12, -.02]),
+    follow: P([.28, -.4, .98], [.2, -.94, -.28], [-.6, -.7, 0], .2, .24, .8, [.08, -.06]), ext: .1 },
   // Light 2: from low on the left, an uppercut that ends overhead.
-  h2: { wind: P([.26, -.36, .78], [.55, -.65, -.22], [.3, 0, 1], .28, .36, .5),
-    hit: P([.46, .06, 1.26], [.55, .05, .83], [0, 0, 1], .06, .05, -.1),
-    follow: P([.14, .14, 1.62], [-.22, .1, .97], [-.6, 0, .4], 0, -.12, -.2) },
+  h2: { wind: P([.24, -.36, .8], [.5, -.62, -.6], [.4, .1, 1], .3, .36, .55, [.02, -.06]),
+    hit: P([.46, .04, 1.28], [.56, .05, .83], [0, 0, 1], .08, .02, -.08, [.12, 0]),
+    follow: P([.12, .12, 1.62], [-.25, .1, .97], [-.6, 0, .4], 0, -.14, -.2, [.04, .02]), ext: .06 },
   // Light 3: arched back, then the head comes over the top into the floor.
-  v: { wind: P([-.06, .08, 1.8], [-.62, .05, .78], [.8, 0, .6], .02, -.22, 0),
-    hit: P([.55, .05, .78], [.95, 0, -.31], [0, 0, -1], .32, .5, .05),
-    follow: P([.5, .05, .8], [.95, 0, -.29], [0, 0, -1], .3, .46, .05), hold: true },
+  v: { wind: P([-.06, .08, 1.8], [-.62, .05, .78], [.8, 0, .6], .02, -.24, 0, [-.06, 0]),
+    hit: P([.55, .05, .78], [.95, 0, -.31], [0, 0, -1], .34, .52, .05, [.16, 0]),
+    follow: P([.5, .05, .8], [.95, 0, -.29], [0, 0, -1], .32, .48, .05, [.16, 0]), hold: true, ext: .08 },
   // Charged slam: a hop that lifts the hammer over the head, then a buried strike.
-  heavy: { wind: P([-.1, .06, 1.92], [-.5, .04, .86], [.86, 0, .5], 0, -.26, 0, .26),
-    hit: P([.58, .05, .76], [.95, 0, -.27], [0, 0, -1], .4, .6, .04),
-    follow: P([.54, .05, .78], [.95, 0, -.27], [0, 0, -1], .38, .56, .04), hold: true },
+  heavy: { wind: P([-.1, .06, 1.92], [-.5, .04, .86], [.86, 0, .5], 0, -.26, 0, [-.04, 0], .26),
+    hit: P([.58, .05, .76], [.95, 0, -.27], [0, 0, -1], .4, .6, .04, [.2, 0]),
+    follow: P([.54, .05, .78], [.95, 0, -.27], [0, 0, -1], .38, .56, .04, [.2, 0]), hold: true, ext: .08 },
+  // Bat swing out of the spin: loaded back over the right shoulder, a flat
+  // full-body sweep through the front, and the head wrapping around the left shoulder.
+  bat: { wind: P([-.06, .42, 1.22], [-.55, .62, .56], [.7, -.4, -.3], .2, -.02, -.95, [-.08, .08], 0, .45),
+    hit: P([.56, .06, 1.08], [.88, -.45, .02], [-.35, -.94, 0], .24, .18, .35, [.16, -.04], 0, .45),
+    follow: P([.16, -.36, 1.38], [-.45, -.62, .64], [-.8, .3, .5], .1, .04, 1.15, [.1, -.1], 0, .45), ext: .14, lead: .78 },
 };
+// Which light move each normal combo index plays (data: h, h2, v).
+const LIGHT = ['h', 'h2', 'v'];
 function mix(a, b, k) {
   const out = {};
   for (const key in a) out[key] = Array.isArray(a[key]) ? a[key].map((v, i) => lerp(v, b[key][i], k)) : lerp(a[key], b[key], k);
   return out;
 }
-// The pose the sim state calls for (view only).
-export function hammerPose(p) {
-  if (p.state === 'charge') return mix(REST, SPIN, ease(clamp((p.t || 0) / WIND, 0, 1)));
+// The pose the sim state calls for (view only). spinAt: when a held charge starts spinning.
+export function hammerPose(p, spinAt = 1.7) {
+  const t = p.t || 0;
+  if (p.state === 'charge') {
+    if (t < spinAt) { const c = mix(REST, CHARGE, ease(clamp(t / .25, 0, 1))); c.crouch += .02 * Math.min(2, p.clv || 0); return c; }
+    return mix(CHARGE, SPIN, ease(clamp((t - spinAt) / .22, 0, 1)));
+  }
   if (p.state === 'atk' && p.cur) {
-    const a = p.cur, M = MOVES[a.sw] || MOVES.h, t = p.t || 0, h0 = a.h0, h1 = a.h1, dur = a.dur;
-    const lead = h0 * .62, start = a.sw === 'heavy' ? SPIN : REST;
+    const a = p.cur, M = MOVES[a.sw] || MOVES.h, h0 = a.h0, h1 = a.h1, dur = a.dur;
+    // A linked blow starts where the last one ended (its follow-through).
+    const prev = p.combo > 0 && M === MOVES[LIGHT[p.combo]] ? MOVES[LIGHT[p.combo - 1]] : null;
+    const start = a.sw === 'heavy' ? CHARGE : a.sw === 'bat' ? SPIN : prev ? prev.follow : REST;
+    const lead = h0 * (M.lead || .62);
     if (t < lead) return mix(start, M.wind, ease(t / lead));
-    if (t < h0) return mix(M.wind, M.hit, accel((t - lead) / (h0 - lead)));
-    if (t < h1) return mix(M.hit, M.follow, ease((t - h0) / Math.max(.01, h1 - h0)));
-    // Slams stay planted a beat before the hammer is hauled back to the shoulder.
-    const k = clamp((t - h1) / Math.max(.01, dur - h1), 0, 1), back = M.hold ? clamp((k - .3) / .7, 0, 1) : k;
+    if (t < h0) {
+      // Accelerate into the hit; the hands swing out on an arc on the way.
+      const k = (t - lead) / (h0 - lead), o = mix(M.wind, M.hit, accel(k)); o.ext = (M.ext || 0) * Math.sin(Math.PI * k); return o;
+    }
+    if (t < h1) return mix(M.hit, M.follow, out2((t - h0) / Math.max(.01, h1 - h0)));
+    // Hold the follow-through a beat (slams longer), then haul the hammer back to the shoulder.
+    const k = clamp((t - h1) / Math.max(.01, dur - h1), 0, 1), hold = M.hold ? .3 : .35, back = clamp((k - hold) / (1 - hold), 0, 1);
     return mix(M.follow, REST, ease(back));
   }
   return REST;
 }
 
-export function syncHunterHammer(p, H, dt, clock = 0, charge = 1.3) {
+export function syncHunterHammer(p, H, dt, clock = 0, W = null) {
   const gs = H.gs; if (!gs) return false;
-  const hm = H.hm ||= { last: null, angle: 0, carry: 0, carryAge: 1, mats: glowMats(gs.sword), scratch: new PoseScratch(), w: 0, pose: null, from: null, fromAge: 1 };
+  const spinAt = W?.heavy?.spinAt ?? 1.7, spinFull = W?.bat?.spinFull ?? 1.2;
+  const hm = H.hm ||= { last: null, angle: 0, carry: 0, carryAge: 1, carryDur: .3, mats: glowMats(gs.sword), scratch: new PoseScratch(), w: 0, pose: null, from: null, fromAge: 1 };
   hm.scratch.restore();
   // Legs and body come from Maria's idle/walk; the hammer pose replaces the arms.
   const armed = ['idle', 'charge', 'atk'].includes(p.state);
@@ -77,28 +102,34 @@ export function syncHunterHammer(p, H, dt, clock = 0, charge = 1.3) {
   syncHunterGS(q, H, dt, clock);
   if (!hm.touched) {
     const B = gs.bones;
-    hm.touched = ['Hips', 'Spine', 'Spine1', 'Spine2', 'RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'].map(n => B[n]).filter(Boolean);
+    hm.touched = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'].map(n => B[n]).filter(Boolean);
   }
-  // Root turn: the hold spins the body; the release unwinds the leftover turn into the slam.
+  // Root turn: the spin turns the body; the bat release finishes the turn
+  // forward (fast, then slowing into the load) so the swing faces where the hunter aims.
   let spin = 0;
-  if (p.state === 'charge') { hm.angle = hammerSpin(p.t || 0, charge); spin = hm.angle; }
+  if (p.state === 'charge' && (p.t || 0) >= spinAt) { hm.angle = hammerSpin((p.t || 0) - spinAt, spinFull); spin = hm.angle; }
   else {
-    if (hm.last === 'charge' && p.state === 'atk') { hm.carry = wrap(hm.angle); hm.carryAge = 0; }
-    if (p.state === 'atk' && hm.carryAge < .16) { spin = hm.carry * (1 - ease(hm.carryAge / .16)); hm.carryAge += Math.max(0, dt); }
+    if (hm.last === 'charge' && p.state === 'atk' && p.cur?.sw === 'bat' && hm.angle > 0) {
+      const m = ((hm.angle % TAU) + TAU) % TAU; hm.carry = m > 1e-3 ? m - TAU : 0; hm.carryAge = 0;
+      hm.carryDur = clamp(-hm.carry / 15, .12, (p.cur.h0 || .4) * (MOVES.bat.lead || .78));
+    }
+    if (p.state === 'atk' && p.cur?.sw === 'bat' && hm.carryAge < hm.carryDur) { spin = hm.carry * (1 - out2(hm.carryAge / hm.carryDur)); hm.carryAge += Math.max(0, dt); }
+    if (p.state !== 'charge') hm.angle = 0;
   }
   H.root.rotation.y = (p.yaw || 0) + spin;
   // A new move (or a combo link) starts from wherever the last pose was.
   const sig = p.state + ':' + (p.cur?.sw || '') + ':' + (p.combo ?? '');
   if (sig !== hm.sig || (p.t || 0) < (hm.lastT ?? 0) - 1e-6) { if (hm.pose) { hm.from = hm.pose; hm.fromAge = 0; } }
   hm.sig = sig; hm.lastT = p.t || 0;
-  let pose = hammerPose(p);
-  if (hm.from && hm.fromAge < .08) { pose = mix(hm.from, pose, ease(hm.fromAge / .08)); hm.fromAge += Math.max(0, dt); }
+  let pose = hammerPose(p, spinAt);
+  if (hm.from && hm.fromAge < .1) { pose = mix(hm.from, pose, ease(hm.fromAge / .1)); hm.fromAge += Math.max(0, dt); }
   hm.pose = pose;
   const target = armed ? 1 : 0;
   hm.w = dt > 0 ? hm.w + (target - hm.w) * (1 - Math.exp(-20 * dt)) : target;
   if (hm.w > .002) applyHammerPose(gs, H, hm, pose, hm.w, p, clock);
   if (p.state === 'charge') gs.mariaLastState = 'charge';
-  const level = p.state === 'charge' ? Math.min(2, Math.floor(p.clv || 0)) : p.state === 'atk' && p.combo === -1 && p.t < (p.cur?.h1 ?? 0) ? Math.min(2, Math.floor((p.frac || 0) * 3)) : -1;
+  const strong = p.state === 'atk' && p.t < (p.cur?.h1 ?? 0);
+  const level = p.state === 'charge' ? ((p.t || 0) >= spinAt ? 2 : Math.min(2, Math.floor(p.clv || 0))) : strong && p.combo === -2 ? 2 : strong && p.combo === -1 ? Math.min(2, Math.floor((p.frac || 0) * 3)) : -1;
   chargeGlow(hm.mats, level, gs.sword.userData.weaponColor || 0xffb13b, clock);
   hm.last = p.state;
   return true;
@@ -107,6 +138,25 @@ export function syncHunterHammer(p, H, dt, clock = 0, charge = 1.3) {
 const F = V(), R = V(), U = new THREE.Vector3(0, 1, 0), O = V();
 const world = (v, k, out) => out.copy(O).addScaledVector(F, v[0] * k).addScaledVector(R, v[1] * k).addScaledVector(U, v[2] * k);
 const dir = (v, out) => out.set(0, 0, 0).addScaledVector(F, v[0]).addScaledVector(R, v[1]).addScaledVector(U, v[2]).normalize();
+// Lower the hips, step them along the floor and turn them about up, with both feet kept where they were.
+function plantHips(B, drop, step, yaw, fwd, w) {
+  if (!B.Hips || !B.LeftFoot || !B.RightFoot) return;
+  const hips = B.Hips; hips.updateWorldMatrix(true, true);
+  const feet = ['Left', 'Right'].map(s => ({ s, p: B[s + 'Foot'].getWorldPosition(V()), q: B[s + 'Foot'].getWorldQuaternion(new THREE.Quaternion()) }));
+  const hw = hips.getWorldPosition(V()), want = hw.clone().add(step.clone().multiplyScalar(w)); want.y -= drop * w;
+  const local = hips.parent.worldToLocal(want.clone()), now = hips.parent.worldToLocal(hw.clone());
+  hips.position.add(local.sub(now)); hips.updateWorldMatrix(false, true);
+  if (Math.abs(yaw * w) > 1e-4) rotateWorld(hips, new THREE.Quaternion().setFromAxisAngle(U, yaw * w));
+  const hNow = hips.getWorldPosition(V());
+  for (const f of feet) {
+    const up = B[f.s + 'UpLeg'], lo = B[f.s + 'Leg'], ft = B[f.s + 'Foot'];
+    const side = up.getWorldPosition(V()).sub(hNow).setY(0).normalize();
+    twoBone(up, lo, ft, f.p, fwd.clone().addScaledVector(side, .35));
+    ft.updateWorldMatrix(true, false);
+    const pq = ft.parent.getWorldQuaternion(new THREE.Quaternion());
+    ft.quaternion.copy(pq.invert().multiply(f.q)); ft.updateWorldMatrix(false, true);
+  }
+}
 function applyHammerPose(gs, H, hm, Pz, w, p, clock) {
   const B = gs.bones;
   hm.scratch.begin(hm.touched);
@@ -114,14 +164,21 @@ function applyHammerPose(gs, H, hm, Pz, w, p, clock) {
   H.root.position.y = Pz.lift * w; O.copy(H.root.position); O.y = 0;
   H.root.updateWorldMatrix(true, true);
   if (!hm.k) { const s = B.RightArm.getWorldPosition(V()).y - H.root.position.y; hm.k = s > .5 ? s / 1.45 : 1; }
-  const k = hm.k;
-  if (Pz.crouch > .001 && B.Hips && B.LeftFoot && B.RightFoot) crouch(B, Pz.crouch * k, F, w);
-  // Chest: lean forward about the right axis, turn about up, spread over the spine.
-  const qLean = new THREE.Quaternion().setFromAxisAngle(R, -Pz.lean * w / 3), qTwist = new THREE.Quaternion().setFromAxisAngle(U, Pz.twist * w / 3);
+  const k = hm.k, sh = Pz.shift || [0, 0];
+  // Hips: drop, step into the blow, take part of the turn.
+  const step = V().addScaledVector(F, sh[0] * k).addScaledVector(R, sh[1] * k);
+  plantHips(B, Pz.crouch * k, step, Pz.twist * Pz.hip, F, w);
+  // Chest: the rest of the turn and the lean, spread over the spine.
+  const qLean = new THREE.Quaternion().setFromAxisAngle(R, -Pz.lean * w / 3), qTwist = new THREE.Quaternion().setFromAxisAngle(U, Pz.twist * (1 - Pz.hip) * w / 3);
   for (const n of ['Spine', 'Spine1', 'Spine2']) if (B[n]) rotateWorld(B[n], qLean.clone().multiply(qTwist));
+  // The head keeps looking ahead: undo most of the turn and some of the lean at the neck.
+  const look = new THREE.Quaternion().setFromAxisAngle(U, -Pz.twist * .55 * w).multiply(new THREE.Quaternion().setFromAxisAngle(R, Pz.lean * .45 * w));
+  if (B.Neck) rotateWorld(B.Neck, look);
   // Charge tremble once the hold reaches level 2.
   const shake = p.state === 'charge' && (p.clv || 0) >= 2 ? Math.sin(clock * 41) * .012 : 0;
   const D = dir(Pz.d, V()), G = world(Pz.g, k, V()); G.y += shake + Pz.lift * w;
+  // Hands swing out along the head's direction on the way into a blow.
+  if (Pz.ext) G.addScaledVector(V().copy(D).setY(0), Pz.ext * k);
   // Right palm (the socket) onto the grip: two passes correct the palm offset.
   const poleR = V().copy(U).negate().addScaledVector(R, .8).addScaledVector(F, -.25).normalize();
   for (let i = 0; i < 2; i++) {
@@ -153,9 +210,9 @@ export function hammerTrailPair(H, pair) {
   pair.base.set(0, .9, 0); head.localToWorld(pair.base);
   return pair;
 }
-// Slam contact: light 3 (overhead) and the charged slam cross h0 once.
+// Contact moment of a slam (light 3, the charged slam) or the bat swing: true once as h0 is crossed.
 export function crossedSlam(p, view) {
-  const slam = p.weapon === 'hm' && p.state === 'atk' && p.cur?.slam;
+  const slam = p.weapon === 'hm' && p.state === 'atk' && (p.cur?.slam || p.cur?.sw === 'bat');
   if (!slam) { view.slamSeen = false; return false; }
   if (!view.slamSeen || p.t < view.slamTime || p.cur.sw !== view.slamSw) view.slamFired = false;
   view.slamSeen = true; view.slamTime = p.t; view.slamSw = p.cur.sw;

@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD } from './data.js?v=20261213bh18';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf } from './data.js?v=20261213bh19';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -293,10 +293,14 @@ export class Sim {
       }
       case 'charge': {
         if (recovery) { p.state = 'idle'; p.spin = 0; break; }
-        walk(W.speed * (W.chargeMove ?? .35)); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, Math.atan2(m.x - p.x, m.z - p.z), 8 * dt);
-        const fr = clamp(p.t / W.heavy.charge, 0, 1), lv = Math.floor(fr * 3 + .001); if (lv > p.clv) { p.clv = lv; this.sound('charge'); this.burst('spark', p.x, 1.4, p.z, 5, 3, .3, 0); }
+        // Hammer held past spinAt: the spin (stamina drains), released into the bat swing.
+        const spinning = W.bat && p.t >= W.heavy.spinAt - 1e-9;
+        walk(W.speed * (spinning ? W.spinMove : W.chargeMove ?? .35)); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, Math.atan2(m.x - p.x, m.z - p.z), 8 * dt);
+        const fr = clamp(p.t / W.heavy.charge, 0, 1), lv = spinning ? 4 : Math.floor(fr * 3 + .001); if (lv > p.clv) { p.clv = lv; this.sound('charge'); this.burst('spark', p.x, 1.4, p.z, spinning ? 10 : 5, spinning ? 5 : 3, .3, 0); }
         if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
-        if (!inp.heavyHeld) this.startAtk(W.heavy, fr, -1, myaw, false);
+        if (spinning) { p.st = Math.max(0, p.st - W.heavy.spinCost * dt); p.stDelay = .8; }
+        if (spinning && (!inp.heavyHeld || p.st <= 1e-9)) this.startAtk(W.bat, clamp((p.t - W.heavy.spinAt) / W.bat.spinFull, 0, 1), -2, myaw, false);
+        else if (!inp.heavyHeld) this.startAtk(W.heavy, fr, -1, myaw, false);
         break;
       }
       case 'atk': {
@@ -399,7 +403,7 @@ export class Sim {
     const p = this.p, m = this.m; let yaw = p.yaw;
     if (this.lock && m.state !== 'dead') yaw = p.yaw = Math.atan2(m.x - p.x, m.z - p.z);
     if (this.arrows.length >= 12) return;
-    this.arrows.push({ ...(this.network ? { moveId: p.combo < 0 ? 'heavy' : 'light:' + p.combo, actionTick: p.attackTick } : {}), id: this.nextEntity++, owner: p.id, frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, vx: Math.sin(yaw) * 70, vz: Math.cos(yaw) * 70, life: .75, raw: this.atk * p.mv * DMG_SCALE, mv: p.mv });
+    this.arrows.push({ ...(this.network ? { moveId: moveIdOf(p), actionTick: p.attackTick } : {}), id: this.nextEntity++, owner: p.id, frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, vx: Math.sin(yaw) * 70, vz: Math.cos(yaw) * 70, life: .75, raw: this.atk * p.mv * DMG_SCALE, mv: p.mv });
     this.sound('shot');
   }
   hurtPlayers(predicate, dmg, sx, sz, heavy, once = false, chip) {
@@ -507,7 +511,7 @@ export class Sim {
     this.stop=Math.max(this.stop,mv>1.4?.11:mv>.6?.06:.025);this.emit('shake',{amount:mv>1.4?.45:.12});
     this.emit('hitClaim',{hostTick:this.network.viewTick??this.tick,part,raw,
       ...(actionTick!==undefined ? {actionTick} : {}),
-      moveId:moveId??(p.combo<0?'heavy':'light:'+p.combo)});
+      moveId:moveId??moveIdOf(p)});
   }
 
   // ---------- monster ----------

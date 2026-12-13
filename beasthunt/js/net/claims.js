@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE } from '../data.js?v=20261213bh18';
+import { WTYPES, ATK, DMG_SCALE, moveOf } from '../data.js?v=20261213bh19';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -32,7 +32,7 @@ export class HitClaims {
     if(event.state!=='atk')return event.state==='idle';
     const W=WTYPES[player.weapon],id=event.moveId;
     const node=typeof id==='string'&&/^light:[0-9]+$/.test(id)?Number(id.slice(6)):-1;
-    const move=id==='heavy'?W?.heavy:node>=0?normal(W,node):null;
+    const move=moveOf(W,id);
     if(!move)return false;
     const key=lane(from,player.weapon),tick=event.startTick;
     const actions=(this.actions.get(key)||[]).filter(a=>a.tick>=sim.tick-180);
@@ -44,7 +44,7 @@ export class HitClaims {
         delta>Math.ceil(prev.move.dur*60)+CHAIN_GRACE+CHAIN_SLACK)return false;
     }
     if(tick<(this.floors.get(from)??-Infinity))return false;
-    if(id==='heavy')this.reset(from,tick);
+    if(id==='heavy'||id==='bat')this.reset(from,tick);
     else this.actionChains.set(key,{tick,node,move});
     // Already validated launches survive a later interruption, unlike authority
     // to START the next stage. In-flight arrows are not cancelled by rolling.
@@ -98,7 +98,7 @@ export class HitClaims {
     }
     const W=WTYPES[player.weapon],moveId=c.moveId;
     const node=typeof moveId==='string' && /^light:[0-9]+$/.test(moveId)?Number(moveId.slice(6)):-1;
-    const move=moveId==='heavy'?W?.heavy:node>=0?normal(W,node):null;
+    const move=moveOf(W,moveId);
     if(!move || !Number.isInteger(player.tier) || !ATK[player.tier-1])return no('move');
     const maxMv=move.mv??move.mv1;
     if(c.raw>ATK[player.tier-1]*maxMv*DMG_SCALE+.001)return no('raw');
@@ -139,7 +139,7 @@ export class HitClaims {
         delta<Math.floor(prev.move.dur*.65*60)||delta>Math.ceil(prev.move.dur*60)+CHAIN_GRACE+CHAIN_SLACK)return no('chain');
     }
     if(action)action.hits=(action.hits??0)+1;
-    if(moveId==='heavy')this.reset(from,actionTick);
+    if(moveId==='heavy'||moveId==='bat')this.reset(from,actionTick);
     else if(!interrupts.has(player.state)&&actionTick>=(this.floors.get(from)??-Infinity)){
       chain.push({node,tick:actionTick,move});chain.sort((a,b)=>a.tick-b.tick);this.chains.set(key,chain.slice(-16));
     }

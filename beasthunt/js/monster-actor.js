@@ -1,11 +1,11 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh18';
-import {attachHeadCrest} from './monster-break.js?v=20261213bh18';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh18';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh19';
+import {attachHeadCrest} from './monster-break.js?v=20261213bh19';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh19';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh18';
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh19';
 export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
 const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261213gw2',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261213sl2'};
