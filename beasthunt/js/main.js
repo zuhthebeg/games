@@ -1,14 +1,15 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh38';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh39';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh38';
+import { Coop } from './net/coop.js?v=20261213bh39';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh38';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh39';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh38';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh38';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261213bh39';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh39';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh39';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -190,6 +191,24 @@ function attackName(d, key) {
   if (key === 'spit') return t('a_spit_' + (d.proj || 'fire'));
   return t('a_' + key);
 }
+// Hunt challenges: three goals per quest (slay, signature break, no faint).
+const MEDAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10l-2.4 6.2A7 7 0 1 1 9.4 8.2z" opacity=".45"/><circle cx="12" cy="15" r="5.2"/><path d="m12 11.6 1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#2a1f12"/></svg>';
+const goalName = (q, g) => g.id === 'break' ? t('g_break').replace('{p}', partName(q.mon, g.part)) : t('g_' + g.id);
+const bits = (n) => { let c = 0; for (; n; n &= n - 1) c++; return c; };
+function goalPips(q) {
+  const def = MONSTERS[q.mon], all = goalsMask(q, def), have = earned(save.clears[q.id]) & all;
+  if (have === all) return `<span class="qmd full" title="${t('medal')}">${MEDAL}</span>`;
+  return `<span class="qmd" title="${t('goals')}">${questGoals(q, def).map((g) => `<i class="${have & g.bit ? 'on' : ''}"></i>`).join('')}</span>`;
+}
+function chapterMedals(ch) {
+  let have = 0, all = 0;
+  for (const q of QUESTS) if (q.ch === ch) { const m = goalsMask(q, MONSTERS[q.mon]); all += bits(m); have += bits(earned(save.clears[q.id]) & m); }
+  return `<span class="chm">${MEDAL}${have}/${all}</span>`;
+}
+function heroGoals(q) {
+  const have = earned(save.clears[q.id]), bonus = Math.round(q.shards * .5);
+  return questGoals(q, MONSTERS[q.mon]).map((g) => `<span class="hg ${have & g.bit ? 'on' : ''}"><i></i>${goalName(q, g)}${g.bit > 1 && !(have & g.bit) ? `<em>+${bonus}</em>` : ''}</span>`).join('');
+}
 function questInfo(q) {
   if (!q) return '';
   const d = MONSTERS[q.mon], rec = QUEST_REC[q.id] || 1;
@@ -268,15 +287,15 @@ function renderHub() {
   $('qinfo').innerHTML = questInfo(cur);
   $('heroCh').textContent = t('ch' + cur.ch); $('heroName').textContent = t('mon_' + cur.mon);
   $('heroStars').innerHTML = '★'.repeat(curStars) + '<i>' + '★'.repeat(5 - curStars) + '</i>'; $('heroStars').title = t('qi_diff');
-  $('heroStory').textContent = t('qs_' + cur.id);
+  $('heroStory').textContent = t('qs_' + cur.id); $('heroGoals').innerHTML = heroGoals(cur);
   $('helpBtn').textContent = t('controls'); $('setBtn').textContent = t('settings'); $('menuBtn').title = t('sys_menu'); shell?.hints(); $('helpTitle').textContent = t('controls'); $('helpClose').textContent = t('close');
   // quests
   $('quests').innerHTML = QUESTS.map((q, i) => {
-    const open = unlocked(q), c = save.clears[q.id], head = i === 0 || QUESTS[i - 1].ch !== q.ch ? `<div class="chh">${t('ch' + q.ch)}</div>` : '';
+    const open = unlocked(q), c = save.clears[q.id], head = i === 0 || QUESTS[i - 1].ch !== q.ch ? `<div class="chh">${t('ch' + q.ch)}${chapterMedals(q.ch)}</div>` : '';
     return `${head}<button class="q ${q.id === sel ? 'sel' : ''} ${open ? '' : 'lock'} b-${MONSTERS[q.mon].biome}" data-q="${q.id}" ${open ? '' : 'disabled'}>
       <span class="qr"><i>${'★'.repeat(questStars(q))}</i><span class="qch">${t('ch' + q.ch)}</span></span>
       <span class="qn">${open ? '' : '🔒 '}${t('mon_' + q.mon)}</span>
-      <span class="qm">${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}</span>${c ? '<span class="qok">✔</span>' : ''}</button>`;
+      <span class="qm">${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}</span>${open ? goalPips(q) : ''}</button>`;
   }).join('');
   $('hero').style.setProperty('--biome', getComputedStyle($('quests').querySelector('.q.sel') || document.body).getPropertyValue('--b').trim() || 'rgba(233,196,106,.35)');
   // Keep the picked quest in view: the newest unlock sits low in a long list.
@@ -447,9 +466,11 @@ function onHuntEnd(res) {
     all[q.mon] = { min: Math.min(r?.min ?? q.size, q.size), max: Math.max(r?.max ?? q.size, q.size) };
     if (!r) sizeRec = '';
   }
+  let goals = null;
   if (res.win && !duplicate) {
     save.shards += q.shards; for (const [k, n] of Object.entries(res.loot)) save.mats[k] = (save.mats[k] || 0) + n;
-    const c = save.clears[q.id] || (save.clears[q.id] = { n: 0, best: 1e9 }); c.n++; if (res.time < c.best) { c.best = res.time; rec = true; }
+    const c = save.clears[q.id] || (save.clears[q.id] = { n: 0, best: 1e9 }); goals = recordGoals(c, q, MONSTERS[q.mon], res); save.shards += goals.bonus;
+    c.n++; if (res.time < c.best) { c.best = res.time; rec = true; }
     persist();
     try { if (typeof SharedWallet !== 'undefined' && SharedWallet._initialized) {
       // Result card owns reward feedback; suppress this call's duplicate debug toast only.
@@ -468,6 +489,12 @@ function onHuntEnd(res) {
   if (Number.isFinite(q.size)) rows.push([t('r_size'), sizeLabel(q.size) + (sizeRec ? ' · ' + t(sizeRec) : '')]);
   if (res.win && !trial) { rows.push([t('reward'), q.shards + ' ' + t('currency')], [t('gold'), '+' + q.gold]); }
   $('resRows').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+  { const met = goalsMet(q, MONSTERS[q.mon], res), fresh = goals?.fresh || 0, per = Math.round(q.shards * .5);
+    $('resGoals').innerHTML = `<h4>${t('goals')}${goals?.bonus ? `<em>+${goals.bonus} ${t('currency')}</em>` : ''}</h4>`
+      + questGoals(q, MONSTERS[q.mon]).map((g, i) => `<div class="rg ${met & g.bit ? 'on' : ''} ${fresh & g.bit ? 'new' : ''}" style="--d:${.25 + i * .22}s"><i></i><span>${goalName(q, g)}</span>${fresh & g.bit ? `<b>${t('g_new')}${g.bit > 1 ? ' +' + per : ''}</b>` : ''}</div>`).join('')
+      + (goals?.medal ? `<div class="rmedal">${MEDAL}<span>${t('medal_get').replace('{m}', t('mon_' + q.mon))}</span></div>` : '');
+    if (fresh) [...Array(bits(fresh))].forEach((_, i) => setTimeout(() => sfx('goal'), 700 + i * 260));
+    if (goals?.medal) setTimeout(() => sfx('medal'), 700 + bits(fresh) * 260 + 200); }
   $('resLoot').innerHTML = res.win && !trial ? `<h4>${t('loot')}</h4>` + Object.entries(res.loot).map(([k, n]) => `<span class="mt">${matName(k)}: ${n}</span>`).join('') : '';
   const next = res.win && !trial ? nextUpgrades() : [];
   $('resNext').innerHTML = next.length ? `<h4>${t('r_next')}</h4>` + next.map((x) => `<div><b>${x.name}</b><span class="${x.ready ? 'ok' : 'no'}">${x.text}</span></div>`).join('') : '';

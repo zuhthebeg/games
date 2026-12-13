@@ -201,6 +201,10 @@ Object.assign(D['zh-TW'], { el_none: '無屬性', el_raw: '物理', el_poison: '
   rank_n: '{n}階', f_now: '目前', f_forge: '鍛造', f_strong: '有效對象', f_raw_all: '對所有魔物傷害 +5%', f_iron: '無屬性的基本武器', f_need_prev: '需要先有{n}階武器',
   f_tree_hint: '只要有低一階的武器，就能鍛造任何屬性分支。打造過的武器會保留，可依獵物隨時更換。弱點屬性傷害 +30%，抗性屬性 -20%。',
   qi_elem: '弱點屬性', qi_resist: '抗性屬性', qi_el_good: '屬性有利', qi_el_bad: '屬性不利', qi_rec_up: '以上', r_elem: '屬性命中' });
+// Hunt challenges (2026-12-13).
+Object.assign(D.ko, { goals: '도전 과제', g_win: '토벌', g_break: '{p} 파괴', g_clean: '기절 없이 토벌', g_new: '달성!', medal: '사냥 훈장', medal_get: '{m} 사냥 훈장 획득' });
+Object.assign(D.en, { goals: 'Challenges', g_win: 'Slay it', g_break: 'Break the {p}', g_clean: 'Slay without fainting', g_new: 'Done!', medal: 'Hunt medal', medal_get: '{m} hunt medal earned' });
+Object.assign(D['zh-TW'], { goals: '挑戰', g_win: '討伐', g_break: '破壞{p}', g_clean: '零昏厥討伐', g_new: '達成！', medal: '狩獵勳章', medal_get: '獲得{m}狩獵勳章' });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
 try {

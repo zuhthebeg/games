@@ -47,6 +47,9 @@ const S = {
   win() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .32, .25, i * .14)); },
   fail() { [392, 330, 262].forEach((f, i) => tone('triangle', f, f * .97, .4, .25, i * .22)); },
   ui() { tone('triangle', 660, 880, .06, .12); },
+  // Hunt challenges: a short rising chime per new goal, a fuller one for the medal.
+  goal() { [784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .22, .18, i * .08)); },
+  medal() { [523, 784, 1047, 1568].forEach((f, i) => tone('triangle', f, f, .45, .2, i * .1)); tone('sine', 2093, 2093, .6, .08, .42); },
   // Hub shell: a soft hover tick, the title "start" chord and the fade whoosh.
   tick() { tone('sine', 1500, 1200, .035, .045); },
   start() { tone('sine', 110, 55, .6, .35); noise(.5, .25, 900, .6); [392, 523, 784].forEach((f, i) => tone('triangle', f, f, .45, .12, .05 + i * .07)); },

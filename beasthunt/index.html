@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261213bh38",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261213bh39",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
     "bh/gs-phase":"./js/gs-phase.js?v=20261117mt1",
- "bh/data":"./js/data.js?v=20261213bh38",
- "bh/models":"./js/models.js?v=20261213bh38",
- "bh/audio":"./js/audio.js?v=20261213bh38",
- "bh/input":"./js/input.js?v=20261213bh38",
- "bh/i18n":"./js/i18n.js?v=20261213bh38",
- "bh/game":"./js/game.js?v=20261213bh38"
+ "bh/data":"./js/data.js?v=20261213bh39",
+ "bh/models":"./js/models.js?v=20261213bh39",
+ "bh/audio":"./js/audio.js?v=20261213bh39",
+ "bh/input":"./js/input.js?v=20261213bh39",
+ "bh/i18n":"./js/i18n.js?v=20261213bh39",
+ "bh/game":"./js/game.js?v=20261213bh39"
 }}
 </script>
 <style>
@@ -353,6 +353,30 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 .set select{font:inherit;padding:5px 8px;border-radius:7px;background:#2a231c;color:var(--bone);border:1px solid var(--line)}.set output{min-width:40px;text-align:right;color:var(--gold);font-size:13px}
 #setNote{font-size:12px;color:#a89880;min-height:1em;margin:4px 0 0}#settings{z-index:20}
 #practiceHud{position:absolute;z-index:4;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(430px,90%);text-align:center;background:#151b24e8;padding:10px;border-radius:10px;pointer-events:auto}#practiceHud p{margin:0 0 8px}@media(max-width:600px){#practiceHud{top:calc(116px + env(safe-area-inset-top))}}#assetLoad{z-index:30}
+
+/* Hunt challenges (2026-12-13): three goals per quest, pips in the list, chips under the name, a result block. */
+#heroGoals{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.hg{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid rgba(233,196,106,.22);font-size:12px;color:#c9bca2;text-shadow:0 1px 2px #000;backdrop-filter:blur(2px)}
+.hg i{width:8px;height:8px;transform:rotate(45deg);border:1.5px solid rgba(233,196,106,.6);flex:none}
+.hg.on{color:#f3e4c2;border-color:rgba(233,196,106,.55)}.hg.on i{background:var(--gold);border-color:var(--gold);box-shadow:0 0 6px var(--gold)}
+.hg em{font-style:normal;color:var(--gold);font-size:11px;opacity:.8}
+#hub.forge #heroGoals{display:none}
+.q .qmd{position:absolute;right:8px;bottom:8px;display:flex;gap:4px;align-items:center}
+.q .qmd i{width:6px;height:6px;transform:rotate(45deg);border:1px solid rgba(233,196,106,.5)}
+.q .qmd i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 4px rgba(233,196,106,.8)}
+.q .qmd.full{bottom:5px}.q .qmd.full svg{width:17px;height:17px;fill:var(--gold);filter:drop-shadow(0 0 4px rgba(233,196,106,.75))}
+.chh .chm{order:2;display:inline-flex;align-items:center;gap:3px;font-size:11px;letter-spacing:.04em;color:#cdbfa5;font-family:inherit}.chh::after{order:1}.chh .chm svg{width:13px;height:13px;fill:var(--gold)}
+#resGoals{margin-top:10px;text-align:left}#resGoals h4{margin:6px 0;display:flex;justify-content:space-between;align-items:baseline}#resGoals h4 em{font-style:normal;color:var(--gold);font-size:13px}
+.rg{display:flex;align-items:center;gap:9px;padding:4px 2px;font-size:14px;color:#8d8270}
+.rg i{width:10px;height:10px;transform:rotate(45deg);border:1.5px solid #6a5a44;flex:none}
+.rg.on{color:#efe2c6}.rg.on i{background:var(--gold);border-color:var(--gold)}
+.rg.new i{animation:gpop .55s cubic-bezier(.2,1.6,.4,1) both;animation-delay:var(--d);box-shadow:0 0 10px var(--gold)}
+.rg b{margin-left:auto;color:var(--gold);font-size:12px;animation:gfade .4s both;animation-delay:var(--d)}
+.rmedal{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border-radius:8px;background:linear-gradient(90deg,rgba(233,196,106,.28),rgba(233,196,106,0));color:#f6e7c3;font-weight:700;animation:mpop .6s cubic-bezier(.2,1.6,.4,1) both;animation-delay:1.1s}
+.rmedal svg{width:30px;height:30px;fill:var(--gold);filter:drop-shadow(0 0 6px rgba(233,196,106,.8));flex:none}
+@keyframes gpop{0%{transform:scale(.4) rotate(45deg);opacity:0}60%{transform:scale(1.3) rotate(45deg);opacity:1}100%{transform:scale(1) rotate(45deg)}}
+@keyframes mpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:none}}@keyframes gfade{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@media (max-height:700px) and (max-aspect-ratio:23/20){#heroGoals{margin-top:4px;gap:4px}.hg{font-size:11px;padding:2px 8px 2px 6px}.hg em{display:none}}
 </style>
 </head>
 <body>
@@ -373,7 +397,7 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
       <div class="panel" id="panelQuest"><div id="quests"></div></div>
       <div class="panel" id="panelForge" hidden><div id="forge"></div><div id="inv"></div></div>
     </div>
-    <div id="hero"><div id="heroCh"></div><div id="heroName"></div><div id="heroStars"></div><p id="heroStory"></p><div id="prompts" hidden></div></div>
+    <div id="hero"><div id="heroCh"></div><div id="heroName"></div><div id="heroStars"></div><div id="heroGoals"></div><p id="heroStory"></p><div id="prompts" hidden></div></div>
     <div id="hunt">
       <div id="qinfo"></div>
       <div id="loadout"></div>
@@ -421,7 +445,7 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
     <button class="tb" data-act="potion">✚</button>
   </div>
 
-  <div id="result" class="overlay" hidden><div class="card"><h2 id="resTitle"></h2><div id="resRows"></div><div id="resLoot"></div><div id="resNext"></div><button class="btn" id="resForge" hidden></button><button class="btn" id="resBack"></button></div></div>
+  <div id="result" class="overlay" hidden><div class="card"><h2 id="resTitle"></h2><div id="resRows"></div><div id="resGoals"></div><div id="resLoot"></div><div id="resNext"></div><button class="btn" id="resForge" hidden></button><button class="btn" id="resBack"></button></div></div>
   <div id="pause" class="overlay" hidden><div class="card"><div id="pauseTitle"></div><button class="btn" id="resume"></button><button class="btn alt" id="pauseSet"></button><button class="btn alt" id="abandon"></button></div></div>
   <div id="help" class="overlay" hidden><div class="card"><div id="helpTitle" class="pauseTitleLike"></div><div id="controls"></div><button class="btn" id="helpClose"></button></div></div>
   <div id="settings" class="overlay" hidden><div class="card"><div id="setTitle" class="pauseTitleLike"></div><div class="set" id="setForm"></div><p id="setNote"></p><button class="btn" id="setClose"></button></div></div>
@@ -432,6 +456,6 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261213bh38&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261213bh39&ui=20261117roster1"></script>
 </body>
 </html>
