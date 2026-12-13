@@ -1,14 +1,16 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh5';
-import {attachHeadCrest} from './monster-break.js?v=20261213bh5';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh5';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh6';
+import {attachHeadCrest} from './monster-break.js?v=20261213bh6';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh6';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh5';
-export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper'});
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh6';
+export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
-const GLB_V={CrystalReaper:'20261213cr1'};
+const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1'};
+// Colour of a broken part's cracked core, per authored actor (default violet crystal).
+const CRACK={SwampWeaver:0x6dff4a};
 const cache=new Map();
 export function loadMonsterActor(id){
  const name=MONSTER_ACTORS[id];if(!name)return Promise.reject(new Error('Unknown actor'));
@@ -35,14 +37,14 @@ export function buildMonsterActor(id,height){
   const w=actor.motion={model,mixer,actions,current:null,clock:0};
   w.weapon=attachMonsterWeapon(model,id,height,root);
   w.crest=attachHeadCrest(model,id,height);
-  w.breaks=attachAuthoredBreaks(model);
+  w.breaks=attachAuthoredBreaks(model,CRACK[name]);
   let hips;model.traverse(o=>{if(o.isBone&&(o.name.endsWith('Hips')||o.name==='hynzbr'))hips=o;});
   const support=(MONSTER_SUPPORTS[name]||[]).map(([mi,i])=>[meshes[mi],i]);
   w.ground=()=>{model.position.set(0,0,0);root.updateMatrixWorld(true);if(hips){root.worldToLocal(hips.getWorldPosition(v));model.position.x=-v.x;model.position.z=-v.z;if(w.baseHipY===undefined)w.baseHipY=v.y;if(w.inPlaceLeap)model.position.y=-Math.max(0,v.y-w.baseHipY);root.updateMatrixWorld(true);}let min=Infinity;for(const [mesh,i] of support){mesh.getVertexPosition(i,v);min=Math.min(min,v.applyMatrix4(mesh.matrixWorld).y-root.position.y);}if(!Number.isFinite(min))throw new Error('Invalid monster support');model.position.y+=Math.max(0,-min+.015);root.updateMatrixWorld(true);w.weapon?.sync();return min;};
   w.sync=(m,dt)=>{
    w.inPlaceLeap=m.state==='atk'&&m.ak==='leap';
    let want='idle',one=false,dur=0;
-   if(m.state==='atk'&&m.atk){want=ATTACK[m.ak];one=true;const er=m.enr?.85:1;dur=m.atk.w*er+m.atk.a+m.atk.r*er;}
+   if(m.state==='atk'&&m.atk){want=ATTACK[m.ak]||m.ak;one=true;const er=m.enr?.85:1;dur=m.atk.w*er+m.atk.a+m.atk.r*er;}
    else if(['roar','flinch','topple','dead'].includes(m.state)){want=m.state;one=true;dur=m.dur||(m.state==='dead'?4.6:.95);}
    else if(m.moving)want=m.enr?'run':'walk';
    // Gobkit uses its own authored clip names, never a Mixamo retarget.

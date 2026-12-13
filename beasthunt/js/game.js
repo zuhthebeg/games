@@ -1,16 +1,16 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh5';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh6';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh5';
+import { VERSION } from './net/protocol.js?v=20261213bh6';
 import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh5';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh6';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, disposeHunterActors } from 'bh/models';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
 import { GSSoundView } from './gs-sound.js?v=20261117mt1';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh5';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh6';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -22,7 +22,11 @@ const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d <
 const turn = (a, b, max) => { const d = angDiff(b, a); return a + clamp(d, -max, max); };
 const ease = (k) => k * k * (3 - 2 * k);
 
-const PCOL = { spark: 0xffe27a, weak: 0xff9a2a, dust: 0xb9a888, fire: 0xff7a1e, ice: 0x9fe8ff, heal: 0x7dffa0, blood: 0xd8433a };
+const PCOL = { spark: 0xffe27a, weak: 0xff9a2a, dust: 0xb9a888, fire: 0xff7a1e, ice: 0x9fe8ff, heal: 0x7dffa0, blood: 0xd8433a,
+  web: 0xe9f2dc, poison: 0x7dff3a, sand: 0xd8b878, feather: 0xc4e4ff, prism: 0xfff0a0, water: 0x8fd8ff };
+// Projectile and zone colours by sim kind (fire/ice predate the later monsters).
+const PROJ_COL = { fire: 0xff8a2a, ice: 0xa8ecff, web: 0xf2f7e6, feather: 0xd2ecff, sand: 0xdcb46e, prism: 0xffe8a0 };
+const ZONE_COL = { pool: 0x58ff2e, bomb: 0x7fd4ff, rain: 0xffe08a, quake: 0xd8a860, ring: 0xfff2b0 };
 
 export class Hunt {
   constructor(renderer, quest, save, ui, input, onEnd, session = null, practice = null) {
@@ -53,6 +57,8 @@ export class Hunt {
     this.G = practice ? buildMonsterActor('practice',3.7) : buildMonster(quest.mon); sc.add(this.G.root);
     if (d.biome === 'volcano') { const rim = new THREE.DirectionalLight(0x9ddcff, 2.4); rim.position.set(-12, 9, -8); sc.add(rim); }
     if (d.biome === 'crystal') { const rim = new THREE.DirectionalLight(0xc4a8ff, 2.2); rim.position.set(10, 8, -12); sc.add(rim); }
+    const RIM = { swamp: [0xa6ff7a, 1.4], cliff: [0xffe0b0, 1.2], dune: [0xffc890, 1.2], shore: [0xb0f0ff, 1.4], abyss: [0x8fd0ff, 2.4] }[d.biome];
+    if (RIM) { const rim = new THREE.DirectionalLight(RIM[0], RIM[1]); rim.position.set(-10, 8, -12); sc.add(rim); }
     this.contactShadows = new ContactShadows(sc,renderer.shadowMap.enabled);
     this.contactShadows.attach(this.G,this.m,this.def);
     this.hp0 = { headRx: 0, headZ: 0, jaw: 0, bodyY: 0, bodyRx: 0, bodyRz: 0, tailCurl: 0, tailLift: 0 };
@@ -80,6 +86,16 @@ export class Hunt {
     for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xffffff })); m.visible = false; sc.add(m); this.projPool.push(m); }
     const ag = new THREE.BoxGeometry(.07, .07, 1.2); this.arrowPool = [];
     for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xfff3c4 })); m.visible = false; sc.add(m); this.arrowPool.push(m); }
+    // Zones of the later monsters: ground discs, expanding rings and falling globs.
+    const zm = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+    const disc = flat(new THREE.CircleGeometry(1, 40)), ring = flat(new THREE.RingGeometry(.86, 1, 64)), edge = flat(new THREE.RingGeometry(.93, 1, 48));
+    this.zonePool = [];
+    for (let i = 0; i < 12; i++) {
+      const d = new THREE.Mesh(disc, zm()), e = new THREE.Mesh(edge, zm()), r = new THREE.Mesh(ring, zm()), b = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      d.position.y = .05; e.position.y = .055; r.position.y = .3; for (const o of [d, e, r, b]) { o.visible = false; o.renderOrder = 2; sc.add(o); } this.zonePool.push({ d, e, r, b });
+    }
+    const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0, .5); this.beams = [];
+    for (let i = 0; i < 2; i++) { const core = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xfff8d8, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })), glow = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); core.visible = glow.visible = false; sc.add(core, glow); this.beams.push({ core, glow }); }
     const lg = new THREE.RingGeometry(.9, 1, 24); lg.rotateX(-PI / 2);
     this.lockRing = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xffd35a, transparent: true, opacity: .7, depthWrite: false })); this.lockRing.position.y = .08; sc.add(this.lockRing);
   }
@@ -179,17 +195,17 @@ export class Hunt {
     if (G.status || G.warrok !== undefined) {
       const w = G.motion, authored = w?.breaks?.has(part);
       if (part !== 'head' && part !== 'arms' && !authored) return; // stale/unsupported network part: safe no-op
-      const d = this.def.dims, crystal = this.def.biome === 'crystal';
+      const d = this.def.dims, crystal = this.def.biome === 'crystal', fx = this.def.fx;
       const [x, z] = part === 'head' ? this.mPt(0, d.headZ + .8) : part === 'tail' ? this.mPt(0, -d.hz - d.tailLen * .8) : this.mPt(0, d.armZ);
       const y = d.h * this.def.scale * (part === 'head' ? .95 : part === 'tail' ? .35 : .6);
-      this.burst(crystal ? 'ice' : part === 'head' ? 'dust' : 'blood', x, y, z, crystal ? 26 : 18, 6, .7);
+      this.burst(fx || (crystal ? 'ice' : part === 'head' ? 'dust' : 'blood'), x, y, z, crystal || fx ? 26 : 18, 6, .7);
       // Authored GLB breaks (Crystal Reaper) snap their own tips; Mixamo actors:
       // horns snap off (head) / the weapon head shatters (arms).
       const pieces = authored ? w.breaks.snap(part) : part === 'head' ? (w?.crest?.snap() || []) : [w?.weapon?.shatter()].filter(Boolean);
       for (const piece of pieces) {
         this.scene.add(piece); const a = Math.random() * TAU, s = 2 + Math.random() * 2.5;
         (this.debris ||= []).push({ m: piece, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 4 + Math.random() * 3, rx: (Math.random() - .5) * 14, rz: (Math.random() - .5) * 14, rest: false });
-        this.burst(crystal ? 'ice' : part === 'head' ? 'dust' : 'spark', piece.position.x, piece.position.y, piece.position.z, 10, 5, .5);
+        this.burst(fx || (crystal ? 'ice' : part === 'head' ? 'dust' : 'spark'), piece.position.x, piece.position.y, piece.position.z, 10, 5, .5);
       }
       if (pieces.length) { this.shake = Math.max(this.shake, .5); this.impactStop = Math.max(this.impactStop || 0, .08); }
       return;
@@ -210,9 +226,41 @@ export class Hunt {
         const mesh = pool[i], before = old.find(p => p.id === q.id) || q;
         mesh.visible = true; mesh.position.set(lerp(before.x,q.x,alpha),arrow ? 1.45 : lerp(before.y || 1.1,q.y || 1.1,alpha),lerp(before.z,q.z,alpha));
         if (arrow) { mesh.rotation.y = q.yaw; mesh.scale.set(1+q.frac*1.5,1+q.frac*1.5,1+q.frac*.6); }
-        else { mesh.material.color.setHex(q.kind === 'fire' ? 0xff8a2a : 0xa8ecff); mesh.scale.setScalar(q.rad); }
+        else { mesh.material.color.setHex(PROJ_COL[q.kind] ?? 0xa8ecff); mesh.scale.setScalar(q.rad); }
       });
     }
+    this.syncZones();
+  }
+  syncZones() {
+    if (!this.zonePool) return;
+    const m = this.m, Z = m.zones || [], now = performance.now() / 1000;
+    this.zonePool.forEach((z, i) => {
+      const q = Z[i]; z.d.visible = z.e.visible = z.r.visible = z.b.visible = false; if (!q) return;
+      const col = ZONE_COL[q.k] ?? 0xff2a1a, k = clamp(q.t / Math.max(.01, q.d), 0, 1);
+      if (q.k === 'ring') {
+        if (q.t < q.d) return; const r = q.r + (q.t - q.d) * q.v;
+        z.r.visible = true; z.r.position.set(q.x, .3, q.z); z.r.scale.set(r, 1, r); z.r.material.color.setHex(col); z.r.material.opacity = .85 * (1 - r / q.rmax * .6); return;
+      }
+      if (q.k === 'pool' && q.t >= q.d) {
+        const left = q.d + q.life - q.t; z.d.visible = true; z.d.position.set(q.x, .05, q.z); z.d.scale.set(q.r, 1, q.r);
+        z.d.material.color.setHex(col); z.d.material.opacity = (.32 + Math.sin(now * 6 + i) * .06) * Math.min(1, left * 2); return;
+      }
+      // Warning disc fills toward detonation; the edge ring marks the full radius.
+      const boom = q.t >= q.d, fade = boom ? 1 - (q.t - q.d) / .35 : 1;
+      z.d.visible = z.e.visible = true; z.d.position.set(q.x, .05, q.z); z.e.position.set(q.x, .055, q.z);
+      const rr = boom ? q.r : q.r * (.25 + .75 * k); z.d.scale.set(rr, 1, rr); z.e.scale.set(q.r, 1, q.r);
+      z.d.material.color.setHex(boom ? 0xffffff : 0xff3a22); z.d.material.opacity = boom ? .55 * fade : .14 + .32 * k; z.e.material.color.setHex(col); z.e.material.opacity = boom ? .6 * fade : .7;
+      if (boom) return;
+      // Something falls onto the zone: an arcing glob/bubble from its source, or a shard from the sky.
+      if (q.sx !== undefined) { const y0 = this.def.dims.h * this.def.scale; z.b.visible = true; z.b.position.set(lerp(q.sx, q.x, k), y0 * (1 - k) + Math.sin(k * PI) * 7, lerp(q.sz, q.z, k)); z.b.scale.setScalar(q.k === 'pool' ? .6 : .5); z.b.material.color.setHex(q.k === 'pool' ? 0x7dff3a : col); }
+      else if (q.k === 'rain' && q.d - q.t < .45) { const f = 1 - (q.d - q.t) / .45; z.b.visible = true; z.b.position.set(q.x, 18 * (1 - f), q.z); z.b.scale.set(.35, 1.1, .35); z.b.material.color.setHex(col); }
+    });
+    const A = m.atk, er = m.enr ? .85 : 1, on = m.state === 'atk' && m.ak === 'beam' && A && m.t >= A.w * er && m.t < A.w * er + A.a;
+    this.beams.forEach((b, i) => {
+      const show = on && (i === 0 || m.phase); b.core.visible = b.glow.visible = show; if (!show) return;
+      const y = this.def.dims.h * this.def.scale * 1.15, yaw = m.yaw + i * PI, w = .7 + Math.sin(now * 40 + i) * .08;
+      for (const [o, sc] of [[b.core, w], [b.glow, w * 2.6]]) { o.position.set(m.x, y * .55, m.z); o.rotation.set(Math.atan2(y * .55 - .4, 27), yaw, 0, 'YXZ'); o.scale.set(sc, sc * .6, 27); }
+    });
   }
   hideTele() { for (const k in this.tele) this.tele[k].visible = false; }
   showTele(kind, x, z, yaw, sx, sz, k) { const t = this.tele[kind]; t.visible = true; t.position.x = x; t.position.z = z; t.rotation.y = yaw; t.scale.set(sx, 1, sz); t.material.opacity = .12 + .38 * clamp(k, 0, 1); }
@@ -272,7 +320,7 @@ export class Hunt {
     this.syncHunter(p, H, dt);
     this.contactShadows?.attach(G,m,this.def);
     // monster
-    if (G.status) {G.root.position.set(m.x,m.y,m.z);G.root.rotation.y=m.yaw+m.spin;G.motion?.sync(m,dt);if(G.motion?.breaks&&m.enr&&m.state!=='dead'&&dt>0&&Math.random()<.35){const [x,z]=this.mPt(0,d.headZ);this.burst('ice',x,d.h*this.def.scale*.9,z,1,1.4,.6,-2);}this.lockRing.visible=this.lock&&m.state!=='dead';this.lockRing.position.set(m.x,.08,m.z);this.lockRing.scale.setScalar(d.bw*this.def.scale*1.7);return;}
+    if (G.status) {G.root.position.set(m.x,m.y,m.z);G.root.rotation.y=m.yaw+m.spin;G.motion?.sync(m,dt);if(G.motion?.breaks&&m.enr&&m.state!=='dead'&&dt>0&&Math.random()<.35){const [x,z]=this.mPt(0,d.headZ);this.burst(this.def.fx||'ice',x,d.h*this.def.scale*.9,z,1,1.4,.6,-2);}this.lockRing.visible=this.lock&&m.state!=='dead';this.lockRing.position.set(m.x,.08,m.z);this.lockRing.scale.setScalar(d.bw*this.def.scale*1.7);return;}
     if (G.warrok !== undefined) {
       G.root.position.set(m.x, m.y, m.z); G.root.rotation.y = m.yaw + m.spin;
       if (G.warrok) G.warrok.sync(m, dt, m.enr);
@@ -310,6 +358,7 @@ export class Hunt {
   }
   syncHunter(p, H, dt, cache = this) {
     this.contactShadows?.attach(H,p);
+    if (p.snare > 0 && dt > 0 && Math.random() < .5) this.burst('web', p.x + (Math.random() - .5) * .8, .3 + Math.random() * 1.2, p.z + (Math.random() - .5) * .8, 1, .6, .5, -1);
     if(!this.over && !this.paused && !document.hidden){this.gsSound?.update(p,this.p,p.id!==this.localId);this.weaponSound?.update(p,this.p,p.id!==this.localId);}
     const skinned=p.weapon==='gs' ? !!(H.gs && syncHunterGS(p,H,dt,this.clock)) : p.weapon==='bow' ? !!(H.bow && syncHunterBow(p,H,dt,this.clock)) : p.weapon==='db' ? !!(H.db && syncHunterDb(p,H,dt,this.clock)) : false;
     if (p.state==='charge') H.chargeLevel=Math.min(2,Math.floor(p.clv||0));

@@ -1,0 +1,19 @@
+# Monster kit (2026-12-13 monsters)
+
+Shared Blender 5.3 helpers for the monsters added after the Crystal Reaper. Everything is made in code; no downloaded meshes, textures or animations.
+
+```bash
+python -m venv /tmp/bvenv && /tmp/bvenv/bin/pip install bpy        # Blender 5.3 as a module
+cd tools/monster-kit
+/tmp/bvenv/bin/python weaver.py ../../assets/monsters/SwampWeaver.glb --preview /tmp/wv   # also saves weaver.blend
+/tmp/bvenv/bin/python preview.py /tmp/wv/weaver.blend /tmp/wv/pv idle:1 web:30            # Cycles CPU check renders
+node ../../test/monster-floor-calibrate.mjs SwampWeaver                                    # refresh floor supports
+```
+
+`kit.py` holds the pipeline the Crystal Reaper proved (metaball sculpt → voxel remesh → Voronoi plate grooves → decimate → vertex colours → bone-heat skin weights → rigid hard parts on bones → keyframed clips, one NLA track each → glTF). Each monster script only describes its bones, body blobs, hard parts and poses.
+
+| Script | Monster | Quest | Body plan |
+|---|---|---|---|
+| `weaver.py` | Swamp Weaver (독그물) | q13 | eight-legged spider, rigid chitin legs, web/venom attacks |
+
+Clip names match sim attack keys (`web`, `pool`, `hop`, ...); `swipe`/`smash`/`rush` stand for bite/stomp/charge. Authored timing follows the `MA` windup/active/recover split in `js/sim.js` (`kit.phases`). Breakable parts are named `BRK_<head|arms|tail>_<stub|tip...>`; bump `GLB_V.<Name>` in `js/monster-actor.js` whenever a GLB changes.

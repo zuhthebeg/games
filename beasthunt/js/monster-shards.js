@@ -6,7 +6,7 @@
 import * as T from 'three';
 const NAME = /^BRK_(head|arms|tail)_(stub|tip|end)/;
 
-export function attachAuthoredBreaks(model) {
+export function attachAuthoredBreaks(model, crack = 0xb06bff) {
   const parts = {};
   model.traverse((o) => {
     const m = NAME.exec(o.name || '');
@@ -23,7 +23,7 @@ export function attachAuthoredBreaks(model) {
     for (const mat of Array.isArray(o.material) ? o.material : [o.material])
       if (mat?.emissive && mat.emissiveIntensity > 0 && !glowing.some((g) => g.mat === mat)) glowing.push({ mat, base: mat.emissiveIntensity });
   });
-  const cracked = new T.MeshStandardMaterial({ color: 0x2a1d44, emissive: 0xb06bff, emissiveIntensity: 1.6, roughness: .55, metalness: .1, flatShading: true });
+  const cracked = new T.MeshStandardMaterial({ color: 0x2a1d44, emissive: crack, emissiveIntensity: 1.6, roughness: .55, metalness: .1, flatShading: true });
   const api = { parts, has: (part) => !!parts[part] };
   // Hands back world-space copies of the snapped pieces; the originals hide.
   api.snap = (part) => {

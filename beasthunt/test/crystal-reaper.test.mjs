@@ -10,7 +10,7 @@ const q12=QUESTS.find(q=>q.id==='q12');
 
 // Crystal Reaper: original Blender-built monster (tools/crystal-reaper/build.py).
 test('q12 closes chapter 1: it opens after the ember horn and hunts the reaper in the crystal cave',()=>{
- assert.equal(q12.mon,'reaper');assert.equal(q12.ch,1);assert.equal(QUESTS.indexOf(q12),3);
+ assert.equal(q12.mon,'reaper');assert.equal(q12.ch,1);assert.equal(QUESTS.indexOf(q12),QUESTS.findIndex(q=>q.id==='q11')+1);
  assert.equal(questOpen(q12,{q10:{n:1}}),false);assert.equal(questOpen(q12,save.clears),true);
  const d=MONSTERS.reaper;assert.equal(d.actor,'CrystalReaper');assert.equal(d.biome,'crystal');assert.ok(BIOMES.crystal);
  assert.ok(MONSTER_SUPPORTS.CrystalReaper.length>4);assert.equal(PREFIX.reaper,'c');assert.equal(questStars(q12),3);

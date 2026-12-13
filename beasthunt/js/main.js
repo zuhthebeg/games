@@ -1,13 +1,13 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh5';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh6';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh5';
+import { Coop } from './net/coop.js?v=20261213bh6';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh5';
+import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen } from 'bh/data';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh6';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh5';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh6';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, loadHunterBow, loadHunterDb, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -16,7 +16,7 @@ import { t, getLang, nextLang, matName, LANG_LABEL } from 'bh/i18n';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'beasthunt_save_v1';
-const fresh = () => ({ v: 1, shards: 0, mats: {}, w: { gs: 1, db: 1, bow: 1 }, armor: 1, weapon: 'gs', clears: {} });
+const fresh = () => ({ v: 1, shards: 0, mats: {}, w: { gs: 1, db: 1, bow: 1 }, armor: 1, weapon: 'gs', clears: {}, open: [] });
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
@@ -28,14 +28,19 @@ function load() {
       // Story reorder (2026-12-13): retired dusk clears fold into their dawn quest.
       migrated.clears = migrated.clears && typeof migrated.clears === 'object' ? migrated.clears : {};
       migrateClears(migrated.clears);
+      // New monsters slot in between old quests: keep what this save already had open.
+      if (!Array.isArray(s.open)) migrated.open = keptOpen(migrated.clears);
+      recordOpen(migrated);
       localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
       return migrated;
     }
   } catch (_) { /* fall through */ }
   return fresh();
 }
+// Quests stay open once opened, so a monster added mid-story never locks a save out.
+function recordOpen(sv) { for (const q of QUESTS) if (!sv.open.includes(q.id) && questOpen(q, sv.clears, sv.open)) sv.open.push(q.id); }
 const save = load();
-const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) { /* ignore */ } };
+const persist = () => { recordOpen(save); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) { /* ignore */ } };
 const fmtT = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 let settings = loadSettings(), huntView = viewOf(settings); setVolume(settings.volume); setMuted(settings.muted);
@@ -51,7 +56,7 @@ const input = new Input(canvas, $('touch'));
 let coop = null, practice = null, loadGeneration = 0;
 let hunt = null, sel = QUESTS[0].id, tab = 'quest', preview = null;
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
-const unlocked = (q) => DEBUG || questOpen(q, save.clears);
+const unlocked = (q) => DEBUG || questOpen(q, save.clears, save.open);
 { const open = QUESTS.filter(unlocked); sel = open[open.length - 1].id; }
 
 // ---------- preview scene (hub backdrop) ----------

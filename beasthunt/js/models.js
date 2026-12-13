@@ -1,4 +1,4 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh5';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh6';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
@@ -378,6 +378,12 @@ export const BIOMES = {
   snow: { sky: 0xc3d6e6, fog: [55, 150], g: [0xeaf2f7, 0xd6e4ee, 0xc2d5e3], sun: 0xeaf4ff, amb: [0xdfeeff, 0x7d8ea0], mote: 0xffffff, far: 0x8ea6bb },
   volcano: { sky: 0x3b2226, fog: [50, 140], g: [0x3c3131, 0x4a3633, 0x2f2727], sun: 0xffb27a, amb: [0x8a5a50, 0x2a1512], mote: 0xff9a3c, far: 0x241416 },
   crystal: { sky: 0x231d3a, fog: [48, 135], g: [0x3a3c52, 0x43465e, 0x313246], sun: 0xe6dcff, amb: [0xb4bcff, 0x3a2e58], mote: 0x8ff0ff, far: 0x1c1733 },
+  // 2026-12-13 additions: one arena per new monster.
+  swamp: { sky: 0x6f7d63, fog: [40, 125], g: [0x3f4a2c, 0x4b5432, 0x353d27], sun: 0xe8f0c8, amb: [0xc9dcb0, 0x2f3420], mote: 0xc8ff6a, far: 0x3a4436, rock: 0x4a4a3c, tuft: 0x6d7a3a, pebble: 0x55584a, spot: 0x5c6e2a },
+  cliff: { sky: 0xa7c6e0, fog: [80, 190], g: [0x7d8a6a, 0x8c9578, 0x6f7a63], sun: 0xfff6e2, amb: [0xdbe9ff, 0x56604c], mote: 0xffffff, far: 0x7d93ab, rock: 0x8a8d86, tuft: 0x9db06a, pebble: 0x9a9b92 },
+  dune: { sky: 0xe7cf9f, fog: [70, 175], g: [0xd8b47a, 0xceaa6e, 0xe2c08a], sun: 0xfff0d0, amb: [0xffe7c0, 0x8a6a40], mote: 0xf3d9a4, far: 0xb08a5c, rock: 0xb98c58, tuft: 0x9a8a4c, pebble: 0xa9824f },
+  shore: { sky: 0x8fc6d8, fog: [70, 170], g: [0xd9c99a, 0xc8b98a, 0xb5a77c], sun: 0xfffaf0, amb: [0xd8f2ff, 0x5a6a60], mote: 0xe9fbff, far: 0x5e8aa0, rock: 0x6c6a66, tuft: 0x6aa58a, pebble: 0x8d8a80, spot: 0x8aa8a0 },
+  abyss: { sky: 0x0b1224, fog: [40, 120], g: [0x18203a, 0x1d2744, 0x141a30], sun: 0xb8d8ff, amb: [0x7fb4ff, 0x1a1030], mote: 0x7ff6ff, far: 0x0a0f1e, rock: 0x1c1f30, tuft: 0x3a4a7a, pebble: 0x23263a, spot: 0x2f6fae },
 };
 
 export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) {
@@ -390,6 +396,7 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
     c.setHex(B.g[Math.floor(n * 3) % 3]); c2.setHex(B.g[(Math.floor(n * 7)) % 3]); c.lerp(c2, hash(z, x));
     if (biome === 'volcano' && hash(x * .5, z * .5) > .93) c.setHex(0xff5a1a);
     if (biome === 'crystal' && r < R && hash(x * .5, z * .5) > .975) c.setHex(0x3f7aa0);
+    if (B.spot && r < R + 3 && hash(x * .37, z * .37) > .95) c.setHex(B.spot);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
@@ -400,7 +407,7 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
   const ring = (i, n, r0, r1) => { const a = i / n * Math.PI * 2 + hash(i, 3) * .5, r = r0 + hash(i, 9) * (r1 - r0); return [Math.cos(a) * r, Math.sin(a) * r, r]; };
   const yAt = (r) => r > R + 5 ? Math.pow(r - R - 5, 1.25) * .32 : 0;
   // boundary stones
-  inst(new THREE.DodecahedronGeometry(1, 0), M(biome === 'snow' ? 0x9fb2c2 : biome === 'volcano' ? 0x1e1717 : biome === 'crystal' ? 0x2a2740 : 0x7c7f78), 56, (i, o) => {
+  inst(new THREE.DodecahedronGeometry(1, 0), M(biome === 'snow' ? 0x9fb2c2 : biome === 'volcano' ? 0x1e1717 : biome === 'crystal' ? 0x2a2740 : B.rock || 0x7c7f78), 56, (i, o) => {
     const [x, z] = ring(i, 56, R + 2, R + 4.5); const s = .8 + hash(i, 1) * 1.6; o.position.set(x, s * .4, z); o.scale.set(s, s * (.7 + hash(i, 2)), s); o.rotation.set(hash(i, 4) * 3, hash(i, 5) * 3, 0);
   });
   if (biome === 'volcano') {
@@ -412,6 +419,8 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
     const spire = new THREE.LatheGeometry([new THREE.Vector2(0, -.3), new THREE.Vector2(.5, -.3), new THREE.Vector2(.46, 1.3), new THREE.Vector2(0, 2.1)], 6); spire.computeVertexNormals();
     for (const [k, col, n] of [[0, 0x5fe0f0, 46], [1, 0xa77bff, 30]]) inst(spire, M(col, { emissive: col, emissiveIntensity: .9, roughness: .25, metalness: .1 }), n, (i, o) => { const [x, z, r] = ring(i + k * 97, n, R + 3, 64); const s = .7 + hash(i, 5 + k) * 1.6; o.position.set(x, yAt(r) - .2, z); o.scale.set(s, s * (1.2 + hash(i, 9) * 1.4), s); o.rotation.set((hash(i, 3 + k) - .5) * .7, hash(i, 1) * 6, (hash(i, 4 + k) - .5) * .7); });
     inst(new THREE.OctahedronGeometry(1, 0), M(0x7fe9ff, { emissive: 0x3fc7ff, emissiveIntensity: 1.2, roughness: .2 }), 26, (i, o) => { const a = hash(i, 51) * 6.283, r = 10 + hash(i, 52) * (R - 12), s = .18 + hash(i, 53) * .32; o.position.set(Math.cos(a) * r, s * .8, Math.sin(a) * r); o.scale.set(s, s * 2.4, s); o.rotation.set((hash(i, 54) - .5) * .6, a, (hash(i, 55) - .5) * .6); });
+  } else if (B.rock) {
+    newBiomeProps(biome, B, R, inst, ring, yAt);
   } else {
     const snow = biome === 'snow';
     inst(new THREE.CylinderGeometry(.3, .45, 1, 5), M(snow ? 0x4b3a30 : 0x5b4028), 90, (i, o) => { const [x, z, r] = ring(i, 90, R + 6, 84); const h = 3 + hash(i, 6) * 3; o.position.set(x, yAt(r) + h / 2 - .5, z); o.scale.set(1.2, h, 1.2); o.rotation.set(0, 0, 0); });
@@ -420,9 +429,9 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
     }
   }
   // tufts / shards inside the arena (no collision)
-  inst(cone(.14, .5, 3), M(biome === 'forest' ? 0x86b356 : biome === 'snow' ? 0xb6cad9 : biome === 'crystal' ? 0x4c5a86 : 0x5a3a34), 220, (i, o) => { const a = hash(i, 11) * 6.283, r = Math.sqrt(hash(i, 12)) * (R + 3); o.position.set(Math.cos(a) * r, .22, Math.sin(a) * r); o.scale.setScalar(.7 + hash(i, 13)); o.rotation.set(hash(i, 14) * .5 - .25, hash(i, 15) * 6, hash(i, 16) * .5 - .25); });
+  inst(cone(.14, .5, 3), M(biome === 'forest' ? 0x86b356 : biome === 'snow' ? 0xb6cad9 : biome === 'crystal' ? 0x4c5a86 : B.tuft || 0x5a3a34), 220, (i, o) => { const a = hash(i, 11) * 6.283, r = Math.sqrt(hash(i, 12)) * (R + 3); o.position.set(Math.cos(a) * r, .22, Math.sin(a) * r); o.scale.setScalar(.7 + hash(i, 13)); o.rotation.set(hash(i, 14) * .5 - .25, hash(i, 15) * 6, hash(i, 16) * .5 - .25); });
   // Sparse collision-free field props, dense perimeter.
-  inst(new THREE.DodecahedronGeometry(1,0), M(biome === 'snow' ? 0xf1f6fa : biome === 'forest' ? 0x7b8170 : 0x292b32), 34, (i,o)=>{const a=hash(i,41)*6.283,r=12+hash(i,42)*(R-15),s=.25+hash(i,43)*.65;o.position.set(Math.cos(a)*r,s*.3,Math.sin(a)*r);o.scale.set(s*1.5,s*.65,s);o.rotation.set(0,a,.2);});
+  inst(new THREE.DodecahedronGeometry(1,0), M(biome === 'snow' ? 0xf1f6fa : biome === 'forest' ? 0x7b8170 : B.pebble || 0x292b32), 34, (i,o)=>{const a=hash(i,41)*6.283,r=12+hash(i,42)*(R-15),s=.25+hash(i,43)*.65;o.position.set(Math.cos(a)*r,s*.3,Math.sin(a)*r);o.scale.set(s*1.5,s*.65,s);o.rotation.set(0,a,.2);});
   if(biome === 'snow') inst(loft([[0,0,.32,.32],[.2,1,.25,.3],[.4,2.8,.03,.04]],5),M(0x98d1e4),24,(i,o)=>{const [x,z,r]=ring(i,24,R-3,R+8);o.position.set(x,yAt(r),z);o.scale.setScalar(.7+hash(i,44));o.rotation.set(0,hash(i,45)*6,0);});
   if(biome === 'volcano') inst(loft([[-1,0,.04,.008],[0,0,.12,.01],[1,0,.025,.008]],4),M(0xff692d,{emissive:0xff490c,emissiveIntensity:1.3}),28,(i,o)=>{const a=hash(i,46)*6.283,r=8+hash(i,47)*(R-9);o.position.set(Math.cos(a)*r,.015,Math.sin(a)*r);o.rotation.set(0,a,0);o.scale.set(1,1,2+hash(i,48)*3);});
   // far silhouettes
@@ -441,13 +450,46 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
   moteMat.customProgramCacheKey = () => 'arena-soft-motes';
   const motes = new THREE.Points(mg, moteMat);
   group.add(motes);
-  const dir = biome === 'volcano' ? 1 : biome === 'snow' ? -1.6 : biome === 'crystal' ? .45 : .25;
+  const dir = biome === 'volcano' ? 1 : biome === 'snow' ? -1.6 : biome === 'crystal' ? .45 : biome === 'swamp' ? .15 : biome === 'cliff' ? -.9 : biome === 'dune' ? -.4 : biome === 'abyss' ? .5 : .25;
   const update = (dt, t) => {
     const a = mg.attributes.position;
     for (let i = 0; i < N; i++) { let y = a.getY(i) + dir * dt * (.6 + (i % 5) * .2); if (y > 16) y = 0; if (y < 0) y = 16; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t * .7 + i) * dt * .4); }
     a.needsUpdate = true;
   };
   return { group, update, B };
+}
+
+// Perimeter props for the 2026-12-13 arenas (swamp, cliff, dune, shore, abyss).
+function newBiomeProps(biome, B, R, inst, ring, yAt) {
+  const glow = (c, k = 1) => M(c, { emissive: c, emissiveIntensity: k, roughness: .3 });
+  if (biome === 'swamp') {
+    // Drowned trees: leaning dark trunks with a few bare branches, reed clumps, glowing bog pools.
+    inst(new THREE.CylinderGeometry(.35, .7, 1, 6), M(0x2e2a1f), 70, (i, o) => { const [x, z, r] = ring(i, 70, R + 5, 80); const h = 7 + hash(i, 6) * 9; o.position.set(x, yAt(r) + h / 2 - .6, z); o.scale.set(1 + hash(i, 7), h, 1 + hash(i, 8)); o.rotation.set((hash(i, 2) - .5) * .35, hash(i, 3) * 6, (hash(i, 4) - .5) * .35); });
+    inst(new THREE.CylinderGeometry(.05, .16, 1, 4), M(0x2e2a1f), 120, (i, o) => { const [x, z, r] = ring(i >> 1, 60, R + 5, 80); const a = hash(i, 9) * 6.283; o.position.set(x + Math.cos(a) * 1.2, yAt(r) + 4 + hash(i, 10) * 6, z + Math.sin(a) * 1.2); o.scale.set(1, 2.5 + hash(i, 11) * 2.5, 1); o.rotation.set(Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1); });
+    inst(cone(.06, 1, 3), M(0x6f7f3a), 260, (i, o) => { const [x, z, r] = ring(i, 260, R + 1, R + 9); const h = 1.2 + hash(i, 12) * 1.8; o.position.set(x, yAt(r) + h / 2, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 13) - .5) * .4, 0, (hash(i, 14) - .5) * .4); });
+    inst(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), glow(0x6cff3a, .45), 18, (i, o) => { const [x, z, r] = ring(i, 18, R + 1, R + 14); const s = 1.5 + hash(i, 15) * 3; o.position.set(x, yAt(r) + .04, z); o.scale.set(s, 1, s * (.6 + hash(i, 16) * .6)); o.rotation.set(0, hash(i, 17) * 6, 0); });
+  } else if (biome === 'cliff') {
+    // Wind-cut stone pillars at the edge of a high plateau, with a few hardy pines.
+    inst(new THREE.CylinderGeometry(.8, 1.1, 1, 6), M(0x7f8079), 60, (i, o) => { const [x, z, r] = ring(i, 60, R + 6, 82); const h = 8 + hash(i, 6) * 22; o.position.set(x, yAt(r) + h / 2 - 1, z); o.scale.set(1.5 + hash(i, 7) * 2.5, h, 1.5 + hash(i, 8) * 2.5); o.rotation.set(0, hash(i, 2) * 6, 0); });
+    inst(new THREE.BoxGeometry(1, 1, 1), M(0x96988f), 40, (i, o) => { const [x, z, r] = ring(i, 40, R + 7, 80); const h = 14 + hash(i, 6) * 18; o.position.set(x, yAt(r) + h + .6, z); o.scale.set(4 + hash(i, 3) * 3, 1.2, 4 + hash(i, 4) * 3); o.rotation.set(0, hash(i, 5) * 6, 0); });
+    inst(cone(1, 1, 6), M(0x3f6a45), 50, (i, o) => { const [x, z, r] = ring(i, 50, R + 4, R + 14); const h = 3 + hash(i, 9) * 3; o.position.set(x, yAt(r) + h / 2 + .3, z); o.scale.set(1.3, h, 1.3); });
+  } else if (biome === 'dune') {
+    // Desert: sandstone mesas, wind-carved arches and half-buried bones.
+    inst(new THREE.CylinderGeometry(1, 1.2, 1, 7), M(0xb07c4a), 55, (i, o) => { const [x, z, r] = ring(i, 55, R + 6, 82); const h = 5 + hash(i, 6) * 12; o.position.set(x, yAt(r) + h / 2 - 1, z); o.scale.set(3 + hash(i, 7) * 4, h, 3 + hash(i, 8) * 4); o.rotation.set(0, hash(i, 2) * 6, 0); });
+    inst(new THREE.TorusGeometry(3, .9, 5, 10, Math.PI), M(0xc4935e), 6, (i, o) => { const [x, z, r] = ring(i, 6, R + 5, R + 12); o.position.set(x, yAt(r) - .3, z); o.scale.setScalar(1 + hash(i, 3) * .7); o.rotation.set(0, Math.atan2(x, z) + Math.PI / 2, 0); });
+    inst(cone(.18, 1, 4), M(0xeee2c6), 60, (i, o) => { const [x, z, r] = ring(i, 60, R - 2, R + 10); const h = 1 + hash(i, 4) * 2.5; o.position.set(x, yAt(r) + h * .3, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 5) - .5) * 1.4, 0, (hash(i, 6) - .5) * 1.4); });
+  } else if (biome === 'shore') {
+    // Rocky shore: dark sea stacks, coral fans and a ring of shallow glinting water.
+    inst(new THREE.DodecahedronGeometry(1, 0), M(0x5e5c58), 60, (i, o) => { const [x, z, r] = ring(i, 60, R + 6, 82); const h = 3 + hash(i, 6) * 10; o.position.set(x, yAt(r) + h * .4, z); o.scale.set(2.5 + hash(i, 7) * 3, h, 2.5 + hash(i, 8) * 3); o.rotation.set(0, hash(i, 2) * 6, 0); });
+    for (const [k, col] of [[0, 0xff7a6a], [1, 0xffb36a], [2, 0x9a6bff]]) inst(new THREE.CylinderGeometry(.06, .14, 1, 5), M(col, { roughness: .6 }), 40, (i, o) => { const [x, z, r] = ring(i + k * 41, 40, R + 1, R + 9); const h = .7 + hash(i, 9 + k) * 1.4; o.position.set(x, yAt(r) + h / 2, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 3) - .5) * .9, hash(i, 4) * 6, (hash(i, 5) - .5) * .9); });
+    inst(new THREE.RingGeometry(R + 8, R + 30, 48, 1).rotateX(-Math.PI / 2), M(0x3c8fae, { roughness: .1, metalness: .3, transparent: true, opacity: .8 }), 1, (i, o) => { o.position.set(0, .35, 0); });
+  } else if (biome === 'abyss') {
+    // Abyss: black basalt with tall glowing stalks and drifting light bulbs.
+    inst(cone(1, 1, 6), M(0x141726), 60, (i, o) => { const [x, z, r] = ring(i, 60, R + 6, 82); const h = 7 + hash(i, 6) * 16; o.position.set(x, yAt(r) + h / 2 - 1, z); o.scale.set(1.5 + hash(i, 7) * 2, h, 1.5 + hash(i, 8) * 2); o.rotation.set(0, hash(i, 2) * 6, 0); });
+    inst(new THREE.CylinderGeometry(.05, .12, 1, 5), M(0x2a3a6a), 60, (i, o) => { const [x, z, r] = ring(i, 60, R + 2, R + 14); const h = 2.5 + hash(i, 9) * 4; o.position.set(x, yAt(r) + h / 2, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 3) - .5) * .3, 0, (hash(i, 4) - .5) * .3); });
+    inst(new THREE.IcosahedronGeometry(1, 1), glow(0x7ff6ff, 1.6), 60, (i, o) => { const [x, z, r] = ring(i, 60, R + 2, R + 14); const h = 2.5 + hash(i, 9) * 4; o.position.set(x, yAt(r) + h + .2, z); o.scale.setScalar(.22 + hash(i, 10) * .2); });
+    inst(new THREE.IcosahedronGeometry(1, 0), glow(0xb99cff, 1.3), 24, (i, o) => { const a = hash(i, 51) * 6.283, r = 10 + hash(i, 52) * (R - 12), s = .12 + hash(i, 53) * .2; o.position.set(Math.cos(a) * r, s, Math.sin(a) * r); o.scale.setScalar(s); });
+  }
 }
 
 function paladinMaterial(source,tier){

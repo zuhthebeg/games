@@ -25,3 +25,7 @@ Only selected actors load. Original clip tracks are cloned without editing. Afte
 ## CrystalReaper.glb (2026-12-13)
 
 Original art made for this game, no third-party mesh, texture or animation. Built headless by `tools/crystal-reaper/build.py` with Blender 5.3 as a Python module (`pip install bpy`): metaball implicit body → voxel remesh → chitin plate grooves (Voronoi) → decimate → vertex-colour shading → 28-bone armature with bone-heat automatic weights → rigid crown, scythes and tail club parented to bones with `BRK_<part>_<stub|tip|end>` names → 13 procedural clips (idle, walk, run, swipe, smash, spin, rush, leap, cast, roar, flinch, topple, dead) → glTF export. Same licence as the rest of the repository. Floor supports come from `test/monster-floor-calibrate.mjs CrystalReaper` on the body mesh only.
+
+## SwampWeaver.glb (2026-12-13)
+
+Original art made for this game, no third-party mesh, texture or animation. Built headless by `tools/monster-kit/weaver.py` (shared helpers in `tools/monster-kit/kit.py`) with Blender 5.3: metaball spider body → voxel remesh → Voronoi plate grooves with chevron vertex colours → 33-bone rig (body, head, abdomen, fangs, palps, eight three-segment legs) → rigid chitin leg shells, hooked forelegs, fangs and venom-sac spikes named `BRK_<part>_<stub|tip>` → 13 clips (idle, walk, run, swipe, smash, rush, web, pool, hop, roar, flinch, topple, dead). Floor supports from `test/monster-floor-calibrate.mjs SwampWeaver` over all meshes, since the legs are rigid shells.
