@@ -299,7 +299,8 @@ def topple(t):
     fall = seg(t, 0, .15); up = seg(t, .8, .97); k = fall * (1 - up); kick = S(t * 26) * k * (1 - seg(t, .6, .72))
     p = base(0, .75 * (1 - k))
     p['Hips'] = [(Y, 75 * k)]
-    wing(p, 'L', lift=-10 * k, fold=.75 * (1 - k), sweep=-10 * k); wing(p, 'R', lift=60 * k + kick * 8, fold=.75 * (1 - k))
+    # The pinned wing folds and swings up with the roll so it lies along the ground, not straight down.
+    wing(p, 'L', lift=72 * k, fold=.75 + .2 * k, sweep=-10 * k); wing(p, 'R', lift=60 * k + kick * 8, fold=.75 * (1 - k))
     leg(p, 'L', swing=kick * 30, bend=.3 * k); leg(p, 'R', swing=-kick * 30, bend=.3 * k)
     p['Neck1'] = [(Y, -20 * k), (X, 10 * k)]
     p['root'] = (0, 0, -1.25 * k)
@@ -310,7 +311,7 @@ def dead(t):
     fall = seg(t, 0, .4)
     p = base(0, .75 * (1 - fall))
     p['Hips'] = [(Y, 80 * fall), (X, 10 * fall)]
-    wing(p, 'L', lift=-5 * fall, fold=.75 * (1 - fall)); wing(p, 'R', lift=40 * fall, fold=.75 * (1 - fall), hand=-30 * fall)
+    wing(p, 'L', lift=78 * fall, fold=.75 + .2 * fall); wing(p, 'R', lift=40 * fall, fold=.75 * (1 - fall), hand=-30 * fall)
     for n in 'LR': leg(p, n, bend=.5 * fall)
     p['Neck1'] = [(X, 25 * fall), (Y, -25 * fall)]; p['Neck2'] = [(X, 20 * fall)]; p['Jaw'] = [(X, 20 * fall)]
     p['root'] = (0, 0, -1.3 * fall)

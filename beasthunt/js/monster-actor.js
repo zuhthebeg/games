@@ -8,7 +8,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh13';
 export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
-const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261213gw1',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc1',SourceLantern:'20261213sl1'};
+const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261213gw2',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261213sl2'};
 // Colour of a broken part's cracked core, per authored actor (default violet crystal).
 const CRACK={SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a};
 const cache=new Map();

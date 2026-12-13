@@ -364,7 +364,9 @@ def topple(t):
     kick = k * (1 - seg(t, .6, .75))
     p = base()
     p['Hips'] = [(Y, 72 * k)]
-    legs(p, lambda p, i, n: leg_pose(p, i, n, lift=20 * k + S(th + i * 1.7 + (n == 'L') * 2) * 25 * kick, curl=20 * k))
+    # The legs underneath (left side, after the roll) fold up against the shell so it lies on the ground.
+    legs(p, lambda p, i, n: leg_pose(p, i, n, lift=95 * k + S(th + i * 1.7) * 6 * kick, curl=70 * k) if n == 'L' else
+         leg_pose(p, i, n, lift=20 * k + S(th + i * 1.7) * 25 * kick, curl=20 * k))
     for n in 'LR': claw(p, n, 20 * k + S(th + (n == 'L')) * 15 * kick, 20 * k, 0, .8 * kick)
     eyes(p, 50 * k)
     p['root'] = (0, 0, -.25 * k)
@@ -376,7 +378,7 @@ def dead(t):
     p = base()
     p['Hips'] = [(Y, 12 * fall), (X, 6 * fall)]
     legs(p, lambda p, i, n: leg_pose(p, i, n, lift=-6 * fall, curl=55 * fall))
-    for n in 'LR': claw(p, n, -25 * fall, 15 * fall, -10 * fall, .6 * fall, 25 * fall)
+    for n in 'LR': claw(p, n, 5 * fall, 40 * fall, 15 * fall, .6 * fall)  # pincers splay flat beside it
     eyes(p, 75 * fall)
     p['root'] = (0, 0, -.55 * fall)
     return p

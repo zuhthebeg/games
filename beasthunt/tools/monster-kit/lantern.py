@@ -263,6 +263,8 @@ def topple(t):
     fall = seg(t, 0, .18); up = seg(t, .8, .97); k = fall * (1 - up); th = t * 18 * math.tau
     p = base(); fins(p, th, 18 * k * (1 - seg(t, .6, .75)) + 4); tail(p, th, 14 * k); tendrils(p, th, 4, -40 * k)
     p['Hips'] = [(Y, 75 * k)]; p['Jaw'] = [(X, 30 * k)]; lure(p, 30 * k, 20 * k)
+    # The fin underneath (left, after the roll) swings up with the roll so it lies on the floor, not straight down.
+    p['Fin.L'] = mirror([(Y, -85 * k)], 1); p['FinB.L'] = mirror([(Y, -10 * k)], 1)
     p['root'] = (0, 0, -1.35 * k)
     return p
 
@@ -272,6 +274,7 @@ def dead(t):
     p = base(); fins(p, 0, 0, 10 * fall, -10 * fall); tendrils(p, 0, 0, -50 * fall)
     for i, tb in enumerate(TAILS): p[tb] = [(Z, 10 * fall * (i + 1))]
     p['Hips'] = [(Y, 80 * fall)]; p['Jaw'] = [(X, 35 * fall)]; lure(p, 40 * fall, 25 * fall)
+    p['Fin.L'] = mirror([(Y, -88 * fall)], 1); p['FinB.L'] = mirror([(Y, -10 * fall)], 1)
     p['root'] = (0, 0, -1.4 * fall)
     return p
 
