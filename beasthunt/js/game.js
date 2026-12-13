@@ -4,7 +4,7 @@ import {buildMonsterActor} from './monster-actor.js?v=20261213bh30';
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
 import { VERSION } from './net/protocol.js?v=20261213bh30';
-import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules } from 'bh/data';
+import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook } from 'bh/data';
 import { Sim, R_ARENA } from './sim.js?v=20261213bh30';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
@@ -29,7 +29,7 @@ const turn = (a, b, max) => { const d = angDiff(b, a); return a + clamp(d, -max,
 const ease = (k) => k * k * (3 - 2 * k);
 
 const PCOL = { spark: 0xffe27a, weak: 0xff9a2a, dust: 0xb9a888, fire: 0xff7a1e, ice: 0x9fe8ff, heal: 0x7dffa0, blood: 0xd8433a,
-  web: 0xe9f2dc, poison: 0x7dff3a, sand: 0xd8b878, feather: 0xc4e4ff, prism: 0xfff0a0, water: 0x8fd8ff, just: 0x9fe8ff, counter: 0xffc43a };
+  web: 0xe9f2dc, poison: 0x7dff3a, sand: 0xd8b878, feather: 0xc4e4ff, prism: 0xfff0a0, water: 0x8fd8ff, just: 0x9fe8ff, counter: 0xffc43a, thunder: 0xffe25a, crystal: 0xc79bff };
 // Projectile and zone colours by sim kind (fire/ice predate the later monsters).
 const PROJ_COL = { fire: 0xff8a2a, ice: 0xa8ecff, web: 0xf2f7e6, feather: 0xd2ecff, sand: 0xdcb46e, prism: 0xffe8a0 };
 const ZONE_COL = { pool: 0x58ff2e, bomb: 0x7fd4ff, rain: 0xffe08a, quake: 0xd8a860, ring: 0xfff2b0 };
@@ -38,7 +38,7 @@ export class Hunt {
   constructor(renderer, quest, save, ui, input, onEnd, session = null, practice = null) {
     this.r = renderer; this.q = quest; this.save = save; this.ui = ui; this.in = input; this.onEnd = onEnd;
     // Local presentation tally for the result card; never enters sim state or the wire.
-    this.stats = { damage: 0, hits: 0, weak: 0, topples: 0 };
+    this.stats = { damage: 0, hits: 0, weak: 0, topples: 0, elem: 0 };
     this.practice = practice; this.session = session;
     // quest.size is this hunt's monster size (main.js rolls one per solo hunt; coop brings the plan's); ?debug=1&size= forces one.
     const forced = /[?&]debug=1/.test(location.search) ? Number(/[?&]size=([\d.]+)/.exec(location.search)?.[1]) : NaN;
@@ -62,7 +62,7 @@ export class Hunt {
       c.left = c.bottom = -28; c.right = c.top = 28; c.near = 1; c.far = 100; sun.shadow.bias = -.002;
     }
     this.cam = new THREE.PerspectiveCamera(58, 1, .2, 420);
-    this.H = buildHunter(this.wt, save.w[this.wt], save.armor); sc.add(this.H.root);
+    this.H = buildHunter(this.wt, weaponLook(save, this.wt), save.armor); sc.add(this.H.root);
     this.G = practice ? buildMonsterActor('practice',3.7) : buildMonster(quest.mon, sizeRules(this.sim.q.size).size); sc.add(this.G.root);
     if (d.biome === 'volcano') { const rim = new THREE.DirectionalLight(0x9ddcff, 2.4); rim.position.set(-12, 9, -8); sc.add(rim); }
     if (d.biome === 'crystal') { const rim = new THREE.DirectionalLight(0xc4a8ff, 2.2); rim.position.set(10, 8, -12); sc.add(rim); }
@@ -164,7 +164,7 @@ export class Hunt {
         case 'toast': this.ui.toast(e.key, e.kind, this.q?.mon); if (e.key === 'topple' || e.key === 'ko') this.stats.topples++; break;
         case 'ko': case 'batKO': this.koFx?.(e); break;
         case 'flash': this.ui.flash(); break;
-        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls === 'weak') this.stats.weak++; this.weaponHitFeel(e); } break;
+        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); { const el = / el-(\w+)/.exec(e.cls || '')?.[1]; if (el && this.pm[el]) this.burst(el, e.x, e.y - .4, e.z, 8, 5.5, .45); } if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls?.startsWith('weak')) this.stats.weak++; if (/ el( |$)/.test(e.cls || '')) this.stats.elem++; this.weaponHitFeel(e); } break;
         case 'shake': this.shake = Math.max(this.shake,e.amount); break;
         case 'burst': this.burst(...e.args); break;
         case 'chanceBurst': if (Math.random() < e.chance) this.burst(...e.args); break;
@@ -271,7 +271,7 @@ export class Hunt {
       const mv = p.cur?.mv ?? p.mv ?? 1, bat = p.combo === -2, big = mv >= 1.5 || p.combo === -1 || bat;
       // Bat: a flat streak along the swing and a long stop, the blow that sends it reeling.
       if (bat) { const ang = Math.atan2(Math.cos(p.yaw), Math.sin(p.yaw)); this.slashes?.spawn(e.x, y, e.z, FX_COL.hm, 3.4, ang + Math.PI / 2, .14); this.slashes?.spawn(e.x, y, e.z, 0xffffff, 2.4, ang + Math.PI / 2, .1); this.rings?.spawn(e.x, Math.max(.1, y), e.z, 0xffffff, 3.2, .4); this.burst('counter', e.x, y, e.z, 12, 9, .5, 4); }
-      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, big ? 16 : 9, big ? 8 : 6, .4, 5);
+      this.burst(e.cls?.startsWith('weak') ? 'weak' : 'spark', e.x, y, e.z, big ? 16 : 9, big ? 8 : 6, .4, 5);
       this.burst('dust', e.x, y, e.z, big ? 10 : 5, big ? 5 : 3, .6);
       this.rings?.spawn(e.x, Math.max(.1, y), e.z, FX_COL.hm, big ? 2.4 : 1.5, big ? .35 : .22);
       this.shake = Math.max(this.shake, .25 + mv * .18); this.fovPunch = Math.max(this.fovPunch || 0, .6 + mv * .5);
@@ -285,28 +285,28 @@ export class Hunt {
       // Pierce: a tight ring at the point and sparks jetting out behind the target.
       this.rings?.spawn(e.x, Math.max(.1, y), e.z, dash ? FX_COL.lnDash : FX_COL.ln, hi ? 2.2 : dash ? 1.8 : 1.3, hi ? .32 : .2);
       if (hi) this.rings?.spawn(e.x, Math.max(.1, y), e.z, 0xffffff, 1.3, .2);
-      for (let i = 0; i < (hi ? 8 : 5); i++) this.jet(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, p.yaw, (hi ? 12 : 9) * (.6 + Math.random() * .6), .3, .4);
-      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, dash ? 12 : hi ? 16 : 9, 8, .35, 4);
-      if (e.cls !== 'weak') this.burst('blood', e.x, y, e.z, hi ? 7 : 4, 5, .5);
+      for (let i = 0; i < (hi ? 8 : 5); i++) this.jet(e.cls?.startsWith('weak') ? 'weak' : 'spark', e.x, y, e.z, p.yaw, (hi ? 12 : 9) * (.6 + Math.random() * .6), .3, .4);
+      this.burst(e.cls?.startsWith('weak') ? 'weak' : 'spark', e.x, y, e.z, dash ? 12 : hi ? 16 : 9, 8, .35, 4);
+      if (!e.cls?.startsWith('weak')) this.burst('blood', e.x, y, e.z, hi ? 7 : 4, 5, .5);
       this.shake = Math.max(this.shake, dash ? .32 : hi ? .55 : .26); this.fovPunch = Math.max(this.fovPunch || 0, dash ? 1.1 : hi ? 1.8 : .7);
       this.impactStop = Math.max(this.impactStop || 0, dash ? .045 : hi ? .1 : .045);
     } else if (p.weapon === 'db') {
       const spin = p.cur?.sw === 'spin', col = spin ? FX_COL.dbSpin : FX_COL.db;
       // Two crossing marks: one per blade, like the cut that caused them.
       const r = Math.random() * Math.PI; this.slashes?.spawn(e.x, y, e.z, col, spin ? 1.5 : 1.9, r); if (!spin) this.slashes?.spawn(e.x, y, e.z, 0xffffff, 1.2, r + 1.1 + Math.random() * .6);
-      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, 6, 6, .3, 6);
+      this.burst(e.cls?.startsWith('weak') ? 'weak' : 'spark', e.x, y, e.z, 6, 6, .3, 6);
       this.shake = Math.max(this.shake, .12); this.fovPunch = Math.max(this.fovPunch || 0, .35);
       if (!spin) this.impactStop = Math.max(this.impactStop || 0, .025);
     } else if (p.weapon === 'bow') {
       const mv = p.mv || .5, charged = mv >= 1.2;
-      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, charged ? 14 : 5, charged ? 8 : 4, .35, 6);
+      this.burst(e.cls?.startsWith('weak') ? 'weak' : 'spark', e.x, y, e.z, charged ? 14 : 5, charged ? 8 : 4, .35, 6);
       if (charged) { this.rings?.spawn(e.x, Math.max(.1, y), e.z, FX_COL.bowCharged, 1.4 + mv * .4, .3); this.slashes?.spawn(e.x, y, e.z, FX_COL.bowCharged, 1.2 + mv * .4); this.impactStop = Math.max(this.impactStop || 0, .03 + mv * .015); this.fovPunch = Math.max(this.fovPunch || 0, .5 + mv * .3); this.shake = Math.max(this.shake, .15 + mv * .1); }
     }
   }
   gsHitFeel(e) {
     const p = this.p; if (!p || p.weapon !== 'gs' || !this.parts) return;
     const mv = p.cur?.mv || 1, big = mv >= 1.5 || p.combo === -1, y = e.y - .6;
-    this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, big ? 14 : 8, big ? 9 : 6, .4, 6);
+    this.burst(e.cls?.startsWith('weak') ? 'weak' : 'spark', e.x, y, e.z, big ? 14 : 8, big ? 9 : 6, .4, 6);
     this.burst('blood', e.x, y, e.z, big ? 8 : 4, big ? 6 : 4, .55);
     this.shake = Math.max(this.shake, .3 + mv * .22);
     this.fovPunch = Math.max(this.fovPunch || 0, .7 + mv * .6);

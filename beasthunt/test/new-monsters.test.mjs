@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {T,buildMonsterActor} from './monster-weapon-fixture.mjs';
-const {MONSTERS,QUESTS,PREFIX,UPG,lootTable,questOpen,keptOpen,QUEST_REC}=await import('../js/data.js');
+const {MONSTERS,QUESTS,PREFIX,UPG,FORGE,lootTable,questOpen,keptOpen,QUEST_REC}=await import('../js/data.js');
 const {Sim,MA,BEAM_ARC}=await import('../js/sim.js');
 const {MONSTER_SUPPORTS}=await import('../js/monster-supports.js');
 const {BIOMES}=await import('../js/models.js');
@@ -21,7 +21,7 @@ test('Swamp Weaver sits between Bramble and Frost in chapter 1 and opens after B
  const d=MONSTERS.weaver;assert.equal(d.actor,'SwampWeaver');assert.equal(d.biome,'swamp');assert.ok(BIOMES.swamp);assert.equal(PREFIX.weaver,'v');assert.equal(QUEST_REC.q13,2);
  assert.ok(MONSTER_SUPPORTS.SwampWeaver.length>4);
  const table=lootTable(q13).map((r)=>r.k);for(const k of table)assert.match(k,/^v_/);
- assert.ok(Object.keys(UPG[2].w).includes('v_fang'));assert.ok(Object.keys(UPG[2].a).includes('v_hide'));
+ assert.ok(Object.keys(FORGE.poison2.mats).includes('v_fang'));assert.ok(Object.keys(UPG[2].a).includes('v_hide'));
  // Every weaver attack has a brief label and the hunters' screen knows its pattern.
  for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
 });
@@ -48,7 +48,7 @@ test('Gale Wing sits between Frost and Ember in chapter 1; saves that had Ember 
  const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q14')>hp('q10')&&hp('q14')<hp('q11'));assert.ok(Q('q14').shards>Q('q10').shards&&Q('q14').shards<Q('q11').shards);
  const d=MONSTERS.gale;assert.equal(d.actor,'GaleWing');assert.equal(d.biome,'cliff');assert.ok(BIOMES.cliff);assert.equal(PREFIX.gale,'g');assert.equal(QUEST_REC.q14,3);
  assert.ok(MONSTER_SUPPORTS.GaleWing.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^g_/);
- assert.ok(Object.keys(UPG[3].w).includes('g_blade'));assert.ok(Object.keys(UPG[3].a).includes('g_hide'));for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
+ assert.ok(Object.keys(FORGE.thunder4.mats).includes('g_blade'));assert.ok(Object.keys(UPG[3].a).includes('g_hide'));for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
  // A save recorded before the Gale Wing (Ember already open) keeps Ember; a fresh run meets the wing first.
  const clears={q9:{n:1},q13:{n:1},q10:{n:1}};assert.equal(questOpen(Q('q11'),clears,['q9','q13','q10','q11']),true);assert.equal(questOpen(Q('q11'),clears,[]),false);
 });
@@ -72,7 +72,7 @@ test('Dune Wyrm opens chapter 4 after Warrok; old saves keep everything and gain
  const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q15')>hp('q7'));assert.ok(Q('q15').shards>Q('q7').shards);
  const d=MONSTERS.wyrm;assert.equal(d.actor,'DuneWyrm');assert.equal(d.biome,'dune');assert.ok(BIOMES.dune);assert.equal(d.proj,'sand');assert.equal(PREFIX.wyrm,'d');assert.equal(QUEST_REC.q15,7);
  assert.ok(MONSTER_SUPPORTS.DuneWyrm.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^d_/);
- assert.ok(Object.keys(UPG[7].w).includes('d_blade'));assert.ok(Object.keys(UPG[7].a).includes('d_hide'));for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
+ assert.ok(Object.keys(FORGE.raw8.mats).includes('d_blade'));assert.ok(Object.keys(UPG[7].a).includes('d_hide'));for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
  // A cleared-everything save from before chapter 4 now sees q15 open (it follows Warrok), nothing else changes.
  assert.equal(questOpen(q,{q7:{n:3}},['q9','q13','q10','q11','q12','q1','q2','q3','q7']),true);
 });
@@ -100,7 +100,7 @@ test('Bastion Crab follows the Dune Wyrm in chapter 4 and forges the ninth tier'
  const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q16')>hp('q15'));assert.ok(Q('q16').shards>Q('q15').shards);
  const d=MONSTERS.crab;assert.equal(d.actor,'BastionCrab');assert.equal(d.biome,'shore');assert.ok(BIOMES.shore);assert.equal(PREFIX.crab,'k');assert.equal(QUEST_REC.q16,8);
  assert.ok(MONSTER_SUPPORTS.BastionCrab.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^k_/);
- assert.ok(Object.keys(UPG[8].w).includes('k_blade'));assert.ok(Object.keys(UPG[8].a).includes('k_tail'));for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
+ assert.ok(Object.keys(FORGE.ice10.mats).includes('k_blade'));assert.ok(Object.keys(UPG[8].a).includes('k_tail'));for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
 });
 test('the crab in its shell shrugs off blows until its battlements (tail) break',()=>{
  const g=arena('q16');g.startMonAtk('shell');for(let i=0;i<Math.ceil(MA.shell.w*60)+5;i++)g.step({});assert.equal(g.m.guard,1);
@@ -127,7 +127,7 @@ test('Source Lantern closes chapter 4 after the crab and forges the tenth tier',
  const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q17')>hp('q16'));assert.ok(Q('q17').shards>Q('q16').shards);
  const d=MONSTERS.lantern;assert.equal(d.actor,'SourceLantern');assert.equal(d.biome,'abyss');assert.ok(BIOMES.abyss);assert.equal(PREFIX.lantern,'l');assert.equal(QUEST_REC.q17,9);
  assert.ok(MONSTER_SUPPORTS.SourceLantern.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^l_/);
- assert.ok(Object.keys(UPG[9].w).includes('l_blade'));for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
+ assert.ok(Object.keys(FORGE.crystal10.mats).includes('l_blade'));for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
 });
 test('the lantern leans on its light (beam, rain, nova) once below half health',()=>{
  const d=MONSTERS.lantern,light=(a)=>(a.beam+a.rain+a.nova)/Object.values(a).reduce((x,y)=>x+y,0);assert.ok(light(d.atks2)>light(d.atks));

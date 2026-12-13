@@ -29,9 +29,11 @@ function horn(g,points,r,mat){const list=[];for(let i=0;i<points.length-1;i++)li
 function batch(root){root.traverse(g=>{if(g.isMesh)return;const bins=new Map();for(const c of [...g.children])if(c.isMesh&&!c.userData.breakable){const a=bins.get(c.material)||[];a.push(c);bins.set(c.material,a);}for(const [mat,items] of bins){if(items.length<2)continue;const gs=items.map(m=>{m.updateMatrix();return m.geometry.clone().applyMatrix4(m.matrix);});const merged=mergeGeometries(gs,false);if(merged){items.forEach(m=>{g.remove(m);m.geometry.dispose();});g.add(mesh(merged,mat));}gs.forEach(x=>x.dispose());}});}
 export const ARMOR_COL=[0x8b7355,0x7a4b2c,0x9cc9e3,0xb23a22,0x6b5bd6,0x4b3a78,0xffffff,0xc9a25a,0x8a3a2a,0x2c3f8a];
 export const WPN_COL=[0xc3c7cf,0xd9b77c,0x9fe4ff,0xff8440,0x5fe0f0,0xc79bff,0xffffff,0xffb84a,0x7ff0e0,0xfff2b0];
+// A weapon look is its tier (old per-tier steel) or { tier, color } for an element line.
+export const wcol=(w)=>typeof w==='object'&&w?w.color:WPN_COL[Math.max(0,Math.min(WPN_COL.length-1,(w||1)-1))];
 function buildProceduralHunter(wt,wTier,aTier){
  const root=G(),hips=G(0,.92,0),torso=G();root.add(hips);hips.add(torso);
- const am=M(ARMOR_COL[aTier-1]),dark=M(0x283238),trim=M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),skin=M(0xd6a882),steel=M(WPN_COL[wTier-1],{metalness:.6,roughness:.3});
+ const am=M(ARMOR_COL[aTier-1]),dark=M(0x283238),trim=M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),skin=M(0xd6a882),steel=M(wcol(wTier),{metalness:.6,roughness:.3});
  const chest=mesh(loft([[-.22,.36,.23,.25],[0,.4,.34,.33],[.22,.36,.25,.25]]),am);torso.add(chest);
  link(torso,[-.26,.12,0],[.26,.12,0],.09,.09,trim);
  // Split, scalloped field-cloak below the shoulder blades.
@@ -46,8 +48,8 @@ function buildProceduralHunter(wt,wTier,aTier){
  const legL=leg(1),legR=leg(-1);
  const blade=(h,len,w)=>hunterBlade(h,len,w,dark,trim,steel);
  const trimHex=aTier>=5?0xe8c35a:0xc6a77b;
- if(wt==='hm'){const h=buildHammer(WPN_COL[wTier-1],trimHex);h.rotation.x=-1.25;R.hand.add(h);}
- else if(wt==='ln'){const l=buildLance(WPN_COL[wTier-1],trimHex);l.rotation.x=-1.45;R.hand.add(l);const sh=buildShield(WPN_COL[wTier-1],trimHex,ARMOR_COL[aTier-1]);sh.rotation.y=-.6;sh.position.set(.05,0,.12);L.hand.add(sh);}
+ if(wt==='hm'){const h=buildHammer(wcol(wTier),trimHex);h.rotation.x=-1.25;R.hand.add(h);}
+ else if(wt==='ln'){const l=buildLance(wcol(wTier),trimHex);l.rotation.x=-1.45;R.hand.add(l);const sh=buildShield(wcol(wTier),trimHex,ARMOR_COL[aTier-1]);sh.rotation.y=-.6;sh.position.set(.05,0,.12);L.hand.add(sh);}
  else if(wt==='gs')hunterBlade(R.hand,2.12,.23,dark,trim,steel,true);else if(wt==='db'){blade(R.hand,.92,.13);blade(L.hand,.92,.13);}else{const pts=[[0,-.55,-.62],[0,-.2,-.8],[0,.2,-.55],[0,.5,0],[0,.2,.55],[0,-.2,.8],[0,-.55,.62]];horn(L.hand,pts,.055,steel);link(L.hand,pts[0],pts.at(-1),.008,.008,trim,3);link(torso,[.18,.14,-.32],[.3,.7,-.32],.12,.14,dark);for(let i=0;i<3;i++)link(torso,[.18+i*.06,.5,-.32],[.18+i*.06,.94,-.32],.012,.012,trim,3);}
  batch(root);return {root,hips,torso,head,armR:R.a,armL:L.a,legL,legR,elbows,knees};
 }
@@ -150,7 +152,7 @@ export function disposeHunterActors(scene) {
  actors.forEach(dispose=>dispose());
 }
 export function buildHunterBow(wTier,aTier) {
- const H=buildProceduralHunter('bow',wTier,aTier);H.weaponColor=WPN_COL[wTier-1];
+ const H=buildProceduralHunter('bow',wTier,aTier);H.weaponColor=wcol(wTier);
  H.skin='procedural';H.skinState='loading';let disposed=false;
  H.dispose=()=>{if(disposed)return;disposed=true;H.skinState='disposed';
   H.bow?.mixer.stopAllAction();if(H.bow)H.bow.mixer.uncacheRoot(H.bow.model);
@@ -164,7 +166,7 @@ export function buildHunterBow(wTier,aTier) {
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>erika?source.clone():paladinMaterial(source,aTier));if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   model.updateMatrixWorld(true);
   if(erika)attachArmorKit(model,aTier,'erika',ARMOR_COL[aTier-1]);
-  const bow=hunterBowProp(M(0x283238),M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),M(WPN_COL[wTier-1],{metalness:.6,roughness:.3}));
+  const bow=hunterBowProp(M(0x283238),M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),M(wcol(wTier),{metalness:.6,roughness:.3}));
   const next=createBowMotion(model,asset.animations,bow,{erika});
   H.bow?.mixer.stopAllAction();if(H.bow)H.bow.mixer.uncacheRoot(H.bow.model);
   releaseHunterTree(H.root);H.root.clear();H.bow=next;H.root.add(model);
@@ -184,7 +186,7 @@ export function buildHunterBow(wTier,aTier) {
  return H;
 }
 export function buildHunterDb(wTier,aTier) {
- const H=buildProceduralHunter('db',wTier,aTier);H.weaponColor=WPN_COL[wTier-1];
+ const H=buildProceduralHunter('db',wTier,aTier);H.weaponColor=wcol(wTier);
  H.skin='procedural';H.skinState='loading';let disposed=false;
  H.dispose=()=>{if(disposed)return;disposed=true;H.skinState='disposed';
   H.db?.mixer.stopAllAction();if(H.db)H.db.mixer.uncacheRoot(H.db.model);
@@ -201,7 +203,7 @@ export function buildHunterDb(wTier,aTier) {
   const db={};
   for(const side of ['Right','Left']){
    // Curved diamond-section blade with guard and pommel (tip along -Y).
-   const blade=buildDualBlade(WPN_COL[wTier-1],aTier>=5?0xe8c35a:0xc6a77b);
+   const blade=buildDualBlade(wcol(wTier),aTier>=5?0xe8c35a:0xc6a77b);
    db[side]=blade;
   }
   const next=createDbMotion(model,asset.animations,db,{arissa});
@@ -223,14 +225,14 @@ export function buildHunterDb(wTier,aTier) {
  return H;
 }
 export function buildHunterGS(wTier,aTier) {
- const H=buildProceduralHunter('gs',wTier,aTier);H.weaponColor=WPN_COL[wTier-1];
+ const H=buildProceduralHunter('gs',wTier,aTier);H.weaponColor=wcol(wTier);
  const upgrade=asset=>{
   if(!asset)return H;
   const model=cloneSkeleton(asset.scene);
   // Existing scene disposal owns its resources, never the cached template.
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>source.clone());if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   attachArmorKit(model,aTier,'maria',ARMOR_COL[aTier-1]);
-  const sword=hunterBlade(G(),2.12,.23,M(0x283238),M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),M(WPN_COL[wTier-1],{metalness:.6,roughness:.3}),true);
+  const sword=hunterBlade(G(),2.12,.23,M(0x283238),M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),M(wcol(wTier),{metalness:.6,roughness:.3}),true);
   sword.rotation.set(0,0,0);
   H.gs=createGSMotion(model,asset.animations,sword,{maria:true});
   for(const c of [...H.root.children]){H.root.remove(c);c.traverse(o=>{o.geometry?.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());});}
@@ -242,13 +244,13 @@ export function buildHunterGS(wTier,aTier) {
 // Hammer hunter: Maria's two-handed clips with the code-built hammer in the
 // greatsword socket. The slam steers the head (not a blade tip) to the floor.
 export function buildHunterHammer(wTier,aTier) {
- const H=buildProceduralHunter('hm',wTier,aTier);H.weaponColor=WPN_COL[wTier-1];
+ const H=buildProceduralHunter('hm',wTier,aTier);H.weaponColor=wcol(wTier);
  const upgrade=asset=>{
   if(!asset)return H;
   const model=cloneSkeleton(asset.scene);
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>source.clone());if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   attachArmorKit(model,aTier,'maria',ARMOR_COL[aTier-1]);
-  const hammer=buildHammer(WPN_COL[wTier-1],aTier>=5?0xe8c35a:0xc6a77b);
+  const hammer=buildHammer(wcol(wTier),aTier>=5?0xe8c35a:0xc6a77b);
   H.gs=createGSMotion(model,asset.animations,hammer,{maria:true,slamLen:2.05,slamFloor:.42});
   for(const c of [...H.root.children]){H.root.remove(c);c.traverse(o=>{o.geometry?.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());});}
   H.root.add(model); return H;
@@ -259,7 +261,7 @@ export function buildHunterHammer(wTier,aTier) {
 // Lance hunter: the Paladin knight rig (already shipped as the sword-and-shield
 // fallback) with a code-built lance and tower shield; armour tinted by tier.
 export function buildHunterLance(wTier,aTier) {
- const H=buildProceduralHunter('ln',wTier,aTier);H.weaponColor=WPN_COL[wTier-1];
+ const H=buildProceduralHunter('ln',wTier,aTier);H.weaponColor=wcol(wTier);
  let disposed=false;
  H.dispose=()=>{if(disposed)return;disposed=true;H.ln?.mixer.stopAllAction();if(H.ln)H.ln.mixer.uncacheRoot(H.ln.model);releaseHunterTree(H.root);H.root.clear();H.ln=null;};
  H.root.userData.disposeHunter=H.dispose;H.root.addEventListener('removed',H.dispose);
@@ -269,7 +271,7 @@ export function buildHunterLance(wTier,aTier) {
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>paladinMaterial(source,aTier));if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   model.updateMatrixWorld(true);
   const trim=aTier>=5?0xe8c35a:0xc6a77b;
-  const next=createLanceMotion(model,asset.animations,buildLance(WPN_COL[wTier-1],trim),buildShield(WPN_COL[wTier-1],trim,ARMOR_COL[aTier-1]));
+  const next=createLanceMotion(model,asset.animations,buildLance(wcol(wTier),trim),buildShield(wcol(wTier),trim,ARMOR_COL[aTier-1]));
   releaseHunterTree(H.root);H.root.clear();H.ln=next;H.root.add(model);return H;
  };
  H.ready=loadPaladinDb().then(upgrade);

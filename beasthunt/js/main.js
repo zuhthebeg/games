@@ -4,7 +4,7 @@ import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 import { Coop } from './net/coop.js?v=20261213bh30';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize } from 'bh/data';
+import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult } from 'bh/data';
 import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh30';
 import { Hunt } from 'bh/game';
 import { attachHuntDebug } from './hunt-debug.js?v=20261213bh30';
@@ -37,11 +37,13 @@ function load() {
       // New monsters slot in between old quests: keep what this save already had open.
       if (!Array.isArray(s.open)) migrated.open = keptOpen(migrated.clears);
       recordOpen(migrated);
+      // Weapon tree (2026-12-13): each weapon keeps the line it was forged on.
+      migrateForge(migrated, Object.keys(WTYPES));
       localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
       return migrated;
     }
   } catch (_) { /* fall through */ }
-  return fresh();
+  return migrateForge(fresh(), Object.keys(WTYPES));
 }
 // Quests stay open once opened, so a monster added mid-story never locks a save out.
 function recordOpen(sv) { for (const q of QUESTS) if (!sv.open.includes(q.id) && questOpen(q, sv.clears, sv.open)) sv.open.push(q.id); }
@@ -75,7 +77,7 @@ function makePreview() {
   const rim = new THREE.DirectionalLight(0x88aaff, .9); rim.position.set(-10, 6, -10); scene.add(rim);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(9, 10, .6, 28), new THREE.MeshStandardMaterial({ color: B.g[0], flatShading: true, roughness: 1 })); disc.position.y = -.3; scene.add(disc);
   const G = buildMonster(q.mon); scene.add(G.root);
-  const H = buildHunter(save.weapon, save.w[save.weapon], save.armor); H.root.position.set(4.6, 0, 4.2); H.root.rotation.y = -2.2; H.armR.rotation.x = -.5; scene.add(H.root);
+  const H = buildHunter(save.weapon, weaponLook(save, save.weapon), save.armor); H.root.position.set(4.6, 0, 4.2); H.root.rotation.y = -2.2; H.armR.rotation.x = -.5; scene.add(H.root);
   const amb = buildAmbience(scene, d.biome, B);
   const cam = new THREE.PerspectiveCamera(42, 1, .2, 200);
   preview = { scene, cam, G, H, d, amb, t: 0 }; resize();
@@ -131,6 +133,54 @@ let moreOpen = false;
 // ---------- hub ----------
 const need = (cost) => Object.entries(cost).map(([k, n]) => ({ k, n, have: save.mats[k] || 0 }));
 const canPay = (u, kind) => save.shards >= u.shards && need(u[kind]).every((x) => x.have >= x.n);
+// ---------- weapon tree (2026-12-13) ----------
+const EL_ICON = { none: '⚙️', raw: '⚔️', poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
+const rankN = (n) => t('rank_n').replace('{n}', n);
+const elName = (e) => t('el_' + e);
+const nodeName = (id, k) => { const n = FORGE[id]; return n ? (n.src ? t('m_' + n.src) : t('t_iron')) + ' ' + t('w_' + k) : ''; };
+const payable = (n) => save.shards >= n.shards && need(n.mats).every((x) => x.have >= x.n);
+const topRank = (k) => Math.max(...save.wo[k].map((id) => FORGE[id].rank));
+// Monsters, in story order, an element bites (weak > 1).
+function strongVs(e) { const seen = new Set(); return QUESTS.map((q) => q.mon).filter((m) => (ELEM_WEAK[m]?.[e] || 0) > 1 && !seen.has(m) && seen.add(m)); }
+function shortOf(n) {
+  const l = need(n.mats).filter((x) => x.have < x.n).map((x) => `${matName(x.k)} ${x.n - x.have}`);
+  if (save.shards < n.shards) l.push(`${t('currency')} ${(n.shards - save.shards).toLocaleString()}`);
+  return l;
+}
+let forgeKind = null, forgeSel = null;
+function forgeTree(k) {
+  const own = save.wo[k], eq = save.we[k], sel = FORGE[forgeSel] ? forgeSel : eq;
+  const head = `<div class="tr-r tr-h"><span class="rk"></span>${ELEMS.map((e) => `<span class="nd e-${e}" title="${elName(e)}">${EL_ICON[e]}<i>${elName(e)}</i></span>`).join('')}</div>`;
+  let rows = '';
+  for (let r = 1; r <= ATK.length; r++) {
+    rows += `<div class="tr-r"><span class="rk">${r}</span>` + ELEMS.map((e) => {
+      const id = r === 1 && e === 'raw' ? 'iron1' : e + r, n = FORGE[id];
+      if (!n) return '<span class="nd none"></span>';
+      const st = own.includes(id) ? 'own' : canForgeFrom(own, id) ? (payable(n) ? 'can' : 'next') : 'lock';
+      const up = FORGE[e === 'raw' && r === 2 ? 'iron1' : e + (r - 1)] ? ' up' : '';
+      return `<button class="nd e-${n.elem} ${st}${id === eq ? ' eq' : ''}${id === sel ? ' sel' : ''}${up}" data-node="${id}" title="${nodeName(id, k)} · ${rankN(r)}">${EL_ICON[n.elem]}</button>`;
+    }).join('') + '</div>';
+  }
+  return `<div class="tree">${head}${rows}</div>` + nodeDetail(k, sel) + `<p class="fhint">${t('f_tree_hint')}</p>`;
+}
+function nodeDetail(k, id) {
+  const n = FORGE[id], own = save.wo[k], owned = own.includes(id), eq = save.we[k] === id;
+  const vs = n.elem === 'none' ? t('f_iron') : n.elem === 'raw' ? t('f_raw_all') : strongVs(n.elem).map((m) => t('mon_' + m)).join(', ') || t('none');
+  const cost = owned ? '' : need(n.mats).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}">${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= n.shards ? 'ok' : 'no'}">${n.shards} ${t('currency')}</span>`;
+  const act = eq ? `<span class="mx">${t('equipped')}</span>` : owned ? `<button class="up" data-equip="${id}">${t('equip')}</button>`
+    : canForgeFrom(own, id) ? `<button class="up" data-forge="${id}" ${payable(n) ? '' : 'disabled'}>${t('f_forge')}</button>` : `<span class="mx lk">${t('f_need_prev').replace('{n}', n.rank - 1)}</span>`;
+  return `<div class="fr nd-d"><div class="fh"><b>${EL_ICON[n.elem]} ${nodeName(id, k)}</b><span class="tier">${rankN(n.rank)} · ${elName(n.elem)}</span></div>
+    <div class="fs">${t('atk')} ${ATK[n.rank - 1]}${eq ? '' : ` (${t('f_now')} ${ATK[save.w[k] - 1]})`}<br>${t('f_strong')}: ${vs}</div><div class="fc">${cost}</div>${act}</div>`;
+}
+function nextWeapon(k) {
+  const own = save.wo[k], top = topRank(k), name = t('w_' + k);
+  if (top >= ATK.length) return { name, ready: false, text: t('r_maxed') };
+  const opts = nodesAt(top + 1).filter((n) => canForgeFrom(own, n.id)), ready = opts.filter(payable);
+  if (ready.length) return { name, ready: true, text: t('r_ready') + ' → ' + ready.map((n) => EL_ICON[n.elem] + ' ' + nodeName(n.id, k)).join(', ') };
+  const gap = (n) => need(n.mats).reduce((a, x) => a + Math.max(0, x.n - x.have), 0) + Math.max(0, n.shards - save.shards) / 1000;
+  const best = opts.sort((a, b) => gap(a) - gap(b))[0];
+  return { name, ready: false, text: `${EL_ICON[best.elem]} ${nodeName(best.id, k)}: ${shortOf(best).join(', ')} ${t('r_short')}` };
+}
 // Pre-hunt brief: difficulty, weak/breakable parts, main attacks, drops and recommended gear.
 function attackName(d, key) {
   if (d.atkLabel?.[key]) return t('a_' + d.atkLabel[key]);
@@ -145,22 +195,26 @@ function questInfo(q) {
   const brk = ['head', 'arms', 'tail'].filter((k) => d.brk[k] != null).map((k) => partName(q.mon, k));
   const atks = Object.entries(d.atks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => attackName(d, k));
   const low = save.w[save.weapon] < rec || save.armor < rec;
+  const el = monsterElems(q.mon), myEl = FORGE[save.we[save.weapon]]?.elem, em = elemMult(q.mon, myEl);
+  const elTag = el.weak.length ? `<span class="tg el"><em>${t('qi_elem')}</em>${el.weak.map((e) => EL_ICON[e] + ' ' + elName(e)).join(', ')}</span>` : '';
+  const fit = myEl && myEl !== 'none' && myEl !== 'raw' ? (em > 1 ? `<span class="tg good">${EL_ICON[myEl]} ${t('qi_el_good')}</span>` : em < 1 ? `<span class="tg lo">${EL_ICON[myEl]} ${t('qi_el_bad')}</span>` : '') : '';
   const drops = lootTable(q).map((x) => `<span class="mt">${matName(x.k)}${x.cond ? `<small>${t(x.cond)}</small>` : ''}</span>`).join('');
-  return `<details class="qmore" ${moreOpen ? 'open' : ''}><summary><span class="qtags"><span class="tg wk"><em>${t('qi_weak')}</em><b>${weak.join(', ') || t('none')}</b></span><span class="tg"><em>${t('qi_break')}</em>${brk.join(', ') || t('none')}</span>${d.brk.legs != null ? `<span class="tg"><em>${t('qi_down')}</em>${t('part_legs')}</span>` : ''}${low ? `<span class="tg lo">${t('qi_rec_low')}</span>` : ''}<span class="tg more">${t('more_info')}</span></span></summary>
+  return `<details class="qmore" ${moreOpen ? 'open' : ''}><summary><span class="qtags"><span class="tg wk"><em>${t('qi_weak')}</em><b>${weak.join(', ') || t('none')}</b></span><span class="tg"><em>${t('qi_break')}</em>${brk.join(', ') || t('none')}</span>${elTag}${fit}${d.brk.legs != null ? `<span class="tg"><em>${t('qi_down')}</em>${t('part_legs')}</span>` : ''}${low ? `<span class="tg lo">${t('qi_rec_low')}</span>` : ''}<span class="tg more">${t('more_info')}</span></span></summary>
     <div class="row2"><em>${t('qi_atks')}</em><span>${atks.join(', ')}</span></div>
-    <div class="row2"><em>${t('qi_rec')}</em><span>${t(TIERS[rec - 1])} ${t('qi_rec_tier')}</span></div>
+    ${el.resist.length ? `<div class="row2"><em>${t('qi_resist')}</em><span>${el.resist.map((e) => EL_ICON[e] + ' ' + elName(e)).join(', ')}</span></div>` : ''}
+    <div class="row2"><em>${t('qi_rec')}</em><span>${rankN(rec)} ${t('qi_rec_up')}</span></div>
     <div class="row2"><em>${t('qi_drops')}</em></div><div class="drops">${drops}</div></details>`;
 }
 // Result card guidance: what the equipped weapon and the armor still need for their next tier.
 function nextUpgrades() {
-  return [[save.weapon, t('w_' + save.weapon), save.w[save.weapon], 'w'], ['armor', t('armor'), save.armor, 'a']].map(([, name, tier, kind]) => {
+  return [nextWeapon(save.weapon), ...[['armor', t('armor'), save.armor, 'a']].map(([, name, tier, kind]) => {
     const u = UPG[tier];
     if (!u) return { name, ready: false, text: t('r_maxed') };
     if (canPay(u, kind)) return { name, ready: true, text: t('r_ready') + ' → ' + t(TIERS[tier]) };
     const short = need(u[kind]).filter((x) => x.have < x.n).map((x) => `${matName(x.k)} ${x.n - x.have}`);
     if (save.shards < u.shards) short.push(`${t('currency')} ${(u.shards - save.shards).toLocaleString()}`);
     return { name, ready: false, text: short.join(', ') + ' ' + t('r_short') };
-  });
+  })];
 }
 // ---------- settings ----------
 function openSettings() {
@@ -234,7 +288,7 @@ function renderHub() {
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(reveal)); else reveal(); }
   // loadout
-  $('loadout').innerHTML = Object.keys(WTYPES).map((k) => `<button class="wp ${save.weapon === k ? 'sel' : ''}" data-w="${k}" title="${t(TIERS[save.w[k] - 1])} · ${t('atk')} ${ATK[save.w[k] - 1]}">${ICON[k] || ''}<b>${t('w_' + k)}</b><span>${t(TIERS[save.w[k] - 1])} · ${ATK[save.w[k] - 1]}</span></button>`).join('')
+  $('loadout').innerHTML = Object.keys(WTYPES).map((k) => { const n = FORGE[save.we[k]]; return `<button class="wp ${save.weapon === k ? 'sel' : ''}" data-w="${k}" title="${nodeName(n.id, k)} · ${rankN(n.rank)} · ${elName(n.elem)} · ${t('atk')} ${ATK[save.w[k] - 1]}">${ICON[k] || ''}<b>${t('w_' + k)}</b><span>${EL_ICON[n.elem]}${n.rank} · ${ATK[save.w[k] - 1]}</span></button>`; }).join('')
     + `<div class="wp ar" title="${t(TIERS[save.armor - 1])} · ${t('def')} ${ARMOR[save.armor - 1].def}">${ICON.armor}<b>${t('armor')}</b><span>${t(TIERS[save.armor - 1])} · ${ARMOR[save.armor - 1].def}</span></div>`;
   // forge
   const row = (key, name, tier, kind, stat) => {
@@ -243,8 +297,9 @@ function renderHub() {
       <div class="fs">${stat}</div><div class="fc">${costHtml}</div>
       ${u ? `<button class="up" data-up="${key}" ${canPay(u, kind) ? '' : 'disabled'}>${t('upgrade')}</button>` : `<span class="mx">${t('max')}</span>`}</div>`;
   };
-  $('forge').innerHTML = Object.keys(WTYPES).map((k) => { const tr = save.w[k]; return row(k, t('w_' + k), tr, 'w', `${t('atk')}: ${ATK[tr - 1]}${tr < ATK.length ? ' → ' + ATK[tr] : ''}`); }).join('')
-    + row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`);
+  const fk = forgeKind && (forgeKind === 'armor' || WTYPES[forgeKind]) ? forgeKind : save.weapon;
+  $('forge').innerHTML = `<div class="fk">${[...Object.keys(WTYPES), 'armor'].map((k) => `<button class="fkb ${fk === k ? 'on' : ''}" data-fk="${k}" title="${k === 'armor' ? t('armor') : t('w_' + k)}">${ICON[k]}<b>${k === 'armor' ? t('armor') : t('w_' + k)}</b>${k === 'armor' ? `<span>${save.armor}</span>` : `<span>${EL_ICON[FORGE[save.we[k]].elem]}${save.w[k]}</span>`}</button>`).join('')}</div>`
+    + (fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`));
   const inv = Object.entries(save.mats).filter(([, n]) => n > 0);
   $('inv').innerHTML = `<h4>${t('mats')}</h4>` + (inv.length ? inv.map(([k, n]) => `<span class="mt">${matName(k)}: ${n}</span>`).join('') : `<span class="mt">${t('none')}</span>`);
   // controls
@@ -259,9 +314,22 @@ $('hub').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; initAudio();
   if (b.dataset.q) { sel = b.dataset.q; if (QUESTS.find((x) => x.id === sel)?.mon==='warrok') void loadWarrok(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
+  else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; sfx('ui'); renderHub(); }
+  else if (b.dataset.node) { forgeSel = b.dataset.node; sfx('ui'); renderHub(); }
+  else if (b.dataset.equip || b.dataset.forge) {
+    const k = forgeKind && WTYPES[forgeKind] ? forgeKind : save.weapon, id = b.dataset.equip || b.dataset.forge, n = FORGE[id];
+    if (!n || !WTYPES[k]) return;
+    if (b.dataset.forge) {
+      if (!canForgeFrom(save.wo[k], id) || !payable(n)) return;
+      save.shards -= n.shards; for (const [m, c] of Object.entries(n.mats)) save.mats[m] -= c;
+      save.wo[k].push(id); sfx('forge');
+    } else { if (!save.wo[k].includes(id)) return; sfx('ui'); }
+    save.we[k] = id; save.w[k] = n.rank; forgeSel = id;
+    persist(); if (k === save.weapon) makePreview(); renderHub();
+  }
   else if (b.dataset.up) {
     const key = b.dataset.up, isA = key === 'armor', tier = isA ? save.armor : save.w[key], u = UPG[tier], kind = isA ? 'a' : 'w';
-    if (!u || !canPay(u, kind)) return;
+    if (!isA || !u || !canPay(u, kind)) return; // weapons forge on the tree (data-forge)
     save.shards -= u.shards; for (const [k, n] of Object.entries(u[kind])) save.mats[k] -= n;
     if (isA) save.armor++; else save.w[key]++;
     persist(); sfx('forge'); makePreview(); renderHub();
@@ -394,6 +462,7 @@ function onHuntEnd(res) {
   const rows = [[t('time'), fmtT(res.time) + (rec ? ' · ' + t('record') : '') + (trial ? ' · DEBUG' : '')], [t('faints'), res.carts],
     [t('r_breaks'), broken.length ? broken.map((k) => partName(q.mon, k)).join(', ') : t('none')], [t('r_topples'), st.topples],
     [t('r_damage'), st.damage.toLocaleString() + (st.hits ? ' · ' + t('r_weak') + ' ' + Math.round(st.weak / st.hits * 100) + '%' : '')]];
+  if (st.elem) rows.push([t('r_elem'), st.elem + ' · ' + Math.round(st.elem / Math.max(1, st.hits) * 100) + '%']);
   if (Number.isFinite(q.size)) rows.push([t('r_size'), sizeLabel(q.size) + (sizeRec ? ' · ' + t(sizeRec) : '')]);
   if (res.win && !trial) { rows.push([t('reward'), q.shards + ' ' + t('currency')], [t('gold'), '+' + q.gold]); }
   $('resRows').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');

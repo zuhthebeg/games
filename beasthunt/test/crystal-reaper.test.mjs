@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {T,buildMonsterActor} from './monster-weapon-fixture.mjs';
-const {MONSTERS,QUESTS,PREFIX,rollLoot,lootTable,questStars,questOpen,UPG,TIERS}=await import('../js/data.js');
+const {MONSTERS,QUESTS,PREFIX,rollLoot,lootTable,questStars,questOpen,UPG,TIERS,FORGE}=await import('../js/data.js');
 const {Sim}=await import('../js/sim.js');
 const {MONSTER_SUPPORTS}=await import('../js/monster-supports.js');
 const {BIOMES,ARMOR_COL,WPN_COL}=await import('../js/models.js');
@@ -24,7 +24,7 @@ test('reaper breaks crown, scythes and tail; each break pays its own material',(
  assert.equal(none.c_blade,undefined);assert.equal(none.c_tail,undefined);assert.equal(all.c_blade,2);assert.equal(all.c_tail,2);assert.equal(all.c_horn,none.c_horn+1);
  const table=lootTable(q12).map(r=>r.k);assert.deepEqual(table,['c_hide','c_fang','c_horn','c_horn','c_blade','c_tail']);
  // The reaper forges the fifth tier (index 4), right after the three beasts.
- assert.equal(TIERS[4],'t_crystal');for(const k of Object.keys(UPG[4].w))assert.match(k,/^c_/);
+ assert.equal(TIERS[4],'t_crystal');for(const k of Object.keys(FORGE.crystal5.mats))assert.match(k,/^c_/);
  for(const k of Object.keys(UPG[4].a))assert.match(k,/^(c_|e_tail$)/);
 });
 test('reaper names and attack labels exist in all three languages',()=>{

@@ -39,10 +39,14 @@ test('settings sanitize, persist, and map graphics quality onto lowfx',()=>{
  assert.equal(qualityHref('https://game.cocy.io/beasthunt/?lowfx=1','low'),null);
 });
 test('every forge step a quest recommends can be paid from quests before it',async()=>{
- const {UPG}=await import('../js/data.js');
+ const {UPG,nodesAt}=await import('../js/data.js');
  for(const [i,q] of QUESTS.entries()){
   const drops=new Set(QUESTS.slice(0,i).flatMap(x=>lootTable(x).map(r=>r.k)));
-  for(let tier=1;tier<QUEST_REC[q.id];tier++)for(const kind of ['w','a'])for(const k of Object.keys(UPG[tier][kind]))assert.ok(drops.has(k),q.id+' needs '+k+' for tier '+(tier+1));
+  for(let tier=1;tier<QUEST_REC[q.id];tier++){
+   for(const k of Object.keys(UPG[tier].a))assert.ok(drops.has(k),q.id+' armor needs '+k+' for tier '+(tier+1));
+   // Weapons: at least one line of that rank is payable from earlier drops.
+   assert.ok(nodesAt(tier+1).some(n=>Object.keys(n.mats).every(k=>drops.has(k))),q.id+' has no weapon line for rank '+(tier+1));
+  }
   const income=QUESTS.slice(0,i).reduce((n,x)=>n+x.shards,0),cost=UPG.slice(1,QUEST_REC[q.id]).reduce((n,u)=>n+u.shards,0);
   assert.ok(income*2>=cost,q.id+' shards');
  }

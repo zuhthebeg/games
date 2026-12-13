@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules } from './data.js?v=20261213bh30';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules, elemOfSave, elemMult } from './data.js?v=20261213bh30';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -115,6 +115,9 @@ export class Sim {
     const d = this.def, maxHp = 100 + ARMOR[save.armor - 1].hp;
     const player = { x: 0, z: -30, yaw: 0, hp: maxHp, maxHp, st: 100, stDelay: 0, state: 'idle', t: 0, inv: 0, walk: 0, moving: 0, potions: POTIONS, cur: null, hits: 0, combo: 0, mv: 1, kbx: 0, kbz: 0, clv: 0, healLeft: 0, spin: 0 };
     Object.assign(player, { id: 'p1', weapon: save.weapon, tier: save.w[save.weapon], armor: save.armor, lock: true, input: neutralInput(), buffer: {}, lastDamageTick: -100000, contribution: 0 });
+    // Weapon element (tree, 2026-12-13): only stored when the hunter carries one, so iron
+    // hunts keep their snapshots byte-identical.
+    { const elem = elemOfSave(save); if (elem !== 'none') player.elem = elem; }
     this.players = [player]; this.activeId = player.id;
     const mhp = Math.round(d.hp * this.hr.hp);
     const brkParts = { head: 0, legs: 0 };
@@ -584,10 +587,10 @@ export class Sim {
   claimHit(part,raw,x,z,mv,moveId,actionTick,hy) {
     const m=this.m,p=this.p;
     if(m.state==='dead') return;
-    const mult=this.def.parts[part]*(m.state==='topple'?1.1:1)*(m.guard?(m.broke.tail?.6:.2):1);
-    const damage=Math.max(1,Math.round(raw*mult*(.95+this.random()*.1)));
+    const mult=this.def.parts[part]*(m.state==='topple'?1.1:1)*(m.guard?(m.broke.tail?.6:.2):1),em=this.elemFactor(p);
+    const damage=Math.max(1,Math.round(raw*mult*em*(.95+this.random()*.1)));
     const y=hy??this.hitY(part),weak=mult>=1.2;
-    this.emit('hit',{x,y:y+.6,z,damage,cls:weak?'weak':mult<.9?'dull':'',playerId:p.id});
+    this.emit('hit',{x,y:y+.6,z,damage,cls:(weak?'weak':mult<.9?'dull':'')+this.elemCls(p,em),playerId:p.id});
     this.burst(weak?'weak':'spark',x,y,z,mv>1.4?12:6,mv>1.4?7:4.5,.35);
     this.sound(mv>1.4?'hitBig':'hit');if(weak)this.sound('weak');
     this.stop=Math.max(this.stop,mv>1.4?.11:mv>.6?.06:.025);this.emit('shake',{amount:mv>1.4?.45:.12});
@@ -596,15 +599,20 @@ export class Sim {
       moveId:moveId??moveIdOf(p)});
   }
 
+  // Weapon element against this monster (weapon tree, 2026-12-13). Iron is 'none' (1).
+  elemFactor(p) { return elemMult(this.q.mon, p?.elem); }
+  // Damage-number class for an element hit: el-<elem> when it bites, el-res when resisted.
+  elemCls(p, em) { const e = p?.elem; return !e || e === 'none' || e === 'raw' ? '' : em > 1 ? ' el el-' + e : em < 1 ? ' el-res' : ''; }
+
   // ---------- monster ----------
   // Hit height for effects: the middle of the part's band, unless the blow says.
   hitY(part) { const [y0, y1] = this.partBand(part); return (y0 + Math.min(y1, y0 + 2.4)) / 2; }
   hitMonster(part, raw, x, z, mv, moveId, actionTick, hy) {
     if (this.network?.role === 'owner') return this.claimHit(part,raw,x,z,mv,moveId,actionTick,hy);
     const m = this.m, d = this.def; if (m.state === 'dead') return;
-    const mult = d.parts[part] * (m.state === 'topple' ? 1.1 : 1) * (m.guard ? (m.broke.tail ? .6 : .2) : 1), dmg = Math.max(1, Math.round(raw * mult * (.95 + this.random() * .1)));
+    const mult = d.parts[part] * (m.state === 'topple' ? 1.1 : 1) * (m.guard ? (m.broke.tail ? .6 : .2) : 1), em = this.elemFactor(this.p), dmg = Math.max(1, Math.round(raw * mult * em * (.95 + this.random() * .1)));
     m.hp -= dmg; this.dmgDealt += dmg; this.p.lastDamageTick = this.tick; this.p.contribution += dmg; if (this.players.length > 1) addThreat(this.p, dmg, this.tick); m.stag += dmg; const y = hy ?? this.hitY(part), weak = mult >= 1.2;
-    this.emit('hit', { x, y: y + .6, z, damage: dmg, cls: weak ? 'weak' : mult < .9 ? 'dull' : '', playerId: this.p.id });
+    this.emit('hit', { x, y: y + .6, z, damage: dmg, cls: (weak ? 'weak' : mult < .9 ? 'dull' : '') + this.elemCls(this.p, em), playerId: this.p.id });
     this.burst(weak ? 'weak' : 'spark', x, y, z, mv > 1.4 ? 12 : 6, mv > 1.4 ? 7 : 4.5, .35);
     this.sound(mv > 1.4 ? 'hitBig' : 'hit'); if (weak) this.sound('weak');
     this.stop = Math.max(this.stop, mv > 1.4 ? .11 : mv > .6 ? .06 : .025); this.emit('shake', { amount: mv > 1.4 ? .45 : .12 });

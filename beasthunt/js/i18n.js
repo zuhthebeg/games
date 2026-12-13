@@ -188,6 +188,19 @@ Object.assign(D['zh-TW'], { w_hm: '鐵鎚', w_ln: '騎槍', ko: '擊暈！', c_h
 Object.assign(D.ko, { look_next: '다음 외형', look_2: '어깨 갑옷', look_3: '강철 팔보호대·테두리', look_4: '겹어깨판·목 보호대', look_5: '금장 장식·보석', look_6: '어깨 가시', look_7: '빛나는 문양', look_8: '머리 장식', look_9: '큰 어깨판·세 번째 가시', look_10: '따라다니는 등불 정령' });
 Object.assign(D.en, { look_next: 'Next look', look_2: 'Shoulder plates', look_3: 'Steel bracers and rims', look_4: 'Layered pauldrons and neck guard', look_5: 'Gold trim and gems', look_6: 'Shoulder spikes', look_7: 'Glowing runes', look_8: 'Circlet', look_9: 'Great pauldrons and a third spike', look_10: 'A lantern wisp that follows you' });
 Object.assign(D['zh-TW'], { look_next: '下一階外觀', look_2: '肩甲', look_3: '鋼製護腕與鑲邊', look_4: '疊層肩甲與護頸', look_5: '金飾與寶石', look_6: '肩部尖刺', look_7: '發光紋樣', look_8: '頭飾', look_9: '巨型肩甲與第三根尖刺', look_10: '隨身環繞的燈火精靈' });
+// Weapon tree (2026-12-13): element lines, node names and the forge's words.
+Object.assign(D.ko, { el_none: '속성 없음', el_raw: '무속성', el_poison: '독', el_ice: '얼음', el_thunder: '번개', el_fire: '불', el_crystal: '수정',
+  rank_n: '{n}단계', f_now: '지금', f_forge: '만들기', f_strong: '효과 좋은 상대', f_raw_all: '모든 몬스터에 피해 +5%', f_iron: '속성 없는 기본 무기', f_need_prev: '{n}단계 무기가 먼저 필요해요',
+  f_tree_hint: '한 단계 아래 무기만 있으면 어느 속성 갈래로든 만들 수 있어요. 만든 무기는 그대로 남아서 사냥감에 맞게 바꿔 낄 수 있어요. 약점 속성은 피해 +30%, 내성 속성은 −20%.',
+  qi_elem: '약점 속성', qi_resist: '내성 속성', qi_el_good: '속성 유리', qi_el_bad: '속성 불리', qi_rec_up: '이상', r_elem: '속성 적중' });
+Object.assign(D.en, { el_none: 'No element', el_raw: 'Raw', el_poison: 'Poison', el_ice: 'Ice', el_thunder: 'Thunder', el_fire: 'Fire', el_crystal: 'Crystal',
+  rank_n: 'Rank {n}', f_now: 'now', f_forge: 'Forge', f_strong: 'Strong against', f_raw_all: '+5% damage against every monster', f_iron: 'The plain starting weapon', f_need_prev: 'Needs a rank {n} weapon first',
+  f_tree_hint: 'Any weapon one rank lower can be forged into any element line. Forged weapons stay, so you can switch to suit the hunt. A weak element deals +30%, a resisted one -20%.',
+  qi_elem: 'Weak to', qi_resist: 'Resists', qi_el_good: 'Element fits', qi_el_bad: 'Element resisted', qi_rec_up: 'or higher', r_elem: 'Element hits' });
+Object.assign(D['zh-TW'], { el_none: '無屬性', el_raw: '物理', el_poison: '毒', el_ice: '冰', el_thunder: '雷', el_fire: '火', el_crystal: '晶',
+  rank_n: '{n}階', f_now: '目前', f_forge: '鍛造', f_strong: '有效對象', f_raw_all: '對所有魔物傷害 +5%', f_iron: '無屬性的基本武器', f_need_prev: '需要先有{n}階武器',
+  f_tree_hint: '只要有低一階的武器，就能鍛造任何屬性分支。打造過的武器會保留，可依獵物隨時更換。弱點屬性傷害 +30%，抗性屬性 -20%。',
+  qi_elem: '弱點屬性', qi_resist: '抗性屬性', qi_el_good: '屬性有利', qi_el_bad: '屬性不利', qi_rec_up: '以上', r_elem: '屬性命中' });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
 try {

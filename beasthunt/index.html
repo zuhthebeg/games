@@ -145,6 +145,33 @@ html[lang=zh-Hant] #heroName,html[lang=zh-Hant] h4,html[lang=zh-Hant] .qn,html[l
 .up{grid-column:2;grid-row:1/4;padding:10px 14px;font-size:16px;border-radius:8px;color:#1b1206;background:linear-gradient(#f4d58a,#d9a441)}
 .up:disabled{background:#3a3229;color:#7d7262;cursor:default}.mx{grid-column:2;grid-row:1/4;color:var(--gold);font-size:13px}
 h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
+/* weapon tree (2026-12-13): weapon picker, six element lines by ten ranks, node detail */
+.fk{display:flex;gap:4px;margin-bottom:8px}
+.fkb{display:flex;flex-direction:column;align-items:center;gap:1px;flex:1;min-width:0;padding:5px 2px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid #3a3025;color:#cdbfa6}
+.fkb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fkb b{font-weight:400;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.fkb span{font-size:10px;color:#9d8f78}
+.fkb.on{border-color:var(--gold);color:var(--gold);background:rgba(233,196,106,.12)}
+.tree{display:flex;flex-direction:column;gap:5px;padding:2px 0 8px}
+.tr-r{display:grid;grid-template-columns:16px repeat(6,minmax(0,1fr));gap:4px;align-items:center}
+.rk{font-size:10px;color:#8a7c66;text-align:center}
+.nd{position:relative;height:28px;border-radius:7px;border:1px solid #3a3025;background:rgba(0,0,0,.35);font-size:14px;line-height:26px;text-align:center;padding:0;filter:grayscale(1);opacity:.32}
+.nd.none{border:0;background:none}
+.tr-h .nd{height:auto;border:0;background:none;filter:none;opacity:1;font-size:15px;line-height:1.15;display:flex;flex-direction:column;align-items:center}
+.tr-h .nd i{font-style:normal;font-size:9px;color:#9d8f78;white-space:nowrap}
+.nd.up::before{content:"";position:absolute;left:50%;top:-7px;height:6px;width:2px;margin-left:-1px;background:#4a3c2b}
+.nd.own{filter:none;opacity:1;border-color:#7a6238;background:rgba(233,196,106,.1)}
+.nd.own.up::before{background:#9d7f45}
+.nd.can{filter:none;opacity:1;border-color:var(--green);animation:ndp 1.6s ease-in-out infinite}
+.nd.next{filter:grayscale(.35);opacity:.78;border-style:dashed;border-color:#8a7c66}
+.nd.e-fire.own{background:rgba(255,122,58,.2)}.nd.e-ice.own{background:rgba(143,224,255,.18)}.nd.e-thunder.own{background:rgba(255,226,90,.16)}.nd.e-poison.own{background:rgba(155,227,90,.16)}.nd.e-crystal.own{background:rgba(199,155,255,.2)}
+.nd.eq{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset,0 0 10px rgba(233,196,106,.55)}
+.nd.sel{outline:2px solid #fff;outline-offset:1px}
+@keyframes ndp{0%,100%{box-shadow:0 0 0 1px var(--green) inset}50%{box-shadow:0 0 0 1px var(--green) inset,0 0 10px rgba(120,220,140,.6)}}
+.nd-d{border-top:1px solid #33291f}.nd-d .fh b{font-size:15px}
+.mx.lk{font-size:11px;color:#9d8f78;max-width:8.5em;text-align:right;line-height:1.3}
+.fhint{font-size:11px;color:#9d8f78;line-height:1.45;margin:6px 2px 2px}
+.tg.good{border-color:#3d7a4a;color:#9fe0a8}
+
 .mt{display:inline-block;margin:0 5px 5px 0;padding:4px 9px;border-radius:6px;background:rgba(255,255,255,.07);font-size:12px}
 /* controls (help overlay) */
 #controls{display:grid;grid-template-columns:1fr auto;gap:0;text-align:left;margin:8px 0 4px;font-size:15px}
@@ -286,6 +313,7 @@ html[lang=en] #tTag{letter-spacing:.24em}
 #dmg{position:absolute;inset:0;overflow:hidden}
 .dn{position:absolute;font-size:22px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;transform:translate(-50%,-50%);animation:dn .7s ease-out forwards;pointer-events:none}
 .dn.weak{color:#ffb32a;font-size:30px}.dn.dull{color:#9aa3ad;font-size:18px}
+.dn.el{font-size:27px}.dn.weak.el{font-size:32px}.dn.el-fire{color:#ff7a3a}.dn.el-ice{color:#8fe0ff}.dn.el-thunder{color:#ffe25a}.dn.el-poison{color:#9be35a}.dn.el-crystal{color:#d2b0ff}.dn.el-res{opacity:.7}
 #flash{position:absolute;inset:0;box-shadow:inset 0 0 120px 40px rgba(226,60,40,.8);opacity:0}#flash.on{animation:flash .45s ease-out}
 @keyframes toast{0%{opacity:0;transform:scale(1.5)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 @keyframes dn{0%{opacity:0;transform:translate(-50%,-30%) scale(1.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-170%)}}

@@ -14,24 +14,25 @@ export const DMG_SCALE = 0.3;
 // Late-roll contact mitigation after the existing 0.38s invulnerability.
 export const ROLL_HIT_MULT = .5;
 
-// UPG[i] = cost to go from tier i to tier i+1.
+// UPG[i] = cost to go from tier i to tier i+1: shards (shared with the weapon tree's ranks)
+// and armor materials. Weapons forge on the tree (FORGE below) since 2026-12-13.
 export const UPG = [null,
-  { shards: 300, w: { b_hide: 2, b_fang: 2, b_horn: 1 }, a: { b_hide: 3, b_fang: 1 } },
-  // Swamp Weaver (q13) joins the second recipe: one fang for the weapon, silk hide for the armor.
-  { shards: 800, w: { f_hide: 2, f_fang: 2, f_horn: 1, v_fang: 1 }, a: { f_hide: 3, f_fang: 1, b_tail: 1, v_hide: 2 } },
-  // Gale Wing (q14) joins the third recipe: a wing blade for the weapon, storm hide for the armor.
-  { shards: 1800, w: { e_hide: 2, e_fang: 2, e_horn: 1, g_blade: 1 }, a: { e_hide: 3, e_fang: 1, f_tail: 1, g_hide: 2 } },
-  // Crystal Reaper tier: hide and fangs plus one scythe shard; the armor wants a tail club.
-  { shards: 2500, w: { c_hide: 3, c_fang: 2, c_blade: 1, c_horn: 1 }, a: { c_hide: 4, c_fang: 1, c_tail: 1, e_tail: 1 } },
+  { shards: 300, a: { b_hide: 3, b_fang: 1 } },
+  // Swamp Weaver (q13): silk hide for the armor.
+  { shards: 800, a: { f_hide: 3, f_fang: 1, b_tail: 1, v_hide: 2 } },
+  // Gale Wing (q14): storm hide for the armor.
+  { shards: 1800, a: { e_hide: 3, e_fang: 1, f_tail: 1, g_hide: 2 } },
+  // Crystal Reaper tier: the armor wants a tail club.
+  { shards: 2500, a: { c_hide: 4, c_fang: 1, c_tail: 1, e_tail: 1 } },
   // Starforge: the heart crystals of the three changed ones (Maw, Mutant, Pumpkinhulk).
-  { shards: 5500, w: { b_gem: 1, f_gem: 1, e_gem: 1 }, a: { b_gem: 1, f_gem: 1, e_gem: 1, c_tail: 1 } },
-  { shards: 7500, w: { w_hide: 3, w_fang: 2, w_gem: 1 }, a: { w_hide: 4, w_horn: 2, w_claw: 1 } },
+  { shards: 5500, a: { b_gem: 1, f_gem: 1, e_gem: 1, c_tail: 1 } },
+  { shards: 7500, a: { w_hide: 4, w_horn: 2, w_claw: 1 } },
   // Chapter 4: each depth's monster forges the next tier.
-  { shards: 9500, w: { d_hide: 3, d_fang: 2, d_blade: 1, d_horn: 1 }, a: { d_hide: 4, d_fang: 1, d_tail: 1, w_horn: 1 } },
-  // Bastion Crab (q16): a pincer blade for the weapon, a battlement for the armor.
-  { shards: 11000, w: { k_hide: 3, k_fang: 2, k_blade: 1, k_horn: 1 }, a: { k_hide: 4, k_fang: 1, k_tail: 1, d_tail: 1 } },
-  // Source Lantern (q17): a fin ray for the weapon, a tail-fan crystal for the armor.
-  { shards: 13000, w: { l_hide: 3, l_fang: 2, l_blade: 1, l_horn: 1 }, a: { l_hide: 4, l_fang: 1, l_tail: 1, k_tail: 1 } },
+  { shards: 9500, a: { d_hide: 4, d_fang: 1, d_tail: 1, w_horn: 1 } },
+  // Bastion Crab (q16): a battlement for the armor.
+  { shards: 11000, a: { k_hide: 4, k_fang: 1, k_tail: 1, d_tail: 1 } },
+  // Source Lantern (q17): a tail-fan crystal for the armor.
+  { shards: 13000, a: { l_hide: 4, l_fang: 1, l_tail: 1, k_tail: 1 } },
 ];
 
 export const WTYPES = {
@@ -366,4 +367,118 @@ export function lootTable(q) {
   if (d.brk.arms != null) out.push({ k: p + (actor ? '_fang' : '_claw'), cond: 'brk_arms' });
   if (q.gem || q.hr) out.push({ k: p + '_gem', cond: null });
   return out;
+}
+
+// ---------- weapon tree (2026-12-13) ----------
+// Weapons no longer climb one fixed line. Each weapon type has six lines: raw and five
+// elements, each fed by the monsters of that element. A node of rank r can be forged from
+// ANY owned weapon of rank r-1 (same line or another), so one missing part never stalls the
+// climb: there is always another line at the same rank. Rank still sets attack (ATK[r-1]);
+// the line sets the element. Forged weapons are kept, so the hunter can bring the one the
+// target is weak to.
+export const ELEMS = Object.freeze(['raw', 'poison', 'ice', 'thunder', 'fire', 'crystal']);
+export const ELEM_COL = Object.freeze({ raw: null, poison: 0x9be35a, ice: 0x8fe0ff, thunder: 0xffe25a, fire: 0xff7a3a, crystal: 0xc79bff });
+// Damage factor of a weapon element against a monster. Raw (after iron) is a steady +5%;
+// an element is +30% where the monster is weak, +15% on a second weakness, -20% where it
+// resists, otherwise even. Iron ('none') is always 1.
+export const RAW_BONUS = 1.05;
+export const ELEM_WEAK = Object.freeze({
+  bramble: { fire: 1.3 },
+  weaver: { fire: 1.3, poison: .8 },
+  legacy_frost: { fire: 1.3, ice: .8 },
+  gale: { poison: 1.3, ice: 1.15, thunder: .8 },
+  legacy_ember: { ice: 1.3, fire: .8 },
+  reaper: { thunder: 1.3, crystal: .8 },
+  // The changed ones carry heart crystals lit by the reaper's light: a crystal edge forged
+  // from the reaper resonates with them.
+  boar: { crystal: 1.3, fire: 1.15 },
+  frost: { crystal: 1.3, fire: 1.15, ice: .8 },
+  ember: { crystal: 1.3, ice: 1.15, fire: .8 },
+  warrok: { crystal: 1.3, ice: 1.15, fire: .8 },
+  wyrm: { ice: 1.3, thunder: .8 },
+  crab: { thunder: 1.3, ice: .8 },
+  lantern: { poison: 1.3, crystal: .8 },
+});
+export function elemMult(mon, elem) {
+  if (!elem || elem === 'none') return 1;
+  if (elem === 'raw') return RAW_BONUS;
+  return ELEM_WEAK[mon]?.[elem] ?? 1;
+}
+// The element the monster is most weak to (for the quest brief), and what it resists.
+export function monsterElems(mon) {
+  const e = Object.entries(ELEM_WEAK[mon] || {});
+  return { weak: e.filter(([, v]) => v > 1).sort((a, b) => b[1] - a[1]).map(([k]) => k), resist: e.filter(([, v]) => v < 1).map(([k]) => k) };
+}
+// Recipes per line. [rank, source monster prefix (names the weapon), materials].
+// Rare parts (horn, tail, blade, claw, gem) only ever appear in their own line, and every
+// rank from 2 up has at least two lines with no rare part in common (see test).
+const R = (rank, src, mats) => ({ rank, src, mats });
+const LINES = {
+  raw: [R(2, 'b', { b_hide: 2, b_fang: 2, b_horn: 1 }), R(3, 'b', { b_hide: 3, b_fang: 2, b_tail: 1 }), R(4, 'b', { b_hide: 4, b_fang: 3, b_horn: 2 }),
+    R(5, 'b', { b_hide: 3, b_fang: 3, c_hide: 2, c_fang: 1 }), R(6, 'b', { b_gem: 1, b_hide: 3, b_tail: 1 }), R(7, 'b', { b_gem: 1, b_horn: 2, w_hide: 3, w_fang: 2 }),
+    R(8, 'd', { d_hide: 3, d_fang: 2, d_horn: 1, d_blade: 1 }), R(9, 'd', { d_tail: 1, d_horn: 1, k_hide: 3, k_fang: 2 }), R(10, 'd', { d_blade: 1, d_tail: 1, l_hide: 3, l_fang: 2 })],
+  poison: [R(2, 'v', { v_hide: 2, v_fang: 2, v_horn: 1 }), R(3, 'v', { v_hide: 3, v_fang: 2, v_blade: 1 }), R(4, 'v', { v_hide: 4, v_fang: 3, v_tail: 1 }),
+    R(5, 'v', { v_blade: 2, v_tail: 1, c_hide: 2, c_fang: 2 }), R(6, 'v', { v_hide: 4, v_horn: 2, c_tail: 1 }), R(7, 'v', { v_blade: 2, v_tail: 2, w_hide: 3, w_fang: 2 }),
+    R(8, 'v', { v_horn: 2, v_blade: 1, d_hide: 3, d_fang: 2 }), R(9, 'v', { v_tail: 2, k_hide: 3, k_fang: 2, k_horn: 1 }), R(10, 'v', { v_blade: 2, v_horn: 2, l_hide: 3, l_fang: 2 })],
+  ice: [R(3, 'f', { f_hide: 2, f_fang: 2, f_horn: 1 }), R(4, 'f', { f_hide: 3, f_fang: 2, f_tail: 1 }), R(5, 'f', { f_horn: 2, f_tail: 1, c_hide: 2, c_fang: 2 }),
+    R(6, 'f', { f_gem: 1, f_hide: 3, f_fang: 2 }), R(7, 'f', { f_gem: 1, f_tail: 2, w_hide: 3, w_fang: 2 }), R(8, 'f', { f_horn: 2, f_tail: 1, d_hide: 3, d_fang: 2 }),
+    R(9, 'k', { k_hide: 3, k_fang: 2, k_horn: 1, k_tail: 1 }), R(10, 'k', { k_blade: 1, k_tail: 1, l_hide: 3, l_fang: 2 })],
+  thunder: [R(3, 'g', { g_hide: 2, g_fang: 2, g_horn: 1 }), R(4, 'g', { g_hide: 3, g_fang: 2, g_blade: 1 }), R(5, 'g', { g_blade: 1, g_tail: 1, c_hide: 2, c_fang: 2 }),
+    R(6, 'g', { g_hide: 4, g_horn: 2, g_tail: 1, c_horn: 1 }), R(7, 'g', { g_blade: 2, g_tail: 1, w_hide: 3, w_fang: 2 }), R(8, 'g', { g_horn: 2, g_blade: 1, d_hide: 3, d_fang: 2 }),
+    R(9, 'g', { g_tail: 2, g_blade: 1, k_hide: 3, k_fang: 2 }), R(10, 'g', { g_horn: 2, g_tail: 1, l_hide: 3, l_fang: 2 })],
+  fire: [R(4, 'e', { e_hide: 2, e_fang: 2, e_horn: 1 }), R(5, 'e', { e_hide: 3, e_fang: 2, e_tail: 1, c_fang: 1 }), R(6, 'e', { e_gem: 1, e_hide: 3, e_horn: 1 }),
+    R(7, 'w', { w_hide: 3, w_fang: 2, w_gem: 1 }), R(8, 'w', { w_hide: 2, w_claw: 1, d_hide: 3, d_fang: 2 }), R(9, 'w', { w_gem: 1, e_tail: 1, k_hide: 3, k_fang: 2 }),
+    R(10, 'w', { w_horn: 1, w_gem: 1, l_hide: 3, l_fang: 2 })],
+  crystal: [R(5, 'c', { c_hide: 3, c_fang: 2, c_blade: 1, c_horn: 1 }), R(6, 'c', { c_hide: 3, c_horn: 2, c_tail: 1 }), R(7, 'c', { c_blade: 2, c_tail: 1, w_hide: 3, w_fang: 2 }),
+    R(8, 'c', { c_horn: 2, c_blade: 1, d_hide: 3, d_fang: 2 }), R(9, 'c', { c_tail: 2, c_blade: 1, k_hide: 3, k_fang: 2 }), R(10, 'l', { l_hide: 3, l_fang: 2, l_horn: 1, l_blade: 1 })],
+};
+export const IRON = 'iron1';
+// Node table: id → { id, line, elem, rank, src, mats, shards }. Shards per rank are the old
+// tier costs, so a rank costs what that tier used to.
+export const FORGE = (() => {
+  const out = { [IRON]: Object.freeze({ id: IRON, line: 'raw', elem: 'none', rank: 1, src: null, mats: Object.freeze({}), shards: 0 }) };
+  for (const [line, list] of Object.entries(LINES)) for (const r of list) {
+    const id = line + r.rank;
+    out[id] = Object.freeze({ id, line, elem: line, rank: r.rank, src: r.src, mats: Object.freeze(r.mats), shards: UPG[r.rank - 1].shards });
+  }
+  return Object.freeze(out);
+})();
+// The line each old tier was forged on, so an existing save keeps the weapons it made.
+export const LEGACY_NODES = Object.freeze([null, 'iron1', 'raw2', 'ice3', 'fire4', 'crystal5', 'crystal6', 'fire7', 'raw8', 'ice9', 'crystal10']);
+export const nodeOf = (id) => FORGE[id] || null;
+export const nodesAt = (rank) => Object.values(FORGE).filter((n) => n.rank === rank);
+// A node may be forged when one of its weapon type's owned nodes is one rank below it.
+export function canForgeFrom(owned, id) {
+  const n = FORGE[id]; if (!n || owned.includes(id)) return false;
+  return owned.some((o) => FORGE[o]?.rank === n.rank - 1);
+}
+// Bring a save's weapon block up to the tree: wo[k] = owned node ids, we[k] = equipped id,
+// w[k] = rank of the equipped node (what the sim and co-op already read as the tier).
+export function migrateForge(sv, kinds) {
+  sv.wo = sv.wo && typeof sv.wo === 'object' ? sv.wo : {};
+  sv.we = sv.we && typeof sv.we === 'object' ? sv.we : {};
+  for (const k of kinds) {
+    let own = Array.isArray(sv.wo[k]) ? sv.wo[k].filter((id) => FORGE[id]) : null;
+    if (!own || !own.length) {
+      const tier = Math.min(ATK.length, Math.max(1, Number.isInteger(sv.w?.[k]) ? sv.w[k] : 1));
+      own = LEGACY_NODES.slice(1, tier + 1);
+      sv.we[k] = LEGACY_NODES[tier];
+    }
+    if (!own.includes(IRON)) own.unshift(IRON);
+    sv.wo[k] = [...new Set(own)];
+    if (!own.includes(sv.we[k])) sv.we[k] = own.reduce((a, b) => (FORGE[b].rank > FORGE[a].rank ? b : a));
+    sv.w[k] = FORGE[sv.we[k]].rank;
+  }
+  return sv;
+}
+// The equipped element for a hunt save ({ weapon, w, we }); iron and unknown ids are 'none'.
+export function elemOfSave(save) {
+  const n = FORGE[save?.we?.[save?.weapon]];
+  return n && n.rank === save.w?.[save.weapon] ? n.elem : 'none';
+}
+// Weapon colour for the hunter model: element lines glow in their element, raw keeps the
+// old per-tier steel.
+export function weaponLook(save, k) {
+  const n = FORGE[save?.we?.[k]], tier = save?.w?.[k] || 1;
+  return n && ELEM_COL[n.elem] ? { tier, color: ELEM_COL[n.elem] } : tier;
 }

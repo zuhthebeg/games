@@ -1,6 +1,6 @@
 import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
-import {QUESTS,WTYPES,questOpen,moveOf,rollSize,sizeRules} from 'bh/data';
+import {QUESTS,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
 import {t} from 'bh/i18n';
 import {GuestSession} from './guest.js?v=20261213bh30';
@@ -23,7 +23,7 @@ export class Coop {
       onGameEvent:(type,e)=>{if(type==='event')this.event(e);}}));
     this.timer=setInterval(()=>this.service(),200);
   }
-  profile(){return {v:VERSION,save:{weapon:this.save.weapon,w:{...this.save.w},armor:this.save.armor}};}
+  profile(){return {v:VERSION,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor}};}
   status(key){this.lobby._setStatus(t(key));}
   service(){
     const ws=this.lobby._ws;
@@ -176,7 +176,7 @@ export class Coop {
       if(!this.roster.players.some(p=>p.user===id))continue;
       const p=b.sample(view);if(!p)continue;
       let r=this.remotes.get(id);
-      if(!r){const s=this.plan.roster[id].save,H=buildHunter(s.weapon,s.w[s.weapon],s.armor);h.scene.add(H.root);
+      if(!r){const s=this.plan.roster[id].save,H=buildHunter(s.weapon,weaponLook(s,s.weapon),s.armor);h.scene.add(H.root);
         const label=document.createElement('span');label.className='hunter-name';label.textContent=this.plan.roster[id].name;document.getElementById('names').append(label);
         r={H,label};this.remotes.set(id,r);}
       const a=this.actions.get(id)?.filter(a=>a.payload.startTick<=view).at(-1)?.payload;
