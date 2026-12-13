@@ -1,21 +1,21 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh40';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh41';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh40';
+import { VERSION } from './net/protocol.js?v=20261213bh41';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook } from 'bh/data';
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261213bh40';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261213bh41';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh40';
-import { hammerSwingAt } from './hammer-timing.js?v=20261213bh40';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh40';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh41';
+import { hammerSwingAt } from './hammer-timing.js?v=20261213bh41';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh41';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh40';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh40';
+import { GSSoundView } from './gs-sound.js?v=20261213bh41';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh41';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh40';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh41';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -109,7 +109,7 @@ export class Hunt {
     this.zonePool = [];
     // An ice spike per zone (Frost Tusk's stomp lines): a faceted cone that bursts out of the ground.
     const spg = new THREE.ConeGeometry(.55, 1, 5); spg.translate(0, .5, 0);
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 40; i++) {
       const d = new THREE.Mesh(disc, zm()), e = new THREE.Mesh(edge, zm()), r = new THREE.Mesh(ring, zm()), b = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xffffff })),
         sp = new THREE.Mesh(spg, new THREE.MeshStandardMaterial({ color: 0xbfefff, emissive: 0x2a6f9a, roughness: .15, metalness: .1, flatShading: true, transparent: true }));
       d.position.y = .05; e.position.y = .055; r.position.y = .3; for (const o of [d, e, r, b, sp]) { o.visible = false; o.renderOrder = 2; sc.add(o); } this.zonePool.push({ d, e, r, b, sp });
@@ -118,6 +118,7 @@ export class Hunt {
     for (let i = 0; i < 2; i++) { const core = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xfff8d8, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })), glow = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); core.visible = glow.visible = false; sc.add(core, glow); this.beams.push({ core, glow }); }
     // Mire Toad's tongue: a fleshy strip from the mouth, as long as the sim's m.tl.
     this.tongue = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0xd9566a, roughness: .35, emissive: 0x4a0f18 })); this.tongue.visible = false; sc.add(this.tongue);
+    this.lungeStreak = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffa03a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })); this.lungeStreak.visible = false; sc.add(this.lungeStreak);
     // Storm Pangolin's chain: jagged bolt pieces along m.chain, faint while it aims, bright when it strikes.
     this.chainBolts = [];
     for (let i = 0; i < 18; i++) { const o = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); o.visible = false; sc.add(o); this.chainBolts.push(o); }
@@ -405,7 +406,9 @@ export class Hunt {
       z.d.visible = z.e.visible = true; z.d.position.set(q.x, .05, q.z); z.e.position.set(q.x, .055, q.z);
       const rr = boom ? q.r : q.r * (.25 + .75 * k); z.d.scale.set(rr, 1, rr); z.e.scale.set(q.r, 1, q.r);
       z.d.material.color.setHex(boom ? 0xffffff : 0xff3a22); z.d.material.opacity = boom ? .55 * fade : .14 + .32 * k; z.e.material.color.setHex(col); z.e.material.opacity = boom ? .6 * fade : .7;
-      if (boom && q.k === 'spike') { const u = (q.t - q.d) / .8, h = q.r * 2.6 * Math.min(1, u * 4); z.sp.visible = true; z.sp.position.set(q.x, 0, q.z); z.sp.rotation.set(Math.sin(i * 7.1) * .25, i * 1.3, Math.sin(i * 3.3) * .25); z.sp.scale.set(q.r, h, q.r); z.sp.material.opacity = Math.min(1, (1 - u) * 3); }
+      if (boom && q.k === 'spike') { const u = (q.t - q.d) / .8, h = q.r * 2.6 * Math.min(1, u * 4); z.sp.visible = true; z.sp.position.set(q.x, 0, q.z); z.sp.rotation.set(Math.sin(i * 7.1) * .25, i * 1.3, Math.sin(i * 3.3) * .25); z.sp.scale.set(q.r, h, q.r); z.sp.material.opacity = Math.min(1, (1 - u) * 3);
+        // Ice spikes stay pale blue; a lava geyser (Magma Hydra) is a glowing orange column.
+        const lava = q.fx === 'fire'; z.sp.material.color.setHex(lava ? 0xff7a2a : 0xbfefff); z.sp.material.emissive.setHex(lava ? 0xc03a08 : 0x2a6f9a); }
       if (boom) return;
       // Something falls onto the zone: an arcing glob/bubble from its source, or a shard from the sky.
       if (q.sx !== undefined) { const y0 = this.def.dims.h * this.def.scale; z.b.visible = true; z.b.position.set(lerp(q.sx, q.x, k), y0 * (1 - k) + Math.sin(k * PI) * 7, lerp(q.sz, q.z, k)); z.b.scale.setScalar(q.k === 'pool' ? .6 : .5); z.b.material.color.setHex(q.k === 'pool' ? 0x7dff3a : col); }
@@ -440,6 +443,11 @@ export class Hunt {
       // Each streak points along its inward spiral path, longer at the rim.
       o.position.set(x, y, z); o.rotation.set(0, ang + PI / 2 + .55, 0, 'YXZ'); o.scale.set(1, 1, 1.2 + f * 2.4);
     });
+    // Magma Hydra's strike: a faint line while a head takes aim, a burning streak as it lands.
+    const lg = m.state === 'atk' && m.ak === 'lunge' && A ? m.lg : null, ls = this.lungeStreak; ls.visible = !!lg;
+    if (lg) { const since = m.t - A.w * er - lg[4], hot = since >= 0 && since < .22, dx = lg[2] - lg[0], dz = lg[3] - lg[1], L = Math.hypot(dx, dz), w = hot ? .9 : .12;
+      ls.visible = since < .22; ls.position.set(lg[0], hot ? 1.4 : .15, lg[1]); ls.rotation.set(0, Math.atan2(dx, dz), 0, 'YXZ'); ls.scale.set(w, hot ? .7 : .05, L * (hot ? Math.min(1, since / .06 + .2) : 1));
+      ls.material.opacity = hot ? .9 : .45; ls.material.color.setHex(hot ? 0xffa03a : 0xff3a22); }
     const tg = this.tongue, tl = m.state === 'atk' && m.ak === 'tongue' ? m.tl || 0 : 0; tg.visible = tl > .2;
     if (tg.visible) { const d = this.def.dims, sc0 = this.def.scale, f = (d.headZ + .2) * sc0, y = (d.mouthY || d.h * .5) * sc0;
       tg.position.set(m.x + Math.sin(m.yaw) * f, y, m.z + Math.cos(m.yaw) * f); tg.rotation.set(Math.atan2(y - 1.1, tl), m.yaw, 0, 'YXZ'); tg.scale.set(.42 * sc0, .2 * sc0, tl + .6 * sc0); }

@@ -302,6 +302,25 @@ Object.assign(D['zh-TW'], { t_tusk: '霜牙', look_13: '帶角頭環',
   a_bite_gore: '象牙頂撞', a_stomp_rear: '抬腳重踏', a_sweep_tusk: '象牙橫掃', a_trunk: '鼻子甩擲', a_stampede: '冰刺踐踏', a_blizzard: '牽引暴風雪',
   n_z_hide: '霜牙毛皮', n_z_fang: '霜牙臼齒', n_z_horn: '霜牙凍牙尖', n_z_blade: '霜牙冰脛甲', n_z_tail: '霜牙冰柱尾',
   part_head_mammoth: '象牙', part_arms_mammoth: '冰脛甲', part_tail_mammoth: '冰柱尾', brk_head_mammoth: '象牙破壞', brk_arms_mammoth: '冰脛甲破壞', brk_tail_mammoth: '冰柱尾破壞' });
+// Chapter 5: Magma Hydra (q21).
+Object.assign(D.ko, { t_hydra: '삼두 용암뱀', look_14: '등 뒤 불꽃 고리',
+  mon_hydra: '삼두 용암뱀', m_x: '삼두 용암뱀',
+  qs_q21: '잿불뿔이 쓰러진 화산 깊은 곳에서 머리 셋 달린 용암뱀이 기어 나왔다. 세 머리가 동시에 불을 뿜으며 몸을 천천히 돌리는데, 불줄기 사이 빈틈을 따라 함께 돌면 버틸 수 있다. 머리가 하나씩 멀리까지 물어뜯으러 오니 조준이 끝나는 순간 옆으로 비켜야 한다. 땅을 구르면 용암 기둥이 고리 모양으로 번지는데, 고리마다 기둥 자리가 엇갈린다.',
+  a_bite_heads: '가운데 머리 물기', a_stomp_rear2: '일어서 내리찍기', a_sweep_lash: '꼬리 후려치기', a_fan: '세 머리 화염 회전', a_lunge: '세 머리 연속 물기', a_geyser: '용암 기둥 고리',
+  n_x_hide: '용암뱀 현무암비늘', n_x_fang: '용암뱀 독니', n_x_horn: '용암뱀 흑요석뿔', n_x_blade: '용암뱀 흑요석발톱', n_x_tail: '용암뱀 불꼬리가시',
+  part_head_hydra: '흑요석뿔', part_arms_hydra: '흑요석발톱', part_tail_hydra: '불꼬리가시', brk_head_hydra: '흑요석뿔 파괴', brk_arms_hydra: '흑요석발톱 파괴', brk_tail_hydra: '불꼬리가시 파괴' });
+Object.assign(D.en, { t_hydra: 'Magma Hydra', look_14: 'Flame halo',
+  mon_hydra: 'Magma Hydra', m_x: 'Magma Hydra',
+  qs_q21: 'Deep in the volcano where the Ember Horn fell, a three-headed lava serpent has crawled out. Its three heads breathe fire together while its body slowly wheels round; move with the gaps between the jets to stay safe. Its heads strike one by one from far away, so step aside the moment one finishes taking aim. When it beats the ground, lava geysers spread outward in rings, and each ring puts its geysers where the last one had gaps.',
+  a_bite_heads: 'Centre head bite', a_stomp_rear2: 'Rearing slam', a_sweep_lash: 'Tail lash', a_fan: 'Wheeling triple breath', a_lunge: 'Triple strike', a_geyser: 'Geyser rings',
+  n_x_hide: 'Hydra Basalt Scale', n_x_fang: 'Hydra Fang', n_x_horn: 'Hydra Obsidian Horn', n_x_blade: 'Hydra Obsidian Claw', n_x_tail: 'Hydra Burning Tail Spike',
+  part_head_hydra: 'Obsidian horns', part_arms_hydra: 'Obsidian claws', part_tail_hydra: 'Tail spikes', brk_head_hydra: 'Obsidian Horns Broken', brk_arms_hydra: 'Obsidian Claws Broken', brk_tail_hydra: 'Tail Spikes Broken' });
+Object.assign(D['zh-TW'], { t_hydra: '熔岩三頭', look_14: '背後火焰光環',
+  mon_hydra: '熔岩三頭蛇', m_x: '熔岩三頭蛇',
+  qs_q21: '燼角倒下的火山深處，爬出了一條長著三顆頭的熔岩巨蛇。三顆頭會同時噴火，身體一邊慢慢旋轉，跟著火柱之間的空隙一起移動就能撐過去。牠的頭會一顆接一顆從遠處咬過來，瞄準結束的瞬間要往旁邊閃。牠拍打地面時，熔岩柱會一圈圈向外擴散，每一圈的位置都和上一圈錯開。',
+  a_bite_heads: '中央頭咬擊', a_stomp_rear2: '立起重壓', a_sweep_lash: '甩尾', a_fan: '三頭旋轉噴火', a_lunge: '三頭連咬', a_geyser: '熔岩柱環',
+  n_x_hide: '三頭蛇玄武岩鱗', n_x_fang: '三頭蛇毒牙', n_x_horn: '三頭蛇黑曜石角', n_x_blade: '三頭蛇黑曜石爪', n_x_tail: '三頭蛇燃尾刺',
+  part_head_hydra: '黑曜石角', part_arms_hydra: '黑曜石爪', part_tail_hydra: '燃尾刺', brk_head_hydra: '黑曜石角破壞', brk_arms_hydra: '黑曜石爪破壞', brk_tail_hydra: '燃尾刺破壞' });
 export const matName = (id) => { const [m, p] = id.split('_'), n = t('n_' + id); return n !== 'n_' + id ? n : t('m_' + m) + ' ' + t('p_' + p); };
 export const partName = (mon, k) => tx('part_' + k + '_' + mon, 'part_' + k);
 export const LANG_LABEL = { ko: '한국어', en: 'English', 'zh-TW': '繁體中文' };

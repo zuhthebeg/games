@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules, elemOfSave, elemMult } from './data.js?v=20261213bh40';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules, elemOfSave, elemMult } from './data.js?v=20261213bh41';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -103,11 +103,18 @@ export const MA = {
   trunk: { w: 1.0, a: .5, r: 1.1, min: 0, max: 10, ang: 1.0, dmg: 26, heavy: 1 },
   stampede: { w: 1.1, a: 1.5, r: 1.0, min: 0, max: 24, ang: 9, dmg: 28, heavy: 1 },
   blizzard: { w: .9, a: 2.4, r: 1.1, min: 0, max: 30, ang: 9, dmg: 30, heavy: 1 },
+  // Magma Hydra: three heads breathe fire in three directions while the body wheels round
+  // (gaps between the jets to stand in), three long-range strikes one head after another
+  // (each locks onto a hunter a moment before it lands), and rings of lava geysers bursting
+  // outward, each ring's geysers where the last ring had gaps.
+  fan: { w: 1.0, a: 2.4, r: 1.0, min: 0, max: 16, ang: 9, dmg: 14 },
+  lunge: { w: .9, a: 1.2, r: 1.0, min: 0, max: 18, ang: 1.4, dmg: 30, heavy: 1 },
+  geyser: { w: 1.0, a: 2.0, r: 1.1, min: 0, max: 26, ang: 9, dmg: 32, heavy: 1 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0 };
-const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0 };
+const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -128,6 +135,14 @@ export const CHAIN = { jump: 10, jump2: 14, w: 1.1, lock: .6 };
 export const TRUNK = { reach: 4.5, w: 1.6, fling: 10 };
 export const STAMPEDE = { spikes: 4, gap: 3, r: 1.7, step: .12, lead: .3 };
 export const BLIZZARD = { range: 18, pull: 4.2, near: 3, burst: 7 };
+// Magma Hydra: the fire jets reach `len` m (half-angle `half` rad) at `spread` rad apart and
+// wheel at `turn` rad/s (turn2 in phase 2); each strike locks `lock` s before it lands,
+// strikes are `gap` s apart and reach `reach` m in a line `w` m half-wide from heads `side` m
+// apart; geyser waves `every` s apart, wave i at radius r0 + i*step with n0 + i*dn geysers
+// (radius r, bursting `delay` s after they glow), plus one more wave in phase 2.
+export const FAN = { len: 12, half: .3, spread: 2.094, turn: 1.0, turn2: 1.35 };
+export const LUNGE = { reach: 15, w: 1.2, lock: .35, gap: .4, side: 1.8 };
+export const GEYSER = { waves: 3, every: .55, r0: 4.5, step: 4.2, n0: 6, dn: 3, r: 1.7, delay: .6 };
 // Directional hits (2026-12-13). Every hit circle has a height band (fractions
 // of dims.h, before scale; bipeds stand 2h tall) and every swing reaches a band
 // of heights. Where the hunter aims picks the column, the swing picks the height:
@@ -811,7 +826,7 @@ export class Sim {
       if (NEW_ATK.has(k)) this.newEnd(k);
     }
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
-    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; } }
+    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; } }
   }
   spawnProj(x, z, yaw, sp, rad, dmg, heavy, kind, o) {
     if (this.projs.length >= 8) return; const fire = this.def.proj === 'fire';
@@ -843,6 +858,8 @@ export class Sim {
     else if (k === 'trunk') this.showTele('rect', hx, hz, m.yaw, TRUNK.w * 2, TRUNK.reach * s, wk);
     else if (k === 'stampede') this.showTele('rect', hx, hz, m.yaw, STAMPEDE.r * 2, STAMPEDE.gap * STAMPEDE.spikes + 2, wk * .7);
     else if (k === 'blizzard') this.showTele('circle', m.x, m.z, 0, BLIZZARD.burst * s, BLIZZARD.burst * s, wk);
+    else if (k === 'fan') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('breath', hx, hz, m.yaw, FAN.len, FAN.len, wk); }
+    else if (k === 'geyser') this.showTele('circle', m.x, m.z, 0, GEYSER.r0 * s, GEYSER.r0 * s, wk);
   }
   // The chain's path: the monster, its target, then each next hunter close to the last one.
   chainPath(p) {
@@ -895,6 +912,9 @@ export class Sim {
         this.activeId = active; }
       else if (k === 'stampede') { this.hideTele(); }
       else if (k === 'blizzard') { this.hideTele(); this.sound('roar'); this.emit('shake', { amount: .35 }); }
+      else if (k === 'fan') { this.hideTele(); m.b0 = m.yaw; this.sound('fire'); }
+      else if (k === 'lunge') { m.li = 0; }
+      else if (k === 'geyser') { this.hideTele(); this.sound('roar'); this.emit('shake', { amount: .4 }); }
       else if (k === 'chain') { this.hideTele(); this.sound('fire'); this.emit('shake', { amount: .45 }); const c = m.chain || this.chainPath(p); m.chain = c;
         this.hurtPlayers(q => { for (let i = 0; i + 3 < c.length; i += 2) if (segDist(q.x, q.z, c[i], c[i + 1], c[i + 2], c[i + 3]) < CHAIN.w) return true; return false; }, A.dmg, m.x, m.z, true, true);
         for (let i = 2; i < c.length; i += 2) this.burst('thunder', c[i], 1.1, c[i + 1], 14, 6, .5); }
@@ -977,6 +997,41 @@ export class Sim {
         if (d > BLIZZARD.range || d <= near) continue; const v = Math.min(d - near, BLIZZARD.pull * dt); q.x += dx / d * v; q.z += dz / d * v; }
       this.emit('chanceBurst', { chance: .9, args: ['ice', m.x, 1.5, m.z, 2, 9, .8, 0] });
     }
+    else if (k === 'fan') {
+      // The body wheels at a fixed rate from where it started, so every copy of the sim turns alike.
+      m.yaw = m.b0 + m.bd * (m.phase ? FAN.turn2 : FAN.turn) * tA;
+      const offs = [-FAN.spread, 0, FAN.spread], R = FAN.len * s;
+      for (const o of offs) { const y = m.yaw + o; this.jet('fire', m.x + Math.sin(y) * dm.headZ * s, dm.h * s * .9, m.z + Math.cos(y) * dm.headZ * s, y, 20, .6, .5); }
+      m.tick -= dt;
+      if (m.tick <= 0) { m.tick = .2; this.sound('fire');
+        this.hurtPlayers(q => { const d = Math.hypot(q.x - m.x, q.z - m.z); if (d > R) return false; const a = Math.atan2(q.x - m.x, q.z - m.z);
+          return offs.some(o => Math.abs(angDiff(a, m.yaw + o)) < FAN.half + Math.min(.5, 1.2 / Math.max(1, d))); }, A.dmg, m.x, m.z, false); }
+    }
+    else if (k === 'lunge') {
+      // Left, centre, right: each head locks onto a hunter (taking them in turn) a moment before
+      // it strikes, so a side step after the lock makes it miss. Only the strike lines use the
+      // hunters' positions; the body never moves.
+      const alive = this.players.filter(q => q.state !== 'dead');
+      for (let i = 0; i < 3; i++) {
+        const tS = LUNGE.lock + i * LUNGE.gap;
+        if (m.li === i && tA >= tS - LUNGE.lock) { m.li = i + 1;
+          const q = alive.length ? alive[i % alive.length] : p, [bx, bz] = this.mPt((1 - i) * LUNGE.side, dm.headZ * .7), a = Math.atan2(q.x - bx, q.z - bz),
+            L = Math.min(LUNGE.reach, Math.hypot(q.x - bx, q.z - bz) + 2.5);
+          m.lg = [bx, bz, bx + Math.sin(a) * L, bz + Math.cos(a) * L, tS]; this.showTele('rect', bx, bz, a, LUNGE.w * 2, L, 1); }
+        if (m.fired === i && tA >= tS && m.lg) { m.fired++; const [bx, bz, ex, ez] = m.lg; this.hideTele(); this.sound('swingH');
+          this.hurtPlayers(q => segDist(q.x, q.z, bx, bz, ex, ez) < LUNGE.w, A.dmg, bx, bz, true); this.burst('fire', ex, 1.2, ez, 14, 6, .5); }
+      }
+    }
+    else if (k === 'geyser') {
+      // Rings of geysers bursting outward; each ring's geysers sit in the last ring's gaps.
+      const waves = GEYSER.waves + (m.phase ? 1 : 0);
+      if (m.fired < waves && tA >= m.fired * GEYSER.every) {
+        const i = m.fired++, n = GEYSER.n0 + i * GEYSER.dn, r = (GEYSER.r0 + i * GEYSER.step) * s, a0 = m.b0 ?? (m.b0 = this.arand(1) * TAU);
+        for (let j = 0; j < n; j++) { const a = a0 + (j + (i % 2) * .5) / n * TAU;
+          this.zone({ k: 'spike', x: m.x + Math.sin(a) * r, z: m.z + Math.cos(a) * r, r: GEYSER.r * s, d: GEYSER.delay, dmg: A.dmg, heavy: true, fx: 'fire', c: 0xff6a1a }); }
+        this.burst('fire', m.x, .4, m.z, 18, 7, .6); this.sound('stomp'); this.emit('shake', { amount: .5 });
+      }
+    }
     else if (k === 'bolts') {
       // Every round strikes where each far hunter stands now; the first round reaches everyone.
       const every = m.phase ? BOLT.every2 : BOLT.every, rounds = Math.floor((A.a - BOLT.delay) / every) + 1;
@@ -1011,6 +1066,9 @@ export class Sim {
     else if (k === 'tongue') delete m.tl;
     else if (k === 'roll') { m.y = 0; delete m.leg; delete m.ryaw; delete m.aims; }
     else if (k === 'chain') delete m.chain;
+    else if (k === 'fan') { delete m.b0; delete m.bd; }
+    else if (k === 'lunge') { delete m.lg; delete m.li; }
+    else if (k === 'geyser') delete m.b0;
     else if (k === 'blizzard') { const R = BLIZZARD.burst * s; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < R, A.dmg, m.x, m.z, true);
       this.burst('ice', m.x, .8, m.z, 44, 12, .9); this.sound('stomp'); this.emit('shake', { amount: 1 });
       this.zone({ k: 'ring', x: m.x, z: m.z, r: R, v: 12, rmax: R + 8, d: 0, dmg: A.dmg * .4, heavy: false, hit: {}, fx: 'ice', c: 0x9fe8ff }); }

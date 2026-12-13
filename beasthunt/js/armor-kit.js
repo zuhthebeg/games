@@ -4,7 +4,7 @@
 // and neck guard · 5 gold trim and studs · 6 spikes · 7 glowing runes · 8 circlet ·
 // 9 bigger plates, third spike, crest gem · 10 a lantern wisp that circles the hunter ·
 // 11 a second wisp on the opposite side · 12 crystal fins fanning from the back ·
-// 13 two frost horns sweeping back from the circlet.
+// 13 two frost horns sweeping back from the circlet · 14 a flame halo standing behind the shoulders.
 // Presentation only: no sim, save or co-op data changes.
 import * as THREE from 'three';
 export const ARMOR_FIT = {
@@ -14,10 +14,10 @@ export const ARMOR_FIT = {
 };
 const TRIM = [0xc6a77b, 0xe8c35a];
 export function armorPieces(tier) {
-  const t = Math.max(1, Math.min(13, tier | 0));
+  const t = Math.max(1, Math.min(14, tier | 0));
   return { bracers: true, pauldrons: t >= 2, steel: t >= 3, rims: t >= 3, lame: t >= 4, gorget: t >= 4,
     gold: t >= 5, studs: t >= 5, spikes: t >= 9 ? 3 : t >= 6 ? 2 : 0, runes: t >= 7,
-    circlet: t >= 8, crest: t >= 9, big: t >= 9, wisp: t >= 10, wisps: t >= 11 ? 2 : t >= 10 ? 1 : 0, fins: t >= 12, horns: t >= 13 };
+    circlet: t >= 8, crest: t >= 9, big: t >= 9, wisp: t >= 10, wisps: t >= 11 ? 2 : t >= 10 ? 1 : 0, fins: t >= 12, horns: t >= 13, halo: t >= 14 };
 }
 const bonesOf = (model) => { const b = {}; model.traverse((o) => { if (o.isBone) b[o.name.replace('mixamorig:', '').replace('mixamorig', '')] = o; }); return b; };
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: .5, flatShading: true, ...o });
@@ -115,6 +115,14 @@ export function attachArmorKit(model, tier, skin, armorColor) {
       f.position.set(i * .075, .1 - Math.abs(i) * .03, -.13); f.rotation.set(-.35, 0, -i * .42); g.add(f);
     }
     kit.groups.push(g);
+  }
+  if (p.halo && b.Spine2) {
+    // A ring of fire upright behind the shoulders, like the Magma Hydra's burning crest.
+    const g = frame(model, b.Spine2, null);
+    const ring = part(new THREE.TorusGeometry(.2, .012, 6, 36), new THREE.MeshBasicMaterial({ color: 0xff8a2a, toneMapped: false }), false); ring.position.set(0, .26, -.17); g.add(ring);
+    const glow = part(new THREE.TorusGeometry(.2, .035, 8, 36), new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), false); glow.position.copy(ring.position); g.add(glow);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, f = part(new THREE.ConeGeometry(.018, .07, 4), M.gem, false); f.position.set(Math.cos(a) * .22, .26 + Math.sin(a) * .22, -.17); f.rotation.z = a - Math.PI / 2; g.add(f); }
+    kit.materials.push(ring.material, glow.material); kit.groups.push(g);
   }
   const pulse = p.runes ? (M.rune.userData.base = M.rune.color.clone(), M.rune) : null;
   let driver = wisp; if (!driver) for (const g of kit.groups) g.traverse((o) => { if (!driver && o.isMesh && o.material === M.rune) driver = o; });

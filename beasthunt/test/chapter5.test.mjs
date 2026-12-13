@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {T,buildMonsterActor} from './monster-weapon-fixture.mjs';
 const {MONSTERS,QUESTS,PREFIX,UPG,FORGE,ATK,ARMOR,TIERS,ELEM_WEAK,lootTable,questOpen,QUEST_REC,nodesAt}=await import('../js/data.js');
-const {Sim,MA,TONGUE,BUBBLE,ROLL,BOLT,CHAIN,TRUNK,STAMPEDE,BLIZZARD}=await import('../js/sim.js');
+const {Sim,MA,TONGUE,BUBBLE,ROLL,BOLT,CHAIN,TRUNK,STAMPEDE,BLIZZARD,FAN,LUNGE,GEYSER}=await import('../js/sim.js');
 const {MONSTER_SUPPORTS}=await import('../js/monster-supports.js');
 const {ARMOR_COL}=await import('../js/models.js');
 const I=await import('../js/i18n.js');
@@ -176,4 +176,59 @@ test('FrostTusk GLB: trunk, stampede and blizzard clips, sits on the floor, tusk
  for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
   const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);assert.deepEqual(w.breaks.snap(part),[]);}
  for(const [state,ak] of [['atk','trunk'],['atk','stampede'],['atk','blizzard'],['atk','bite'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
+});
+
+// Magma Hydra (q21).
+test('Magma Hydra follows the mammoth and forges the fourteenth tier with fire',()=>{
+ const q=Q('q21');assert.equal(ALL.indexOf('q21'),ALL.indexOf('q20')+1);assert.equal(q.mon,'hydra');assert.equal(q.ch,5);
+ assert.equal(questOpen(q,{q19:1}),false);assert.equal(questOpen(q,{q20:1}),true);
+ const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q21')>hp('q20'));assert.ok(Q('q21').shards>Q('q20').shards);
+ const d=MONSTERS.hydra;assert.equal(d.actor,'MagmaHydra');assert.equal(d.biome,'volcano');assert.equal(PREFIX.hydra,'x');assert.equal(QUEST_REC.q21,13);
+ assert.ok(MONSTER_SUPPORTS.MagmaHydra.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^x_/);
+ assert.equal(FORGE.fire14.src,'x');assert.equal(nodesAt(14).length,6);for(const n of nodesAt(14))assert.ok(n.mats.x_hide>=3&&n.mats.x_fang>=2,n.id);
+ assert.ok(ELEM_WEAK.hydra.ice>1&&ELEM_WEAK.hydra.fire<1);for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
+});
+
+test('hydra names, story, attack labels and part names exist in all three languages',()=>{
+ const seen=new Set();for(let i=0;i<3;i++){const lang=I.nextLang();
+  for(const k of ['mon_hydra','m_x','qs_q21','t_hydra','look_14','a_bite_heads','a_stomp_rear2','a_sweep_lash','a_fan','a_lunge','a_geyser','n_x_hide','n_x_fang','n_x_horn','n_x_blade','n_x_tail','part_head_hydra','brk_tail_hydra'])assert.notEqual(I.t(k),k,lang+':'+k);
+  seen.add(I.t('mon_hydra'));}
+ assert.equal(seen.size,3);
+});
+
+test('wheeling triple breath: three jets turn with the body; a hunter who keeps to a gap stays clear',()=>{
+ const s=arena('q21',7,6);let turned=0;s.startMonAtk('fan');const y0=s.m.yaw;
+ for(let i=0;i<T_ATK('fan')&&s.m.state==='atk';i++){s.step({});turned=Math.max(turned,Math.abs(s.m.yaw-y0));}
+ assert.ok(turned>2,'turned '+turned.toFixed(2));assert.ok(s.p.hp<s.p.maxHp,'a hunter standing still is swept');
+ // Ride the gap: stay 60 degrees ahead of the nearest jet the whole time.
+ const g=arena('q21',7,6);g.startMonAtk('fan');
+ for(let i=0;i<T_ATK('fan')&&g.m.state==='atk';i++){const tA=g.m.t-g.m.atk.w;if(tA>-.2&&g.m.bd!==undefined){const a=g.m.yaw+g.m.bd*(FAN.spread/2);g.p.x=Math.sin(a)*6;g.p.z=Math.cos(a)*6;}g.step({});}
+ assert.equal(g.p.hp,g.p.maxHp);
+});
+
+test('triple strike reaches a far hunter, takes hunters in turn, and a side step after the lock dodges it',()=>{
+ const s=arena('q21',7,13);play(s,'lunge',T_ATK('lunge'));assert.ok(s.p.hp<s.p.maxHp);
+ const d=arena('q21',7,13);d.startMonAtk('lunge');let side=0;
+ for(let i=0;i<T_ATK('lunge')&&d.m.state==='atk';i++){d.step({});if(d.m.lg&&d.m.lg[4]!==side){side=d.m.lg[4];d.p.x+=LUNGE.w*3;}}
+ assert.equal(d.p.hp,d.p.maxHp);
+ const {s:ps,hits}=party('q21',[[0,8],[9,6],[-9,6]]);ps.startMonAtk('lunge');for(let i=0;i<T_ATK('lunge')&&ps.m.state==='atk';i++)ps.step({});
+ assert.deepEqual(Object.keys(hits).sort(),['p1','p2','p3']);
+});
+
+test('geyser rings burst outward, each ring in the gaps of the one before, one more ring in phase 2',()=>{
+ const s=arena('q21',7,30);const z=[];const oz=s.zone.bind(s);s.zone=(o)=>{z.push(o);return oz(o);};play(s,'geyser',T_ATK('geyser'));
+ assert.equal(z.length,GEYSER.n0*3+GEYSER.dn*3);assert.ok(z.every((o)=>o.k==='spike'&&o.fx==='fire'));
+ const r=z.map((o)=>Math.hypot(o.x,o.z));assert.ok(r[0]<r[GEYSER.n0]&&r[GEYSER.n0]<r.at(-1));
+ const a=(o)=>Math.atan2(o.x,o.z),gap=TAU=>TAU/GEYSER.n0;assert.ok(Math.abs(Math.sin((a(z[GEYSER.n0])-a(z[0]))*(GEYSER.n0+GEYSER.dn)/2))>.5,'second ring is offset');
+ const ph=arena('q21',7,30);ph.m.phase=1;const z2=[];const oz2=ph.zone.bind(ph);ph.zone=(o)=>{z2.push(o);return oz2(o);};play(ph,'geyser',T_ATK('geyser'));assert.ok(z2.length>z.length);
+ const hit=arena('q21',7,30);const oz3=hit.zone.bind(hit);let put=false;hit.zone=(o)=>{if(!put){put=true;hit.p.x=o.x;hit.p.z=o.z;}return oz3(o);};play(hit,'geyser',T_ATK('geyser'));assert.ok(hit.p.hp<hit.p.maxHp,'a hunter on a vent is burned');
+});
+
+test('MagmaHydra GLB: fan, lunge and geyser clips, sits on the floor, horns/claws/tail spikes snap off once',async()=>{
+ const d=MONSTERS.hydra,h=d.dims.h*2*d.scale,a=buildMonsterActor('hydra',h);await a.ready;assert.equal(a.status,'ready',a.error);
+ const w=a.motion;for(const clip of ['idle','walk','run','swipe','smash','spin','fan','lunge','geyser','roar','flinch','topple','dead'])assert.ok(w.actions[clip],clip);
+ const b=new T.Box3().setFromObject(a.root);assert.ok(b.min.y>-.05);assert.ok(Math.abs(b.max.y-b.min.y-h)<h*.15);
+ for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
+  const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);assert.deepEqual(w.breaks.snap(part),[]);}
+ for(const [state,ak] of [['atk','fan'],['atk','lunge'],['atk','geyser'],['atk','bite'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
 });

@@ -1,17 +1,17 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh40';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh41';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261213bh40';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261213bh40';
-import { buildDualBlade } from './db-blade.js?v=20261213bh40';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261213bh40';
-import { syncHunterHammer } from './hammer-motion.js?v=20261213bh40';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261213bh40';
-import { attachArmorKit } from './armor-kit.js?v=20261213bh40';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261213bh41';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261213bh41';
+import { buildDualBlade } from './db-blade.js?v=20261213bh41';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261213bh41';
+import { syncHunterHammer } from './hammer-motion.js?v=20261213bh41';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261213bh41';
+import { attachArmorKit } from './armor-kit.js?v=20261213bh41';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -27,8 +27,8 @@ function link(g,a,b,r0,r1,mat,n=6){const A=new THREE.Vector3(...a),B=new THREE.V
 function horn(g,points,r,mat){const list=[];for(let i=0;i<points.length-1;i++)list.push(link(g,points[i],points[i+1],r*(1-i/(points.length-1)),r*(1-(i+1)/(points.length-1)),mat,5));return list;}
 // Merge only rigid siblings, by shared material. Articulated pivots remain intact.
 function batch(root){root.traverse(g=>{if(g.isMesh)return;const bins=new Map();for(const c of [...g.children])if(c.isMesh&&!c.userData.breakable){const a=bins.get(c.material)||[];a.push(c);bins.set(c.material,a);}for(const [mat,items] of bins){if(items.length<2)continue;const gs=items.map(m=>{m.updateMatrix();return m.geometry.clone().applyMatrix4(m.matrix);});const merged=mergeGeometries(gs,false);if(merged){items.forEach(m=>{g.remove(m);m.geometry.dispose();});g.add(mesh(merged,mat));}gs.forEach(x=>x.dispose());}});}
-export const ARMOR_COL=[0x8b7355,0x7a4b2c,0x9cc9e3,0xb23a22,0x6b5bd6,0x4b3a78,0xffffff,0xc9a25a,0x8a3a2a,0x2c3f8a,0x5d7a2a,0x3b4f6e,0xd8e6ee];
-export const WPN_COL=[0xc3c7cf,0xd9b77c,0x9fe4ff,0xff8440,0x5fe0f0,0xc79bff,0xffffff,0xffb84a,0x7ff0e0,0xfff2b0,0xb8f070,0xffe680,0xc8f4ff];
+export const ARMOR_COL=[0x8b7355,0x7a4b2c,0x9cc9e3,0xb23a22,0x6b5bd6,0x4b3a78,0xffffff,0xc9a25a,0x8a3a2a,0x2c3f8a,0x5d7a2a,0x3b4f6e,0xd8e6ee,0x3a2622];
+export const WPN_COL=[0xc3c7cf,0xd9b77c,0x9fe4ff,0xff8440,0x5fe0f0,0xc79bff,0xffffff,0xffb84a,0x7ff0e0,0xfff2b0,0xb8f070,0xffe680,0xc8f4ff,0xff7a2a];
 // A weapon look is its tier (old per-tier steel) or { tier, color } for an element line.
 export const wcol=(w)=>typeof w==='object'&&w?w.color:WPN_COL[Math.max(0,Math.min(WPN_COL.length-1,(w||1)-1))];
 function buildProceduralHunter(wt,wTier,aTier){
