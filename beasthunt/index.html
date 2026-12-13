@@ -12,6 +12,12 @@
 <meta name="keywords" content="비스트헌트,Beast Hunt,헌팅 액션,액션 RPG,보스 사냥,부위 파괴,웹게임">
 <link rel="canonical" href="https://game.cocy.io/beasthunt/">
 <link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14110f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Beast Hunt">
 <meta property="og:title" content="비스트헌트 — 거수 사냥 액션 RPG">
 <meta property="og:description" content="공격을 읽고, 구르고, 베어내라. 3D 헌팅 액션 RPG">
 <meta property="og:url" content="https://game.cocy.io/beasthunt/">
@@ -42,7 +48,7 @@
 }}
 </script>
 <style>
-:root{--wallet-bar-h:56px;--ink:#14110f;--panel:rgba(22,18,15,.86);--line:#5b4a36;--gold:#e9c46a;--bone:#efe6d2;--red:#e2523c;--green:#7fd08a}
+:root{--wallet-bar-h:0px;--ink:#14110f;--panel:rgba(22,18,15,.86);--line:#5b4a36;--gold:#e9c46a;--bone:#efe6d2;--red:#e2523c;--green:#7fd08a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--ink);color:var(--bone);font-family:"Gowun Dodum",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
@@ -148,13 +154,12 @@ h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
 @media (min-width:601px) and (max-aspect-ratio:23/20){h1{font-size:clamp(30px,6vw,48px)}}
 /* portrait phones: icons on their own row, the logo centred under them */
 @media (max-width:600px) and (max-aspect-ratio:23/20){.wp span{display:none}.wp{padding:5px 2px}#depart{padding:10px}}
-@media (max-width:600px){#top{flex-direction:column;align-items:stretch;gap:4px}#chips{order:-1}#brand{text-align:center}h1{display:inline-block;font-size:clamp(28px,9vw,44px)}#sub{justify-content:center;margin-top:3px;font-size:11px}}
+@media (max-width:600px){#top{align-items:center}h1{font-size:clamp(26px,8.6vw,40px)}#sub{margin-top:3px;font-size:11px}#chips{flex-wrap:nowrap}}
 /* narrow phones */
 @media (max-width:420px){.chip{padding:7px 10px;font-size:13px}#chips{gap:4px}.chip.ic,#chips .chip{height:32px}.chip.ic{width:32px}#heroStory{font-size:12px}#depart{font-size:22px;padding:11px}}
 @media (max-width:360px){#sub{display:none}}
 /* portrait phones that are short (old devices, browser chrome) */
-@media (max-height:700px) and (max-aspect-ratio:23/20) and (max-width:600px){#top{flex-direction:row;align-items:center}#chips{order:1;gap:4px}#brand{text-align:left}h1{font-size:clamp(20px,6vw,28px)}#sub{display:none}#heroStory{display:none}#chips .chip,.chip.ic{height:30px}.chip.ic{width:30px}#shards{padding:0 9px;font-size:12px}#langBtn{font-size:0;padding:0;width:34px}#langBtn::after{content:attr(data-short);font-size:12px}}
-@media (max-height:700px) and (max-aspect-ratio:23/20) and (max-width:400px){#shards{display:none}}
+@media (max-height:700px) and (max-aspect-ratio:23/20) and (max-width:600px){#top{flex-direction:row;align-items:center}#chips{order:1;gap:4px}#brand{text-align:left}h1{font-size:clamp(20px,6vw,28px)}#sub{display:none}#heroStory{display:none}#chips .chip,.chip.ic{height:30px}.chip.ic{width:30px}#shards{padding:0 9px;font-size:12px}}
 @media (max-height:700px) and (max-aspect-ratio:23/20){#heroStory{-webkit-line-clamp:1}#heroName{font-size:clamp(34px,10vw,56px)}.q{width:116px;padding:6px 8px 6px 11px}.qn{font-size:15px}.qm{display:none}}
 
 /* wide: quest list | monster | hunt panel */
@@ -186,6 +191,77 @@ h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
   #hunt{gap:5px}.wp{padding:4px 2px}.wp svg{width:16px;height:16px}.wp span{display:none}
   #depart{font-size:22px;padding:8px}#acts .chip{padding:5px}
 }
+
+/* ---------- game shell: title, menu, prompts, fades, frames ---------- */
+html{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 2 24 12 14 14.5 10 25Z' fill='%23e9c46a' stroke='%23140f0a' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M6 6 19 12.3 12.6 13.6' fill='none' stroke='%23fff6dc' stroke-width='1.2' opacity='.7'/%3E%3C/svg%3E") 3 2,default}
+button,.q,summary,#heroStory,#title{cursor:inherit!important}
+input,select{cursor:default}
+/* framed panels: thin gold corner brackets instead of web-style rounded boxes */
+:root{--cg:rgba(233,196,106,.8);--corners:linear-gradient(var(--cg),var(--cg)) 0 0/16px 2px,linear-gradient(var(--cg),var(--cg)) 0 0/2px 16px,linear-gradient(var(--cg),var(--cg)) 100% 0/16px 2px,linear-gradient(var(--cg),var(--cg)) 100% 0/2px 16px,linear-gradient(var(--cg),var(--cg)) 0 100%/16px 2px,linear-gradient(var(--cg),var(--cg)) 0 100%/2px 16px,linear-gradient(var(--cg),var(--cg)) 100% 100%/16px 2px,linear-gradient(var(--cg),var(--cg)) 100% 100%/2px 16px}
+.panel,.card{background:var(--corners),linear-gradient(170deg,rgba(34,27,21,.92),rgba(16,12,10,.9));background-repeat:no-repeat;border-color:rgba(91,74,54,.75);border-radius:3px}
+.tab{border-radius:0;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 100%,0 100%);border:0;padding-left:22px;padding-right:22px}
+.tab.on{background:linear-gradient(rgba(233,196,106,.22),rgba(22,18,15,.92));box-shadow:inset 0 2px 0 var(--gold)}
+.q,.wp{border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.q.sel{box-shadow:0 0 0 1px var(--gold) inset,inset 0 0 22px rgba(233,196,106,.22)}
+.q:not(.lock):not(.sel):hover,.wp:not(.ar):not(.sel):hover{background:linear-gradient(160deg,rgba(233,196,106,.14),rgba(0,0,0,.15));border-color:#7a6238}
+#depart{border-radius:0;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);box-shadow:inset 0 -4px 0 rgba(122,85,22,.85),inset 0 0 0 1px rgba(255,240,200,.55);text-shadow:0 1px 0 rgba(255,240,200,.6)}
+#depart:hover{filter:brightness(1.08)}
+#depart:active{transform:translateY(2px);box-shadow:inset 0 -1px 0 rgba(122,85,22,.85)}
+#depart::before{content:attr(data-hint);position:absolute;right:26px;top:50%;transform:translateY(-50%);font:11px/1 "Gowun Dodum",sans-serif;letter-spacing:.04em;text-indent:0;padding:3px 6px;border:1px solid rgba(27,18,6,.45);border-bottom-width:2px;border-radius:4px;color:rgba(27,18,6,.8)}
+#depart[data-hint=""]::before,#depart:not([data-hint])::before{display:none}
+.btn{border-radius:0;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
+.btn.alt{background:linear-gradient(#433a2f,#2f2821)}
+.btn:hover{filter:brightness(1.12)}
+.btn:focus-visible,#hub button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #fff6dc}
+#menuBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* wide quest list: no web scrollbar, a soft fade where the list continues */
+@media (min-width:761px) and (min-aspect-ratio:23/20){
+  #panelQuest{scrollbar-width:none}#panelQuest::-webkit-scrollbar{display:none}
+  #quests::after{content:"";position:sticky;bottom:-8px;flex-shrink:0;height:28px;margin-top:-28px;background:linear-gradient(rgba(16,12,10,0),rgba(16,12,10,.95));pointer-events:none}
+}
+/* button prompts under the monster name (keyboard / gamepad) */
+#prompts{display:flex;gap:16px;margin-top:12px;font-size:12px;color:#cdbfa6;text-shadow:0 1px 3px #000;flex-wrap:wrap;justify-content:center}
+#prompts span{white-space:nowrap}
+#prompts kbd{display:inline-block;min-width:22px;padding:2px 6px;margin-right:6px;font:11px/1.3 "Gowun Dodum",sans-serif;text-align:center;color:var(--gold);background:rgba(0,0,0,.55);border:1px solid #8a7550;border-bottom-width:2px;border-radius:4px}
+@media not all and (min-width:761px) and (min-aspect-ratio:23/20){#prompts{display:none!important}}
+/* hub entrance + monster name reveal */
+@keyframes inL{from{opacity:0;transform:translateX(-46px)}}
+@keyframes inR{from{opacity:0;transform:translateX(46px)}}
+@keyframes inD{from{opacity:0;transform:translateY(-26px)}}
+@keyframes inU{from{opacity:0;transform:translateY(34px)}}
+#hub.intro #top{animation:inD .55s cubic-bezier(.2,.8,.2,1) both}
+#hub.intro #side{animation:inL .6s .08s cubic-bezier(.2,.8,.2,1) both}
+#hub.intro #hunt{animation:inR .6s .14s cubic-bezier(.2,.8,.2,1) both}
+#hub.intro #hero{animation:inU .75s .2s cubic-bezier(.2,.8,.2,1) both}
+#hub>*{transition:opacity .45s ease}
+#hub.away>*{opacity:0;pointer-events:none!important}
+#hub::before{transition:opacity .8s ease}#hub.away::before{opacity:0}
+@keyframes pop{from{opacity:0;transform:scale(1.16);letter-spacing:.18em;filter:blur(6px)}}
+#heroName.pop{animation:pop .55s cubic-bezier(.2,1,.3,1) both}
+/* title screen */
+#title{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);background:radial-gradient(ellipse 70% 60% at 50% 42%,transparent 35%,rgba(6,4,3,.72) 100%),linear-gradient(to top,rgba(6,4,3,.9),transparent 42%);transition:opacity .6s ease}
+.tIn{display:flex;flex-direction:column;align-items:center;margin-top:-14vh;animation:tIn 1.4s cubic-bezier(.2,.8,.2,1) both}
+.tLogo{position:relative;font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-size:clamp(54px,13vw,156px);line-height:.9;letter-spacing:.03em;color:var(--bone);white-space:nowrap;text-shadow:0 5px 0 #000,0 0 60px rgba(233,196,106,.45)}
+.tLogo i{font-style:normal;color:var(--gold)}
+.tLogo .claw{position:absolute;left:-.12em;top:-.2em;width:1.9em;height:1em;z-index:-1;fill:none;stroke:#b8341f;stroke-width:7;stroke-linecap:round;opacity:.6;filter:drop-shadow(0 0 10px rgba(226,82,60,.5))}
+#tTag{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:clamp(12px,1.6vw,18px);letter-spacing:.38em;color:var(--gold);text-shadow:0 1px 3px #000;white-space:nowrap}
+#tTag::before,#tTag::after{content:"";height:1px;width:clamp(20px,5vw,60px);background:linear-gradient(90deg,transparent,var(--gold))}#tTag::after{transform:scaleX(-1)}
+#tPress{position:absolute;bottom:calc(15vh + env(safe-area-inset-bottom));font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-size:clamp(16px,2.1vw,24px);letter-spacing:.3em;text-indent:.3em;color:#fff6e2;text-shadow:0 2px 8px #000;animation:blink 1.8s ease-in-out 1.2s infinite both}
+#tFoot{position:absolute;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:11px;letter-spacing:.12em;color:rgba(239,230,210,.4)}
+#title.out{opacity:0;pointer-events:none}#title.out .tIn{animation:tOut .6s ease-in both}
+@keyframes tIn{from{opacity:0;transform:scale(1.14);filter:blur(12px)}}
+@keyframes tOut{to{opacity:0;transform:translateY(-34px) scale(.92)}}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+html[lang=en] #tTag{letter-spacing:.24em}
+/* fade between hub and hunt */
+#fade{position:absolute;inset:0;z-index:40;background:#000;opacity:0;pointer-events:none;transition:opacity .28s ease}
+#fade.on{opacity:1;pointer-events:auto}
+/* system menu */
+.sysCard{width:min(360px,92%)}.sysCard .btn{margin-top:8px;font-size:17px;padding:11px}
+.btn.quiet{background:transparent;color:#a89880;font-size:15px!important;box-shadow:inset 0 0 0 1px #4a3c2b}
+#sysAcct{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;margin:6px 0 4px;background:rgba(0,0,0,.35);border:1px solid #3d3226;font-size:13px;color:#a89880;text-align:left}
+#sysAcct b{color:var(--bone);font-weight:400}#sysAcct .gold{color:#ffd700;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){#hub.intro>*,.tIn,#heroName.pop,#tPress,#depart::after{animation:none!important}}
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;pointer-events:none}
@@ -237,7 +313,7 @@ h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
 .btn{display:block;width:100%;margin-top:12px;padding:12px;font-size:18px;border-radius:9px;background:linear-gradient(#f4d58a,#d9a441);color:#1b1206;font-family:"Black Han Sans",sans-serif}
 .btn.alt{background:#3a3229;color:var(--bone)}
 #pauseTitle,.pauseTitleLike{font-family:"Black Han Sans",sans-serif;font-size:30px;margin:0 0 6px;letter-spacing:.2em}
-body.hunting #sw-bar{display:none!important}
+#sw-bar{display:none!important}
 body.hunting #stage{top:0}
 body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{margin-top:env(safe-area-inset-top)}
 @media (max-width:600px){.mn{top:76px;left:12px;transform:none;width:calc(100% - 24px)}.mname{font-size:15px;letter-spacing:.03em}.pl{width:calc(100% - 130px)}}
@@ -260,10 +336,8 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
       <div id="brand"><h1><svg class="claw" viewBox="0 0 120 60" aria-hidden="true"><path d="M18 56 52 4M40 58 74 6M62 58 96 8"/></svg>BEAST <i>HUNT</i></h1><div id="sub"></div></div>
       <div id="chips">
         <span class="chip" id="shards"></span>
-        <button class="chip" id="langBtn"></button>
         <button class="chip ic" id="muteBtn"></button>
-        <button class="chip ic" id="helpBtn" aria-label="controls">?</button>
-        <button class="chip ic" id="setBtn" aria-label="settings">⚙</button>
+        <button class="chip ic" id="menuBtn" aria-label="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
     <div id="side">
@@ -271,7 +345,7 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
       <div class="panel" id="panelQuest"><div id="quests"></div></div>
       <div class="panel" id="panelForge" hidden><div id="forge"></div><div id="inv"></div></div>
     </div>
-    <div id="hero"><div id="heroCh"></div><div id="heroName"></div><div id="heroStars"></div><p id="heroStory"></p></div>
+    <div id="hero"><div id="heroCh"></div><div id="heroName"></div><div id="heroStars"></div><p id="heroStory"></p><div id="prompts" hidden></div></div>
     <div id="hunt">
       <div id="qinfo"></div>
       <div id="loadout"></div>
@@ -280,6 +354,23 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
     </div>
   </div>
 
+  <div id="title" hidden>
+    <div class="tIn"><div class="tLogo"><svg class="claw" viewBox="0 0 120 60" aria-hidden="true"><path d="M18 56 52 4M40 58 74 6M62 58 96 8"/></svg>BEAST <i>HUNT</i></div><div id="tTag"></div></div>
+    <div id="tPress"></div>
+    <div id="tFoot">game.cocy.io</div>
+  </div>
+  <div id="sys" class="overlay" hidden><div class="card sysCard">
+    <div id="sysTitle" class="pauseTitleLike"></div>
+    <div id="sysAcct" hidden></div>
+    <button class="btn" id="sysResume"></button>
+    <button class="btn alt" id="setBtn"></button>
+    <button class="btn alt" id="helpBtn"></button>
+    <button class="btn alt" id="langBtn"></button>
+    <button class="btn alt" id="sysFull"></button>
+    <button class="btn alt" id="sysLogin" hidden></button>
+    <button class="btn alt quiet" id="sysPortal"></button>
+  </div></div>
+  <div id="fade"></div>
   <div id="assetLoad" class="overlay" hidden><div class="card"><p id="loadLabel" role="status"></p><button id="loadRetry" class="btn" hidden></button><button id="loadLeave" class="btn alt"></button></div></div>
   <div id="practiceHud" hidden><p id="practiceInstruction" role="status"></p><button id="practiceRetry" class="chip"></button><button id="practiceSkip" class="chip"></button></div>
   <div id="names"></div><div id="hud" hidden><div id="party" hidden></div><span id="latency"></span>

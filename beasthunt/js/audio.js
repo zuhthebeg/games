@@ -47,6 +47,10 @@ const S = {
   win() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .32, .25, i * .14)); },
   fail() { [392, 330, 262].forEach((f, i) => tone('triangle', f, f * .97, .4, .25, i * .22)); },
   ui() { tone('triangle', 660, 880, .06, .12); },
+  // Hub shell: a soft hover tick, the title "start" chord and the fade whoosh.
+  tick() { tone('sine', 1500, 1200, .035, .045); },
+  start() { tone('sine', 110, 55, .6, .35); noise(.5, .25, 900, .6); [392, 523, 784].forEach((f, i) => tone('triangle', f, f, .45, .12, .05 + i * .07)); },
+  whoosh() { noise(.32, .3, 700, .5); tone('sine', 180, 70, .3, .18); },
   // Perfect dodge: an airy whoosh under a bright glassy ping. Counter: a low
   // thump with a rising steel ring.
   just() { noise(.22, .3, 2600, .7); tone('sine', 1760, 2640, .16, .16); tone('triangle', 2640, 3520, .28, .1, .06); },

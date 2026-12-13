@@ -8,6 +8,7 @@ import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars
 import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh14';
 import { Hunt } from 'bh/game';
 import { attachHuntDebug } from './hunt-debug.js?v=20261213bh14';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh14';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, loadHunterBow, loadHunterDb, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -62,7 +63,7 @@ const unlocked = (q) => DEBUG || questOpen(q, save.clears, save.open);
 // ---------- preview scene (hub backdrop) ----------
 function makePreview() {
   const q = QUESTS.find((x) => x.id === sel), d = MONSTERS[q.mon], B = BIOMES[d.biome];
-  if (preview) { disposeHunterActors(preview.scene); preview.G.dispose?.(); preview.scene.traverse((o) => {o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}); }
+  if (preview) { preview.amb?.dispose(); disposeHunterActors(preview.scene); preview.G.dispose?.(); preview.scene.traverse((o) => {o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}); }
   const scene = new THREE.Scene(); scene.background = new THREE.Color(B.sky).multiplyScalar(.55); scene.fog = new THREE.Fog(scene.background, 20, 60);
   scene.add(new THREE.HemisphereLight(B.amb[0], B.amb[1], 1.1));
   const sun = new THREE.DirectionalLight(B.sun, 2.2); sun.position.set(8, 14, 10); scene.add(sun);
@@ -70,13 +71,19 @@ function makePreview() {
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(9, 10, .6, 28), new THREE.MeshStandardMaterial({ color: B.g[0], flatShading: true, roughness: 1 })); disc.position.y = -.3; scene.add(disc);
   const G = buildMonster(q.mon); scene.add(G.root);
   const H = buildHunter(save.weapon, save.w[save.weapon], save.armor); H.root.position.set(4.6, 0, 4.2); H.root.rotation.y = -2.2; H.armR.rotation.x = -.5; scene.add(H.root);
+  const amb = buildAmbience(scene, d.biome, B);
   const cam = new THREE.PerspectiveCamera(42, 1, .2, 200);
-  preview = { scene, cam, G, H, d, t: 0 }; resize();
+  preview = { scene, cam, G, H, d, amb, t: 0 }; resize();
 }
 function framePreview(dt) {
-  const p = preview; p.t += dt; const f = previewFocus(), wide = f.wide, a = p.t * .22 + .9, r = (wide ? 15 : 21) * f.zoom * p.d.scale;
-  p.cam.position.set(Math.sin(a) * r, 5.2, Math.cos(a) * r); p.cam.lookAt(0, wide ? 2.2 : 3.4, 0);
-  if (f.x || f.y) p.cam.setViewOffset(f.w, f.h, f.x, f.y, f.w, f.h); else p.cam.clearViewOffset();
+  const p = preview; p.t += dt; const f = previewFocus(), wide = f.wide;
+  // Title framing (k=0): wider, lower, centred. Hub framing (k=1): beside the panels. Pointer parallax on top.
+  const k = shell ? shell.k : 1, ease = k * k * (3 - 2 * k), px = shell ? shell.px : 0, py = shell ? shell.py : 0;
+  const a = p.t * (.1 + .12 * ease) + .9 + px * .12, r = ((wide ? 15 : 21) * f.zoom * (1.32 - .32 * ease)) * p.d.scale, look = (wide ? 2.2 : 3.4) * ease + 2.8 * (1 - ease);
+  p.cam.position.set(Math.sin(a) * r, 5.2 - 1.6 * (1 - ease) - py * .7, Math.cos(a) * r); p.cam.lookAt(0, look, 0);
+  const ox = Math.round(f.x * ease), oy = Math.round(f.y * ease);
+  if (ox || oy) p.cam.setViewOffset(f.w, f.h, ox, oy, f.w, f.h); else p.cam.clearViewOffset();
+  p.amb?.update(dt);
   if (p.G.status) {p.G.motion?.sync({state:'idle',t:p.t},dt);}
   else if (p.G.warrok !== undefined) {
     if (p.G.warrok) p.G.warrok.sync({ state: 'idle', t: p.t, dur: 0, enr: false, moving: 0, atk: null, ak: null }, dt, false);
@@ -188,7 +195,7 @@ let pendingReload = null;
 function renderHub() {
   document.documentElement.lang = getLang() === 'zh-TW' ? 'zh-Hant' : getLang();
   $('sub').textContent = t('sub') + (DEBUG ? ' · DEBUG' : ''); $('shards').textContent = save.shards.toLocaleString() + ' ' + t('currency');
-  $('langBtn').textContent = LANG_LABEL[getLang()]; $('langBtn').dataset.short = { ko: 'KO', en: 'EN', 'zh-TW': '繁' }[getLang()] || ''; $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
+  $('langBtn').textContent = t('language') + ' · ' + LANG_LABEL[getLang()]; $('langBtn').dataset.short = { ko: 'KO', en: 'EN', 'zh-TW': '繁' }[getLang()] || ''; $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
   $('tabQuest').textContent = t('tab_quest'); $('tabForge').textContent = t('tab_forge');
   $('tabQuest').classList.toggle('on', tab === 'quest'); $('tabForge').classList.toggle('on', tab === 'forge');
   $('hub').classList.toggle('forge', tab === 'forge'); focus = null; $('panelQuest').hidden = tab !== 'quest'; $('panelForge').hidden = tab !== 'forge';
@@ -199,7 +206,7 @@ function renderHub() {
   $('heroCh').textContent = t('ch' + cur.ch); $('heroName').textContent = t('mon_' + cur.mon);
   $('heroStars').innerHTML = '★'.repeat(curStars) + '<i>' + '★'.repeat(5 - curStars) + '</i>'; $('heroStars').title = t('qi_diff');
   $('heroStory').textContent = t('qs_' + cur.id);
-  $('helpBtn').title = t('controls'); $('helpTitle').textContent = t('controls'); $('helpClose').textContent = t('close');
+  $('helpBtn').textContent = t('controls'); $('setBtn').textContent = t('settings'); $('menuBtn').title = t('sys_menu'); shell?.hints(); $('helpTitle').textContent = t('controls'); $('helpClose').textContent = t('close');
   // quests
   $('quests').innerHTML = QUESTS.map((q, i) => {
     const open = unlocked(q), c = save.clears[q.id], head = i === 0 || QUESTS[i - 1].ch !== q.ch ? `<div class="chh">${t('ch' + q.ch)}</div>` : '';
@@ -264,7 +271,7 @@ $('helpClose').onclick = () => { $('help').hidden = true; sfx('ui'); };
 $('help').onclick = (e) => { if (e.target.id === 'help') $('help').hidden = true; };
 $('heroStory').onclick = () => $('heroStory').classList.toggle('full');
 $('qinfo').addEventListener('toggle', (e) => { if (e.target.classList?.contains('qmore')) { moreOpen = e.target.open; focus = null; } }, true);
-$('depart').onclick = () => startHunt(sel);
+$('depart').onclick = () => { if (shell) shell.go(() => startHunt(sel)); else startHunt(sel); };
 $('practiceEntry').onclick = () => startPractice();
 $('practiceSkip').onclick = () => endHunt();
 $('practiceRetry').onclick = () => startPractice();
@@ -291,7 +298,7 @@ function setPaused(p) {
   if (p && document.pointerLockElement) document.exitPointerLock();
 }
 $('resume').onclick = () => setPaused(false);
-$('abandon').onclick = () => { $('pause').hidden = true; if(hunt?.session){coop?.close();return;} endHunt(); };
+$('abandon').onclick = () => { $('pause').hidden = true; if(hunt?.session){coop?.close();return;} shell ? shell.go(endHunt) : endHunt(); };
 $('pauseBtn').onclick = () => setPaused(true);
 $('lockBtn').onclick = () => hunt && hunt.toggleLock();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hunt?.session?.suspend(performance.now()); setPaused(true); } });
@@ -387,8 +394,8 @@ function endHunt() {
   const open = QUESTS.filter(unlocked); if (!open.find((q) => q.id === sel)) sel = open[open.length - 1].id;
   makePreview(); renderHub();
 }
-$('resForge').onclick = () => { sfx('ui'); tab = 'forge'; endHunt(); };
-$('resBack').onclick = () => { sfx('ui'); const wasCoop=!!hunt?.session; endHunt(); if(wasCoop)coop?.waiting(); };
+$('resForge').onclick = () => { sfx('ui'); tab = 'forge'; shell ? shell.go(endHunt, false) : endHunt(); };
+$('resBack').onclick = () => { sfx('ui'); const wasCoop=!!hunt?.session; const back = () => { endHunt(); if(wasCoop)coop?.waiting(); }; shell ? shell.go(back, false) : back(); };
 
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
@@ -402,10 +409,21 @@ function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   // A graphics change made mid-hunt reloads once the player is back in the solo hub.
   if (pendingReload && !hunt && !coop) { const href = pendingReload; pendingReload = null; location.replace(href); }
-  try { if (hunt) {hunt.view = huntView; hunt.frame(dt);updatePractice();} else if (preview) framePreview(dt); } catch (err) { console.error('[beasthunt]', err); }
+  try { if (hunt) {hunt.view = huntView; hunt.frame(dt);updatePractice();} else if (preview) { shell?.update(dt, now); framePreview(dt); } } catch (err) { console.error('[beasthunt]', err); }
   requestAnimationFrame(loop);
 }
-makePreview(); renderHub(); requestAnimationFrame(loop);
+// Hub shell: title, system menu, key / pad navigation, fades. It drives the hub through its own buttons.
+const clickIn = (root, sel) => $(root).querySelector(sel)?.click();
+let shell = null;
+makePreview(); renderHub();
+shell = attachHubShell({ t, sfx, initAudio, renderHub,
+  isBusy: () => !!hunt || !!coop || !$('result').hidden || !$('assetLoad').hidden,
+  select(dir) { if (tab !== 'quest') $('tabQuest').click(); const open = QUESTS.filter(unlocked), i = open.findIndex((q) => q.id === sel), n = open[(i + dir + open.length) % open.length]; if (n && n.id !== sel) clickIn('quests', `[data-q="${n.id}"]`); },
+  weapon(dir) { const ks = Object.keys(WTYPES), i = ks.indexOf(save.weapon); clickIn('loadout', `[data-w="${ks[(i + dir + ks.length) % ks.length]}"]`); },
+  toggleTab() { $(tab === 'quest' ? 'tabForge' : 'tabQuest').click(); },
+  depart() { if (tab !== 'quest') $('tabQuest').click(); else $('depart').click(); },
+});
+renderHub(); requestAnimationFrame(loop);
 window.__bh = { get hunt() { return hunt; }, save, start: startHunt, end: endHunt, input, get coop() { return coop; }, step(dt, n = 1) { if (!hunt) return; hunt.skipRender = true; for (let i = 0; i < n; i++) hunt.frame(dt); hunt.skipRender = false; } };
 
 if (new URLSearchParams(location.search).has("room") || sessionStorage.getItem("bh_room")) $("coop").click();

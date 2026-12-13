@@ -1,0 +1,18 @@
+{
+  "name": "비스트헌트 — Beast Hunt",
+  "short_name": "Beast Hunt",
+  "description": "거대한 야수의 공격을 읽고 구르고 베어내는 3D 헌팅 액션 RPG",
+  "id": "/beasthunt/",
+  "start_url": "/beasthunt/?utm_source=pwa",
+  "scope": "/beasthunt/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#14110f",
+  "theme_color": "#14110f",
+  "lang": "ko",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

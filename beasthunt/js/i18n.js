@@ -173,6 +173,10 @@ Object.assign(D['zh-TW'], {
 Object.assign(D.ko, { more_info: '상세 정보', controls: '조작법' });
 Object.assign(D.en, { more_info: 'Details', controls: 'Controls' });
 Object.assign(D['zh-TW'], { more_info: '詳細資訊', controls: '操作方式' });
+// Game shell (title screen, system menu, button prompts).
+Object.assign(D.ko, { press_touch: '화면을 터치해 시작', press_key: '아무 키나 눌러 시작', title_tag: '공격을 읽고 · 구르고 · 베어내라', sys_menu: '메뉴', fullscreen: '전체 화면', fullscreen_off: '전체 화면 끄기', account: '계정', login: '로그인', logout: '로그아웃', guest: '게스트', portal: '게임 목록으로', language: '언어', pr_quest: '의뢰', pr_weapon: '무기', pr_forge: '대장간', pr_menu: '메뉴' });
+Object.assign(D.en, { press_touch: 'Tap to start', press_key: 'Press any key', title_tag: 'Read it · Roll · Cut it down', sys_menu: 'Menu', fullscreen: 'Fullscreen', fullscreen_off: 'Exit fullscreen', account: 'Account', login: 'Log in', logout: 'Log out', guest: 'Guest', portal: 'All games', language: 'Language', pr_quest: 'Quest', pr_weapon: 'Weapon', pr_forge: 'Forge', pr_menu: 'Menu' });
+Object.assign(D['zh-TW'], { press_touch: '輕觸畫面開始', press_key: '按任意鍵開始', title_tag: '看穿 · 翻滾 · 斬落', sys_menu: '選單', fullscreen: '全螢幕', fullscreen_off: '關閉全螢幕', account: '帳號', login: '登入', logout: '登出', guest: '訪客', portal: '遊戲列表', language: '語言', pr_quest: '委託', pr_weapon: '武器', pr_forge: '鍛造', pr_menu: '選單' });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
 try {
