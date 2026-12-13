@@ -1,17 +1,19 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh11';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh12';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh11';
+import { VERSION } from './net/protocol.js?v=20261213bh12';
 import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh11';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh12';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, disposeHunterActors } from 'bh/models';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
 import { GSSoundView } from './gs-sound.js?v=20261117mt1';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh11';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh12';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh12';
+import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 export { R_ARENA };
@@ -23,7 +25,7 @@ const turn = (a, b, max) => { const d = angDiff(b, a); return a + clamp(d, -max,
 const ease = (k) => k * k * (3 - 2 * k);
 
 const PCOL = { spark: 0xffe27a, weak: 0xff9a2a, dust: 0xb9a888, fire: 0xff7a1e, ice: 0x9fe8ff, heal: 0x7dffa0, blood: 0xd8433a,
-  web: 0xe9f2dc, poison: 0x7dff3a, sand: 0xd8b878, feather: 0xc4e4ff, prism: 0xfff0a0, water: 0x8fd8ff };
+  web: 0xe9f2dc, poison: 0x7dff3a, sand: 0xd8b878, feather: 0xc4e4ff, prism: 0xfff0a0, water: 0x8fd8ff, just: 0x9fe8ff, counter: 0xffc43a };
 // Projectile and zone colours by sim kind (fire/ice predate the later monsters).
 const PROJ_COL = { fire: 0xff8a2a, ice: 0xa8ecff, web: 0xf2f7e6, feather: 0xd2ecff, sand: 0xdcb46e, prism: 0xffe8a0 };
 const ZONE_COL = { pool: 0x58ff2e, bomb: 0x7fd4ff, rain: 0xffe08a, quake: 0xd8a860, ring: 0xfff2b0 };
@@ -85,7 +87,14 @@ export class Hunt {
     const sg = new THREE.SphereGeometry(1, 8, 6); this.projPool = [];
     for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xffffff })); m.visible = false; sc.add(m); this.projPool.push(m); }
     const ag = new THREE.BoxGeometry(.07, .07, 1.2); this.arrowPool = [];
-    for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xfff3c4 })); m.visible = false; sc.add(m); this.arrowPool.push(m); }
+    // Each arrow carries an additive streak behind it, brighter and longer
+    // for charged shots and gold for counter shots (view only).
+    const sg2 = new THREE.BoxGeometry(.16, .16, 1); sg2.translate(0, 0, -.5);
+    for (let i = 0; i < 12; i++) {
+      const m = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xfff3c4 })), glow = new THREE.Mesh(sg2, new THREE.MeshBasicMaterial({ color: 0xffe39a, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending }));
+      glow.name = 'arrow-streak'; m.add(glow); m.visible = false; sc.add(m); this.arrowPool.push(m);
+    }
+    this.slashes = new SlashMarks(sc); this.rings = new ShockRings(sc); ensureFxStyle();
     // Zones of the later monsters: ground discs, expanding rings and falling globs.
     const zm = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
     const disc = flat(new THREE.CircleGeometry(1, 40)), ring = flat(new THREE.RingGeometry(.86, 1, 64)), edge = flat(new THREE.RingGeometry(.93, 1, 48));
@@ -141,7 +150,7 @@ export class Hunt {
         case 'guard': this.gsSound.event(e,this.sim.players.find(p=>p.id===e.playerId)||this.p,this.p); break;
         case 'toast': this.ui.toast(e.key, e.kind, this.q?.mon); if (e.key === 'topple') this.stats.topples++; break;
         case 'flash': this.ui.flash(); break;
-        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls === 'weak') this.stats.weak++; this.gsHitFeel(e); } break;
+        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls === 'weak') this.stats.weak++; this.weaponHitFeel(e); } break;
         case 'shake': this.shake = Math.max(this.shake,e.amount); break;
         case 'burst': this.burst(...e.args); break;
         case 'chanceBurst': if (Math.random() < e.chance) this.burst(...e.args); break;
@@ -149,6 +158,8 @@ export class Hunt {
         case 'hideTele': this.hideTele(); break;
         case 'telegraph': this.showTele(...e.args); break;
         case 'respawn': if (e.playerId === this.localId) this.cy = 0; break;
+        case 'just': if (e.playerId === this.localId) this.justFx(e); break;
+        case 'counter': if (e.playerId === this.localId) this.counterFx(e); break;
         case 'break': this.breakVisual(e.part); if(this.session)this.gsSound.event({type:'sound',name:'break'},this.p,this.p); break;
         case 'result': sfx(e.result.win ? 'win' : 'fail'); this.onEnd(e.result); break;
       }
@@ -180,6 +191,43 @@ export class Hunt {
   }
   // View-only greatsword connect: sparks and blood scaled by the move's power,
   // a camera punch, and a ground shock ring on combo finishers (2026-12-13).
+  // Perfect dodge: cold flash at the screen edge, a ring at the feet, a call-out
+  // and the counter prompt. Solo play also slows the sim for a moment (sim.js).
+  justFx(e) {
+    const p = this.p; screenTint('just');
+    this.rings?.spawn(p.x, .1, p.z, FX_COL.just, 3.2, .5); this.rings?.spawn(p.x, .1, p.z, 0xffffff, 1.8, .3);
+    this.burst('just', p.x, 1.1, p.z, 16, 5, .5, 2);
+    this.ui.dmg(new THREE.Vector3(p.x, 2.4, p.z).project(this.cam), tr('just'), 'just'); this.ui.toast('just_hint', 'good');
+    this.fovPunch = Math.max(this.fovPunch || 0, 2.2); this.shake = Math.max(this.shake, .15);
+    this.counterUntil = this.clock + 2.2;
+  }
+  counterFx(e) {
+    const p = this.p; screenTint('counter');
+    this.rings?.spawn(p.x, .1, p.z, FX_COL.counter, 2.6, .4);
+    this.burst('counter', p.x, 1.2, p.z, 12, 6, .45, 4);
+    this.ui.dmg(new THREE.Vector3(p.x, 2.6, p.z).project(this.cam), tr('counter'), 'counter');
+    this.fovPunch = Math.max(this.fovPunch || 0, 1.6); this.counterUntil = this.clock + 2.2;
+  }
+  // Per-weapon hit feel for the local hunter's own hits (sim already pauses
+  // the fixed clock by move value; this adds the view: marks, sparks, camera).
+  weaponHitFeel(e) {
+    const p = this.p; if (!p || !this.parts) return;
+    const counter = (this.counterUntil || 0) > this.clock && (p.counter || p.weapon === 'bow'), y = e.y - .6;
+    if (counter) { this.slashes?.spawn(e.x, y, e.z, FX_COL.counter, 3.2); this.slashes?.spawn(e.x, y, e.z, 0xffffff, 2.4); this.burst('counter', e.x, y, e.z, 14, 9, .5, 6); this.impactStop = Math.max(this.impactStop || 0, .1); this.shake = Math.max(this.shake, .6); this.fovPunch = Math.max(this.fovPunch || 0, 1.8); if (p.weapon === 'bow') this.counterUntil = 0; }
+    if (p.weapon === 'gs') return this.gsHitFeel(e);
+    if (p.weapon === 'db') {
+      const spin = p.cur?.sw === 'spin', col = spin ? FX_COL.dbSpin : FX_COL.db;
+      // Two crossing marks: one per blade, like the cut that caused them.
+      const r = Math.random() * Math.PI; this.slashes?.spawn(e.x, y, e.z, col, spin ? 1.5 : 1.9, r); if (!spin) this.slashes?.spawn(e.x, y, e.z, 0xffffff, 1.2, r + 1.1 + Math.random() * .6);
+      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, 6, 6, .3, 6);
+      this.shake = Math.max(this.shake, .12); this.fovPunch = Math.max(this.fovPunch || 0, .35);
+      if (!spin) this.impactStop = Math.max(this.impactStop || 0, .025);
+    } else if (p.weapon === 'bow') {
+      const mv = p.mv || .5, charged = mv >= 1.2;
+      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, charged ? 14 : 5, charged ? 8 : 4, .35, 6);
+      if (charged) { this.rings?.spawn(e.x, Math.max(.1, y), e.z, FX_COL.bowCharged, 1.4 + mv * .4, .3); this.slashes?.spawn(e.x, y, e.z, FX_COL.bowCharged, 1.2 + mv * .4); this.impactStop = Math.max(this.impactStop || 0, .03 + mv * .015); this.fovPunch = Math.max(this.fovPunch || 0, .5 + mv * .3); this.shake = Math.max(this.shake, .15 + mv * .1); }
+    }
+  }
   gsHitFeel(e) {
     const p = this.p; if (!p || p.weapon !== 'gs' || !this.parts) return;
     const mv = p.cur?.mv || 1, big = mv >= 1.5 || p.combo === -1, y = e.y - .6;
@@ -188,6 +236,9 @@ export class Hunt {
     this.shake = Math.max(this.shake, .18 + mv * .2);
     this.fovPunch = Math.max(this.fovPunch || 0, .5 + mv * .6);
     if (big && p.combo !== -1 && this.gsImpacts) this.gsImpacts.spawn({ ...p, frac: .4 }, { x: e.x, z: e.z });
+    // A heavy steel streak across the hit, longer the heavier the swing.
+    this.slashes?.spawn(e.x, y, e.z, big ? 0xffc46a : 0xfff0d0, 1.8 + mv * .5, (p.cur?.sw === 'v' ? Math.PI / 2 : 0) + (Math.random() - .5) * .5, .2);
+    if (mv >= 2.2) this.impactStop = Math.max(this.impactStop || 0, .04 + (mv - 2.2) * .03);
   }
   breakVisual(part) {
     const G = this.G;
@@ -225,7 +276,12 @@ export class Hunt {
       items.forEach((q,i) => {
         const mesh = pool[i], before = old.find(p => p.id === q.id) || q;
         mesh.visible = true; mesh.position.set(lerp(before.x,q.x,alpha),arrow ? 1.45 : lerp(before.y || 1.1,q.y || 1.1,alpha),lerp(before.z,q.z,alpha));
-        if (arrow) { mesh.rotation.y = q.yaw; mesh.scale.set(1+q.frac*1.5,1+q.frac*1.5,1+q.frac*.6); }
+        if (arrow) {
+          mesh.rotation.y = q.yaw; mesh.scale.set(1+q.frac*1.5,1+q.frac*1.5,1+q.frac*.6);
+          const glow = mesh.children?.[0], hot = q.counter ? 1 : q.frac || 0;
+          mesh.material.color.setHex(q.counter ? 0xffe08a : 0xfff3c4);
+          if (glow) { glow.visible = hot > .05; glow.material.color.setHex(q.counter ? FX_COL.counter : FX_COL.bowCharged); glow.material.opacity = .25 + .45 * hot; glow.scale.set(1 + hot, 1 + hot, (2.5 + 4 * hot) / (1 + q.frac * .6)); }
+        }
         else { mesh.material.color.setHex(PROJ_COL[q.kind] ?? 0xa8ecff); mesh.scale.setScalar(q.rad); }
       });
     }
@@ -300,7 +356,7 @@ export class Hunt {
     if ((this.impactStop || 0) > 0) { this.impactStop = Math.max(0,this.impactStop-rdt); this.updHud(); return; }
     this.remoteAudioHits?.();
     if(this.session){const ids=new Set([this.localId,...this.session.rep.hunters.keys()]);this.gsSound?.prune(ids);this.weaponSound?.prune(ids);}
-    this.gsImpacts?.update(rdt);
+    this.gsImpacts?.update(rdt); this.slashes?.update(rdt, this.cam); this.rings?.update(rdt);
     const dt = this.stop > 0 ? 0 : this.slow > 0 ? rdt*.28 : rdt;
     for (const b of this.debris || []) if (!b.rest) { b.vy -= 18 * dt; const o = b.m.position; o.x += b.vx * dt; o.y += b.vy * dt; o.z += b.vz * dt; b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt; if (o.y < .12) { o.y = .12; if (b.vy < -2.5) { b.vy *= -.28; b.vx *= .5; b.vz *= .5; b.rx *= .4; b.rz *= .4; } else b.rest = true; } }
     for (const q of this.parts) if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; const o = q.m.position; o.x += q.vx * dt; o.y += q.vy * dt; o.z += q.vz * dt; if (o.y < .05) { o.y = .05; q.vy *= -.3; } const k = q.life / q.max; q.m.scale.setScalar(Math.max(.01, k) * 1.2); q.m.rotation.x += dt * 9; if (q.life <= 0) q.m.visible = false; }
@@ -380,6 +436,12 @@ export class Hunt {
       H.trail ||= new GSTrail(this.scene, !!this.gsImpacts?.low);
       const a = p.cur, active = p.state === 'atk' && !!a && p.t >= a.h0 - .06 && p.t <= a.h1 + .05;
       H.trail.update(dt, H.gs.sword.getObjectByName('hunter-blade'), active, trailStage(p));
+    }
+    if (p.weapon === 'db' && H.db?.dance && this.scene) {
+      H.dbTrails ||= [new RibbonTrail(this.scene), new RibbonTrail(this.scene)];
+      const a = p.cur, active = p.state === 'atk' && !!a && p.t >= a.h0 - .05 && p.t <= a.h1 + .06, tips = H.db.dance.tips;
+      const col = p.counter ? FX_COL.counter : a?.sw === 'spin' ? FX_COL.dbSpin : FX_COL.db;
+      H.dbTrails[0].update(dt, tips.R, active, col); H.dbTrails[1].update(dt, tips.L, active, col);
     }
     if (skinned) return;
     const t = this.clock, kf = dt > 0 ? 1 - Math.exp(-16 * dt) : 1;

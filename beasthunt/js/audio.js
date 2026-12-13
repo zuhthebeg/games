@@ -47,6 +47,10 @@ const S = {
   win() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .32, .25, i * .14)); },
   fail() { [392, 330, 262].forEach((f, i) => tone('triangle', f, f * .97, .4, .25, i * .22)); },
   ui() { tone('triangle', 660, 880, .06, .12); },
+  // Perfect dodge: an airy whoosh under a bright glassy ping. Counter: a low
+  // thump with a rising steel ring.
+  just() { noise(.22, .3, 2600, .7); tone('sine', 1760, 2640, .16, .16); tone('triangle', 2640, 3520, .28, .1, .06); },
+  counter() { tone('sine', 120, 60, .25, .45); noise(.16, .45, 1600, 1); tone('square', 660, 1320, .14, .14, .04); tone('triangle', 990, 1980, .22, .12, .09); },
   forge() { tone('square', 900, 400, .07, .25); noise(.12, .4, 3000, 3); tone('triangle', 1320, 1320, .35, .15, .1); },
 };
 function synth(name, options = {}) {

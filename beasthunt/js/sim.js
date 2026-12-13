@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT } from './data.js?v=20261213bh11';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT } from './data.js?v=20261213bh12';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -26,8 +26,8 @@ const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d <
 const turn = (a, b, max) => { const d = angDiff(b, a); return a + clamp(d, -max, max); };
 const ease = (k) => k * k * (3 - 2 * k);
 // Perfect dodge (2026-12-13): a hit that lands inside a roll's own i-frames
-// opens a short counter span. Attack or heavy during it (from the second
-// half of the roll, or right after) launches the weapon's heavy for free:
+// opens a short counter span. Attack or heavy during it (cancelling the rest
+// of the roll, or right after it) launches the weapon's heavy for free:
 // greatsword a near-full charged slam, bow a full-charge shot, dual blades
 // the whirlwind. Moves stay the existing 'heavy' wire move.
 const ROLL_IFRAME = .38, JUST_SAFE = .6, JUST_WINDOW = 1, JUST_STAMINA = 20, JUST_SLOW = .45, COUNTER_FRAC = { gs: .8, bow: 1, db: 0 };
@@ -263,7 +263,7 @@ export class Sim {
     }
     if (p.just !== undefined) {
       if (recovery || !['roll', 'idle'].includes(p.state)) delete p.just;
-      else if ((p.state === 'idle' || p.t >= .2 - 1e-9) && (p.buffer.attack > 0 || p.buffer.heavy > 0)) { this.take('attack'); this.take('heavy'); this.startCounter(myaw, hasMv); }
+      else if (p.buffer.attack > 0 || p.buffer.heavy > 0) { this.take('attack'); this.take('heavy'); this.startCounter(myaw, hasMv); }
       else { p.just -= dt; if (p.just <= 1e-9) delete p.just; }
     }
     switch (p.state) {
