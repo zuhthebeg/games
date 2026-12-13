@@ -1,17 +1,17 @@
 // Beast Hunt — static game data (original content).
 export const COOP_HP_SCALE = Object.freeze([1, 1.6, 2.2, 2.8]);
-export const ATK = [100, 135, 175, 220, 270, 330, 395, 470, 550, 640, 730];
+export const ATK = [100, 135, 175, 220, 270, 330, 395, 470, 550, 640, 730, 820];
 export const ARMOR = [
   { def: 0, hp: 0 }, { def: 10, hp: 10 }, { def: 22, hp: 20 }, { def: 36, hp: 35 }, { def: 52, hp: 50 }, { def: 66, hp: 70 }, { def: 80, hp: 90 },
   { def: 94, hp: 110 }, { def: 108, hp: 130 }, { def: 122, hp: 150 },
   // Chapter 5 (2026-12-13): one tier per monster again.
-  { def: 136, hp: 170 },
+  { def: 136, hp: 170 }, { def: 150, hp: 190 },
 ];
 // Tier order follows the story order (2026-12-13): each region's beast forges the next tier,
 // the Crystal Reaper's parts come fifth, the changed ones' heart crystals forge starforge,
 // and Warrok's parts are the post-finale gear. Stored tier numbers keep their stats.
 // Chapter 4 (2026-12-13) adds one tier per new monster after Warrok, starting with dune gear.
-export const TIERS = ['t_iron', 't_boar', 't_frost', 't_ember', 't_crystal', 't_starforge', 't_warrok', 't_dune', 't_bastion', 't_lantern', 't_toad'];
+export const TIERS = ['t_iron', 't_boar', 't_frost', 't_ember', 't_crystal', 't_starforge', 't_warrok', 't_dune', 't_bastion', 't_lantern', 't_toad', 't_pango'];
 export const DMG_SCALE = 0.3;
 // Late-roll contact mitigation after the existing 0.38s invulnerability.
 export const ROLL_HIT_MULT = .5;
@@ -38,6 +38,8 @@ export const UPG = [null,
   // Chapter 5, the echo: each old region's new apex forges the next tier.
   // Mire Toad (q18): a venom gland for the armor.
   { shards: 15000, a: { a_hide: 4, a_fang: 1, a_tail: 1, l_tail: 1 } },
+  // Storm Pangolin (q19): a charged tail spine for the armor.
+  { shards: 17000, a: { p_hide: 4, p_fang: 1, p_tail: 1, a_tail: 1 } },
 ];
 
 export const WTYPES = {
@@ -262,6 +264,21 @@ MONSTERS.toad = {
   atkLabel: { bite: 'bite_toad', stomp: 'stomp_hands', sweep: 'sweep_kick' },
 };
 
+// Storm Pangolin (assets/monsters/StormPangolin.glb, tools/monster-kit/pangolin.py): the
+// storm the Gale Wing rode now lives in the plates of a giant pangolin on the cliffs. It
+// curls into a ball and ricochets across the arena, calls lightning down (more of it on
+// hunters who keep their distance) and throws a chain of lightning that jumps between hunters
+// standing near each other. Head crest (head), digging claws (arms) and tail spines (tail) break.
+MONSTERS.pangolin = {
+  hp: 19000, scale: 1.35, speed: 6.6, turn: 2.6, dmg: 3.3, biome: 'cliff', proj: 'ice', actor: 'StormPangolin', loot: 'parts', fx: 'thunder',
+  dims: { h: 1.06, bw: .9, bh: .9, hz: .6, headZ: 2.2, tailLen: 2.0, tailN: 3, tailW: .5, legX: .78, legZ: .05, armX: .75, armZ: 1.45, sweepR: 5.4, projectileY: 1.2, legCoords: [[1, .05], [-1, .05]] },
+  parts: { head: 1.3, body: .85, legs: .9, arms: 1.1, tail: 1.15 },
+  brk: { head: 1450, arms: 1300, tail: 1250, legs: 1650 },
+  atks: { bite: 2.4, stomp: 1.8, sweep: 1.8, roll: 2.2, bolts: 1.8, chain: 1.8 },
+  atks2: { bite: 2, stomp: 1.6, sweep: 1.6, roll: 2.6, bolts: 2.4, chain: 2.4 },
+  atkLabel: { bite: 'bite_rake', stomp: 'stomp_plates', sweep: 'sweep_tail' },
+};
+
 // Story order (2026-12-13). Chapter 1, wild beasts: the bramble boar, the frost mane and the
 // ember horn have turned savage, and the trail leads to the Crystal Reaper whose cave light
 // drives them. Chapter 2, the changed: once the Reaper falls, that light spills out and the
@@ -291,6 +308,7 @@ export const QUESTS = Object.freeze([
   quest('q17', 'lantern', 4, 5, 16000, 3.0, 1.15, 10000, 300, true),
   // Chapter 5, the echo: the light seeped back into the old lands and woke their apexes.
   quest('q18', 'toad', 5, 5, 17500, 3.15, 1.15, 11000, 330, true),
+  quest('q19', 'pangolin', 5, 5, 19000, 3.3, 1.15, 12000, 360, true),
 ]);
 // Old dusk repeats fold into the dawn quest of the same monster.
 export const RETIRED = Object.freeze({ q4: 'q1', q5: 'q2', q6: 'q3', q8: 'q7' });
@@ -334,7 +352,7 @@ export function sizeRules(size) {
 export const sizeClass = (s) => !Number.isFinite(s) ? '' : s >= SIZE.king ? 'king' : s <= SIZE.mini ? 'mini' : '';
 // Every monster has its own material prefix (2026-12-13): Maw, Mutant and Pumpkinhulk used to
 // share the beasts' b/f/e, so a Maw dropped Bramble hide. They now drop m/u/h.
-export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a' };
+export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 export const POTIONS = 5;
@@ -370,7 +388,7 @@ function partLoot(q, broke, rnd, p, out, add) {
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q15: 7, q16: 8, q17: 9, q18: 10 });
+export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11 });
 // Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
   if (q.stars) return q.stars;
@@ -424,6 +442,7 @@ export const ELEM_WEAK = Object.freeze({
   crab: { thunder: 1.3, ice: .8 },
   lantern: { poison: 1.3, crystal: .8 },
   toad: { thunder: 1.3, fire: 1.15, poison: .8 },
+  pangolin: { ice: 1.3, poison: 1.15, thunder: .8 },
 });
 export function elemMult(mon, elem) {
   if (!elem || elem === 'none') return 1;
@@ -443,23 +462,25 @@ const LINES = {
   raw: [R(2, 'b', { b_hide: 2, b_fang: 2, b_horn: 1 }), R(3, 'b', { b_hide: 3, b_fang: 2, b_tail: 1 }), R(4, 'b', { b_hide: 4, b_fang: 3, b_horn: 2 }),
     R(5, 'b', { b_hide: 3, b_fang: 3, c_hide: 2, c_fang: 1 }), R(6, 'm', { m_gem: 1, m_hide: 2, m_fang: 2, m_horn: 1 }), R(7, 'm', { m_gem: 1, m_horn: 1, m_blade: 1, w_hide: 3, w_fang: 2 }),
     R(8, 'd', { d_hide: 3, d_fang: 2, d_horn: 1, d_blade: 1 }), R(9, 'd', { d_tail: 1, d_horn: 1, k_hide: 3, k_fang: 2 }), R(10, 'd', { d_blade: 1, d_tail: 1, l_hide: 3, l_fang: 2 }),
-    R(11, 'd', { d_horn: 2, d_tail: 1, a_hide: 3, a_fang: 2 })],
+    R(11, 'd', { d_horn: 2, d_tail: 1, a_hide: 3, a_fang: 2 }), R(12, 'd', { d_blade: 1, d_tail: 2, p_hide: 3, p_fang: 2 })],
   poison: [R(2, 'v', { v_hide: 2, v_fang: 2, v_horn: 1 }), R(3, 'v', { v_hide: 3, v_fang: 2, v_blade: 1 }), R(4, 'v', { v_hide: 4, v_fang: 3, v_tail: 1 }),
     R(5, 'v', { v_blade: 2, v_tail: 1, c_hide: 2, c_fang: 2 }), R(6, 'v', { v_hide: 4, v_horn: 2, c_tail: 1 }), R(7, 'v', { v_blade: 2, v_tail: 2, w_hide: 3, w_fang: 2 }),
     R(8, 'v', { v_horn: 2, v_blade: 1, d_hide: 3, d_fang: 2 }), R(9, 'v', { v_tail: 2, k_hide: 3, k_fang: 2, k_horn: 1 }), R(10, 'v', { v_blade: 2, v_horn: 2, l_hide: 3, l_fang: 2 }),
-    R(11, 'a', { a_hide: 3, a_fang: 2, a_horn: 1, a_blade: 1 })],
+    R(11, 'a', { a_hide: 3, a_fang: 2, a_horn: 1, a_blade: 1 }), R(12, 'a', { a_horn: 1, a_tail: 1, p_hide: 3, p_fang: 2 })],
   ice: [R(3, 'f', { f_hide: 2, f_fang: 2, f_horn: 1 }), R(4, 'f', { f_hide: 3, f_fang: 2, f_tail: 1 }), R(5, 'f', { f_horn: 2, f_tail: 1, c_hide: 2, c_fang: 2 }),
     R(6, 'u', { u_gem: 1, u_hide: 3, u_fang: 2 }), R(7, 'u', { u_gem: 1, u_horn: 1, u_blade: 1, w_hide: 3, w_fang: 2 }), R(8, 'f', { f_horn: 2, f_tail: 1, d_hide: 3, d_fang: 2 }),
-    R(9, 'k', { k_hide: 3, k_fang: 2, k_horn: 1, k_tail: 1 }), R(10, 'k', { k_blade: 1, k_tail: 1, l_hide: 3, l_fang: 2 }), R(11, 'k', { k_horn: 1, k_blade: 1, a_hide: 3, a_fang: 2 })],
+    R(9, 'k', { k_hide: 3, k_fang: 2, k_horn: 1, k_tail: 1 }), R(10, 'k', { k_blade: 1, k_tail: 1, l_hide: 3, l_fang: 2 }), R(11, 'k', { k_horn: 1, k_blade: 1, a_hide: 3, a_fang: 2 }),
+    R(12, 'k', { k_horn: 1, k_tail: 1, p_hide: 3, p_fang: 2 })],
   thunder: [R(3, 'g', { g_hide: 2, g_fang: 2, g_horn: 1 }), R(4, 'g', { g_hide: 3, g_fang: 2, g_blade: 1 }), R(5, 'g', { g_blade: 1, g_tail: 1, c_hide: 2, c_fang: 2 }),
     R(6, 'g', { g_hide: 4, g_horn: 2, g_tail: 1, c_horn: 1 }), R(7, 'g', { g_blade: 2, g_tail: 1, w_hide: 3, w_fang: 2 }), R(8, 'g', { g_horn: 2, g_blade: 1, d_hide: 3, d_fang: 2 }),
-    R(9, 'g', { g_tail: 2, g_blade: 1, k_hide: 3, k_fang: 2 }), R(10, 'g', { g_horn: 2, g_tail: 1, l_hide: 3, l_fang: 2 }), R(11, 'g', { g_blade: 2, g_tail: 1, a_hide: 3, a_fang: 2 })],
+    R(9, 'g', { g_tail: 2, g_blade: 1, k_hide: 3, k_fang: 2 }), R(10, 'g', { g_horn: 2, g_tail: 1, l_hide: 3, l_fang: 2 }), R(11, 'g', { g_blade: 2, g_tail: 1, a_hide: 3, a_fang: 2 }),
+    R(12, 'p', { p_hide: 3, p_fang: 2, p_horn: 1, p_blade: 1 })],
   fire: [R(4, 'e', { e_hide: 2, e_fang: 2, e_horn: 1 }), R(5, 'e', { e_hide: 3, e_fang: 2, e_tail: 1, c_fang: 1 }), R(6, 'h', { h_gem: 1, h_hide: 2, h_fang: 2, h_horn: 1 }),
     R(7, 'w', { w_hide: 3, w_fang: 2, w_gem: 1, h_blade: 1 }), R(8, 'w', { w_hide: 2, w_claw: 1, d_hide: 3, d_fang: 2 }), R(9, 'w', { w_gem: 1, e_tail: 1, k_hide: 3, k_fang: 2 }),
-    R(10, 'w', { w_horn: 1, w_gem: 1, l_hide: 3, l_fang: 2 }), R(11, 'w', { w_claw: 1, w_gem: 1, a_hide: 3, a_fang: 2 })],
+    R(10, 'w', { w_horn: 1, w_gem: 1, l_hide: 3, l_fang: 2 }), R(11, 'w', { w_claw: 1, w_gem: 1, a_hide: 3, a_fang: 2 }), R(12, 'w', { w_horn: 1, w_claw: 1, p_hide: 3, p_fang: 2 })],
   crystal: [R(5, 'c', { c_hide: 3, c_fang: 2, c_blade: 1, c_horn: 1 }), R(6, 'c', { c_hide: 3, c_horn: 2, c_tail: 1 }), R(7, 'c', { c_blade: 2, c_tail: 1, w_hide: 3, w_fang: 2 }),
     R(8, 'c', { c_horn: 2, c_blade: 1, d_hide: 3, d_fang: 2 }), R(9, 'c', { c_tail: 2, c_blade: 1, k_hide: 3, k_fang: 2 }), R(10, 'l', { l_hide: 3, l_fang: 2, l_horn: 1, l_blade: 1 }),
-    R(11, 'l', { l_horn: 1, l_tail: 1, a_hide: 3, a_fang: 2 })],
+    R(11, 'l', { l_horn: 1, l_tail: 1, a_hide: 3, a_fang: 2 }), R(12, 'l', { l_blade: 1, l_horn: 1, p_hide: 3, p_fang: 2 })],
 };
 export const IRON = 'iron1';
 // Node table: id → { id, line, elem, rank, src, mats, shards }. Shards per rank are the old

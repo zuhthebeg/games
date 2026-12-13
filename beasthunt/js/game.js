@@ -1,20 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh35';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh36';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh35';
+import { VERSION } from './net/protocol.js?v=20261213bh36';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh35';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh36';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh35';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh35';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh36';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh36';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh35';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh35';
+import { GSSoundView } from './gs-sound.js?v=20261213bh36';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh36';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh35';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh36';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -114,6 +114,9 @@ export class Hunt {
     for (let i = 0; i < 2; i++) { const core = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xfff8d8, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })), glow = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); core.visible = glow.visible = false; sc.add(core, glow); this.beams.push({ core, glow }); }
     // Mire Toad's tongue: a fleshy strip from the mouth, as long as the sim's m.tl.
     this.tongue = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0xd9566a, roughness: .35, emissive: 0x4a0f18 })); this.tongue.visible = false; sc.add(this.tongue);
+    // Storm Pangolin's chain: jagged bolt pieces along m.chain, faint while it aims, bright when it strikes.
+    this.chainBolts = [];
+    for (let i = 0; i < 18; i++) { const o = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); o.visible = false; sc.add(o); this.chainBolts.push(o); }
     const lg = new THREE.RingGeometry(.9, 1, 24); lg.rotateX(-PI / 2);
     this.lockRing = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xffd35a, transparent: true, opacity: .7, depthWrite: false })); this.lockRing.position.y = .08; sc.add(this.lockRing);
     // Aim mark: the part a locked hunter's camera points at, drawn over the monster.
@@ -407,6 +410,19 @@ export class Hunt {
       const y = d.beamY ? d.beamY * sc0 : d.h * sc0 * 1.15 * .55, f = i === 0 && d.beamZ ? d.beamZ * sc0 : 0, bx = m.x + Math.sin(yaw) * f, bz = m.z + Math.cos(yaw) * f;
       for (const [o, sc] of [[b.core, w], [b.glow, w * 2.6]]) { o.position.set(bx, y, bz); o.rotation.set(Math.atan2(y - .4, 27), yaw, 0, 'YXZ'); o.scale.set(sc, sc * .6, 27); }
     });
+    const ch = m.state === 'atk' && m.ak === 'chain' && A ? m.chain : null, hot = ch && m.t >= A.w * er; let ci = 0;
+    if (ch) for (let s = 0; s + 3 < ch.length && ci < this.chainBolts.length - 2; s += 2) {
+      const x0 = ch[s], z0 = ch[s + 1], x1 = ch[s + 2], z1 = ch[s + 3], y0 = s ? 1.1 : 1.6, n = 3;
+      let px = x0, pz = z0, py = y0;
+      for (let j = 1; j <= n; j++) {
+        const f = j / n, jit = j < n ? (hot ? 1.1 : .35) : 0, sd = Math.floor(now * (hot ? 30 : 8)) + s * 7 + j * 13,
+          nx = x0 + (x1 - x0) * f + Math.sin(sd * 12.9898) * jit, nz = z0 + (z1 - z0) * f + Math.sin(sd * 78.233) * jit, ny = y0 + (1.1 - y0) * f + Math.sin(sd * 3.7) * jit * .6;
+        const o = this.chainBolts[ci++], dx = nx - px, dy = ny - py, dz = nz - pz, len = Math.hypot(dx, dy, dz), w = hot ? .22 : .07;
+        o.visible = true; o.position.set(px, py, pz); o.rotation.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, 'YXZ'); o.scale.set(w, w, len);
+        o.material.opacity = hot ? .95 : .25 + .2 * clamp(m.t / A.w, 0, 1); px = nx; py = ny; pz = nz;
+      }
+    }
+    for (; ci < this.chainBolts.length; ci++) this.chainBolts[ci].visible = false;
     const tg = this.tongue, tl = m.state === 'atk' && m.ak === 'tongue' ? m.tl || 0 : 0; tg.visible = tl > .2;
     if (tg.visible) { const d = this.def.dims, sc0 = this.def.scale, f = (d.headZ + .2) * sc0, y = (d.mouthY || d.h * .5) * sc0;
       tg.position.set(m.x + Math.sin(m.yaw) * f, y, m.z + Math.cos(m.yaw) * f); tg.rotation.set(Math.atan2(y - 1.1, tl), m.yaw, 0, 'YXZ'); tg.scale.set(.42 * sc0, .2 * sc0, tl + .6 * sc0); }

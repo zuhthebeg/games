@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules, elemOfSave, elemMult } from './data.js?v=20261213bh35';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules, elemOfSave, elemMult } from './data.js?v=20261213bh36';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -44,6 +44,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
 const turn = (a, b, max) => { const d = angDiff(b, a); return a + clamp(d, -max, max); };
 const ease = (k) => k * k * (3 - 2 * k);
+// Distance from (px,pz) to the segment a-b.
+const segDist = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L)) : 0; return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
 // Perfect dodge (2026-12-13): a hit that lands inside a roll's own i-frames
 // opens a short counter span. Attack or heavy during it (cancelling the rest
 // of the roll, or right after it) launches the weapon's heavy for free:
@@ -89,17 +91,30 @@ export const MA = {
   tongue: { w: .8, a: .5, r: 1.0, min: 4, max: 23, ang: 9, dmg: 18, heavy: 1 },
   flop: { w: .7, a: 1.0, r: 1.1, min: 5, max: 26, ang: 9, dmg: 34, heavy: 1 },
   bubbles: { w: .9, a: 1.0, r: .8, min: 0, max: 34, ang: 9, dmg: 16 },
+  // Storm Pangolin: a curled-up roll that ricochets off the arena edge and re-aims each leg,
+  // lightning called down on hunters (three strikes for anyone keeping their distance), and
+  // a chain of lightning that jumps from one hunter to the next one standing near them.
+  roll: { w: .9, a: 2.4, r: 1.0, min: 4, max: 34, ang: 9, dmg: 30, heavy: 1 },
+  bolts: { w: 1.0, a: 1.6, r: .9, min: 0, max: 40, ang: 9, dmg: 24, heavy: 1 },
+  chain: { w: 1.0, a: .35, r: 1.0, min: 0, max: 26, ang: 9, dmg: 22, heavy: 1 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2 };
-const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5 };
+const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
 // a dragged hunter ends up, and the bubbles' drift (speed m/s, turn rad/s, life s).
 export const TONGUE = { reach: 20, reach2: 24, w: 1.1, stop: 3.2 };
 export const BUBBLE = { v: 6.5, turn: 1.3, life: 4.5, rad: .9 };
+// Storm Pangolin: roll speed (m/s), legs per roll (phase 1/2) and the hop between legs; a
+// hunter farther than BOLT.far gets the extra strikes; the chain jumps to a hunter within
+// CHAIN.jump (CHAIN.jump2 in phase 2) of the last one and hits within CHAIN.w of its line,
+// and stops following its targets CHAIN.lock into the windup so a side step dodges it.
+export const ROLL = { v: 19, legs: 2, legs2: 3, hop: 1.4 };
+export const BOLT = { far: 10, every: .45, every2: .36, r: 2.3, delay: .7 };
+export const CHAIN = { jump: 10, jump2: 14, w: 1.1, lock: .6 };
 // Directional hits (2026-12-13). Every hit circle has a height band (fractions
 // of dims.h, before scale; bipeds stand 2h tall) and every swing reaches a band
 // of heights. Where the hunter aims picks the column, the swing picks the height:
@@ -783,7 +798,7 @@ export class Sim {
       if (NEW_ATK.has(k)) this.newEnd(k);
     }
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
-    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; } }
+    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; } }
   }
   spawnProj(x, z, yaw, sp, rad, dmg, heavy, kind, o) {
     if (this.projs.length >= 8) return; const fire = this.def.proj === 'fire';
@@ -810,6 +825,18 @@ export class Sim {
     else if (k === 'nova') this.showTele('circle', m.x, m.z, 0, 3.4 * s, 3.4 * s, wk);
     else if (k === 'tongue') this.showTele('rect', hx, hz, m.yaw, TONGUE.w * 2, m.phase ? TONGUE.reach2 : TONGUE.reach, wk);
     else if (k === 'flop') { m.tx = p.x; m.tz = p.z; this.showTele('circle', m.tx, m.tz, 0, 5 * s, 5 * s, wk); }
+    else if (k === 'roll') this.showTele('rect', m.x, m.z, m.yaw, dm.bw * 2.4 * s, ROLL.v * MA.roll.a / (m.phase ? ROLL.legs2 : ROLL.legs), wk);
+    else if (k === 'chain') { if (wk < CHAIN.lock || !m.chain) m.chain = this.chainPath(p); }
+  }
+  // The chain's path: the monster, its target, then each next hunter close to the last one.
+  chainPath(p) {
+    const m = this.m, out = [m.x, m.z], left = this.players.filter((q) => q !== p && q.state !== 'dead'), J = m.phase ? CHAIN.jump2 : CHAIN.jump;
+    for (let cur = p; cur;) {
+      out.push(cur.x, cur.z); let best = null, bd = J;
+      for (const q of left) { const d = Math.hypot(q.x - cur.x, q.z - cur.z); if (d < bd) { bd = d; best = q; } }
+      if (best) left.splice(left.indexOf(best), 1); cur = best;
+    }
+    return out;
   }
   newAct(k, tA, dt, p, hx, hz, toP) {
     const m = this.m, d = this.def, s = d.scale, dm = d.dims, A = m.atk, ak = tA / A.a, first = !m.flag;
@@ -834,6 +861,14 @@ export class Sim {
         for (let i = 0; i < (m.phase ? 2 : 1); i++) this.zone({ k: 'ring', x: m.x, z: m.z, r: 1.5, v: 17, rmax: 24, d: i * .65, dmg: A.dmg, heavy: true, hit: {}, fx: 'prism' }); }
       else if (k === 'tongue') { m.tl = 0; this.sound('swing'); this.hideTele(); }
       else if (k === 'flop') { const t = { x: m.tx, z: m.tz }; this.clampArena(t, R_ARENA - 3); m.tx = t.x; m.tz = t.z; m.yaw = Math.atan2(m.tx - m.x, m.tz - m.z); this.sound('swingH'); }
+      else if (k === 'roll') { m.leg = -1; m.ryaw = m.yaw; this.hideTele();
+        // Later legs aim where the hunters stood as the roll began, so host and owners (who may
+        // have been knocked back on their own screens) steer the ball the same way.
+        m.aims = []; for (const q of this.players) if (q.state !== 'dead') m.aims.push(q.x, q.z); }
+      else if (k === 'bolts') { this.sound('roar'); this.emit('shake', { amount: .3 }); }
+      else if (k === 'chain') { this.hideTele(); this.sound('fire'); this.emit('shake', { amount: .45 }); const c = m.chain || this.chainPath(p); m.chain = c;
+        this.hurtPlayers(q => { for (let i = 0; i + 3 < c.length; i += 2) if (segDist(q.x, q.z, c[i], c[i + 1], c[i + 2], c[i + 3]) < CHAIN.w) return true; return false; }, A.dmg, m.x, m.z, true, true);
+        for (let i = 2; i < c.length; i += 2) this.burst('thunder', c[i], 1.1, c[i + 1], 14, 6, .5); }
     }
     if (k === 'hop') { m.x = lerp(m.fx, m.tx, ak); m.z = lerp(m.fz, m.tz, ak); m.y = Math.sin(ak * PI) * 3.2; this.showTele('circle', m.tx, m.tz, 0, 3.6 * s, 3.6 * s, .6 + ak * .4); }
     else if (k === 'skydive') {
@@ -881,6 +916,31 @@ export class Sim {
       }
     }
     else if (k === 'flop') { m.x = lerp(m.fx, m.tx, ease(ak)); m.z = lerp(m.fz, m.tz, ease(ak)); m.y = Math.pow(Math.sin(ak * PI), .6) * 9; this.showTele('circle', m.tx, m.tz, 0, 5 * s, 5 * s, .6 + ak * .4); }
+    else if (k === 'roll') {
+      // Each leg re-aims (the first at the target, then where each hunter stood at the start); the arena edge
+      // bounces the ball back in. A hunter can be hit once per leg.
+      const legs = m.phase ? ROLL.legs2 : ROLL.legs, ld = A.a / legs, li = Math.min(legs - 1, Math.floor(tA / ld)), lt = (tA - li * ld) / ld;
+      if (li !== m.leg) {
+        m.leg = li; m.hitPlayers = {};
+        if (li > 0) { const a = m.aims, n = a && a.length ? a.length / 2 : 0, j = n ? li % n : 0, tx = n ? a[j * 2] : p.x, tz = n ? a[j * 2 + 1] : p.z; m.ryaw = Math.atan2(tx - m.x, tz - m.z); this.burst('thunder', m.x, .6, m.z, 12, 6, .5); this.sound('stomp'); }
+      }
+      fwd(ROLL.v * dt, m.ryaw); m.yaw = m.ryaw; m.moving = 2; m.walk += ROLL.v * dt;
+      const r = Math.hypot(m.x, m.z), R = R_ARENA - 3;
+      if (r > R) { const nx = m.x / r, nz = m.z / r, vx = Math.sin(m.ryaw), vz = Math.cos(m.ryaw), dot = vx * nx + vz * nz; m.x = nx * R; m.z = nz * R;
+        if (dot > 0) { m.ryaw = Math.atan2(vx - 2 * dot * nx, vz - 2 * dot * nz); m.yaw = m.ryaw; this.burst('dust', m.x, .5, m.z, 14, 7, .5); this.sound('stomp'); this.emit('shake', { amount: .4 }); } }
+      m.y = li > 0 && lt < .22 ? Math.sin(lt / .22 * PI) * ROLL.hop : 0;
+      this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < dm.bw * 1.15 * s + .6, A.dmg, m.x, m.z, true, true);
+      this.emit('chanceBurst', { chance: .6, args: ['thunder', m.x, .3, m.z, 1, 3, .35, 0] });
+    }
+    else if (k === 'bolts') {
+      // Every round strikes where each far hunter stands now; the first round reaches everyone.
+      const every = m.phase ? BOLT.every2 : BOLT.every, rounds = Math.floor((A.a - BOLT.delay) / every) + 1;
+      if (m.fired < rounds && tA >= m.fired * every) {
+        for (const q of this.players) { if (q.state === 'dead' || (m.fired && Math.hypot(q.x - m.x, q.z - m.z) < BOLT.far)) continue;
+          this.zone({ k: 'rain', x: q.x, z: q.z, r: BOLT.r * s, d: BOLT.delay, dmg: A.dmg, heavy: true, fx: 'thunder', c: 0xffe25a }); }
+        m.fired++; this.sound('ice');
+      }
+    }
     else if (k === 'bubbles') {
       // Three puffs; each bubble picks a hunter in turn, so one hiding at the back gets some too.
       const per = m.phase ? 3 : 2;
@@ -904,6 +964,8 @@ export class Sim {
     else if (k === 'burrow') { delete m.under; m.y = 0; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 4.2 * s, A.dmg, m.x, m.z, true); this.burst('sand', m.x, .4, m.z, 44, 12, .9); this.sound('stomp'); this.emit('shake', { amount: 1 }); }
     else if (k === 'shell') { delete m.guard; m.spin = 0; }
     else if (k === 'tongue') delete m.tl;
+    else if (k === 'roll') { m.y = 0; delete m.leg; delete m.ryaw; delete m.aims; }
+    else if (k === 'chain') delete m.chain;
     else if (k === 'flop') { m.y = 0; m.x = m.tx; m.z = m.tz; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 5 * s, A.dmg, m.x, m.z, true); this.burst('poison', m.x, .3, m.z, 40, 11, .9); this.sound('stomp'); this.emit('shake', { amount: 1.1 });
       this.zone({ k: 'ring', x: m.x, z: m.z, r: 5 * s, v: 13, rmax: 17, d: 0, dmg: A.dmg * .5, heavy: false, hit: {}, fx: 'poison', c: 0x8cff4a }); }
   }

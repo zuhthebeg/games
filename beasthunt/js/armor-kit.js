@@ -3,7 +3,7 @@
 // Each tier adds: 1 leather bracers · 2 shoulder plates · 3 steel cuffs and rims · 4 second plate
 // and neck guard · 5 gold trim and studs · 6 spikes · 7 glowing runes · 8 circlet ·
 // 9 bigger plates, third spike, crest gem · 10 a lantern wisp that circles the hunter ·
-// 11 a second wisp on the opposite side.
+// 11 a second wisp on the opposite side · 12 crystal fins fanning from the back.
 // Presentation only: no sim, save or co-op data changes.
 import * as THREE from 'three';
 export const ARMOR_FIT = {
@@ -13,10 +13,10 @@ export const ARMOR_FIT = {
 };
 const TRIM = [0xc6a77b, 0xe8c35a];
 export function armorPieces(tier) {
-  const t = Math.max(1, Math.min(11, tier | 0));
+  const t = Math.max(1, Math.min(12, tier | 0));
   return { bracers: true, pauldrons: t >= 2, steel: t >= 3, rims: t >= 3, lame: t >= 4, gorget: t >= 4,
     gold: t >= 5, studs: t >= 5, spikes: t >= 9 ? 3 : t >= 6 ? 2 : 0, runes: t >= 7,
-    circlet: t >= 8, crest: t >= 9, big: t >= 9, wisp: t >= 10, wisps: t >= 11 ? 2 : t >= 10 ? 1 : 0 };
+    circlet: t >= 8, crest: t >= 9, big: t >= 9, wisp: t >= 10, wisps: t >= 11 ? 2 : t >= 10 ? 1 : 0, fins: t >= 12 };
 }
 const bonesOf = (model) => { const b = {}; model.traverse((o) => { if (o.isBone) b[o.name.replace('mixamorig:', '').replace('mixamorig', '')] = o; }); return b; };
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: .5, flatShading: true, ...o });
@@ -100,6 +100,15 @@ export function attachArmorKit(model, tier, skin, armorColor) {
       kit.materials.push(halo.material); w.add(halo); g.add(w); wisps.push(w);
     }
     wisp = wisps[0]; kit.groups.push(g);
+  }
+  if (p.fins && b.Spine2) {
+    // Three glowing crystal fins fanned behind the shoulders (the back is -Z on these rigs).
+    const g = frame(model, b.Spine2, null);
+    for (const i of [-1, 0, 1]) {
+      const f = part(new THREE.OctahedronGeometry(.06), M.gem); f.scale.set(.45, 3.2 - Math.abs(i) * .6, .3);
+      f.position.set(i * .075, .1 - Math.abs(i) * .03, -.13); f.rotation.set(-.35, 0, -i * .42); g.add(f);
+    }
+    kit.groups.push(g);
   }
   const pulse = p.runes ? (M.rune.userData.base = M.rune.color.clone(), M.rune) : null;
   let driver = wisp; if (!driver) for (const g of kit.groups) g.traverse((o) => { if (!driver && o.isMesh && o.material === M.rune) driver = o; });

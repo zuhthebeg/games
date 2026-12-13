@@ -1,17 +1,17 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh35';
-import {attachHeadCrest} from './monster-break.js?v=20261213bh35';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh35';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh36';
+import {attachHeadCrest} from './monster-break.js?v=20261213bh36';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh36';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh35';
-import {deathPace} from './death-pace.js?v=20261213bh35';
-export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad'});
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh36';
+import {deathPace} from './death-pace.js?v=20261213bh36';
+export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
-const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261213gw2',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261213sl2',MireToad:'20261213mtd1'};
+const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261213gw2',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261213sl2',MireToad:'20261213mtd1',StormPangolin:'20261213spg1'};
 // Colour of a broken part's cracked core, per authored actor (default violet crystal).
-const CRACK={SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a};
+const CRACK={SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a};
 const cache=new Map();
 export function loadMonsterActor(id){
  const name=MONSTER_ACTORS[id];if(!name)return Promise.reject(new Error('Unknown actor'));

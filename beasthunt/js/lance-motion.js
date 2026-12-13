@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261213bh35';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh35';
+import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261213bh36';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh36';
 // Lance hunter presentation (2026-12-13), view only. The Paladin rig's own
 // clips carry the legs and body (stance, strafe walk, roll, hits, downs);
 // the lance and tower shield poses are solved on top: couched lance at the

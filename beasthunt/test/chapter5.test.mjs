@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {T,buildMonsterActor} from './monster-weapon-fixture.mjs';
 const {MONSTERS,QUESTS,PREFIX,UPG,FORGE,ATK,ARMOR,TIERS,ELEM_WEAK,lootTable,questOpen,QUEST_REC,nodesAt}=await import('../js/data.js');
-const {Sim,MA,TONGUE,BUBBLE}=await import('../js/sim.js');
+const {Sim,MA,TONGUE,BUBBLE,ROLL,BOLT,CHAIN}=await import('../js/sim.js');
 const {MONSTER_SUPPORTS}=await import('../js/monster-supports.js');
 const {ARMOR_COL}=await import('../js/models.js');
 const I=await import('../js/i18n.js');
@@ -73,4 +73,61 @@ test('every projectile kind has a burst colour, so a popped bubble never leaves 
  const keys=(name)=>new Set([...src.match(new RegExp('const '+name+' = \\{([^}]*)\\}'))[1].matchAll(/(\w+):/g)].map((m)=>m[1]));
  const pcol=keys('PCOL');for(const k of keys('PROJ_COL'))assert.ok(pcol.has(k),k);
  assert.match(src,/this\.pm\[kind\] \|\| this\.pm\.spark/);
+});
+
+// Storm Pangolin (q19): sim tests put several hunters in one world sim and record who gets hit,
+// because in co-op each hunter's own client applies the damage.
+function party(id,pos){const s=new Sim(Q(id),save,7,{partySize:pos.length});for(let i=1;i<pos.length;i++)s.addPlayer('p'+(i+1),save);
+ Object.assign(s.m,{x:0,z:0,yaw:0});s.players.forEach((p,i)=>Object.assign(p,{x:pos[i][0],z:pos[i][1]}));const hits={};s.hurt=function(){hits[this.activeId]=(hits[this.activeId]||0)+1;return true;};return {s,hits};}
+
+test('Storm Pangolin follows the toad and forges the twelfth tier with thunder',()=>{
+ const q=Q('q19');assert.equal(ALL.indexOf('q19'),ALL.indexOf('q18')+1);assert.equal(q.mon,'pangolin');assert.equal(q.ch,5);
+ assert.equal(questOpen(q,{q17:1}),false);assert.equal(questOpen(q,{q18:1}),true);
+ const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q19')>hp('q18'));assert.ok(Q('q19').shards>Q('q18').shards);
+ const d=MONSTERS.pangolin;assert.equal(d.actor,'StormPangolin');assert.equal(d.biome,'cliff');assert.equal(PREFIX.pangolin,'p');assert.equal(QUEST_REC.q19,11);
+ assert.ok(MONSTER_SUPPORTS.StormPangolin.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^p_/);
+ assert.equal(FORGE.thunder12.src,'p');assert.equal(nodesAt(12).length,6);for(const n of nodesAt(12))assert.ok(n.mats.p_hide>=3&&n.mats.p_fang>=2,n.id);
+ assert.ok(ELEM_WEAK.pangolin.ice>1&&ELEM_WEAK.pangolin.thunder<1);for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
+});
+
+test('pangolin names, story, attack labels and part names exist in all three languages',()=>{
+ const seen=new Set();for(let i=0;i<3;i++){const lang=I.nextLang();
+  for(const k of ['mon_pangolin','m_p','qs_q19','t_pango','look_12','a_bite_rake','a_stomp_plates','a_sweep_tail','a_roll','a_bolts','a_chain','n_p_hide','n_p_fang','n_p_horn','n_p_blade','n_p_tail','part_head_pangolin','brk_tail_pangolin'])assert.notEqual(I.t(k),k,lang+':'+k);
+  seen.add(I.t('mon_pangolin'));}
+ assert.equal(seen.size,3);
+});
+
+test('thunder roll: each leg turns to a hunter again, and it bounces off the arena wall',()=>{
+ const {s,hits}=party('q19',[[0,12]]);const yaws=new Set();s.startMonAtk('roll');
+ for(let i=0;i<T_ATK('roll')&&s.m.state==='atk';i++){s.step({});if(s.m.ryaw!==undefined)yaws.add(s.m.ryaw.toFixed(2));}
+ assert.ok(yaws.size>=2,[...yaws].join());assert.ok(hits.p1>=2,'hit '+hits.p1);assert.equal(s.m.y,0);assert.equal(s.m.leg,undefined);
+ const w=party('q19',[[0,36]]);w.s.m.z=30;let flipped=false;w.s.startMonAtk('roll');
+ for(let i=0;i<Math.ceil(MA.roll.w*60)+45;i++){w.s.step({});if(w.s.m.ryaw!==undefined&&Math.cos(w.s.m.ryaw)<-.5&&w.s.m.leg===0)flipped=true;}
+ assert.ok(flipped);assert.ok(Math.hypot(w.s.m.x,w.s.m.z)<=40);
+});
+
+test('bolt storm: every hunter gets the first strike, only the far one keeps getting struck',()=>{
+ const {s,hits}=party('q19',[[0,5],[0,-(BOLT.far+10)]]);const z=[];const oz=s.zone.bind(s);s.zone=(o)=>{z.push(o);return oz(o);};
+ s.startMonAtk('bolts');for(let i=0;i<T_ATK('bolts')&&s.m.state==='atk';i++)s.step({});
+ const near=z.filter((o)=>o.z>0).length,far=z.filter((o)=>o.z<0).length;assert.equal(near,1);assert.ok(far>=3,'far '+far);
+ assert.equal(hits.p1,1);assert.equal(hits.p2,far);
+});
+
+test('chain lightning jumps to a hunter standing close by; stepping off the line dodges it',()=>{
+ const a=party('q19',[[0,8],[3,8]]);a.s.startMonAtk('chain');for(let i=0;i<T_ATK('chain')&&a.s.m.state==='atk';i++)a.s.step({});
+ assert.deepEqual(a.hits,{p1:1,p2:1});assert.equal(a.s.m.chain,undefined);
+ const far=party('q19',[[0,8],[0,8+CHAIN.jump+4]]);far.s.startMonAtk('chain');for(let i=0;i<T_ATK('chain')&&far.s.m.state==='atk';i++)far.s.step({});
+ assert.equal(far.hits.p2,undefined);
+ const b=party('q19',[[0,8],[3,8]]);b.s.startMonAtk('chain');
+ for(let i=0;i<T_ATK('chain')&&b.s.m.state==='atk';i++){b.s.step({});if(i===Math.ceil(CHAIN.lock*60)+3)b.s.players[1].z=12;}
+ assert.deepEqual(b.hits,{p1:1});
+});
+
+test('StormPangolin GLB: roll, bolts and chain clips, sits on the floor, crest/claws/tail snap off once',async()=>{
+ const d=MONSTERS.pangolin,h=d.dims.h*2*d.scale,a=buildMonsterActor('pangolin',h);await a.ready;assert.equal(a.status,'ready',a.error);
+ const w=a.motion;for(const clip of ['idle','walk','run','swipe','smash','spin','roll','bolts','chain','roar','flinch','topple','dead'])assert.ok(w.actions[clip],clip);
+ const b=new T.Box3().setFromObject(a.root);assert.ok(b.min.y>-.05);assert.ok(Math.abs(b.max.y-b.min.y-h)<h*.15);
+ for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
+  const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);assert.deepEqual(w.breaks.snap(part),[]);}
+ for(const [state,ak] of [['atk','roll'],['atk','bolts'],['atk','chain'],['atk','bite'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
 });

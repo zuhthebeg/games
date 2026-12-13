@@ -260,6 +260,25 @@ Object.assign(D['zh-TW'], { ch5: '第五章 · 回響', t_toad: '泥沼', look_1
   a_bite_toad: '吞咬', a_stomp_hands: '雙掌重拍', a_sweep_kick: '後腿踢掃', a_tongue: '長舌鞭', a_flop: '肚皮重壓', a_bubbles: '毒泡',
   n_a_hide: '泥沼蟾蜍疣皮', n_a_fang: '泥沼蟾蜍黏液', n_a_horn: '泥沼蟾蜍眉角', n_a_blade: '泥沼蟾蜍毒爪', n_a_tail: '泥沼蟾蜍毒腺',
   part_head_toad: '眉角', part_arms_toad: '毒爪', part_tail_toad: '毒腺', brk_head_toad: '眉角破壞', brk_arms_toad: '毒爪破壞', brk_tail_toad: '毒腺破壞' });
+// Chapter 5: Storm Pangolin (q19).
+Object.assign(D.ko, { t_pango: '번개비늘', look_12: '등 뒤 수정 지느러미',
+  mon_pangolin: '번개비늘', m_p: '번개비늘',
+  qs_q19: '폭풍날개가 떠난 절벽 둥지에 폭풍만 남았다. 그 폭풍이 바위 밑에서 잠자던 거대한 천산갑의 비늘에 깃들었다. 공처럼 몸을 말아 굴러오다 절벽 끝에 튕겨 방향을 바꾸고, 멀리 떨어진 사냥꾼일수록 낙뢰를 더 많이 맞힌다. 사냥꾼끼리 붙어 있으면 번개가 한 사람에게서 다음 사람으로 옮겨 간다.',
+  a_bite_rake: '발톱 긁기', a_stomp_plates: '비늘 내려찍기', a_roll: '구르기 돌진', a_bolts: '낙뢰', a_chain: '연쇄 번개',
+  n_p_hide: '번개비늘 가죽', n_p_fang: '번개비늘 비늘조각', n_p_horn: '번개비늘 볏', n_p_blade: '번개비늘 굴착발톱', n_p_tail: '번개비늘 꼬리가시',
+  part_head_pangolin: '볏', part_arms_pangolin: '굴착발톱', part_tail_pangolin: '꼬리가시', brk_head_pangolin: '볏 파괴', brk_arms_pangolin: '굴착발톱 파괴', brk_tail_pangolin: '꼬리가시 파괴' });
+Object.assign(D.en, { t_pango: 'Stormscale', look_12: 'Crystal back fins',
+  mon_pangolin: 'Storm Pangolin', m_p: 'Storm Pangolin',
+  qs_q19: 'The Gale Wing\'s roost on the cliffs is empty, but its storm stayed behind and soaked into the scales of a giant pangolin that slept under the ledges. It curls into a ball and rolls at you, bouncing off the cliff edge to change course, and calls down more lightning the farther away a hunter stands. Hunters who bunch up let its lightning jump from one to the next.',
+  a_bite_rake: 'Claw rake', a_stomp_plates: 'Plate slam', a_roll: 'Ricochet roll', a_bolts: 'Lightning strikes', a_chain: 'Chain lightning',
+  n_p_hide: 'Pangolin Hide', n_p_fang: 'Pangolin Scale Shard', n_p_horn: 'Pangolin Crest', n_p_blade: 'Pangolin Digging Claw', n_p_tail: 'Pangolin Tail Spine',
+  part_head_pangolin: 'Crest', part_arms_pangolin: 'Digging claws', part_tail_pangolin: 'Tail spines', brk_head_pangolin: 'Crest Broken', brk_arms_pangolin: 'Digging Claws Broken', brk_tail_pangolin: 'Tail Spines Broken' });
+Object.assign(D['zh-TW'], { t_pango: '雷鱗', look_12: '背後水晶鰭',
+  mon_pangolin: '雷鱗穿山甲', m_p: '雷鱗穿山甲',
+  qs_q19: '疾風翼離開後，懸崖上的巢只剩下風暴。那場風暴附進了睡在岩棚下的巨大穿山甲的鱗片。牠會蜷成球滾過來，撞到懸崖邊就彈開換方向；獵人站得越遠，落下的雷就越多。獵人擠在一起時，閃電會從一個人跳到下一個人身上。',
+  a_bite_rake: '爪擊刮', a_stomp_plates: '鱗甲重壓', a_roll: '彈跳滾撞', a_bolts: '落雷', a_chain: '連鎖閃電',
+  n_p_hide: '雷鱗穿山甲皮', n_p_fang: '雷鱗穿山甲鱗片', n_p_horn: '雷鱗穿山甲冠', n_p_blade: '雷鱗穿山甲掘爪', n_p_tail: '雷鱗穿山甲尾刺',
+  part_head_pangolin: '頭冠', part_arms_pangolin: '掘爪', part_tail_pangolin: '尾刺', brk_head_pangolin: '頭冠破壞', brk_arms_pangolin: '掘爪破壞', brk_tail_pangolin: '尾刺破壞' });
 export const matName = (id) => { const [m, p] = id.split('_'), n = t('n_' + id); return n !== 'n_' + id ? n : t('m_' + m) + ' ' + t('p_' + p); };
 export const partName = (mon, k) => tx('part_' + k + '_' + mon, 'part_' + k);
 export const LANG_LABEL = { ko: '한국어', en: 'English', 'zh-TW': '繁體中文' };
