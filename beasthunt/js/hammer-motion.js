@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261213bh20';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh20';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261213bh21';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh21';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
@@ -32,7 +32,7 @@ export function hammerSpin(u, full = 1.2) {
 const P = (g, d, s, crouch = 0, lean = 0, twist = 0, shift = [0, 0], lift = 0, hip = .35) => ({ g, d, s, crouch, lean, twist, shift, lift, hip, ext: 0 });
 const REST = P([.16, .2, 1.1], [-.62, .2, .76], [1, 0, 0], 0, .02, -.04);
 // Wind-up while charging: low, the head dragged behind the right hip.
-const CHARGE = P([.0, .36, .84], [-.72, .45, -.52], [1, -.1, 0], .3, .24, -.6, [-.04, .06]);
+const CHARGE = P([.02, .38, .9], [-.8, .45, -.32], [1, -.1, 0], .26, .2, -.6, [-.04, .06]);
 // Spinning: arms out, the head at arm's length to the right, leaning back against it.
 const SPIN = P([.22, .5, 1.0], [-.1, .99, -.06], [1, 0, 0], .2, -.1, -.25, [0, -.04], 0, .2);
 const MOVES = {
@@ -55,7 +55,7 @@ const MOVES = {
   // Bat swing out of the spin: loaded back over the right shoulder, a flat
   // full-body sweep through the front, and the head wrapping around the left shoulder.
   bat: { wind: P([-.06, .42, 1.22], [-.55, .62, .56], [.7, -.4, -.3], .2, -.02, -.95, [-.08, .08], 0, .45),
-    hit: P([.56, .06, 1.08], [.88, -.45, .02], [-.35, -.94, 0], .24, .18, .35, [.16, -.04], 0, .45),
+    hit: P([.56, .06, 1.08], [.94, -.3, .02], [-.35, -.94, 0], .24, .18, .35, [.16, -.04], 0, .45),
     follow: P([.16, -.36, 1.38], [-.45, -.62, .64], [-.8, .3, .5], .1, .04, 1.15, [.1, -.1], 0, .45), ext: .14, lead: .78 },
 };
 // Which light move each normal combo index plays (data: h, h2, v).
