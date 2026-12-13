@@ -1,4 +1,4 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh10';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh11';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
