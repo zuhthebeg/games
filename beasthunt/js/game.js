@@ -1,20 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh33';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh34';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh33';
+import { VERSION } from './net/protocol.js?v=20261213bh34';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh33';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh34';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh33';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh33';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh34';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh34';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh33';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh33';
+import { GSSoundView } from './gs-sound.js?v=20261213bh34';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh34';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh33';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh34';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -29,7 +29,7 @@ const turn = (a, b, max) => { const d = angDiff(b, a); return a + clamp(d, -max,
 const ease = (k) => k * k * (3 - 2 * k);
 
 const PCOL = { spark: 0xffe27a, weak: 0xff9a2a, dust: 0xb9a888, fire: 0xff7a1e, ice: 0x9fe8ff, heal: 0x7dffa0, blood: 0xd8433a,
-  web: 0xe9f2dc, poison: 0x7dff3a, sand: 0xd8b878, feather: 0xc4e4ff, prism: 0xfff0a0, water: 0x8fd8ff, just: 0x9fe8ff, counter: 0xffc43a, thunder: 0xffe25a, crystal: 0xc79bff };
+  web: 0xe9f2dc, poison: 0x7dff3a, sand: 0xd8b878, feather: 0xc4e4ff, prism: 0xfff0a0, water: 0x8fd8ff, just: 0x9fe8ff, counter: 0xffc43a, thunder: 0xffe25a, crystal: 0xc79bff, bubble: 0x9bff5a };
 // Projectile and zone colours by sim kind (fire/ice predate the later monsters).
 const PROJ_COL = { fire: 0xff8a2a, ice: 0xa8ecff, web: 0xf2f7e6, feather: 0xd2ecff, sand: 0xdcb46e, prism: 0xffe8a0, bubble: 0x9bff5a };
 const ZONE_COL = { pool: 0x58ff2e, bomb: 0x7fd4ff, rain: 0xffe08a, quake: 0xd8a860, ring: 0xfff2b0 };
@@ -127,13 +127,13 @@ export class Hunt {
   burst(kind, x, y, z, n, sp, life, g = 9) {
     for (let i = 0; i < n; i++) {
       const p = this.parts[this.pi = (this.pi + 1) % this.parts.length], a = Math.random() * TAU, e = Math.random() * 1.2 - .2, s = sp * (.4 + Math.random() * .8);
-      p.m.material = this.pm[kind]; p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(.6 + Math.random() * .9);
+      p.m.material = this.pm[kind] || this.pm.spark; p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(.6 + Math.random() * .9);
       p.vx = Math.cos(a) * Math.cos(e) * s; p.vz = Math.sin(a) * Math.cos(e) * s; p.vy = Math.sin(e) * s + sp * .3; p.life = p.max = life * (.6 + Math.random() * .6); p.g = g;
     }
   }
   jet(kind, x, y, z, yaw, sp, life, spread = .35) {
     const p = this.parts[this.pi = (this.pi + 1) % this.parts.length], a = yaw + (Math.random() - .5) * spread;
-    p.m.material = this.pm[kind]; p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(1 + Math.random() * 1.6);
+    p.m.material = this.pm[kind] || this.pm.spark; p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(1 + Math.random() * 1.6);
     p.vx = Math.sin(a) * sp; p.vz = Math.cos(a) * sp; p.vy = (Math.random() - .6) * 2; p.life = p.max = life; p.g = 0;
   }
 

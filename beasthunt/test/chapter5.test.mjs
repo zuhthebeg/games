@@ -67,3 +67,10 @@ test('MireToad GLB: 13 clips incl. tongue, flop and bubbles, sits on the floor, 
   const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);for(const t of tips)assert.equal(t.visible,false);assert.deepEqual(w.breaks.snap(part),[]);}
  for(const [state,ak] of [['atk','tongue'],['atk','flop'],['atk','bubbles'],['atk','bite'],['atk','stomp'],['atk','sweep'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
 });
+
+test('every projectile kind has a burst colour, so a popped bubble never leaves a particle without material',async()=>{
+ const src=(await import('node:fs')).readFileSync(new URL('../js/game.js',import.meta.url),'utf8');
+ const keys=(name)=>new Set([...src.match(new RegExp('const '+name+' = \\{([^}]*)\\}'))[1].matchAll(/(\w+):/g)].map((m)=>m[1]));
+ const pcol=keys('PCOL');for(const k of keys('PROJ_COL'))assert.ok(pcol.has(k),k);
+ assert.match(src,/this\.pm\[kind\] \|\| this\.pm\.spark/);
+});
