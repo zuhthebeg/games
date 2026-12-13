@@ -22,7 +22,7 @@ const X_R = [K(0, GUARD_R, RD), K(.30, [.12, -.48, .30], [.45, -.7, .55]), K(.45
 // v: both blades over the head, then a double chop down the middle.
 const V_R = [K(0, GUARD_R, RD), K(.33, [-.20, .42, -.02], [-.12, .45, -.9]), K(.46, [-.16, .14, .50], [-.05, .55, .85]), K(.56, [-.14, -.30, .52], [-.05, -.45, .9]), K(.68, [-.20, -.55, .36], [-.12, -.85, .5]), K(1, GUARD_R, RD)];
 // spin: arms out like blades of a fan, edges leading the turn.
-const S_R = [K(0, GUARD_R, RD), K(.30, [-.50, -.05, .10], [-.95, -.05, -.3], [0, 0, 1]), K(.70, [-.52, .02, .12], [-.95, .05, -.3], [0, 0, 1]), K(1, GUARD_R, RD)];
+const S_R = [K(0, GUARD_R, RD), K(.14, [-.40, -.16, .30], [-.75, -.1, .65]), K(.30, [-.50, -.05, .10], [-.95, -.05, -.3], [0, 0, 1]), K(.70, [-.52, .02, .12], [-.95, .05, -.3], [0, 0, 1]), K(1, GUARD_R, RD)];
 const MOVES = {
   h: { R: H_R, L: H_L, yaw: [[0, 0], [.30, -.55], [.55, .45], [.75, .35], [1, 0]], pitch: [[0, 0], [.5, .12], [1, 0]] },
   h2: { R: mirror(H_L), L: mirror(H_R), yaw: [[0, 0], [.30, .55], [.55, -.45], [.75, -.35], [1, 0]], pitch: [[0, 0], [.5, .12], [1, 0]] },
@@ -33,6 +33,9 @@ const MOVES = {
 // Ready stance (idle) and a low swept-back carry (moving).
 const STANCE = { R: [-.28, -.36, .24], Rd: [-.25, .35, 1], L: [.27, -.40, .16], Ld: [.35, .1, 1] };
 const RUN = { R: [-.30, -.52, .02], Rd: [-.3, -.4, -.85], L: [.30, -.52, .02], Ld: [.3, -.4, -.85] };
+// Every move starts and lands exactly on the ready stance, so attack -> idle
+// never pops (the landing weight also hands over to the stance weight).
+for (const m of Object.values(MOVES)) for (const S of ['R', 'L']) for (const k of [m[S][0], m[S][m[S].length - 1]]) { k.p.set(...STANCE[S]); k.d.set(...STANCE[S + 'd']).normalize(); k.e = null; }
 
 const cr = (a, b, c, d, t) => { const t2 = t * t, t3 = t2 * t; return .5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); };
 function sample(keys, u, out) {
@@ -85,7 +88,7 @@ export class DbDance {
     if (!this.ok) return;
     const b = this.b, n = b.bones, name = dbMoveName(p), move = name && MOVES[name];
     const armed = !['roll', 'drink', 'dead', 'down', 'stun', 'hit'].includes(p.state);
-    const want = move ? 1 : armed ? 1 : 0, k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
+    const want = move ? 1 : armed ? 1 : 0, k = dt > 0 ? 1 - Math.exp(-14 * dt) : 0;
     this.stance += (want - this.stance) * k;
     if (this.stance < .01 && !move) { this.tips.R = this.tips.L = null; return; }
     this.scratch.begin(this.chain);
@@ -96,7 +99,7 @@ export class DbDance {
     const u = move ? dbPathU(p) : 0;
     // Weight: attacks snap in over 70ms (bridged from the last overlay pose),
     // then hand back to the stance at the end of recovery.
-    let w = move ? 1 : this.stance;
+    const land = move ? Math.max(0, Math.min(1, (u - .85) / .15)) : 0, w = move ? 1 + (this.stance - 1) * land * land * (3 - 2 * land) : this.stance;
     // Torso: twist and pitch split across the three spine bones.
     const yaw = move ? curve(move.yaw, u) : 0, pitch = move ? curve(move.pitch, u) : 0, drop = move?.drop ? curve(move.drop, u) : 0;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(rq);
@@ -109,7 +112,7 @@ export class DbDance {
     const chest = n.Spine2.getWorldPosition(new THREE.Vector3());
     const side = (S) => {
       const out = this.s[S];
-      if (move) sample(move[S], u, out);
+      if (move) { sample(move[S], u, out); out.p.y += Math.sin(clock * 2.2 + (S === 'L' ? 1 : 0)) * .012 * land; }
       else {
         const run = Math.min(1, p.moving || 0), st = STANCE, rn = RUN, bob = Math.sin(clock * 2.2 + (S === 'L' ? 1 : 0)) * .012;
         out.p.set(...st[S]).lerp(new THREE.Vector3(...rn[S]), run); out.p.y += bob;
@@ -130,7 +133,8 @@ export class DbDance {
     };
     side('R'); side('L');
     // A new act bridges from the last drawn overlay for 70ms, never a pop.
-    if (restarted && this.prev) this.blend = { from: this.prev.map(q => q.clone()), t: 0 };
+    if (restarted && this.prev && dt > 0) this.blend = { from: this.prev.map(q => q.clone()), t: 0 };
+    if (this.blend && !(dt > 0)) this.blend = null;
     if (this.blend) {
       this.blend.t += Math.max(0, dt); const s = Math.min(1, this.blend.t / .07), e = s * s * (3 - 2 * s);
       this.chain.forEach((bone, i) => bone.quaternion.slerpQuaternions(this.blend.from[i], bone.quaternion.clone(), e));

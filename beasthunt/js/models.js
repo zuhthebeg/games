@@ -6,7 +6,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
 import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261117mt1';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261117mt1';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261213bh11';
+import { buildDualBlade } from './db-blade.js?v=20261213bh11';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -190,11 +191,8 @@ export function buildHunterDb(wTier,aTier) {
   model.updateMatrixWorld(true);
   const db={};
   for(const side of ['Right','Left']){
-   // Existing 32-triangle blade+grip per hand; character geometry untouched.
-   const blade=G(),steel=M(WPN_COL[wTier-1],{metalness:.6,roughness:.3});
-   const shape=mesh(loft([[0,0,.085,.025],[.58,0,.065,.018],[.76,0,0,0]],4),steel);
-   shape.rotation.x=Math.PI/2;shape.position.y=-.10;blade.add(shape);
-   link(blade,[0,.09,0],[0,-.10,0],.035,.035,M(0x283238),3);
+   // Curved diamond-section blade with guard and pommel (tip along -Y).
+   const blade=buildDualBlade(WPN_COL[wTier-1],aTier>=5?0xe8c35a:0xc6a77b);
    db[side]=blade;
   }
   const next=createDbMotion(model,asset.animations,db,{arissa});

@@ -116,7 +116,8 @@ test('Arissa sole zero-first floor owner: endpoint recovery continuity, paused r
  // Also verify the actual mapper's endpoint clocks, including the shorter
  // legacy metadata duration rather than assuming GLB duration == DB_CLIPS.
  for(const name of ['down','spin']){
-  exact(h,'idle',0);const ready=positions(b);b.key=null;
+  // Ready reference is the synced idle: the dual-blade stance overlay is part of it.
+  exact(h,'idle',0);b.idleTime=0;syncHunterDb(pose('idle',0),h,0);const ready=positions(b);b.key=null;
   const p=name==='down'?pose('down',1.15):pose('atk',1.7,{cur:{sw:'spin',h0:.25,h1:1.2,dur:1.7}});
   syncHunterDb(p,h,0);const gap=maxGap(ready,positions(b));mappedEndpointGap=Math.max(mappedEndpointGap,gap);assert.ok(gap<1e-6,name+' mapped endpoint gap='+gap);
   // Crossfade evaluation and interruption reuse exactly the same toe owner.
