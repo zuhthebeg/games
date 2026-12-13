@@ -1,3 +1,4 @@
+import {LEGACY_QUESTS} from './legacy-quests.mjs';
 import {createCanvasElement} from './canvas-stub.mjs';
 // R13a Warrok bone-cleaver gates (CPU skinning, production bytes, render-only).
 import test from 'node:test';
@@ -19,10 +20,10 @@ GLTFLoader.prototype.loadAsync=async function(url){
  return this.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
 };
 const {Hunt}=await import('bh/game');
-const {QUESTS,MONSTERS}=await import('../js/data.js');
+const {QUESTS:_liveQuests,MONSTERS}=await import('../js/data.js');
 function hunt(){
  const el=new Proxy({}, {get:(o,k)=>o[k]??={style:{},classList:{toggle(){}}}});
- return new Hunt({shadowMap:{enabled:false},render(){}},QUESTS[6],{weapon:'db',w:{db:1,gs:1,bow:1},armor:1},{el,setMon(){},toast(){},dmg(){},flash(){}},{isTouch:false,take(){return false;},takeLook(){return {x:0,y:0};},sample(){return {};}},()=>{});
+ return new Hunt({shadowMap:{enabled:false},render(){}},LEGACY_QUESTS[6],{weapon:'db',w:{db:1,gs:1,bow:1},armor:1},{el,setMon(){},toast(){},dmg(){},flash(){}},{isTouch:false,take(){return false;},takeLook(){return {x:0,y:0};},sample(){return {};}},()=>{});
 }
 const V=()=>new T.Vector3();
 function bonesOf(model){const b={};model.traverse(o=>{if(o.isBone)b[o.name]=o;});return b;}

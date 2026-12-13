@@ -1,3 +1,4 @@
+import {LEGACY_QUESTS} from './legacy-quests.mjs';
 // Browser module-worker verification. No coop UI or live relay is exercised.
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ try {
   await page.route('**/beasthunt/test/worker-fixture',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Worker test</title>'}));
   await page.goto('http://127.0.0.1:8791/beasthunt/test/worker-fixture');
   const result=await page.evaluate(async()=>{
-    const {QUESTS}=await import('/beasthunt/js/data.js');
+    const {QUESTS:_liveQuests}=await import('/beasthunt/js/data.js');
     // Emulate main-document timer throttling without modifying worker globals.
     const mainInterval=window.setInterval;
     window.setInterval=(fn,ms,...args)=>mainInterval(fn,Math.max(ms,1000),...args);
@@ -23,7 +24,7 @@ try {
         if(data.type==='snapshot')resolve({snapshots,lastTick,tick:data.snapshot.tick,ticks});
       };
     });
-    w.postMessage({type:'init',options:{quest:QUESTS[0],roster:{host:{save},guest:{save}},seed:42,hunt:'h',host:'host'}});
+    w.postMessage({type:'init',options:{quest:LEGACY_QUESTS[0],roster:{host:{save},guest:{save}},seed:42,hunt:'h',host:'host'}});
     await new Promise(r=>setTimeout(r,2200));
     w.postMessage({type:'snapshot',request:1});
     const result=await done;w.terminate();window.setInterval=mainInterval;return result;

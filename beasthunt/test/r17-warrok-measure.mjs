@@ -1,10 +1,11 @@
+import {LEGACY_QUESTS} from './legacy-quests.mjs';
 import {createCanvasElement} from './canvas-stub.mjs';
 import fs from 'node:fs';import {register} from 'node:module';register('./offline-loader.mjs',import.meta.url);
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:2048,height:2048});globalThis.location={search:''};globalThis.document={hidden:false,createElement:createCanvasElement};globalThis.window={};
 const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
 GLTFLoader.prototype.loadAsync=async function(url){if(!String(url).includes('warrok.glb'))return null;const b=fs.readFileSync(new URL('../assets/warrok.glb',import.meta.url));return this.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');};
-const {Hunt}=await import('bh/game'),{QUESTS}=await import('bh/data');const V=()=>new T.Vector3();
-function make(){const el=new Proxy({}, {get:(o,k)=>o[k]??={style:{},classList:{toggle(){}}}});return new Hunt({shadowMap:{enabled:false},render(){}},QUESTS[6],{weapon:'db',w:{db:1,gs:1,bow:1},armor:1},{el,setMon(){},toast(){},dmg(){},flash(){}},{isTouch:false,take(){return false},takeLook(){return {x:0,y:0}},sample(){return {}}},()=>{});}
+const {Hunt}=await import('bh/game'),{QUESTS:_liveQuests}=await import('bh/data');const V=()=>new T.Vector3();
+function make(){const el=new Proxy({}, {get:(o,k)=>o[k]??={style:{},classList:{toggle(){}}}});return new Hunt({shadowMap:{enabled:false},render(){}},LEGACY_QUESTS[6],{weapon:'db',w:{db:1,gs:1,bow:1},armor:1},{el,setMon(){},toast(){},dmg(){},flash(){}},{isTouch:false,take(){return false},takeLook(){return {x:0,y:0}},sample(){return {}}},()=>{});}
 export async function measure(){const report={};for(const [variant,bodyFactor,bladeLength]of [['reference1.0',1,1.35],['after',1.25,2.43*2],['body1.15',1.15,2.43*2],['body1.35',1.35,2.43*2]]){
  const h=make();h.frame(1/60);await h.G.ready;const W=h.G.warrok,model=W.model,socket=h.G.weaponSocket,weapon=h.G.weapon;
  model.scale.multiplyScalar(bodyFactor/1.25);model.position.y*=bodyFactor/1.25;socket.scale.multiplyScalar(1.25/bodyFactor);// R21: the blade-only extension lives in its mesh, never scale the grip/pommel.

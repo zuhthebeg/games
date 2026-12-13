@@ -1,12 +1,12 @@
 import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
-import {QUESTS,WTYPES} from 'bh/data';
+import {QUESTS,WTYPES,questOpen} from 'bh/data';
 import {buildHunter} from 'bh/models';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261213bh4';
-import {WorkerHost} from './worker-host.js?v=20261213bh4';
+import {GuestSession} from './guest.js?v=20261213bh5';
+import {WorkerHost} from './worker-host.js?v=20261213bh5';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261213bh4';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261213bh5';
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
@@ -71,7 +71,7 @@ export class Coop {
     // Quest selection is visible only to the host; guests may join any quest.
     let pick=card.querySelector('#bh-quest');
     if(!pick){pick=document.createElement('select');pick.id='bh-quest';pick.setAttribute('aria-label',t('tab_quest'));
-      for(const q of QUESTS){if(q.need&&!this.save.clears[q.need])continue;const o=document.createElement('option');o.value=q.id;o.textContent=t('mon_'+q.mon)+' · '+t('rank'+q.hr);pick.append(o);}pick.value=this.quest();this.selectedQuest=pick.value;pick.onchange=()=>{this.selectedQuest=pick.value;};card.querySelector('.mpl-room').after(pick);}
+      for(const q of QUESTS){if(!questOpen(q,this.save.clears))continue;const o=document.createElement('option');o.value=q.id;o.textContent=t('mon_'+q.mon)+' · '+t('ch'+q.ch);pick.append(o);}pick.value=this.quest();this.selectedQuest=pick.value;pick.onchange=()=>{this.selectedQuest=pick.value;};card.querySelector('.mpl-room').after(pick);}
     pick.hidden=this.roster.hostUser!==this.uid;
     const compatible=this.roster.players.every(p=>this.profiles.get(p.user)?.v===VERSION);
     const start=card.querySelector('#mpl-start');start.disabled=!(compatible && this.roster.hostUser===this.uid && this.roster.players.length>=2 && this.roster.players.length<=4 && this.roster.players.filter(p=>p.user!==this.uid).every(p=>p.ready));if(compatible)this.lobby._setStatus(t('party')+': '+this.roster.players.length+'/4');if(!compatible){start.disabled=true;this.status(this.roster.players.some(p=>this.profiles.has(p.user)&&this.profiles.get(p.user).v!==VERSION)?'version_mismatch':'connecting');}

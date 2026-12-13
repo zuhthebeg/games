@@ -1,3 +1,4 @@
+import {LEGACY_QUESTS} from './legacy-quests.mjs';
 import {createCanvasElement} from './canvas-stub.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,10 +21,10 @@ GLTFLoader.prototype.loadAsync=async function(url){
  return this.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
 };
 const {Hunt}=await import('bh/game');
-const {QUESTS}=await import('../js/data.js');
+const {QUESTS:_liveQuests}=await import('../js/data.js');
 function hunt(){
  const el=new Proxy({}, {get:(o,k)=>o[k]??={style:{},classList:{toggle(){}}}});
- return new Hunt({shadowMap:{enabled:false},render(){}},QUESTS[6],{weapon:'db',w:{db:1,gs:1,bow:1},armor:1},{el,setMon(){},toast(){},dmg(){},flash(){}},{isTouch:false,take(){return false;},takeLook(){return {x:0,y:0};},sample(){return {};}},()=>{});
+ return new Hunt({shadowMap:{enabled:false},render(){}},LEGACY_QUESTS[6],{weapon:'db',w:{db:1,gs:1,bow:1},armor:1},{el,setMon(){},toast(){},dmg(){},flash(){}},{isTouch:false,take(){return false;},takeLook(){return {x:0,y:0};},sample(){return {};}},()=>{});
 }
 function bounds(h){h.scene.updateMatrixWorld(true);const box=new T.Box3();h.G.root.traverse(o=>{if(o.isMesh){const v=new T.Vector3();for(let i=0;i<o.geometry.attributes.position.count;i++){o.getVertexPosition(i,v);box.expandByPoint(v.applyMatrix4(o.matrixWorld));}}});return box;}
 function finiteBox(box){assert.ok([...box.min.toArray(),...box.max.toArray()].every(Number.isFinite));}
@@ -66,7 +67,7 @@ test('Warrok source bytes and affected transitive URLs are pinned without relaxi
  const {createHash}=await import('node:crypto');const fixture=JSON.parse(fs.readFileSync(new URL('./warrok-runtime-baseline.json',import.meta.url)));
  const bytes=fs.readFileSync(new URL('../'+fixture.asset,import.meta.url));assert.equal(createHash('sha256').update(bytes).digest('hex'),fixture.sha256);
  const g=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));assert.equal(g.skins[0].joints.length,fixture.joints);assert.equal(g.images.length,fixture.images);assert.equal(g.animations.length,fixture.clips);
- const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),main=fs.readFileSync(new URL('../js/main.js',import.meta.url),'utf8');for(const key of ['bh/models','bh/game','main'])assert.ok(html.includes(fixture.cache[key].replace(/v=[^/]+$/,'v=20261213bh4')));assert.ok(main.includes(fixture.cache.debug.replace('20261115ww','20261213bh4')));
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),main=fs.readFileSync(new URL('../js/main.js',import.meta.url),'utf8');for(const key of ['bh/models','bh/game','main'])assert.ok(html.includes(fixture.cache[key].replace(/v=[^/]+$/,'v=20261213bh5')));assert.ok(main.includes(fixture.cache.debug.replace('20261115ww','20261213bh5')));
 });
 test('real Hunt frame/interpolation and reversible speed stay finite at 30/60/144Hz',async()=>{
  const {attachHuntDebug}=await import('../js/hunt-debug.js');

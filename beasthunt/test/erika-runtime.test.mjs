@@ -1,3 +1,4 @@
+import {LEGACY_QUESTS} from './legacy-quests.mjs';
 import {createCanvasElement} from './canvas-stub.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -86,12 +87,12 @@ test('Erika CPU skin: every actual vertex over fourteen clips and production cad
 });
 
 test('Erika real Hunt uses unchanged bow simulation and remote render entry; every mapped state is finite at 30/60/144Hz',async()=>{
- const {Hunt}=await import('bh/game'),{QUESTS}=await import('../js/data.js');
+ const {Hunt}=await import('bh/game'),{QUESTS:_liveQuests}=await import('../js/data.js');
  calls=[];pending=[];let frameCount=0;
  for(const hz of [30,60,144]){
   const save={weapon:'bow',w:{bow:1,gs:1,db:1},armor:1},saved=JSON.stringify(save);
   const el=new Proxy({}, {get:(o,k)=>o[k]??={style:{},classList:{toggle(){}}}});
-  const h=new Hunt({shadowMap:{enabled:false},render(){}},QUESTS[6],save,{el,setMon(){},toast(){},dmg(){},flash(){}},{isTouch:false,take(){return false;},takeLook(){return {x:0,y:0};},sample(){return {};}},()=>{});
+  const h=new Hunt({shadowMap:{enabled:false},render(){}},LEGACY_QUESTS[6],save,{el,setMon(){},toast(){},dmg(){},flash(){}},{isTouch:false,take(){return false;},takeLook(){return {x:0,y:0};},sample(){return {};}},()=>{});
   if(h.H.skin!=='erika'){settle('hunter-bow',paladin);settle('hunter-erika-bow',erika);}await h.H.ready;h.skipRender=true;
   for(let i=0;i<hz;i++){h.frame(1/hz);assert.equal(h.H.skin,'erika');assert.equal(h.H.root.parent,h.scene);frameCount++;}
   assert.equal(h.sim.tick,60);const before=JSON.stringify(h.sim.snapshot());

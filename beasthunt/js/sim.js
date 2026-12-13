@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT } from './data.js?v=20261213bh4';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT } from './data.js?v=20261213bh5';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -42,7 +42,7 @@ export class Sim {
   constructor(quest, save, seed = 1, network = null) {
     // Opt-in only: solo snapshots and execution remain byte-identical to R3.
     if (network) this.network = { ...network };
-    this.q = { ...quest }; this.def = MONSTERS[quest.mon]; this.hr = quest.hr ? HR : { hp: 1, dmg: 1, spd: 1 };
+    this.q = { ...quest }; this.def = MONSTERS[quest.mon]; this.hr = quest.scale || (quest.hr ? HR : { hp: 1, dmg: 1, spd: 1 });
     const d = this.def, maxHp = 100 + ARMOR[save.armor - 1].hp;
     const player = { x: 0, z: -30, yaw: 0, hp: maxHp, maxHp, st: 100, stDelay: 0, state: 'idle', t: 0, inv: 0, walk: 0, moving: 0, potions: POTIONS, cur: null, hits: 0, combo: 0, mv: 1, kbx: 0, kbz: 0, clv: 0, healLeft: 0, spin: 0 };
     Object.assign(player, { id: 'p1', weapon: save.weapon, tier: save.w[save.weapon], armor: save.armor, lock: true, input: neutralInput(), buffer: {}, lastDamageTick: -100000, contribution: 0 });
@@ -143,7 +143,7 @@ export class Sim {
   restore(snapshot) {
     if (!Object.hasOwn(snapshot,'network')) delete this.network;
     Object.assign(this, JSON.parse(JSON.stringify(snapshot))); this.def = MONSTERS[this.q.mon];
-    this.hr = this.q.hr ? HR : { hp: 1, dmg: 1, spd: 1 }; this.events = [];
+    this.hr = this.q.scale || (this.q.hr ? HR : { hp: 1, dmg: 1, spd: 1 }); this.events = [];
     // The queue is owner-local snapshot state, never a count or a second input
     // lifetime. Reject malformed/stale fields instead of replaying a command.
     for (const p of this.players) {

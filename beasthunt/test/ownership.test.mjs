@@ -1,9 +1,10 @@
+import {LEGACY_QUESTS} from './legacy-quests.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Sim,MA,neutralInput} from '../js/sim.js';
-import {QUESTS,COOP_HP_SCALE} from '../js/data.js';
+import {QUESTS as _liveQuests,COOP_HP_SCALE} from '../js/data.js';
 const save={weapon:'gs',w:{gs:1,db:1,bow:1},armor:1};
-const make=network=>new Sim(QUESTS[0],save,42,network);
+const make=network=>new Sim(LEGACY_QUESTS[0],save,42,network);
 test('world role treats every hunter as a puppet: no input, healing, hurt or stun',()=>{
   const s=make({role:'world',partySize:2}),p=s.p;
   Object.assign(p,{x:0,z:0,hp:1,healLeft:30,state:'idle'});
@@ -89,7 +90,7 @@ test('local movement and dodge ticks match solo exactly without monster contact'
 });
 test('head threshold scales with party size and snapshot restores ownership mode',()=>{
   // Only Warrok still has supported head breaks; retain the strict scale oracle.
-  const one=new Sim(QUESTS[6],save,1,{role:'world',partySize:1}),two=new Sim(QUESTS[6],save,1,{role:'world',partySize:2});
+  const one=new Sim(LEGACY_QUESTS[6],save,1,{role:'world',partySize:1}),two=new Sim(LEGACY_QUESTS[6],save,1,{role:'world',partySize:2});
   one.hitMonster('head',400,0,0,1);two.hitMonster('head',400,0,0,1);
   assert.equal(one.m.broke.head,true);assert.equal(two.m.broke.head,false);
   const clone=make().restore(two.snapshot());assert.deepEqual(clone.snapshot(),two.snapshot());

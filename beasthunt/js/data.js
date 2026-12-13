@@ -4,7 +4,10 @@ export const ATK = [100, 135, 175, 220, 270, 330, 395];
 export const ARMOR = [
   { def: 0, hp: 0 }, { def: 10, hp: 10 }, { def: 22, hp: 20 }, { def: 36, hp: 35 }, { def: 52, hp: 50 }, { def: 66, hp: 70 }, { def: 80, hp: 90 },
 ];
-export const TIERS = ['t_iron', 't_boar', 't_frost', 't_ember', 't_starforge', 't_warrok', 't_crystal'];
+// Tier order follows the story order (2026-12-13): each region's beast forges the next tier,
+// the Crystal Reaper's parts come fifth, the changed ones' heart crystals forge starforge,
+// and Warrok's parts are the post-finale gear. Stored tier numbers keep their stats.
+export const TIERS = ['t_iron', 't_boar', 't_frost', 't_ember', 't_crystal', 't_starforge', 't_warrok'];
 export const DMG_SCALE = 0.3;
 // Late-roll contact mitigation after the existing 0.38s invulnerability.
 export const ROLL_HIT_MULT = .5;
@@ -14,10 +17,11 @@ export const UPG = [null,
   { shards: 300, w: { b_hide: 2, b_fang: 2, b_horn: 1 }, a: { b_hide: 3, b_fang: 1 } },
   { shards: 800, w: { f_hide: 2, f_fang: 2, f_horn: 1 }, a: { f_hide: 3, f_fang: 1, b_tail: 1 } },
   { shards: 1800, w: { e_hide: 2, e_fang: 2, e_horn: 1 }, a: { e_hide: 3, e_fang: 1, f_tail: 1 } },
-  { shards: 4000, w: { b_gem: 1, f_gem: 1, e_gem: 1 }, a: { b_gem: 1, f_gem: 1, e_gem: 1, e_tail: 1 } },
-  { shards: 5500, w: { w_hide: 3, w_fang: 2, w_gem: 1 }, a: { w_hide: 4, w_horn: 2, w_claw: 1 } },
-  // Crystal Reaper tier: its scythe shards forge the weapons, its tail club the armor.
-  { shards: 7500, w: { c_hide: 3, c_fang: 2, c_blade: 2, c_horn: 1 }, a: { c_hide: 4, c_fang: 1, c_tail: 2, c_horn: 1 } },
+  // Crystal Reaper tier: hide and fangs plus one scythe shard; the armor wants a tail club.
+  { shards: 2500, w: { c_hide: 3, c_fang: 2, c_blade: 1, c_horn: 1 }, a: { c_hide: 4, c_fang: 1, c_tail: 1, e_tail: 1 } },
+  // Starforge: the heart crystals of the three changed ones (Maw, Mutant, Pumpkinhulk).
+  { shards: 5500, w: { b_gem: 1, f_gem: 1, e_gem: 1 }, a: { b_gem: 1, f_gem: 1, e_gem: 1, c_tail: 1 } },
+  { shards: 7500, w: { w_hide: 3, w_fang: 2, w_gem: 1 }, a: { w_hide: 4, w_horn: 2, w_claw: 1 } },
 ];
 
 export const WTYPES = {
@@ -117,20 +121,48 @@ MONSTERS.reaper = {
   atkLabel: { bite: 'swipe_scythe', stomp: 'stomp_scythe', sweep: 'sweep_tail', spit: 'spit_crystal' },
 };
 
-export const QUESTS = [
-  { id: 'q1', mon: 'boar', hr: 0, shards: 400, gold: 20, need: null },
-  { id: 'q2', mon: 'frost', hr: 0, shards: 900, gold: 40, need: 'q1' },
-  { id: 'q3', mon: 'ember', hr: 0, shards: 1600, gold: 60, need: 'q2' },
-  { id: 'q4', mon: 'boar', hr: 1, shards: 1500, gold: 50, need: 'q3' },
-  { id: 'q5', mon: 'frost', hr: 1, shards: 2400, gold: 70, need: 'q4' },
-  { id: 'q6', mon: 'ember', hr: 1, shards: 3600, gold: 100, need: 'q5' },
-  { id: 'q7', mon: 'warrok', hr: 0, shards: 4200, gold: 120, need: 'q6' },
-  { id: 'q8', mon: 'warrok', hr: 1, shards: 5600, gold: 150, need: 'q7' },
-  { id: 'q9', mon: 'bramble', hr: 1, shards: 1500, gold: 50, need: 'q8' },
-  { id: 'q10', mon: 'legacy_frost', hr: 1, shards: 2400, gold: 70, need: 'q9' },
-  { id: 'q11', mon: 'legacy_ember', hr: 1, shards: 3600, gold: 100, need: 'q10' },
-  { id: 'q12', mon: 'reaper', hr: 0, shards: 6000, gold: 160, need: 'q8' },
-];
+// Story order (2026-12-13). Chapter 1, wild beasts: the bramble boar, the frost mane and the
+// ember horn have turned savage, and the trail leads to the Crystal Reaper whose cave light
+// drives them. Chapter 2, the changed: once the Reaper falls, that light spills out and the
+// people it touched come back as Maw, Mutant and Pumpkinhulk, each carrying a heart crystal.
+// Finale: Warrok, who leads them. Ids are kept from the old list so clears and records carry
+// over; the four old dusk repeats (q4–q6, q8) are retired and fold into their dawn quest.
+// hp/dmg are this quest's own targets; the sim gets them as `scale` on the monster's base
+// stats (break thresholds scale with hp, so breaks stay proportionate).
+const quest = (id, mon, ch, stars, hp, dmg, spd, shards, gold, gem = false) => Object.freeze({
+  id, mon, ch, stars, shards, gold, gem,
+  scale: Object.freeze({ hp: hp / MONSTERS[mon].hp, dmg: dmg / MONSTERS[mon].dmg, spd }),
+});
+export const QUESTS = Object.freeze([
+  quest('q9', 'bramble', 1, 1, 1800, 1.0, 1, 400, 20),
+  quest('q10', 'legacy_frost', 1, 2, 2850, 1.19, 1, 900, 40),
+  quest('q11', 'legacy_ember', 1, 2, 4200, 1.4, 1, 1600, 60),
+  quest('q12', 'reaper', 1, 3, 5800, 1.67, 1, 2600, 90),
+  quest('q1', 'boar', 2, 3, 7600, 1.98, 1.05, 3600, 110, true),
+  quest('q2', 'frost', 2, 4, 8100, 2.06, 1.05, 4600, 130, true),
+  quest('q3', 'ember', 2, 4, 8650, 2.15, 1.05, 5600, 150, true),
+  quest('q7', 'warrok', 3, 5, 11550, 2.55, 1.1, 7000, 200, true),
+]);
+// Old dusk repeats fold into the dawn quest of the same monster.
+export const RETIRED = Object.freeze({ q4: 'q1', q5: 'q2', q6: 'q3', q8: 'q7' });
+// One-time save migration: merge retired clears (runs and best time) into their dawn quest.
+export function migrateClears(clears) {
+  let changed = false;
+  for (const [old, to] of Object.entries(RETIRED)) {
+    const c = clears[old]; if (!c) continue;
+    const d = clears[to] || (clears[to] = { n: 0, best: 1e9 });
+    d.n = (d.n || 0) + (c.n || 0); d.best = Math.min(d.best ?? 1e9, c.best ?? 1e9);
+    delete clears[old]; changed = true;
+  }
+  return changed;
+}
+// A quest is open when it is first, already cleared, or no further than one past the
+// furthest cleared quest, so a save from the old order never loses a quest it had.
+export function questOpen(q, clears = {}) {
+  const i = QUESTS.findIndex((x) => x.id === q.id); if (i < 0) return false;
+  let far = -1; QUESTS.forEach((x, j) => { if (clears[x.id] || Object.entries(RETIRED).some(([o, to]) => to === x.id && clears[o])) far = j; });
+  return i <= far + 1;
+}
 export const HR = { hp: 1.9, dmg: 1.45, spd: 1.1 };
 export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c' };
 export const TIME_LIMIT = 600;
@@ -141,7 +173,8 @@ export function rollLoot(q, broke, rnd = Math.random) {
   const p = PREFIX[q.mon], out = {};
   const add = (k, n = 1) => { out[k] = (out[k] || 0) + n; };
   if (MONSTERS[q.mon].loot === 'parts') return partLoot(q, broke, rnd, p, out, add);
-  for (let i = 0; i < 3 + (q.hr ? 1 : 0); i++) add(rnd() < .55 ? p + '_hide' : p + '_fang');
+  const rich = q.gem || q.hr;
+  for (let i = 0; i < 3 + (rich ? 1 : 0); i++) add(rnd() < .55 ? p + '_hide' : p + '_fang');
   // Compatibility: former guaranteed break slots become clear slots, never stack.
   const actor = !!MONSTERS[q.mon].actor;
   if (actor || broke.head) add(p + '_horn');
@@ -149,26 +182,27 @@ export function rollLoot(q, broke, rnd = Math.random) {
   // Actor break bonuses stay inside each region's existing recipe materials.
   if (actor && broke.head) add(p + '_horn');
   if (broke.arms) add(p + (actor ? '_fang' : '_claw'));
-  if (q.hr) add(p + '_gem');
+  if (rich) add(p + '_gem');
   return out;
 }
 
 // Newer monsters: one guaranteed horn, and every broken part pays its own material.
 function partLoot(q, broke, rnd, p, out, add) {
-  for (let i = 0; i < 3 + (q.hr ? 1 : 0); i++) add(rnd() < .55 ? p + '_hide' : p + '_fang');
+  for (let i = 0; i < 3 + (q.gem || q.hr ? 1 : 0); i++) add(rnd() < .55 ? p + '_hide' : p + '_fang');
   add(p + '_horn');
   if (broke.head) add(p + '_horn');
   if (broke.arms) add(p + '_blade', 2);
   if (broke.tail) add(p + '_tail', 2);
-  if (q.hr) add(p + '_gem');
+  if (q.gem || q.hr) add(p + '_gem');
   return out;
 }
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q1: 1, q2: 2, q3: 3, q4: 3, q5: 4, q6: 4, q7: 5, q8: 5, q9: 5, q10: 5, q11: 5, q12: 6 });
-// Difficulty from effective HP x damage, on a 1–5 star log scale (boar dawn = 1).
+export const QUEST_REC = Object.freeze({ q9: 1, q10: 2, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6 });
+// Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
+  if (q.stars) return q.stars;
   const d = MONSTERS[q.mon], hp = d.hp * (q.hr ? HR.hp : 1), dmg = d.dmg * (q.hr ? HR.dmg : 1);
   return Math.max(1, Math.min(5, Math.round(Math.log2(hp * dmg / (MONSTERS.boar.hp * MONSTERS.boar.dmg))) + 1));
 }
@@ -178,13 +212,13 @@ export function lootTable(q) {
   out.push({ k: p + '_hide', cond: null }, { k: p + '_fang', cond: null });
   if (d.loot === 'parts') {
     out.push({ k: p + '_horn', cond: null }, { k: p + '_horn', cond: 'brk_head' }, { k: p + '_blade', cond: 'brk_arms' }, { k: p + '_tail', cond: 'brk_tail' });
-    if (q.hr) out.push({ k: p + '_gem', cond: 'rank1' });
+    if (q.gem || q.hr) out.push({ k: p + '_gem', cond: null });
     return out;
   }
   out.push({ k: p + '_horn', cond: actor ? null : 'brk_head' });
   if (actor || d.brk.tail != null) out.push({ k: p + '_tail', cond: actor ? null : 'brk_tail' });
   if (actor && d.brk.head != null) out.push({ k: p + '_horn', cond: 'brk_head' });
   if (d.brk.arms != null) out.push({ k: p + (actor ? '_fang' : '_claw'), cond: 'brk_arms' });
-  if (q.hr) out.push({ k: p + '_gem', cond: 'rank1' });
+  if (q.gem || q.hr) out.push({ k: p + '_gem', cond: null });
   return out;
 }

@@ -1,9 +1,10 @@
+import {LEGACY_QUESTS} from './legacy-quests.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Sim,FIXED_DT,MA} from '../js/sim.js';
-import {QUESTS} from '../js/data.js';
+import {QUESTS as _liveQuests} from '../js/data.js';
 const save={weapon:'gs',w:{gs:1,db:1,bow:1},armor:1};
-for(const q of QUESTS.slice(0,3))for(const enr of [false,true])for(const role of ['world','owner'])test('bite three physical ticks/contact once '+q.mon+'/'+enr+'/'+role,()=>{
+for(const q of LEGACY_QUESTS.slice(0,3))for(const enr of [false,true])for(const role of ['world','owner'])test('bite three physical ticks/contact once '+q.mon+'/'+enr+'/'+role,()=>{
  const s=new Sim(q,save,1,{role,localId:'p1',partySize:2});
  Object.assign(s.m,{x:0,z:0,yaw:0,enr,enrT:100});Object.assign(s.p,{x:0,z:6});s.startMonAtk('bite');
  const contacts=[];s.hurtPlayers=()=>contacts.push({tick:s.tick,x:s.m.x,z:s.m.z});
@@ -16,7 +17,7 @@ for(const q of QUESTS.slice(0,3))for(const enr of [false,true])for(const role of
  assert.equal(active,expected,'full original active window');
 });
 test('solo bite retains original single lunge/contact tick and snapshot shape',()=>{
- const s=new Sim(QUESTS[0],save);Object.assign(s.m,{x:0,z:0,yaw:0});Object.assign(s.p,{x:0,z:6});s.startMonAtk('bite');const contacts=[];s.hurtPlayers=()=>contacts.push(s.tick);const moves=[];
+ const s=new Sim(LEGACY_QUESTS[0],save);Object.assign(s.m,{x:0,z:0,yaw:0});Object.assign(s.p,{x:0,z:6});s.startMonAtk('bite');const contacts=[];s.hurtPlayers=()=>contacts.push(s.tick);const moves=[];
  for(let i=0;i<80;i++){const z=s.m.z;s.tick++;s.updMon(FIXED_DT);if(s.m.z!==z)moves.push(s.tick);s.drainEvents();}
  assert.equal(moves.length,1);assert.deepEqual(contacts,moves);assert.equal(s.m.z,1.4);assert.ok(!Object.hasOwn(s.m,'biteTicks'));
 });
@@ -24,7 +25,7 @@ test('solo bite retains original single lunge/contact tick and snapshot shape',(
 import {attackRun,sessionRun,summarize} from './raw-gate.mjs';
 for(const hz of [30,60,120])test('all coop attacks tick-indexed draw/contact oracle '+hz+'Hz',()=>{
  const dts=Array(hz*5).fill(1/hz);
- for(const q of QUESTS.slice(0,3))for(const k of Object.keys(new Sim(q,save).def.atks))for(const enr of [false,true])for(const range of ['near','far',...(k==='leap'?['arena']:[])]){
+ for(const q of LEGACY_QUESTS.slice(0,3))for(const k of Object.keys(new Sim(q,save).def.atks))for(const enr of [false,true])for(const range of ['near','far',...(k==='leap'?['arena']:[])]){
   const r=attackRun(q,k,enr,range,dts);assert.equal(r.contactMatch,true,q.mon+'/'+k);assert.equal(r.summary.continuous.residual.max,0);
   assert.equal(r.summary.continuous.frames+r.summary.reentry.frames,dts.length-1);
   if(k==='bite')assert.equal(r.fixed.over1,0);
@@ -38,22 +39,22 @@ test('epoch and invisible samples are retained in their own column',()=>{
  const r=summarize(frames);assert.equal(r.reentry.frames,2);assert.equal(r.reentry.over1,1);assert.equal(r.reentry.movement.max,29);assert.equal(r.continuous.over1,1);
 });
 test('bite contact uses arena-clamped final tick position and snapshot continuation',()=>{
- const s=new Sim(QUESTS[0],save,1,{role:'owner',localId:'p1'});Object.assign(s.m,{x:0,z:39.6,yaw:0});Object.assign(s.p,{x:0,z:42});s.startMonAtk('bite');
+ const s=new Sim(LEGACY_QUESTS[0],save,1,{role:'owner',localId:'p1'});Object.assign(s.m,{x:0,z:39.6,yaw:0});Object.assign(s.p,{x:0,z:42});s.startMonAtk('bite');
  let before;while(!before){s.tick++;s.updMon(FIXED_DT);s.drainEvents();if(s.m.biteTicks===1)before=s.snapshot();}
- const restored=new Sim(QUESTS[0],save).restore(before),contacts=[];
+ const restored=new Sim(LEGACY_QUESTS[0],save).restore(before),contacts=[];
  s.hurtPlayers=()=>contacts.push({tick:s.tick,z:s.m.z});
  for(let i=0;i<20;i++){s.tick++;restored.tick++;s.updMon(FIXED_DT);restored.updMon(FIXED_DT);s.drainEvents();restored.drainEvents();assert.deepEqual(s.m,restored.m);}
  assert.equal(contacts.length,1);assert.equal(contacts[0].tick,before.tick+2);assert.equal(contacts[0].z,40);assert.equal(s.m.z,40);
 });
 test('late bite event retains 100ms windup then all three physical contact ticks',()=>{
- const world=new Sim(QUESTS[0],save,1,{role:'world',partySize:2}),s=new Sim(QUESTS[0],save,1,{role:'owner',localId:'p1'});
+ const world=new Sim(LEGACY_QUESTS[0],save,1,{role:'world',partySize:2}),s=new Sim(LEGACY_QUESTS[0],save,1,{role:'owner',localId:'p1'});
  world.startMonAtk('bite');const e=world.drainEvents().find(e=>e.type==='monsterState');s.receiveMonsterEvent(e,1000);const start=s.m.t,contacts=[];s.hurtPlayers=()=>contacts.push(s.tick);
  for(let i=0;i<40;i++){s.tick++;s.updMon(FIXED_DT);s.drainEvents();}
  assert.ok(MA.bite.w-start>=.1-1e-10);assert.equal(s.m.biteTicks,3);assert.equal(contacts.length,1);assert.ok(contacts[0]>=8);
 });
 
 test('real owner HP changes on bite movement completion, never first two active ticks',()=>{
- const s=new Sim(QUESTS[0],save,1,{role:'owner',localId:'p1'});Object.assign(s.m,{x:0,z:0,yaw:0});Object.assign(s.p,{x:0,z:2.9});s.startMonAtk('bite');const hp=s.p.hp;
+ const s=new Sim(LEGACY_QUESTS[0],save,1,{role:'owner',localId:'p1'});Object.assign(s.m,{x:0,z:0,yaw:0});Object.assign(s.p,{x:0,z:2.9});s.startMonAtk('bite');const hp=s.p.hp;
  for(let i=0;i<60;i++){s.tick++;s.updMon(FIXED_DT);s.drainEvents();if(s.m.biteTicks===1||s.m.biteTicks===2)assert.equal(s.p.hp,hp);if(s.m.biteTicks===3)break;}
  assert.equal(s.m.biteTicks,3);assert.ok(s.p.hp<hp);const hitHp=s.p.hp;
  for(let i=0;i<20;i++){s.p.inv=0;s.p.state='idle';s.tick++;s.updMon(FIXED_DT);s.drainEvents();assert.equal(s.p.hp,hitHp);}

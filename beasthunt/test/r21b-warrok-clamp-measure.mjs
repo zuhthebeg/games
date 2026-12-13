@@ -1,10 +1,11 @@
+import {LEGACY_QUESTS} from './legacy-quests.mjs';
 // CPU-only exact production GLB/mixer/sync-path oracle; no visual approval.
 import fs from 'node:fs';
 import {T,V} from './r20-pose-helpers.mjs';
 const {Hunt}=await import('bh/game');
-import {QUESTS,MONSTERS} from '../js/data.js';
+import {QUESTS as _liveQuests,MONSTERS} from '../js/data.js';
 const el=new Proxy({}, {get:(o,k)=>o[k]??={style:{},classList:{toggle(){}}}});
-const h=new Hunt({shadowMap:{enabled:false},render(){}},QUESTS[6],{weapon:'db',w:{db:1,gs:1,bow:1},armor:1},{el,setMon(){},toast(){},dmg(){},flash(){}},{isTouch:false,take(){return false;},takeLook(){return{x:0,y:0};},sample(){return{};}},()=>{});
+const h=new Hunt({shadowMap:{enabled:false},render(){}},LEGACY_QUESTS[6],{weapon:'db',w:{db:1,gs:1,bow:1},armor:1},{el,setMon(){},toast(){},dmg(){},flash(){}},{isTouch:false,take(){return false;},takeLook(){return{x:0,y:0};},sample(){return{};}},()=>{});
 h.frame(1/60);await h.G.ready;
 const W=h.G,b=W.warrok,model=b.model,bones={};model.traverse(o=>{if(o.isBone)bones[o.name.replace('mixamorig','')]=o;});
 const blade=W.weapon.getObjectByName('warrok-cleaver-blade'),tip=W.weapon.getObjectByName('warrok-weapon-tip'),pommel=W.weapon.getObjectByName('warrok-weapon-pommel');

@@ -1,13 +1,13 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh4';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh5';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh4';
+import { Coop } from './net/coop.js?v=20261213bh5';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh4';
+import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen } from 'bh/data';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh5';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh4';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh5';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, loadHunterBow, loadHunterDb, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -25,6 +25,9 @@ function load() {
       const migrated = Object.assign(fresh(), s);
       migrated.shards = Number.isFinite(s.shards) ? s.shards : (Number.isFinite(s.z) ? s.z : 0);
       delete migrated.z;
+      // Story reorder (2026-12-13): retired dusk clears fold into their dawn quest.
+      migrated.clears = migrated.clears && typeof migrated.clears === 'object' ? migrated.clears : {};
+      migrateClears(migrated.clears);
       localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
       return migrated;
     }
@@ -48,7 +51,7 @@ const input = new Input(canvas, $('touch'));
 let coop = null, practice = null, loadGeneration = 0;
 let hunt = null, sel = QUESTS[0].id, tab = 'quest', preview = null;
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
-const unlocked = (q) => DEBUG || !q.need || !!save.clears[q.need];
+const unlocked = (q) => DEBUG || questOpen(q, save.clears);
 { const open = QUESTS.filter(unlocked); sel = open[open.length - 1].id; }
 
 // ---------- preview scene (hub backdrop) ----------
@@ -99,8 +102,9 @@ function questInfo(q) {
   const atks = Object.entries(d.atks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => attackName(d, k));
   const low = save.w[save.weapon] < rec || save.armor < rec;
   const drops = lootTable(q).map((x) => `<span class="mt">${matName(x.k)}${x.cond ? `<small>${t(x.cond)}</small>` : ''}</span>`).join('');
-  return `<div class="qh"><b>${t('mon_' + q.mon)} · ${t('rank' + q.hr)}</b><span class="st" title="${t('qi_diff')}">${'★'.repeat(stars)}<i>${'★'.repeat(5 - stars)}</i></span></div>
+  return `<div class="qh"><b>${t('mon_' + q.mon)} · ${t('ch' + q.ch)}</b><span class="st" title="${t('qi_diff')}">${'★'.repeat(stars)}<i>${'★'.repeat(5 - stars)}</i></span></div>
     <div class="ql"><span><em>${t('qi_weak')}</em><b class="wk">${weak.join(', ') || t('none')}</b></span><span><em>${t('qi_break')}</em>${brk.join(', ') || t('none')}</span>${d.brk.legs != null ? `<span><em>${t('qi_down')}</em>${t('part_legs')}</span>` : ''}</div>
+    <p class="qs">${t('qs_' + q.id)}</p>
     <div class="ql atk"><span><em>${t('qi_atks')}</em>${atks.join(', ')}</span></div>
     <div class="ql"><span><em>${t('qi_rec')}</em>${t(TIERS[rec - 1])} ${t('qi_rec_tier')}</span>${low ? `<span class="lo">${t('qi_rec_low')}</span>` : ''}</div>
     <div>${drops}</div>`;
@@ -167,7 +171,7 @@ function renderHub() {
   $('quests').innerHTML = QUESTS.map((q) => {
     const open = unlocked(q), c = save.clears[q.id];
     return `<button class="q ${q.id === sel ? 'sel' : ''} ${open ? '' : 'lock'} b-${MONSTERS[q.mon].biome}" data-q="${q.id}" ${open ? '' : 'disabled'}>
-      <span class="qr">${'★'.repeat(questStars(q))} ${t('rank' + q.hr)}</span>
+      <span class="qr">${'★'.repeat(questStars(q))} ${t('ch' + q.ch)}</span>
       <span class="qn">${open ? '' : '🔒 '}${t('q_hunt') + ' · ' + t('mon_' + q.mon)}</span>
       <span class="qm">${t('reward')}: ${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ': ' + fmtT(c.best) : ''}</span></button>`;
   }).join('');
@@ -230,7 +234,7 @@ $('coop').onclick = () => { if (coop || practice) return; coop = new Coop({save,
 // ---------- hunt HUD ----------
 const ui = {
   el: { hp: $('hpFill'), hpHeal: $('hpHeal'), st: $('stFill'), mon: $('monFill'), timer: $('timer'), potions: $('potions'), carts: $('carts'), rage: $('rage'), lock: $('lockBtn'), charge: $('charge'), chargeFill: $('chargeFill') },
-  setMon(mon, hr) { $('monName').textContent = t('mon_' + mon) + (hr ? ' · ' + t('rank1') : ''); $('rage').textContent = t('rage'); },
+  setMon(mon) { $('monName').textContent = t('mon_' + mon); $('rage').textContent = t('rage'); },
   toast(key, kind) { const e = $('toast'); e.textContent = t(key); e.className = ''; void e.offsetWidth; e.className = 'show ' + (kind || ''); },
   dmg(ndc, n, cls) {
     if (ndc.z > 1) return; const s = document.createElement('span'); s.className = 'dn ' + cls; s.textContent = n;

@@ -14,10 +14,17 @@ test('quest drop table matches rollLoot for every quest and break combination',(
   }
  }
 });
-test('difficulty stars stay in 1..5, rise with rank and recommended tiers exist',()=>{
+test('difficulty stars, HP, damage, reward and recommended gear all rise along the story order',()=>{
  for(const q of QUESTS){const s=questStars(q);assert.ok(s>=1&&s<=5);assert.ok(QUEST_REC[q.id]>=1&&QUEST_REC[q.id]<=TIERS.length);}
- const by=id=>questStars(QUESTS.find(q=>q.id===id));
- assert.equal(by('q1'),1);assert.ok(by('q4')>by('q1'));assert.ok(by('q6')>=by('q3'));assert.ok(by('q8')>=by('q7'));
+ const eff=q=>({hp:MONSTERS[q.mon].hp*q.scale.hp,dmg:MONSTERS[q.mon].dmg*q.scale.dmg});
+ for(let i=1;i<QUESTS.length;i++){const a=QUESTS[i-1],b=QUESTS[i];
+  assert.ok(questStars(b)>=questStars(a),b.id);assert.ok(QUEST_REC[b.id]>=QUEST_REC[a.id],b.id);
+  assert.ok(eff(b).hp>eff(a).hp,b.id+' hp');assert.ok(eff(b).dmg>eff(a).dmg,b.id+' dmg');assert.ok(b.shards>a.shards&&b.gold>a.gold,b.id+' reward');}
+ assert.equal(questStars(QUESTS[0]),1);assert.equal(questStars(QUESTS.at(-1)),5);
+});
+test('every quest has a chapter label and a story line in all three languages',async()=>{
+ const I=await import('../js/i18n.js');for(let n=0;n<3;n++){const lang=I.nextLang();
+  for(const q of QUESTS)for(const k of ['ch'+q.ch,'qs_'+q.id,'mon_'+q.mon])assert.notEqual(I.t(k),k,lang+':'+k);}
 });
 test('settings sanitize, persist, and map graphics quality onto lowfx',()=>{
  assert.deepEqual(sanitize(null),{...DEFAULTS});
@@ -30,4 +37,13 @@ test('settings sanitize, persist, and map graphics quality onto lowfx',()=>{
  assert.equal(qualityHref('https://game.cocy.io/beasthunt/?lowfx=1','auto'),'https://game.cocy.io/beasthunt/');
  assert.equal(qualityHref('https://game.cocy.io/beasthunt/','auto'),null);
  assert.equal(qualityHref('https://game.cocy.io/beasthunt/?lowfx=1','low'),null);
+});
+test('every forge step a quest recommends can be paid from quests before it',async()=>{
+ const {UPG}=await import('../js/data.js');
+ for(const [i,q] of QUESTS.entries()){
+  const drops=new Set(QUESTS.slice(0,i).flatMap(x=>lootTable(x).map(r=>r.k)));
+  for(let tier=1;tier<QUEST_REC[q.id];tier++)for(const kind of ['w','a'])for(const k of Object.keys(UPG[tier][kind]))assert.ok(drops.has(k),q.id+' needs '+k+' for tier '+(tier+1));
+  const income=QUESTS.slice(0,i).reduce((n,x)=>n+x.shards,0),cost=UPG.slice(1,QUEST_REC[q.id]).reduce((n,u)=>n+u.shards,0);
+  assert.ok(income*2>=cost,q.id+' shards');
+ }
 });

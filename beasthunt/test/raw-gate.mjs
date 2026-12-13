@@ -1,10 +1,11 @@
+import {LEGACY_QUESTS} from './legacy-quests.mjs';
 // Text-only finite oracle. No sample trimming: every adjacent frame is assigned
 // exactly once to continuous or reentry (covered/recovery/epoch boundary).
 // node beasthunt/test/raw-gate.mjs [archived frames-2.json] > report.json
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {Sim,FIXED_DT,MA} from '../js/sim.js';
-import {QUESTS} from '../js/data.js';
+import {QUESTS as _liveQuests} from '../js/data.js';
 import {FixedClock,interpolatePose} from '../js/fixed.js';
 import {HostSession} from '../js/net/host.js';
 import {GuestSession} from '../js/net/guest.js';
@@ -42,7 +43,7 @@ function frameAdapter(g,now){
  h.frame=Function('interpolatePose','performance','document','return function '+frameBody)(interpolatePose,{now},{hidden:false});
  return h;
 }
-export function sessionRun(dts,wallDts=dts){let now=0,g;const claims=[];const h=new HostSession({quest:QUESTS[1],roster:{a:{save},b:{save}},hunt:'raw',host:'a',transport:{sendState:p=>g?.receive('a',p,now),sendEvent:p=>g?.receive('a',p,now)}});g=new GuestSession({quest:QUESTS[1],save,hunt:'raw',host:'a',uid:'b',transport:{sendState:p=>{if(p.type==='hit')claims.push(p);h.receive('b',p,now);},sendEvent:p=>h.receive('b',p,now)}});h.initial();
+export function sessionRun(dts,wallDts=dts){let now=0,g;const claims=[];const h=new HostSession({quest:LEGACY_QUESTS[1],roster:{a:{save},b:{save}},hunt:'raw',host:'a',transport:{sendState:p=>g?.receive('a',p,now),sendEvent:p=>g?.receive('a',p,now)}});g=new GuestSession({quest:LEGACY_QUESTS[1],save,hunt:'raw',host:'a',uid:'b',transport:{sendState:p=>{if(p.type==='hit')claims.push(p);h.receive('b',p,now);},sendEvent:p=>h.receive('b',p,now)}});h.initial();
  const hc=new FixedClock(),adapter=frameAdapter(g,()=>now),history=[{tick:0,m:{...h.sim.m}}],frames=[];
  for(const [index,dt] of dts.entries()){now+=wallDts[index]*1000;hc.advance(wallDts[index],()=>{h.tick();history.push({tick:h.sim.tick,m:{...h.sim.m}});});adapter.frame(dt);
  const m=adapter.G.root.position,vt=g.rep.clock.playTick,at=Math.max(0,(vt??0)-1+adapter.ticker.alpha),lo=Math.min(history.length-1,Math.floor(at)),hi=Math.min(history.length-1,lo+1),ref=interpolatePose(history[lo].m,history[hi].m,at-lo);
@@ -50,5 +51,5 @@ export function sessionRun(dts,wallDts=dts){let now=0,g;const claims=[];const h=
  }
  return {summary:summarize(frames),claims:{sent:claims.length,accepted:h.claims.accepted,rejected:h.claims.rejected,reasons:h.claims.reasons,rate:claims.length?h.claims.accepted/claims.length:null},ownerCorrections:g.positionCorrections,recovery:g.recoveryMetrics,frames};
 }
-export function runGate(live=[]){const streams=[30,60,120].map(hz=>({name:hz+'Hz',dts:Array(hz*5).fill(1/hz),fight:Array(hz*45).fill(1/hz)}));live.forEach((a,i)=>streams.push({name:'archived-dt-peer'+i,dts:a.map(f=>f.dt),fight:a.map(f=>f.dt),wall:a.map((f,n)=>n?(f.at-a[n-1].at)/1000:f.dt)}));return streams.map(({name,dts,fight,wall})=>{const attacks=[];for(const q of QUESTS.slice(0,3))for(const k of Object.keys(new Sim(q,save).def.atks))for(const enr of [false,true])for(const range of ['near','far',...(k==='leap'?['arena']:[])])attacks.push(attackRun(q,k,enr,range,dts));const session=sessionRun(fight,wall);const gapFight=[...fight];gapFight[Math.floor(gapFight.length/2)]=1;const epochSession=sessionRun(gapFight);return {name,attackSummary:attacks.reduce((a,r)=>{for(const key of ['continuous','reentry']){a[key].over1+=r.summary[key].over1;a[key].frames+=r.summary[key].frames;}return a;},{continuous:{over1:0,frames:0},reentry:{over1:0,frames:0}}),attacks,session,epochSession};});}
+export function runGate(live=[]){const streams=[30,60,120].map(hz=>({name:hz+'Hz',dts:Array(hz*5).fill(1/hz),fight:Array(hz*45).fill(1/hz)}));live.forEach((a,i)=>streams.push({name:'archived-dt-peer'+i,dts:a.map(f=>f.dt),fight:a.map(f=>f.dt),wall:a.map((f,n)=>n?(f.at-a[n-1].at)/1000:f.dt)}));return streams.map(({name,dts,fight,wall})=>{const attacks=[];for(const q of LEGACY_QUESTS.slice(0,3))for(const k of Object.keys(new Sim(q,save).def.atks))for(const enr of [false,true])for(const range of ['near','far',...(k==='leap'?['arena']:[])])attacks.push(attackRun(q,k,enr,range,dts));const session=sessionRun(fight,wall);const gapFight=[...fight];gapFight[Math.floor(gapFight.length/2)]=1;const epochSession=sessionRun(gapFight);return {name,attackSummary:attacks.reduce((a,r)=>{for(const key of ['continuous','reentry']){a[key].over1+=r.summary[key].over1;a[key].frames+=r.summary[key].frames;}return a;},{continuous:{over1:0,frames:0},reentry:{over1:0,frames:0}}),attacks,session,epochSession};});}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const live=process.argv[2]?JSON.parse(fs.readFileSync(process.argv[2],'utf8')):[];console.log(JSON.stringify({method:'all adjacent frames; 3D root meters; CV=population SD/mean speed incl zeros; residual vector norm against tick-indexed world oracle; session residual vs world playback pose, not self oracle; arena=stress opposite arena endpoints; archived dt only, not live wire replay',rows:runGate(live)},null,2));}
