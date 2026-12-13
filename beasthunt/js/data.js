@@ -1,15 +1,15 @@
 // Beast Hunt — static game data (original content).
 export const COOP_HP_SCALE = Object.freeze([1, 1.6, 2.2, 2.8]);
-export const ATK = [100, 135, 175, 220, 270, 330, 395, 470, 550];
+export const ATK = [100, 135, 175, 220, 270, 330, 395, 470, 550, 640];
 export const ARMOR = [
   { def: 0, hp: 0 }, { def: 10, hp: 10 }, { def: 22, hp: 20 }, { def: 36, hp: 35 }, { def: 52, hp: 50 }, { def: 66, hp: 70 }, { def: 80, hp: 90 },
-  { def: 94, hp: 110 }, { def: 108, hp: 130 },
+  { def: 94, hp: 110 }, { def: 108, hp: 130 }, { def: 122, hp: 150 },
 ];
 // Tier order follows the story order (2026-12-13): each region's beast forges the next tier,
 // the Crystal Reaper's parts come fifth, the changed ones' heart crystals forge starforge,
 // and Warrok's parts are the post-finale gear. Stored tier numbers keep their stats.
 // Chapter 4 (2026-12-13) adds one tier per new monster after Warrok, starting with dune gear.
-export const TIERS = ['t_iron', 't_boar', 't_frost', 't_ember', 't_crystal', 't_starforge', 't_warrok', 't_dune', 't_bastion'];
+export const TIERS = ['t_iron', 't_boar', 't_frost', 't_ember', 't_crystal', 't_starforge', 't_warrok', 't_dune', 't_bastion', 't_lantern'];
 export const DMG_SCALE = 0.3;
 // Late-roll contact mitigation after the existing 0.38s invulnerability.
 export const ROLL_HIT_MULT = .5;
@@ -30,6 +30,8 @@ export const UPG = [null,
   { shards: 9500, w: { d_hide: 3, d_fang: 2, d_blade: 1, d_horn: 1 }, a: { d_hide: 4, d_fang: 1, d_tail: 1, w_horn: 1 } },
   // Bastion Crab (q16): a pincer blade for the weapon, a battlement for the armor.
   { shards: 11000, w: { k_hide: 3, k_fang: 2, k_blade: 1, k_horn: 1 }, a: { k_hide: 4, k_fang: 1, k_tail: 1, d_tail: 1 } },
+  // Source Lantern (q17): a fin ray for the weapon, a tail-fan crystal for the armor.
+  { shards: 13000, w: { l_hide: 3, l_fang: 2, l_blade: 1, l_horn: 1 }, a: { l_hide: 4, l_fang: 1, l_tail: 1, k_tail: 1 } },
 ];
 
 export const WTYPES = {
@@ -181,6 +183,21 @@ MONSTERS.crab = {
   atkLabel: { bite: 'bite_pincer', stomp: 'stomp_claws', sweep: 'sweep_claw' },
 };
 
+// Source Lantern (2026-12-13): the end of chapter 4, a floating abyssal angler whose lure is
+// the light that turned the beasts (assets/monsters/SourceLantern.glb, tools/monster-kit/lantern.py).
+// It sweeps a beam from the lure, rains prism shards and bursts in light rings; below half
+// health it fires the beam both ways and leans on its light attacks. The lure and fangs (head),
+// the fin rays (arms) and the tail fan (tail) break.
+MONSTERS.lantern = {
+  hp: 16000, scale: 1.3, speed: 6.6, turn: 2.4, dmg: 3.0, biome: 'abyss', proj: 'ice', actor: 'SourceLantern', loot: 'parts', fx: 'prism',
+  dims: { h: 1.98, bw: .9, bh: 1.0, hz: 1.2, headZ: 1.5, tailLen: 3.0, tailN: 3, tailW: .5, legX: .5, legZ: .3, armX: 2.4, armZ: .2, sweepR: 5.6, projectileY: 4.2, beamY: 2.85, beamZ: 2.85, legCoords: [[1, .3], [-1, .3]] },
+  parts: { head: 1.35, body: .9, legs: .8, arms: 1.1, tail: 1.1 },
+  brk: { head: 1300, arms: 1150, tail: 1100, legs: 1500 },
+  atks: { bite: 2.2, sweep: 1.8, charge: 1.4, beam: 2, rain: 1.8, nova: 1.6 },
+  atks2: { bite: 1.8, sweep: 1.6, charge: 1.2, beam: 2.4, rain: 2.4, nova: 2.2 },
+  atkLabel: { bite: 'bite_maw', sweep: 'sweep_fan' },
+};
+
 // Story order (2026-12-13). Chapter 1, wild beasts: the bramble boar, the frost mane and the
 // ember horn have turned savage, and the trail leads to the Crystal Reaper whose cave light
 // drives them. Chapter 2, the changed: once the Reaper falls, that light spills out and the
@@ -207,6 +224,7 @@ export const QUESTS = Object.freeze([
   // Chapter 4, the source: the light did not start with Warrok; it rises from deeper down.
   quest('q15', 'wyrm', 4, 5, 12500, 2.7, 1.1, 8000, 230, true),
   quest('q16', 'crab', 4, 5, 14000, 2.85, 1.1, 9000, 260, true),
+  quest('q17', 'lantern', 4, 5, 16000, 3.0, 1.15, 10000, 300, true),
 ]);
 // Old dusk repeats fold into the dawn quest of the same monster.
 export const RETIRED = Object.freeze({ q4: 'q1', q5: 'q2', q6: 'q3', q8: 'q7' });
@@ -235,7 +253,7 @@ export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id
 export const LEGACY_ORDER = Object.freeze(['q9', 'q10', 'q11', 'q12', 'q1', 'q2', 'q3', 'q7']);
 export function keptOpen(clears = {}) { const list = LEGACY_ORDER.map((id) => QUESTS.find((q) => q.id === id)); return LEGACY_ORDER.filter((id) => openIn(list, id, clears)); }
 export const HR = { hp: 1.9, dmg: 1.45, spd: 1.1 };
-export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k' };
+export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 export const POTIONS = 5;
@@ -270,7 +288,7 @@ function partLoot(q, broke, rnd, p, out, add) {
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q15: 7, q16: 8 });
+export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q15: 7, q16: 8, q17: 9 });
 // Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
   if (q.stars) return q.stars;

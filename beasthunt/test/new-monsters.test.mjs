@@ -121,6 +121,32 @@ test('BastionCrab GLB: 13 clips incl. shell, mortar and scuttle, grounded, eyes/
  for(const [state,ak] of [['atk','shell'],['atk','mortar'],['atk','scuttle'],['atk','bite'],['atk','stomp'],['atk','sweep'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
 });
 
+test('Source Lantern closes chapter 4 after the crab and forges the tenth tier',()=>{
+ const ids=QUESTS.map((q)=>q.id),q=Q('q17');assert.equal(ids.indexOf('q17'),ids.indexOf('q16')+1);
+ assert.equal(q.mon,'lantern');assert.equal(q.ch,4);assert.equal(questOpen(q,{q7:{n:1},q15:{n:1}}),false);assert.equal(questOpen(q,{q7:{n:1},q15:{n:1},q16:{n:1}}),true);
+ const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q17')>hp('q16'));assert.ok(Q('q17').shards>Q('q16').shards);
+ const d=MONSTERS.lantern;assert.equal(d.actor,'SourceLantern');assert.equal(d.biome,'abyss');assert.ok(BIOMES.abyss);assert.equal(PREFIX.lantern,'l');assert.equal(QUEST_REC.q17,9);
+ assert.ok(MONSTER_SUPPORTS.SourceLantern.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^l_/);
+ assert.ok(Object.keys(UPG[9].w).includes('l_blade'));for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
+});
+test('the lantern leans on its light (beam, rain, nova) once below half health',()=>{
+ const d=MONSTERS.lantern,light=(a)=>(a.beam+a.rain+a.nova)/Object.values(a).reduce((x,y)=>x+y,0);assert.ok(light(d.atks2)>light(d.atks));
+ const s=arena('q17');s.m.hp=Math.round(s.m.maxHp*.51);s.hitMonster('body',400,0,1,1);assert.equal(s.m.phase,2);
+});
+test('lantern names, story, attack labels and its own part names exist in all three languages',()=>{
+ const seen=new Set();for(let i=0;i<3;i++){const lang=I.nextLang();for(const k of ['mon_lantern','m_l','qs_q17','t_lantern','a_bite_maw','a_sweep_fan','a_beam','a_rain','a_nova','n_l_tail','part_head_lantern','brk_head_lantern'])assert.notEqual(I.t(k),k,lang+':'+k);seen.add(I.t('mon_lantern'));
+  assert.equal(I.matName('l_tail'),I.t('n_l_tail'));assert.equal(I.partName('lantern','head'),I.t('part_head_lantern'));}
+ assert.equal(seen.size,3);
+});
+test('SourceLantern GLB: 13 clips incl. beam, rain and nova, floats above the floor, lure/fins/tail fan snap off once',async()=>{
+ const d=MONSTERS.lantern,h=d.dims.h*2*d.scale,a=buildMonsterActor('lantern',h);await a.ready;assert.equal(a.status,'ready',a.error);
+ const w=a.motion;for(const clip of ['idle','walk','run','swipe','spin','rush','beam','rain','nova','roar','flinch','topple','dead'])assert.ok(w.actions[clip],clip);
+ const b=new T.Box3().setFromObject(a.root);assert.ok(b.min.y>-.05);assert.ok(Math.abs(b.max.y-b.min.y-h)<h*.15);
+ for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
+  const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);for(const t of tips)assert.equal(t.visible,false);assert.deepEqual(w.breaks.snap(part),[]);}
+ for(const [state,ak] of [['atk','beam'],['atk','rain'],['atk','nova'],['atk','bite'],['atk','sweep'],['atk','charge'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
+});
+
 test('web shot snares the hunter: slower steps for a moment, then back to normal',()=>{
  const s=arena();let snared=false;play(s,'web',T_ATK('web')+80,(s)=>{if(s.p.snare>0)snared=true;});assert.ok(snared);
  const s2=arena();s2.p.snare=2;const x0=s2.p.x;for(let i=0;i<30;i++)s2.step({p1:{moveX:127}});const slow=Math.abs(s2.p.x-x0);

@@ -1,16 +1,16 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh9';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh10';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh9';
+import { VERSION } from './net/protocol.js?v=20261213bh10';
 import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh9';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh10';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, disposeHunterActors } from 'bh/models';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
 import { GSSoundView } from './gs-sound.js?v=20261117mt1';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh9';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh10';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -260,8 +260,10 @@ export class Hunt {
     const A = m.atk, er = m.enr ? .85 : 1, on = m.state === 'atk' && m.ak === 'beam' && A && m.t >= A.w * er && m.t < A.w * er + A.a;
     this.beams.forEach((b, i) => {
       const show = on && (i === 0 || m.phase); b.core.visible = b.glow.visible = show; if (!show) return;
-      const y = this.def.dims.h * this.def.scale * 1.15, yaw = m.yaw + i * PI, w = .7 + Math.sin(now * 40 + i) * .08;
-      for (const [o, sc] of [[b.core, w], [b.glow, w * 2.6]]) { o.position.set(m.x, y * .55, m.z); o.rotation.set(Math.atan2(y * .55 - .4, 27), yaw, 0, 'YXZ'); o.scale.set(sc, sc * .6, 27); }
+      const d = this.def.dims, sc0 = this.def.scale, yaw = m.yaw + i * PI, w = .7 + Math.sin(now * 40 + i) * .08;
+      // dims.beamY/beamZ (optional): where the front beam leaves the body, e.g. the Source Lantern's lure.
+      const y = d.beamY ? d.beamY * sc0 : d.h * sc0 * 1.15 * .55, f = i === 0 && d.beamZ ? d.beamZ * sc0 : 0, bx = m.x + Math.sin(yaw) * f, bz = m.z + Math.cos(yaw) * f;
+      for (const [o, sc] of [[b.core, w], [b.glow, w * 2.6]]) { o.position.set(bx, y, bz); o.rotation.set(Math.atan2(y - .4, 27), yaw, 0, 'YXZ'); o.scale.set(sc, sc * .6, 27); }
     });
   }
   hideTele() { for (const k in this.tele) this.tele[k].visible = false; }

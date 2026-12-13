@@ -18,5 +18,6 @@ node ../../test/monster-floor-calibrate.mjs SwampWeaver                         
 | `gale.py` | Gale Wing (폭풍날개) | q14 | two-legged storm wyvern, wings of rigid blade feathers, gust/dive/feather volleys |
 | `wyrm.py` | Dune Wyrm (모래굴뱀) | q15 | long sand serpent with two short spade claws, three-way crystal mandibles and a tail drill; burrows under the hunter, quakes, spits sand |
 | `crab.py` | Bastion Crab (성채게) | q16 | wide six-legged shore crab with a stone fortress on its back and two big pincers; shell guard, tower mortar, sideways ram |
+| `lantern.py` | Source Lantern (근원등불) | q17 | floating abyssal angler with a glowing lure, fin rays and a tail fan; lure beam (both ways below half health), prism rain, light rings |
 
 Clip names match sim attack keys (`web`, `pool`, `hop`, ...); `swipe`/`smash`/`rush` stand for bite/stomp/charge. Authored timing follows the `MA` windup/active/recover split in `js/sim.js` (`kit.phases`). Breakable parts are named `BRK_<head|arms|tail>_<stub|tip...>`; bump `GLB_V.<Name>` in `js/monster-actor.js` whenever a GLB changes.

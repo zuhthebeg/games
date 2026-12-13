@@ -109,6 +109,11 @@ Object.assign(D.ko, {
   a_bite_pincer: '집게 찌르기', a_stomp_claws: '양 집게 내려찍기', a_sweep_claw: '집게 휘두르기', a_shell: '요새 웅크리기', a_mortar: '포탑 포격', a_scuttle: '옆걸음 돌진',
   n_k_fang: '성채게 집게니', n_k_horn: '성채게 눈자루', n_k_blade: '성채게 집게날', n_k_tail: '성채게 성벽돌',
   part_head_crab: '눈자루', part_arms_crab: '집게', part_tail_crab: '등 성채', brk_head_crab: '눈자루 파괴', brk_arms_crab: '집게 파괴', brk_tail_crab: '성벽 파괴',
+  mon_lantern: '근원등불', m_l: '근원등불',
+  qs_q17: '파도 아래, 빛이 처음 솟아난 심연. 짐승들을 미치게 한 빛은 거대한 심해 아귀의 미끼에서 흘러나오고 있었다. 미끼를 부수면 빛도 약해진다. 체력이 절반 아래로 떨어지면 빛줄기가 앞뒤로 뻗으니 조심하자.',
+  a_bite_maw: '심연의 아가리', a_sweep_fan: '꼬리 부채 후려치기', a_beam: '미끼 빛줄기', a_rain: '프리즘 비', a_nova: '빛의 고리',
+  n_l_fang: '근원등불 수정이빨', n_l_horn: '근원등불 미끼수정', n_l_blade: '근원등불 지느러미살', n_l_tail: '근원등불 꼬리부채',
+  part_head_lantern: '빛 미끼', part_arms_lantern: '지느러미살', part_tail_lantern: '꼬리 부채', brk_head_lantern: '미끼 파괴', brk_arms_lantern: '지느러미 파괴', brk_tail_lantern: '꼬리 부채 파괴',
 });
 Object.assign(D.en, {
   mon_weaver: 'Swamp Weaver', m_v: 'Weaver',
@@ -131,6 +136,11 @@ Object.assign(D.en, {
   a_bite_pincer: 'Pincer jab', a_stomp_claws: 'Double pincer slam', a_sweep_claw: 'Pincer sweep', a_shell: 'Fortress guard', a_mortar: 'Tower mortar', a_scuttle: 'Sideways ram',
   n_k_fang: 'Crab Pincer Tooth', n_k_horn: 'Crab Eye Stalk', n_k_blade: 'Crab Pincer Blade', n_k_tail: 'Crab Battlement Stone',
   part_head_crab: 'Eye stalks', part_arms_crab: 'Pincers', part_tail_crab: 'Back fortress', brk_head_crab: 'Eye Stalks Broken', brk_arms_crab: 'Pincers Broken', brk_tail_crab: 'Battlements Broken',
+  mon_lantern: 'Source Lantern', m_l: 'Source Lantern',
+  qs_q17: 'Beneath the waves lies the abyss where the light first rose. The light that drove the beasts mad pours from the lure of a giant deep-sea angler. Break the lure and the light weakens. Below half health its beam reaches both ways, so stay alert.',
+  a_bite_maw: 'Abyssal maw', a_sweep_fan: 'Tail fan lash', a_beam: 'Lure beam', a_rain: 'Prism rain', a_nova: 'Ring of light',
+  n_l_fang: 'Lantern Crystal Fang', n_l_horn: 'Lantern Lure Crystal', n_l_blade: 'Lantern Fin Ray', n_l_tail: 'Lantern Tail Fan',
+  part_head_lantern: 'Light lure', part_arms_lantern: 'Fin rays', part_tail_lantern: 'Tail fan', brk_head_lantern: 'Lure Broken', brk_arms_lantern: 'Fins Broken', brk_tail_lantern: 'Tail Fan Broken',
 });
 Object.assign(D['zh-TW'], {
   mon_weaver: '毒網蛛', m_v: '毒網蛛',
@@ -153,6 +163,11 @@ Object.assign(D['zh-TW'], {
   a_bite_pincer: '鉗擊', a_stomp_claws: '雙鉗重砸', a_sweep_claw: '鉗掃', a_shell: '要塞防禦', a_mortar: '砲塔轟擊', a_scuttle: '橫行衝撞',
   n_k_fang: '堡壘蟹鉗牙', n_k_horn: '堡壘蟹眼柄', n_k_blade: '堡壘蟹鉗刃', n_k_tail: '堡壘蟹城牆石',
   part_head_crab: '眼柄', part_arms_crab: '巨鉗', part_tail_crab: '背上要塞', brk_head_crab: '眼柄破壞', brk_arms_crab: '巨鉗破壞', brk_tail_crab: '城牆破壞',
+  mon_lantern: '源光燈', m_l: '源光燈',
+  qs_q17: '浪濤之下，是光最初湧出的深淵。讓野獸發狂的光，正從一條巨大深海鮟鱇的誘餌流出。打碎誘餌，光就會減弱。體力降到一半以下時光束會前後齊射，要小心。',
+  a_bite_maw: '深淵巨口', a_sweep_fan: '尾扇橫掃', a_beam: '誘餌光束', a_rain: '稜光雨', a_nova: '光環爆發',
+  n_l_fang: '源光燈晶牙', n_l_horn: '源光燈誘餌晶', n_l_blade: '源光燈鰭條', n_l_tail: '源光燈尾扇',
+  part_head_lantern: '光之誘餌', part_arms_lantern: '鰭條', part_tail_lantern: '尾扇', brk_head_lantern: '誘餌破壞', brk_arms_lantern: '鰭條破壞', brk_tail_lantern: '尾扇破壞',
 });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
