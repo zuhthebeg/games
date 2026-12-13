@@ -1,18 +1,18 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh6';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh7';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh6';
+import { Coop } from './net/coop.js?v=20261213bh7';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh6';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh7';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh6';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh7';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, loadHunterBow, loadHunterDb, loadWarrok, disposeHunterActors } from 'bh/models';
 import { initAudio, sfx, setMuted, isMuted, setVolume, preloadGS, preloadWeapon } from 'bh/audio';
-import { t, getLang, nextLang, matName, LANG_LABEL } from 'bh/i18n';
+import { t, tx, getLang, nextLang, matName, partName, LANG_LABEL } from 'bh/i18n';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'beasthunt_save_v1';
@@ -102,8 +102,8 @@ function attackName(d, key) {
 function questInfo(q) {
   if (!q) return '';
   const d = MONSTERS[q.mon], stars = questStars(q), rec = QUEST_REC[q.id] || 1;
-  const weak = Object.entries(d.parts).filter(([, v]) => v >= 1.2).sort((a, b) => b[1] - a[1]).map(([k]) => t('part_' + k));
-  const brk = ['head', 'arms', 'tail'].filter((k) => d.brk[k] != null).map((k) => t('part_' + k));
+  const weak = Object.entries(d.parts).filter(([, v]) => v >= 1.2).sort((a, b) => b[1] - a[1]).map(([k]) => partName(q.mon, k));
+  const brk = ['head', 'arms', 'tail'].filter((k) => d.brk[k] != null).map((k) => partName(q.mon, k));
   const atks = Object.entries(d.atks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => attackName(d, k));
   const low = save.w[save.weapon] < rec || save.armor < rec;
   const drops = lootTable(q).map((x) => `<span class="mt">${matName(x.k)}${x.cond ? `<small>${t(x.cond)}</small>` : ''}</span>`).join('');
@@ -240,7 +240,7 @@ $('coop').onclick = () => { if (coop || practice) return; coop = new Coop({save,
 const ui = {
   el: { hp: $('hpFill'), hpHeal: $('hpHeal'), st: $('stFill'), mon: $('monFill'), timer: $('timer'), potions: $('potions'), carts: $('carts'), rage: $('rage'), lock: $('lockBtn'), charge: $('charge'), chargeFill: $('chargeFill') },
   setMon(mon) { $('monName').textContent = t('mon_' + mon); $('rage').textContent = t('rage'); },
-  toast(key, kind) { const e = $('toast'); e.textContent = t(key); e.className = ''; void e.offsetWidth; e.className = 'show ' + (kind || ''); },
+  toast(key, kind, mon) { const e = $('toast'); e.textContent = mon ? tx(key + '_' + mon, key) : t(key); e.className = ''; void e.offsetWidth; e.className = 'show ' + (kind || ''); },
   dmg(ndc, n, cls) {
     if (ndc.z > 1) return; const s = document.createElement('span'); s.className = 'dn ' + cls; s.textContent = n;
     s.style.left = ((ndc.x * .5 + .5) * stage.clientWidth + (Math.random() - .5) * 26) + 'px'; s.style.top = ((-ndc.y * .5 + .5) * stage.clientHeight) + 'px';
@@ -328,7 +328,7 @@ function onHuntEnd(res) {
   $('resTitle').textContent = t(res.win ? 'res_win' : 'res_fail'); $('result').className = 'overlay ' + (res.win ? 'win' : 'fail');
   const st = hunt?.stats || { damage: 0, hits: 0, weak: 0, topples: 0 }, broken = Object.keys(res.broke || {}).filter((k) => res.broke[k]);
   const rows = [[t('time'), fmtT(res.time) + (rec ? ' · ' + t('record') : '') + (trial ? ' · DEBUG' : '')], [t('faints'), res.carts],
-    [t('r_breaks'), broken.length ? broken.map((k) => t('part_' + k)).join(', ') : t('none')], [t('r_topples'), st.topples],
+    [t('r_breaks'), broken.length ? broken.map((k) => partName(q.mon, k)).join(', ') : t('none')], [t('r_topples'), st.topples],
     [t('r_damage'), st.damage.toLocaleString() + (st.hits ? ' · ' + t('r_weak') + ' ' + Math.round(st.weak / st.hits * 100) + '%' : '')]];
   if (res.win && !trial) { rows.push([t('reward'), q.shards + ' ' + t('currency')], [t('gold'), '+' + q.gold]); }
   $('resRows').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');

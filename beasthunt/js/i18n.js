@@ -92,16 +92,34 @@ Object.assign(D.ko, {
   mon_weaver: '독그물', m_v: '독그물',
   qs_q13: '숲 너머 늪지에 거대한 거미가 그물을 쳤다. 설원으로 가려면 이 늪부터 지나야 한다. 거미줄에 걸리면 발이 느려지니 조심하자.',
   a_bite_fang: '독니 물기', a_stomp_leg: '앞다리 찍기', a_web: '거미줄 발사', a_pool: '독액 웅덩이', a_hop: '덮치기',
+  n_v_horn: '독그물 독니', n_v_blade: '독그물 갈고리발', n_v_tail: '독그물 독침', part_arms_weaver: '앞다리', part_tail_weaver: '독주머니', brk_tail_weaver: '독침 파괴', brk_arms_weaver: '앞다리 파괴',
+  mon_gale: '폭풍날개', m_g: '폭풍날개',
+  qs_q14: '설원을 넘으면 바람이 울부짖는 절벽이다. 깃털이 칼날 같은 비룡이 둥지를 틀고 길목을 막았다. 높이 날아올랐다가 내리꽂으니 그림자를 보고 피하자. 날개깃을 부수면 높이 날지 못한다.',
+  a_bite_beak: '부리 찌르기', a_gust: '돌풍', a_skydive: '급강하', a_feathers: '칼깃 날리기',
+  n_g_fang: '폭풍날개 부리', n_g_horn: '폭풍날개 금볏', n_g_blade: '폭풍날개 칼깃', n_g_tail: '폭풍날개 꼬리깃',
+  part_head_gale: '금빛 볏', part_arms_gale: '날개깃', part_tail_gale: '꼬리깃', brk_head_gale: '볏 파괴', brk_arms_gale: '날개깃 파괴', brk_tail_gale: '꼬리깃 파괴',
 });
 Object.assign(D.en, {
   mon_weaver: 'Swamp Weaver', m_v: 'Weaver',
   qs_q13: 'Past the forest, a giant spider has strung its webs across the marsh, right on the road to the snowfields. Getting caught in its silk slows you down.',
   a_bite_fang: 'Venom bite', a_stomp_leg: 'Foreleg slam', a_web: 'Web shot', a_pool: 'Venom pool', a_hop: 'Pounce',
+  n_v_horn: 'Weaver Fang', n_v_blade: 'Weaver Hookleg', n_v_tail: 'Weaver Stinger', part_arms_weaver: 'Forelegs', part_tail_weaver: 'Venom sac', brk_tail_weaver: 'Stingers Broken', brk_arms_weaver: 'Forelegs Broken',
+  mon_gale: 'Gale Wing', m_g: 'Gale Wing',
+  qs_q14: 'Past the snowfields, wind howls along the cliffs. A wyvern with feathers like blades has nested on the pass. It climbs high and dives straight down, so watch for its shadow. Break its wing feathers and it can no longer fly high.',
+  a_bite_beak: 'Beak strike', a_gust: 'Gale blast', a_skydive: 'Dive bomb', a_feathers: 'Blade feathers',
+  n_g_fang: 'Gale Beak', n_g_horn: 'Gale Gold Crest', n_g_blade: 'Gale Blade Feather', n_g_tail: 'Gale Tail Plume',
+  part_head_gale: 'Gold crest', part_arms_gale: 'Wing feathers', part_tail_gale: 'Tail fan', brk_head_gale: 'Crest Broken', brk_arms_gale: 'Wing Feathers Broken', brk_tail_gale: 'Tail Fan Broken',
 });
 Object.assign(D['zh-TW'], {
   mon_weaver: '毒網蛛', m_v: '毒網蛛',
   qs_q13: '森林另一頭的沼澤被巨大蜘蛛結滿了網。要前往雪原就得先穿過這片沼澤。被蛛絲纏住會變慢，小心。',
   a_bite_fang: '毒牙咬擊', a_stomp_leg: '前腳重砸', a_web: '蛛網射擊', a_pool: '毒液池', a_hop: '飛撲',
+  n_v_horn: '毒網蛛毒牙', n_v_blade: '毒網蛛鉤爪', n_v_tail: '毒網蛛毒刺', part_arms_weaver: '前腳', part_tail_weaver: '毒囊', brk_tail_weaver: '毒刺破壞', brk_arms_weaver: '前腳破壞',
+  mon_gale: '暴風翼', m_g: '暴風翼',
+  qs_q14: '越過雪原，就是狂風呼嘯的懸崖。一頭羽毛如刀刃的飛龍在隘口築巢。牠會高飛後俯衝而下，看影子閃躲。打碎翼羽後牠就飛不高了。',
+  a_bite_beak: '喙擊', a_gust: '狂風', a_skydive: '俯衝', a_feathers: '刃羽齊射',
+  n_g_fang: '暴風翼喙', n_g_horn: '暴風翼金冠', n_g_blade: '暴風翼刃羽', n_g_tail: '暴風翼尾羽',
+  part_head_gale: '金冠', part_arms_gale: '翼羽', part_tail_gale: '尾羽', brk_head_gale: '金冠破壞', brk_arms_gale: '翼羽破壞', brk_tail_gale: '尾羽破壞',
 });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
@@ -112,5 +130,8 @@ try {
 export const t = (k) => (D[lang] && D[lang][k]) || D.en[k] || k;
 export const getLang = () => lang;
 export function nextLang() { lang = ORDER[(ORDER.indexOf(lang) + 1) % ORDER.length]; try { localStorage.setItem('beasthunt_lang', lang); } catch (_) { /* ignore */ } return lang; }
-export const matName = (id) => { const [m, p] = id.split('_'); return t('m_' + m) + ' ' + t('p_' + p); };
+// A monster may name its own parts (n_<mat> for a material, part_<part>_<mon> for a body part).
+export const tx = (k, alt) => { const s = t(k); return s === k ? t(alt) : s; };
+export const matName = (id) => { const [m, p] = id.split('_'), n = t('n_' + id); return n !== 'n_' + id ? n : t('m_' + m) + ' ' + t('p_' + p); };
+export const partName = (mon, k) => tx('part_' + k + '_' + mon, 'part_' + k);
 export const LANG_LABEL = { ko: '한국어', en: 'English', 'zh-TW': '繁體中文' };

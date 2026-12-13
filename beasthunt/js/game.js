@@ -1,16 +1,16 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh6';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh7';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh6';
+import { VERSION } from './net/protocol.js?v=20261213bh7';
 import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh6';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh7';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, disposeHunterActors } from 'bh/models';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
 import { GSSoundView } from './gs-sound.js?v=20261117mt1';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh6';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh7';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -139,7 +139,7 @@ export class Hunt {
           this.gsSound.event(e,monsterSwing?{...source,weapon:null}:source,this.p); break;
         }
         case 'guard': this.gsSound.event(e,this.sim.players.find(p=>p.id===e.playerId)||this.p,this.p); break;
-        case 'toast': this.ui.toast(e.key, e.kind); if (e.key === 'topple') this.stats.topples++; break;
+        case 'toast': this.ui.toast(e.key, e.kind, this.q?.mon); if (e.key === 'topple') this.stats.topples++; break;
         case 'flash': this.ui.flash(); break;
         case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls === 'weak') this.stats.weak++; this.gsHitFeel(e); } break;
         case 'shake': this.shake = Math.max(this.shake,e.amount); break;
@@ -243,7 +243,9 @@ export class Hunt {
       }
       if (q.k === 'pool' && q.t >= q.d) {
         const left = q.d + q.life - q.t; z.d.visible = true; z.d.position.set(q.x, .05, q.z); z.d.scale.set(q.r, 1, q.r);
-        z.d.material.color.setHex(col); z.d.material.opacity = (.32 + Math.sin(now * 6 + i) * .06) * Math.min(1, left * 2); return;
+        // A thin murky film with a bright rim reads as a puddle, not a painted disc.
+        const fade = Math.min(1, left * 2); z.e.visible = true; z.e.position.set(q.x, .055, q.z); z.e.scale.set(q.r, 1, q.r); z.e.material.color.setHex(col); z.e.material.opacity = (.55 + Math.sin(now * 5 + i) * .15) * fade;
+        z.d.material.color.setHex(0x4fae1c); z.d.material.opacity = (.2 + Math.sin(now * 6 + i) * .04) * fade; return;
       }
       // Warning disc fills toward detonation; the edge ring marks the full radius.
       const boom = q.t >= q.d, fade = boom ? 1 - (q.t - q.d) / .35 : 1;

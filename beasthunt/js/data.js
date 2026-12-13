@@ -17,7 +17,8 @@ export const UPG = [null,
   { shards: 300, w: { b_hide: 2, b_fang: 2, b_horn: 1 }, a: { b_hide: 3, b_fang: 1 } },
   // Swamp Weaver (q13) joins the second recipe: one fang for the weapon, silk hide for the armor.
   { shards: 800, w: { f_hide: 2, f_fang: 2, f_horn: 1, v_fang: 1 }, a: { f_hide: 3, f_fang: 1, b_tail: 1, v_hide: 2 } },
-  { shards: 1800, w: { e_hide: 2, e_fang: 2, e_horn: 1 }, a: { e_hide: 3, e_fang: 1, f_tail: 1 } },
+  // Gale Wing (q14) joins the third recipe: a wing blade for the weapon, storm hide for the armor.
+  { shards: 1800, w: { e_hide: 2, e_fang: 2, e_horn: 1, g_blade: 1 }, a: { e_hide: 3, e_fang: 1, f_tail: 1, g_hide: 2 } },
   // Crystal Reaper tier: hide and fangs plus one scythe shard; the armor wants a tail club.
   { shards: 2500, w: { c_hide: 3, c_fang: 2, c_blade: 1, c_horn: 1 }, a: { c_hide: 4, c_fang: 1, c_tail: 1, e_tail: 1 } },
   // Starforge: the heart crystals of the three changed ones (Maw, Mutant, Pumpkinhulk).
@@ -134,6 +135,19 @@ MONSTERS.weaver = {
   atkLabel: { bite: 'bite_fang', stomp: 'stomp_leg' },
 };
 
+// Gale Wing (2026-12-13): a two-legged storm wyvern (assets/monsters/GaleWing.glb,
+// tools/monster-kit/gale.py). Its forelimbs are wings of rigid bladed feathers. It blasts
+// hunters with a wing gust, climbs out of reach and dive-bombs, and flings feather volleys;
+// breaking its primary feathers (arms) keeps the dive low. Gold crest and tail fan break too.
+MONSTERS.gale = {
+  hp: 3500, scale: 1.1, speed: 7.2, turn: 3.2, dmg: 1.3, biome: 'cliff', proj: 'ice', biped: true, actor: 'GaleWing', loot: 'parts', fx: 'feather',
+  dims: { h: 2.2, bw: .8, bh: 1.3, hz: 1.0, headZ: 2.1, tailLen: 3.4, tailN: 3, tailW: .45, legX: .5, legZ: 0, armX: 2.4, armZ: .6, sweepR: 4.6, projectileY: 3.4, legCoords: [[1, 0], [-1, 0]] },
+  parts: { head: 1.3, body: .95, legs: .85, arms: 1.15, tail: 1.1 },
+  brk: { head: 360, arms: 300, tail: 280, legs: 400 },
+  atks: { bite: 2.6, sweep: 2, charge: 1.4, gust: 2.4, skydive: 2, feathers: 2.4 },
+  atkLabel: { bite: 'bite_beak', sweep: 'sweep_tail' },
+};
+
 // Story order (2026-12-13). Chapter 1, wild beasts: the bramble boar, the frost mane and the
 // ember horn have turned savage, and the trail leads to the Crystal Reaper whose cave light
 // drives them. Chapter 2, the changed: once the Reaper falls, that light spills out and the
@@ -150,6 +164,7 @@ export const QUESTS = Object.freeze([
   quest('q9', 'bramble', 1, 1, 1800, 1.0, 1, 400, 20),
   quest('q13', 'weaver', 1, 1, 2300, 1.08, 1, 650, 30),
   quest('q10', 'legacy_frost', 1, 2, 2850, 1.19, 1, 900, 40),
+  quest('q14', 'gale', 1, 2, 3500, 1.3, 1, 1250, 50),
   quest('q11', 'legacy_ember', 1, 2, 4200, 1.4, 1, 1600, 60),
   quest('q12', 'reaper', 1, 3, 5800, 1.67, 1, 2600, 90),
   quest('q1', 'boar', 2, 3, 7600, 1.98, 1.05, 3600, 110, true),
@@ -184,7 +199,7 @@ export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id
 export const LEGACY_ORDER = Object.freeze(['q9', 'q10', 'q11', 'q12', 'q1', 'q2', 'q3', 'q7']);
 export function keptOpen(clears = {}) { const list = LEGACY_ORDER.map((id) => QUESTS.find((q) => q.id === id)); return LEGACY_ORDER.filter((id) => openIn(list, id, clears)); }
 export const HR = { hp: 1.9, dmg: 1.45, spd: 1.1 };
-export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v' };
+export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 export const POTIONS = 5;
@@ -219,7 +234,7 @@ function partLoot(q, broke, rnd, p, out, add) {
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q10: 2, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6 });
+export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6 });
 // Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
   if (q.stars) return q.stars;

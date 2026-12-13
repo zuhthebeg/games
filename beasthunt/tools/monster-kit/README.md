@@ -15,5 +15,6 @@ node ../../test/monster-floor-calibrate.mjs SwampWeaver                         
 | Script | Monster | Quest | Body plan |
 |---|---|---|---|
 | `weaver.py` | Swamp Weaver (독그물) | q13 | eight-legged spider, rigid chitin legs, web/venom attacks |
+| `gale.py` | Gale Wing (폭풍날개) | q14 | two-legged storm wyvern, wings of rigid blade feathers, gust/dive/feather volleys |
 
 Clip names match sim attack keys (`web`, `pool`, `hop`, ...); `swipe`/`smash`/`rush` stand for bite/stomp/charge. Authored timing follows the `MA` windup/active/recover split in `js/sim.js` (`kit.phases`). Breakable parts are named `BRK_<head|arms|tail>_<stub|tip...>`; bump `GLB_V.<Name>` in `js/monster-actor.js` whenever a GLB changes.

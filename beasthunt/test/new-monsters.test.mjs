@@ -42,6 +42,30 @@ test('SwampWeaver GLB: 13 clips named for its attacks, grounded, fangs/hooks/sac
  for(const [state,ak] of [['atk','web'],['atk','pool'],['atk','hop'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
 });
 
+test('Gale Wing sits between Frost and Ember in chapter 1; saves that had Ember open keep it',()=>{
+ const ids=QUESTS.map((q)=>q.id),q=Q('q14');assert.equal(ids.indexOf('q14'),ids.indexOf('q10')+1);assert.equal(ids.indexOf('q11'),ids.indexOf('q14')+1);
+ assert.equal(q.mon,'gale');assert.equal(q.ch,1);assert.equal(questOpen(q,{q9:{n:1},q13:{n:1}}),false);assert.equal(questOpen(q,{q9:{n:1},q13:{n:1},q10:{n:1}}),true);
+ const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q14')>hp('q10')&&hp('q14')<hp('q11'));assert.ok(Q('q14').shards>Q('q10').shards&&Q('q14').shards<Q('q11').shards);
+ const d=MONSTERS.gale;assert.equal(d.actor,'GaleWing');assert.equal(d.biome,'cliff');assert.ok(BIOMES.cliff);assert.equal(PREFIX.gale,'g');assert.equal(QUEST_REC.q14,3);
+ assert.ok(MONSTER_SUPPORTS.GaleWing.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^g_/);
+ assert.ok(Object.keys(UPG[3].w).includes('g_blade'));assert.ok(Object.keys(UPG[3].a).includes('g_hide'));for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
+ // A save recorded before the Gale Wing (Ember already open) keeps Ember; a fresh run meets the wing first.
+ const clears={q9:{n:1},q13:{n:1},q10:{n:1}};assert.equal(questOpen(Q('q11'),clears,['q9','q13','q10','q11']),true);assert.equal(questOpen(Q('q11'),clears,[]),false);
+});
+test('gale names, story, attack labels and its own part names exist in all three languages',()=>{
+ const seen=new Set();for(let i=0;i<3;i++){const lang=I.nextLang();for(const k of ['mon_gale','m_g','qs_q14','a_bite_beak','a_gust','a_skydive','a_feathers','n_g_blade','part_arms_gale','brk_arms_gale'])assert.notEqual(I.t(k),k,lang+':'+k);seen.add(I.t('mon_gale'));
+  assert.equal(I.matName('g_blade'),I.t('n_g_blade'));assert.equal(I.matName('g_hide'),I.t('m_g')+' '+I.t('p_hide'));assert.equal(I.partName('gale','arms'),I.t('part_arms_gale'));assert.equal(I.partName('boar','arms'),I.t('part_arms'));}
+ assert.equal(seen.size,3);
+});
+test('GaleWing GLB: 13 clips named for its attacks, grounded, crest/wing blades/tail fan snap off once',async()=>{
+ const d=MONSTERS.gale,h=d.dims.h*2*d.scale,a=buildMonsterActor('gale',h);await a.ready;assert.equal(a.status,'ready',a.error);
+ const w=a.motion;for(const clip of ['idle','walk','run','swipe','spin','rush','gust','skydive','feathers','roar','flinch','topple','dead'])assert.ok(w.actions[clip],clip);
+ assert.ok(w.ground()>-.05);
+ for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
+  const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);for(const t of tips)assert.equal(t.visible,false);assert.deepEqual(w.breaks.snap(part),[]);}
+ for(const [state,ak] of [['atk','gust'],['atk','skydive'],['atk','feathers'],['atk','bite'],['atk','sweep'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
+});
+
 test('web shot snares the hunter: slower steps for a moment, then back to normal',()=>{
  const s=arena();let snared=false;play(s,'web',T_ATK('web')+80,(s)=>{if(s.p.snare>0)snared=true;});assert.ok(snared);
  const s2=arena();s2.p.snare=2;const x0=s2.p.x;for(let i=0;i<30;i++)s2.step({p1:{moveX:127}});const slow=Math.abs(s2.p.x-x0);
