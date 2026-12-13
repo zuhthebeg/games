@@ -5,7 +5,7 @@ import {buildMonsterActor} from './monster-actor.js?v=20261213bh37';
 import * as THREE from 'three';
 import { VERSION } from './net/protocol.js?v=20261213bh37';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh37';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261213bh37';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
 import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh37';
@@ -120,6 +120,10 @@ export class Hunt {
     // Storm Pangolin's chain: jagged bolt pieces along m.chain, faint while it aims, bright when it strikes.
     this.chainBolts = [];
     for (let i = 0; i < 18; i++) { const o = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); o.visible = false; sc.add(o); this.chainBolts.push(o); }
+    // Frost Tusk's blizzard: snow streaks spiralling in toward the mammoth while it pulls.
+    this.snowSwirl = []; const swg = new THREE.BoxGeometry(.12, .12, 1); swg.translate(0, 0, -.5);
+    const swm = new THREE.MeshBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: .75, depthWrite: false });
+    for (let i = 0; i < 56; i++) { const o = new THREE.Mesh(swg, swm); o.visible = false; sc.add(o); this.snowSwirl.push(o); }
     const lg = new THREE.RingGeometry(.9, 1, 24); lg.rotateX(-PI / 2);
     this.lockRing = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xffd35a, transparent: true, opacity: .7, depthWrite: false })); this.lockRing.position.y = .08; sc.add(this.lockRing);
     // Aim mark: the part a locked hunter's camera points at, drawn over the monster.
@@ -427,6 +431,14 @@ export class Hunt {
       }
     }
     for (; ci < this.chainBolts.length; ci++) this.chainBolts[ci].visible = false;
+    const pull = m.state === 'atk' && m.ak === 'blizzard' && A && m.t >= A.w * er && m.t < A.w * er + A.a;
+    this.snowSwirl.forEach((o, i) => {
+      o.visible = pull; if (!pull) return;
+      const f = 1 - ((now * .45 + i * .618) % 1), r = 2.5 + f * (BLIZZARD.range - 2.5), ang = i * 2.399 + now * 1.4 + (1 - f) * 2.2,
+        x = m.x + Math.sin(ang) * r, z = m.z + Math.cos(ang) * r, y = .3 + (i % 6) * .45 + f * .8;
+      // Each streak points along its inward spiral path, longer at the rim.
+      o.position.set(x, y, z); o.rotation.set(0, ang + PI / 2 + .55, 0, 'YXZ'); o.scale.set(1, 1, 1.2 + f * 2.4);
+    });
     const tg = this.tongue, tl = m.state === 'atk' && m.ak === 'tongue' ? m.tl || 0 : 0; tg.visible = tl > .2;
     if (tg.visible) { const d = this.def.dims, sc0 = this.def.scale, f = (d.headZ + .2) * sc0, y = (d.mouthY || d.h * .5) * sc0;
       tg.position.set(m.x + Math.sin(m.yaw) * f, y, m.z + Math.cos(m.yaw) * f); tg.rotation.set(Math.atan2(y - 1.1, tl), m.yaw, 0, 'YXZ'); tg.scale.set(.42 * sc0, .2 * sc0, tl + .6 * sc0); }
