@@ -1,5 +1,5 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh1';
-import {attachHeadCrest} from './monster-break.js?v=20261213bh1';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh2';
+import {attachHeadCrest} from './monster-break.js?v=20261213bh2';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';

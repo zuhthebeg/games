@@ -6,9 +6,9 @@ import * as T from 'three';
 const LOOK = {
   boar: { color: 0xe3d3b0, tip: 0x8a7458, broken: 0xffd29a, glow: 0xff7a35, rough: .55 },
   frost: { color: 0xa9e2fa, tip: 0xeefaff, broken: 0xd8f6ff, glow: 0x4fb6ff, rough: .2, emissive: 0x2a7fb4 },
-  ember: { color: 0x2f241e, tip: 0xff7a2a, broken: 0xffb070, glow: 0xff5a10, rough: .6 },
+  ember: { color: 0x5b463a, tip: 0xff7a2a, broken: 0xffb070, glow: 0xff5a10, rough: .6 },
 };
-const SHAPE = { frost: { len: .8, spread: .3, rise: .8, back: .25, out: .25 }, ember: { len: .7, spread: .36, rise: .7, back: .35, out: .55 } };
+const SHAPE = { frost: { len: 1.25, spread: .3, rise: .8, back: .25, out: .25 }, ember: { len: 1.15, spread: .36, rise: .7, back: .35, out: .55 } };
 const HEAD = /mixamorig(Head|HeadTop_End)$/;
 
 // Bind-pose head extent from vertices skinned mostly to the head bones.
@@ -44,7 +44,7 @@ export function attachHeadCrest(model, id, height) {
   bone.add(crest);
   const base = new T.MeshStandardMaterial({ color: look.color, roughness: look.rough, metalness: .05, emissive: look.emissive || 0, emissiveIntensity: look.emissive ? .3 : 0, flatShading: true });
   const tip = new T.MeshStandardMaterial({ color: look.tip, roughness: look.rough, emissive: id === 'ember' ? look.glow : (look.emissive || 0), emissiveIntensity: id === 'ember' ? 1.2 : look.emissive ? .4 : 0, flatShading: true });
-  const L = width * shape.len, r0 = width * .085, horns = [];
+  const L = width * shape.len, r0 = width * .12, horns = [];
   for (const side of [-1, 1]) {
     const horn = new T.Group(); horn.name = 'monster-horn'; horn.position.set(side * width * shape.spread, 0, 0); crest.add(horn);
     // Three tapered segments bending up, back and out: a curved horn, not a stick.
@@ -97,7 +97,7 @@ function attachFangShards(model, height) {
     at.copy(head).add(new T.Vector3(0, (bind.y - head.y) * .5, 0));
     const tooth = new T.MeshStandardMaterial({ color: 0xf1e6c8, roughness: .5, flatShading: true }), pieces = [];
     for (let i = 0; i < 6; i++) {
-      const len = height * (.05 + (i % 3) * .015), g = new T.ConeGeometry(height * .012, len, 5);
+      const len = height * (.07 + (i % 3) * .02), g = new T.ConeGeometry(height * .018, len, 5);
       const piece = new T.Mesh(g, tooth); piece.name = 'monster-fang-debris'; piece.castShadow = true;
       piece.position.copy(at).add(new T.Vector3(Math.sin(i * 1.7) * height * .05, Math.cos(i * 2.3) * height * .03, Math.cos(i * 1.7) * height * .05));
       piece.rotation.set(i * .9, i * 1.3, i * .4); pieces.push(piece);

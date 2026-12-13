@@ -1,4 +1,4 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh1';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh2';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
@@ -423,7 +423,15 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
   const N = low ? 90 : 260, mp = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) { mp[i * 3] = (hash(i, 31) - .5) * 110; mp[i * 3 + 1] = hash(i, 32) * 16; mp[i * 3 + 2] = (hash(i, 33) - .5) * 110; }
   const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
-  const motes = new THREE.Points(mg, new THREE.PointsMaterial({ color: B.mote, size: biome === 'snow' ? .22 : .16, transparent: true, opacity: .85, depthWrite: false }));
+  const moteMat = new THREE.PointsMaterial({ color: B.mote, size: biome === 'snow' ? .22 : .16, transparent: true, opacity: .85, depthWrite: false });
+  // Round, soft motes whose on-screen size is capped, so one drifting past the
+  // camera stays a speck instead of filling the view as a flat square.
+  moteMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', 'gl_PointSize = min(gl_PointSize, 9.0);\n#include <fog_vertex>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\nfloat moteR = length(gl_PointCoord * 2. - 1.); if (moteR > 1.) discard; diffuseColor.a *= 1. - moteR * moteR;');
+  };
+  moteMat.customProgramCacheKey = () => 'arena-soft-motes';
+  const motes = new THREE.Points(mg, moteMat);
   group.add(motes);
   const dir = biome === 'volcano' ? 1 : biome === 'snow' ? -1.6 : .25;
   const update = (dt, t) => {

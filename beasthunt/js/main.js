@@ -1,13 +1,13 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh1';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh2';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh1';
+import { Coop } from './net/coop.js?v=20261213bh2';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh1';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh2';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh1';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh2';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, loadHunterBow, loadHunterDb, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -170,6 +170,12 @@ function renderHub() {
       <span class="qn">${open ? '' : '🔒 '}${t('q_hunt') + ' · ' + t('mon_' + q.mon)}</span>
       <span class="qm">${t('reward')}: ${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ': ' + fmtT(c.best) : ''}</span></button>`;
   }).join('');
+  // Keep the picked quest in view: the newest unlock sits low in a long list.
+  { const panel = $('panelQuest'), picked = $('quests').querySelector?.('.q.sel');
+    if (picked && panel && !panel.hidden && picked.getBoundingClientRect && panel.getBoundingClientRect) {
+      const pr = panel.getBoundingClientRect(), qr = picked.getBoundingClientRect();
+      if (qr.bottom > pr.bottom) panel.scrollTop += qr.bottom - pr.bottom + 8; else if (qr.top < pr.top) panel.scrollTop -= pr.top - qr.top + 8;
+    } }
   // loadout
   $('loadout').innerHTML = Object.keys(WTYPES).map((k) => `<button class="wp ${save.weapon === k ? 'sel' : ''}" data-w="${k}"><b>${t('w_' + k)}</b><span>${t(TIERS[save.w[k] - 1])} · ${t('atk')}: ${ATK[save.w[k] - 1]}</span></button>`).join('')
     + `<div class="wp ar"><b>${t('armor')}</b><span>${t(TIERS[save.armor - 1])} · ${t('def')}: ${ARMOR[save.armor - 1].def}</span></div>`;
