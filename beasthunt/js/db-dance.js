@@ -65,6 +65,7 @@ export function dbMoveName(p) {
 }
 const TIP = new THREE.Vector3(0, -.92, 0), BASE = new THREE.Vector3(0, -.14, 0), EDGE = new THREE.Vector3(1, 0, 0);
 const UP = new THREE.Vector3(0, 1, 0);
+const angWrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class DbDance {
   constructor(b) {
     this.b = b; this.scratch = new PoseScratch(); this.stance = 0; this.prev = null; this.lastKey = null; this.blend = null;
@@ -74,6 +75,11 @@ export class DbDance {
     this.last = { R: new THREE.Vector3(), L: new THREE.Vector3() }; this.tips = { R: null, L: null };
   }
   restore() { this.scratch.restore(); }
+  chestYaw(n, rq) {
+    const l = n.LeftArm.getWorldPosition(new THREE.Vector3()), r = n.RightArm.getWorldPosition(new THREE.Vector3());
+    const across = l.sub(r).applyQuaternion(rq.clone().invert()); // hunter frame, points to the hunter's left
+    return Math.atan2(-across.z, across.x);
+  }
   // Called after the mixer and the normal-pose bridge, before floor grounding.
   apply(p, dt, clock) {
     if (!this.ok) return;
@@ -94,7 +100,10 @@ export class DbDance {
     // Torso: twist and pitch split across the three spine bones.
     const yaw = move ? curve(move.yaw, u) : 0, pitch = move ? curve(move.pitch, u) : 0, drop = move?.drop ? curve(move.drop, u) : 0;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(rq);
-    for (const s of ['Spine', 'Spine1', 'Spine2']) { twist(n[s], UP, yaw / 3 * w); twist(n[s], right, pitch / 3 * w); }
+    // The one-hand source clips swing the whole body round; measure where the
+    // chest faces relative to the hunter and turn it to the authored yaw.
+    const chestYaw = this.chestYaw(n, rq), dy = angWrap(yaw - chestYaw) * w;
+    for (const s of ['Spine', 'Spine1', 'Spine2']) { twist(n[s], UP, dy / 3); twist(n[s], right, pitch / 3 * w); }
     if (drop > 0) crouch(n, drop, fwd, w);
     n.Spine2.updateWorldMatrix(true, true);
     const chest = n.Spine2.getWorldPosition(new THREE.Vector3());
