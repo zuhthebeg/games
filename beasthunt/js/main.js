@@ -1,14 +1,14 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh31';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh32';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh31';
+import { Coop } from './net/coop.js?v=20261213bh32';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh31';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh32';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh31';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh31';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh32';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh32';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -159,8 +159,8 @@ function forgeTree(k) {
       const id = r === 1 && e === 'raw' ? 'iron1' : e + r, n = FORGE[id];
       if (!n) return '<span class="nd none"></span>';
       const st = own.includes(id) ? 'own' : canForgeFrom(own, id) ? (payable(n) ? 'can' : 'next') : 'lock';
-      const up = FORGE[e === 'raw' && r === 2 ? 'iron1' : e + (r - 1)] ? ' up' : '';
-      return `<button class="nd e-${n.elem} ${st}${id === eq ? ' eq' : ''}${id === sel ? ' sel' : ''}${up}" data-node="${id}" title="${nodeName(id, k)} · ${rankN(r)}">${EL_ICON[n.elem]}</button>`;
+      const cn = FORGE[e === 'raw' && r === 2 ? 'iron1' : e + (r - 1)] ? ' cn' : '';
+      return `<button class="nd e-${n.elem} ${st}${id === eq ? ' eq' : ''}${id === sel ? ' sel' : ''}${cn}" data-node="${id}" title="${nodeName(id, k)} · ${rankN(r)}">${EL_ICON[n.elem]}</button>`;
     }).join('') + '</div>';
   }
   return `<div class="tree">${head}${rows}</div>` + nodeDetail(k, sel) + `<p class="fhint">${t('f_tree_hint')}</p>`;
