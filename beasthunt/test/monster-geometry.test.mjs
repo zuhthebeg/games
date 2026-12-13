@@ -30,7 +30,7 @@ test('legacy forge tail/horn costs stay reachable; actor breaks add recipe mater
  assert.deepEqual(rollLoot(QUESTS[6],{head:true,arms:true},()=>.1).w_claw,1);
  assert.equal(UPG[2].a.b_tail,1);
 });
-test('changed biped contact contract rejects previous wire v3',()=>{assert.equal(VERSION,4);assert.equal(compatible({v:3}),false);});
+test('changed biped contact contract rejects previous wire v3',()=>{assert.equal(VERSION,5);assert.equal(compatible({v:3}),false);});
 
 test('all eight actual quests: seeded determinism, retained HP/reward/save contracts and no new break flags',()=>{
  const budget=[[1800,400,20],[3200,900,40],[5000,1600,60],[3420,1500,50],[6080,2400,70],[9500,3600,100],[6800,4200,120],[12920,5600,150]];

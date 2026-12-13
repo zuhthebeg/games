@@ -1,13 +1,13 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh2';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh3';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh2';
+import { Coop } from './net/coop.js?v=20261213bh3';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh2';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh3';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh2';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh3';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, loadHunterBow, loadHunterDb, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -86,6 +86,7 @@ const need = (cost) => Object.entries(cost).map(([k, n]) => ({ k, n, have: save.
 const canPay = (u, kind) => save.shards >= u.shards && need(u[kind]).every((x) => x.have >= x.n);
 // Pre-hunt brief: difficulty, weak/breakable parts, main attacks, drops and recommended gear.
 function attackName(d, key) {
+  if (d.atkLabel?.[key]) return t('a_' + d.atkLabel[key]);
   if (key === 'bite' && d.biped) return t('a_swipe');
   if (key === 'spit') return t('a_spit_' + (d.proj || 'fire'));
   return t('a_' + key);

@@ -21,3 +21,7 @@ Quest IDs, save key, material IDs, forge costs, stock, HP, quest shards and wall
 ## Technical transforms
 
 Only selected actors load. Original clip tracks are cloned without editing. After evaluation, hips are centered in the actor's ground plane using world-space axes (the original author axes differ). Sim owns leap translation; root-only floor correction uses original skinned support vertices selected from 49 poses in every original clip. No per-bone conversion. Three's updateMatrixWorld, including SkinnedMesh bind inverse maintenance, runs before skin reads; repeated paused poses are tested. This CPU proof is not a rendered/GPU or physical-phone approval.
+
+## CrystalReaper.glb (2026-12-13)
+
+Original art made for this game, no third-party mesh, texture or animation. Built headless by `tools/crystal-reaper/build.py` with Blender 5.3 as a Python module (`pip install bpy`): metaball implicit body → voxel remesh → chitin plate grooves (Voronoi) → decimate → vertex-colour shading → 28-bone armature with bone-heat automatic weights → rigid crown, scythes and tail club parented to bones with `BRK_<part>_<stub|tip|end>` names → 13 procedural clips (idle, walk, run, swipe, smash, spin, rush, leap, cast, roar, flinch, topple, dead) → glTF export. Same licence as the rest of the repository. Floor supports come from `test/monster-floor-calibrate.mjs CrystalReaper` on the body mesh only.

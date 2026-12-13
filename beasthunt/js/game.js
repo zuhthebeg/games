@@ -1,16 +1,16 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh2';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh3';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261117mt1';
+import { VERSION } from './net/protocol.js?v=20261213bh3';
 import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh2';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh3';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, disposeHunterActors } from 'bh/models';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
 import { GSSoundView } from './gs-sound.js?v=20261117mt1';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh2';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh3';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -52,6 +52,7 @@ export class Hunt {
     this.H = buildHunter(this.wt, save.w[this.wt], save.armor); sc.add(this.H.root);
     this.G = practice ? buildMonsterActor('practice',3.7) : buildMonster(quest.mon); sc.add(this.G.root);
     if (d.biome === 'volcano') { const rim = new THREE.DirectionalLight(0x9ddcff, 2.4); rim.position.set(-12, 9, -8); sc.add(rim); }
+    if (d.biome === 'crystal') { const rim = new THREE.DirectionalLight(0xc4a8ff, 2.2); rim.position.set(10, 8, -12); sc.add(rim); }
     this.contactShadows = new ContactShadows(sc,renderer.shadowMap.enabled);
     this.contactShadows.attach(this.G,this.m,this.def);
     this.hp0 = { headRx: 0, headZ: 0, jaw: 0, bodyY: 0, bodyRx: 0, bodyRz: 0, tailCurl: 0, tailLift: 0 };
@@ -176,16 +177,19 @@ export class Hunt {
     const G = this.G;
     // Biped actors (Mixamo and Warrok) burst at the broken part; no quadruped fragments.
     if (G.status || G.warrok !== undefined) {
-      if (part !== 'head' && part !== 'arms') return; // stale/unsupported network part: safe no-op
-      const d = this.def.dims;
-      const [x, z] = part === 'head' ? this.mPt(0, d.headZ + .8) : this.mPt(0, d.armZ);
-      this.burst(part === 'head' ? 'dust' : 'blood', x, part === 'head' ? d.h * this.def.scale * .95 : d.h * this.def.scale * .6, z, 18, 6, .7);
-      // Mixamo actors: horns snap off (head) / the weapon head shatters (arms).
-      const w = G.motion, pieces = part === 'head' ? (w?.crest?.snap() || []) : [w?.weapon?.shatter()].filter(Boolean);
+      const w = G.motion, authored = w?.breaks?.has(part);
+      if (part !== 'head' && part !== 'arms' && !authored) return; // stale/unsupported network part: safe no-op
+      const d = this.def.dims, crystal = this.def.biome === 'crystal';
+      const [x, z] = part === 'head' ? this.mPt(0, d.headZ + .8) : part === 'tail' ? this.mPt(0, -d.hz - d.tailLen * .8) : this.mPt(0, d.armZ);
+      const y = d.h * this.def.scale * (part === 'head' ? .95 : part === 'tail' ? .35 : .6);
+      this.burst(crystal ? 'ice' : part === 'head' ? 'dust' : 'blood', x, y, z, crystal ? 26 : 18, 6, .7);
+      // Authored GLB breaks (Crystal Reaper) snap their own tips; Mixamo actors:
+      // horns snap off (head) / the weapon head shatters (arms).
+      const pieces = authored ? w.breaks.snap(part) : part === 'head' ? (w?.crest?.snap() || []) : [w?.weapon?.shatter()].filter(Boolean);
       for (const piece of pieces) {
         this.scene.add(piece); const a = Math.random() * TAU, s = 2 + Math.random() * 2.5;
         (this.debris ||= []).push({ m: piece, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 4 + Math.random() * 3, rx: (Math.random() - .5) * 14, rz: (Math.random() - .5) * 14, rest: false });
-        this.burst(part === 'head' ? 'dust' : 'spark', piece.position.x, piece.position.y, piece.position.z, 10, 5, .5);
+        this.burst(crystal ? 'ice' : part === 'head' ? 'dust' : 'spark', piece.position.x, piece.position.y, piece.position.z, 10, 5, .5);
       }
       if (pieces.length) { this.shake = Math.max(this.shake, .5); this.impactStop = Math.max(this.impactStop || 0, .08); }
       return;
@@ -268,7 +272,7 @@ export class Hunt {
     this.syncHunter(p, H, dt);
     this.contactShadows?.attach(G,m,this.def);
     // monster
-    if (G.status) {G.root.position.set(m.x,m.y,m.z);G.root.rotation.y=m.yaw+m.spin;G.motion?.sync(m,dt);this.lockRing.visible=this.lock&&m.state!=='dead';this.lockRing.position.set(m.x,.08,m.z);this.lockRing.scale.setScalar(d.bw*this.def.scale*1.7);return;}
+    if (G.status) {G.root.position.set(m.x,m.y,m.z);G.root.rotation.y=m.yaw+m.spin;G.motion?.sync(m,dt);if(G.motion?.breaks&&m.enr&&m.state!=='dead'&&dt>0&&Math.random()<.35){const [x,z]=this.mPt(0,d.headZ);this.burst('ice',x,d.h*this.def.scale*.9,z,1,1.4,.6,-2);}this.lockRing.visible=this.lock&&m.state!=='dead';this.lockRing.position.set(m.x,.08,m.z);this.lockRing.scale.setScalar(d.bw*this.def.scale*1.7);return;}
     if (G.warrok !== undefined) {
       G.root.position.set(m.x, m.y, m.z); G.root.rotation.y = m.yaw + m.spin;
       if (G.warrok) G.warrok.sync(m, dt, m.enr);

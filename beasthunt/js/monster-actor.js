@@ -1,17 +1,20 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh2';
-import {attachHeadCrest} from './monster-break.js?v=20261213bh2';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh3';
+import {attachHeadCrest} from './monster-break.js?v=20261213bh3';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh3';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261117mt1';
-export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute'});
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh3';
+export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper'});
+// Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
+const GLB_V={CrystalReaper:'20261213cr1'};
 const cache=new Map();
 export function loadMonsterActor(id){
  const name=MONSTER_ACTORS[id];if(!name)return Promise.reject(new Error('Unknown actor'));
  if(!cache.has(name)){
   const manager=new THREE.LoadingManager(),missing=[];manager.onError=url=>missing.push(url);
-  const task=new GLTFLoader(manager).loadAsync(new URL('../assets/monsters/'+name+'.glb?v=20261117mt1',import.meta.url).href).then(a=>{if(missing.length)throw new Error('Monster texture failed');return a;}).catch(e=>{cache.delete(name);throw e;});
+  const task=new GLTFLoader(manager).loadAsync(new URL('../assets/monsters/'+name+'.glb?v='+(GLB_V[name]||'20261117mt1'),import.meta.url).href).then(a=>{if(missing.length)throw new Error('Monster texture failed');return a;}).catch(e=>{cache.delete(name);throw e;});
   cache.set(name,task);
  }return cache.get(name);
 }
@@ -32,6 +35,7 @@ export function buildMonsterActor(id,height){
   const w=actor.motion={model,mixer,actions,current:null,clock:0};
   w.weapon=attachMonsterWeapon(model,id,height,root);
   w.crest=attachHeadCrest(model,id,height);
+  w.breaks=attachAuthoredBreaks(model);
   let hips;model.traverse(o=>{if(o.isBone&&(o.name.endsWith('Hips')||o.name==='hynzbr'))hips=o;});
   const support=(MONSTER_SUPPORTS[name]||[]).map(([mi,i])=>[meshes[mi],i]);
   w.ground=()=>{model.position.set(0,0,0);root.updateMatrixWorld(true);if(hips){root.worldToLocal(hips.getWorldPosition(v));model.position.x=-v.x;model.position.z=-v.z;if(w.baseHipY===undefined)w.baseHipY=v.y;if(w.inPlaceLeap)model.position.y=-Math.max(0,v.y-w.baseHipY);root.updateMatrixWorld(true);}let min=Infinity;for(const [mesh,i] of support){mesh.getVertexPosition(i,v);min=Math.min(min,v.applyMatrix4(mesh.matrixWorld).y-root.position.y);}if(!Number.isFinite(min))throw new Error('Invalid monster support');model.position.y+=Math.max(0,-min+.015);root.updateMatrixWorld(true);w.weapon?.sync();return min;};
@@ -48,7 +52,7 @@ export function buildMonsterActor(id,height){
    if(w.current!==a){mixer.stopAllAction();a.reset().play();a.paused=true;w.current=a;}
    w.clock+=dt;const cd=a.getClip().duration;
    a.time=one?Math.min(cd-.00001,Math.max(0,m.t)/Math.max(.01,dur)*cd):w.clock%cd;
-   mixer.update(0);w.ground();
+   mixer.update(0);w.ground();w.breaks?.glow(!!m.enr,m.state==='dead');
   };
   w.sync({state:'idle',t:0},0);actor.status='ready';return actor;
  }).catch(e=>{if(!disposed){actor.status='failed';actor.error=String(e);}return actor;});

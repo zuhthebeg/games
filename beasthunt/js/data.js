@@ -1,10 +1,10 @@
 // Beast Hunt — static game data (original content).
 export const COOP_HP_SCALE = Object.freeze([1, 1.6, 2.2, 2.8]);
-export const ATK = [100, 135, 175, 220, 270, 330];
+export const ATK = [100, 135, 175, 220, 270, 330, 395];
 export const ARMOR = [
-  { def: 0, hp: 0 }, { def: 10, hp: 10 }, { def: 22, hp: 20 }, { def: 36, hp: 35 }, { def: 52, hp: 50 }, { def: 66, hp: 70 },
+  { def: 0, hp: 0 }, { def: 10, hp: 10 }, { def: 22, hp: 20 }, { def: 36, hp: 35 }, { def: 52, hp: 50 }, { def: 66, hp: 70 }, { def: 80, hp: 90 },
 ];
-export const TIERS = ['t_iron', 't_boar', 't_frost', 't_ember', 't_starforge', 't_warrok'];
+export const TIERS = ['t_iron', 't_boar', 't_frost', 't_ember', 't_starforge', 't_warrok', 't_crystal'];
 export const DMG_SCALE = 0.3;
 // Late-roll contact mitigation after the existing 0.38s invulnerability.
 export const ROLL_HIT_MULT = .5;
@@ -16,6 +16,8 @@ export const UPG = [null,
   { shards: 1800, w: { e_hide: 2, e_fang: 2, e_horn: 1 }, a: { e_hide: 3, e_fang: 1, f_tail: 1 } },
   { shards: 4000, w: { b_gem: 1, f_gem: 1, e_gem: 1 }, a: { b_gem: 1, f_gem: 1, e_gem: 1, e_tail: 1 } },
   { shards: 5500, w: { w_hide: 3, w_fang: 2, w_gem: 1 }, a: { w_hide: 4, w_horn: 2, w_claw: 1 } },
+  // Crystal Reaper tier: its scythe shards forge the weapons, its tail club the armor.
+  { shards: 7500, w: { c_hide: 3, c_fang: 2, c_blade: 2, c_horn: 1 }, a: { c_hide: 4, c_fang: 1, c_tail: 2, c_horn: 1 } },
 ];
 
 export const WTYPES = {
@@ -102,6 +104,19 @@ for (const [id,actor,bw,h,headZ,armX] of [
  d.dims={h,bw,projectileY:{boar:2.7,frost:3.26,ember:3.7}[id],bh:h*.7,hz:.6,headZ,tailLen:0,tailN:0,tailW:0,legX:.4,legZ:0,armX,armZ:.12,sweepR:armX+1.3,legCoords:[[1,0],[-1,0]]};
 }
 
+// Crystal Reaper (2026-12-13): an original rigged model (assets/monsters/CrystalReaper.glb,
+// built by tools/crystal-reaper/build.py). Its crown, scythes and tail club are authored
+// hard parts, so head, arms and tail all break visibly; legs build toward a topple.
+MONSTERS.reaper = {
+  hp: 8200, scale: 1.25, speed: 6.4, turn: 2.6, dmg: 1.8, biome: 'crystal', proj: 'ice', biped: true, actor: 'CrystalReaper', loot: 'parts',
+  dims: { h: 2.0, bw: .75, bh: 1.4, hz: 1.0, headZ: 2.03, tailLen: 2.6, tailN: 2, tailW: .4, legX: .6, legZ: 0, armX: 1.05, armZ: 1.7, projectileY: 2.9, legCoords: [[1, 0], [-1, 0]] },
+  parts: { head: 1.35, body: .9, legs: .85, arms: 1.0, tail: 1.2 },
+  brk: { head: 520, arms: 460, tail: 420, legs: 580 },
+  atks: { bite: 3, stomp: 2.2, sweep: 2.2, leap: 1.8, spit: 2.4, charge: 1.4 },
+  // Quest-brief names for this anatomy (i18n keys a_<name>); the sim keys stay generic.
+  atkLabel: { bite: 'swipe_scythe', stomp: 'stomp_scythe', sweep: 'sweep_tail', spit: 'spit_crystal' },
+};
+
 export const QUESTS = [
   { id: 'q1', mon: 'boar', hr: 0, shards: 400, gold: 20, need: null },
   { id: 'q2', mon: 'frost', hr: 0, shards: 900, gold: 40, need: 'q1' },
@@ -114,9 +129,10 @@ export const QUESTS = [
   { id: 'q9', mon: 'bramble', hr: 1, shards: 1500, gold: 50, need: 'q8' },
   { id: 'q10', mon: 'legacy_frost', hr: 1, shards: 2400, gold: 70, need: 'q9' },
   { id: 'q11', mon: 'legacy_ember', hr: 1, shards: 3600, gold: 100, need: 'q10' },
+  { id: 'q12', mon: 'reaper', hr: 0, shards: 6000, gold: 160, need: 'q8' },
 ];
 export const HR = { hp: 1.9, dmg: 1.45, spd: 1.1 };
-export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e' };
+export const PREFIX = { boar: 'b', frost: 'f', ember: 'e', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 export const POTIONS = 5;
@@ -124,6 +140,7 @@ export const POTIONS = 5;
 export function rollLoot(q, broke, rnd = Math.random) {
   const p = PREFIX[q.mon], out = {};
   const add = (k, n = 1) => { out[k] = (out[k] || 0) + n; };
+  if (MONSTERS[q.mon].loot === 'parts') return partLoot(q, broke, rnd, p, out, add);
   for (let i = 0; i < 3 + (q.hr ? 1 : 0); i++) add(rnd() < .55 ? p + '_hide' : p + '_fang');
   // Compatibility: former guaranteed break slots become clear slots, never stack.
   const actor = !!MONSTERS[q.mon].actor;
@@ -136,9 +153,20 @@ export function rollLoot(q, broke, rnd = Math.random) {
   return out;
 }
 
+// Newer monsters: one guaranteed horn, and every broken part pays its own material.
+function partLoot(q, broke, rnd, p, out, add) {
+  for (let i = 0; i < 3 + (q.hr ? 1 : 0); i++) add(rnd() < .55 ? p + '_hide' : p + '_fang');
+  add(p + '_horn');
+  if (broke.head) add(p + '_horn');
+  if (broke.arms) add(p + '_blade', 2);
+  if (broke.tail) add(p + '_tail', 2);
+  if (q.hr) add(p + '_gem');
+  return out;
+}
+
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q1: 1, q2: 2, q3: 3, q4: 3, q5: 4, q6: 4, q7: 5, q8: 5, q9: 5, q10: 5, q11: 5 });
+export const QUEST_REC = Object.freeze({ q1: 1, q2: 2, q3: 3, q4: 3, q5: 4, q6: 4, q7: 5, q8: 5, q9: 5, q10: 5, q11: 5, q12: 6 });
 // Difficulty from effective HP x damage, on a 1–5 star log scale (boar dawn = 1).
 export function questStars(q) {
   const d = MONSTERS[q.mon], hp = d.hp * (q.hr ? HR.hp : 1), dmg = d.dmg * (q.hr ? HR.dmg : 1);
@@ -148,6 +176,11 @@ export function questStars(q) {
 export function lootTable(q) {
   const d = MONSTERS[q.mon], p = PREFIX[q.mon], actor = !!d.actor, out = [];
   out.push({ k: p + '_hide', cond: null }, { k: p + '_fang', cond: null });
+  if (d.loot === 'parts') {
+    out.push({ k: p + '_horn', cond: null }, { k: p + '_horn', cond: 'brk_head' }, { k: p + '_blade', cond: 'brk_arms' }, { k: p + '_tail', cond: 'brk_tail' });
+    if (q.hr) out.push({ k: p + '_gem', cond: 'rank1' });
+    return out;
+  }
   out.push({ k: p + '_horn', cond: actor ? null : 'brk_head' });
   if (actor || d.brk.tail != null) out.push({ k: p + '_tail', cond: actor ? null : 'brk_tail' });
   if (actor && d.brk.head != null) out.push({ k: p + '_horn', cond: 'brk_head' });

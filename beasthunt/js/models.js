@@ -1,4 +1,4 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh2';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh3';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
@@ -22,8 +22,8 @@ function link(g,a,b,r0,r1,mat,n=6){const A=new THREE.Vector3(...a),B=new THREE.V
 function horn(g,points,r,mat){const list=[];for(let i=0;i<points.length-1;i++)list.push(link(g,points[i],points[i+1],r*(1-i/(points.length-1)),r*(1-(i+1)/(points.length-1)),mat,5));return list;}
 // Merge only rigid siblings, by shared material. Articulated pivots remain intact.
 function batch(root){root.traverse(g=>{if(g.isMesh)return;const bins=new Map();for(const c of [...g.children])if(c.isMesh&&!c.userData.breakable){const a=bins.get(c.material)||[];a.push(c);bins.set(c.material,a);}for(const [mat,items] of bins){if(items.length<2)continue;const gs=items.map(m=>{m.updateMatrix();return m.geometry.clone().applyMatrix4(m.matrix);});const merged=mergeGeometries(gs,false);if(merged){items.forEach(m=>{g.remove(m);m.geometry.dispose();});g.add(mesh(merged,mat));}gs.forEach(x=>x.dispose());}});}
-export const ARMOR_COL=[0x8b7355,0x7a4b2c,0x9cc9e3,0xb23a22,0x4b3a78];
-export const WPN_COL=[0xc3c7cf,0xd9b77c,0x9fe4ff,0xff8440,0xc79bff];
+export const ARMOR_COL=[0x8b7355,0x7a4b2c,0x9cc9e3,0xb23a22,0x4b3a78,0xffffff,0x6b5bd6];
+export const WPN_COL=[0xc3c7cf,0xd9b77c,0x9fe4ff,0xff8440,0xc79bff,0xffffff,0x5fe0f0];
 function buildProceduralHunter(wt,wTier,aTier){
  const root=G(),hips=G(0,.92,0),torso=G();root.add(hips);hips.add(torso);
  const am=M(ARMOR_COL[aTier-1]),dark=M(0x283238),trim=M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),skin=M(0xd6a882),steel=M(WPN_COL[wTier-1],{metalness:.6,roughness:.3});
@@ -377,6 +377,7 @@ export const BIOMES = {
   forest: { sky: 0x9cc7d6, fog: [70, 170], g: [0x5d8a3c, 0x6f9a45, 0x7d8f4c], sun: 0xfff1cf, amb: [0xcfe8ff, 0x4a5a32], mote: 0xf5ffb0, far: 0x52706a },
   snow: { sky: 0xc3d6e6, fog: [55, 150], g: [0xeaf2f7, 0xd6e4ee, 0xc2d5e3], sun: 0xeaf4ff, amb: [0xdfeeff, 0x7d8ea0], mote: 0xffffff, far: 0x8ea6bb },
   volcano: { sky: 0x3b2226, fog: [50, 140], g: [0x3c3131, 0x4a3633, 0x2f2727], sun: 0xffb27a, amb: [0x8a5a50, 0x2a1512], mote: 0xff9a3c, far: 0x241416 },
+  crystal: { sky: 0x231d3a, fog: [48, 135], g: [0x34364a, 0x3d3f56, 0x2b2c3f], sun: 0xd6c8ff, amb: [0x8c9cff, 0x1e1630], mote: 0x8ff0ff, far: 0x1c1733 },
 };
 
 export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) {
@@ -388,6 +389,7 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
     if (r > R + 5) pos.setY(i, Math.pow(r - R - 5, 1.25) * .32 + n * 1.6);
     c.setHex(B.g[Math.floor(n * 3) % 3]); c2.setHex(B.g[(Math.floor(n * 7)) % 3]); c.lerp(c2, hash(z, x));
     if (biome === 'volcano' && hash(x * .5, z * .5) > .93) c.setHex(0xff5a1a);
+    if (biome === 'crystal' && hash(x * .5, z * .5) > .95) c.setHex(0x4fc8e0);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
@@ -398,12 +400,18 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
   const ring = (i, n, r0, r1) => { const a = i / n * Math.PI * 2 + hash(i, 3) * .5, r = r0 + hash(i, 9) * (r1 - r0); return [Math.cos(a) * r, Math.sin(a) * r, r]; };
   const yAt = (r) => r > R + 5 ? Math.pow(r - R - 5, 1.25) * .32 : 0;
   // boundary stones
-  inst(new THREE.DodecahedronGeometry(1, 0), M(biome === 'snow' ? 0x9fb2c2 : biome === 'volcano' ? 0x1e1717 : 0x7c7f78), 56, (i, o) => {
+  inst(new THREE.DodecahedronGeometry(1, 0), M(biome === 'snow' ? 0x9fb2c2 : biome === 'volcano' ? 0x1e1717 : biome === 'crystal' ? 0x2a2740 : 0x7c7f78), 56, (i, o) => {
     const [x, z] = ring(i, 56, R + 2, R + 4.5); const s = .8 + hash(i, 1) * 1.6; o.position.set(x, s * .4, z); o.scale.set(s, s * (.7 + hash(i, 2)), s); o.rotation.set(hash(i, 4) * 3, hash(i, 5) * 3, 0);
   });
   if (biome === 'volcano') {
     inst(cone(1, 1, 5), M(0x251b1b), 70, (i, o) => { const [x, z, r] = ring(i, 70, R + 6, 82); const h = 5 + hash(i, 6) * 12; o.position.set(x, yAt(r) + h / 2 - 1, z); o.scale.set(1.5 + hash(i, 7) * 2.5, h, 1.5 + hash(i, 8) * 2.5); o.rotation.set(0, hash(i, 2) * 6, 0); });
     inst(new THREE.OctahedronGeometry(1, 0), M(0xff6a1a, { emissive: 0xff5a10, emissiveIntensity: 1.4 }), 40, (i, o) => { const [x, z, r] = ring(i, 40, R + 4, 70); const s = .4 + hash(i, 5) * .9; o.position.set(x, yAt(r) + s, z); o.scale.set(s, s * 2, s); o.rotation.set(0, hash(i, 1) * 6, hash(i, 3) * .5); });
+  } else if (biome === 'crystal') {
+    // Crystal cave: dark rock columns with glowing cyan/violet crystal clusters.
+    inst(cone(1, 1, 6), M(0x221e33), 64, (i, o) => { const [x, z, r] = ring(i, 64, R + 6, 82); const h = 6 + hash(i, 6) * 14; o.position.set(x, yAt(r) + h / 2 - 1, z); o.scale.set(1.4 + hash(i, 7) * 2.2, h, 1.4 + hash(i, 8) * 2.2); o.rotation.set(0, hash(i, 2) * 6, 0); });
+    const spire = new THREE.LatheGeometry([new THREE.Vector2(0, -.3), new THREE.Vector2(.5, -.3), new THREE.Vector2(.46, 1.3), new THREE.Vector2(0, 2.1)], 6); spire.computeVertexNormals();
+    for (const [k, col, n] of [[0, 0x5fe0f0, 46], [1, 0xa77bff, 30]]) inst(spire, M(col, { emissive: col, emissiveIntensity: .9, roughness: .25, metalness: .1 }), n, (i, o) => { const [x, z, r] = ring(i + k * 97, n, R + 3, 64); const s = .7 + hash(i, 5 + k) * 1.6; o.position.set(x, yAt(r) - .2, z); o.scale.set(s, s * (1.2 + hash(i, 9) * 1.4), s); o.rotation.set((hash(i, 3 + k) - .5) * .7, hash(i, 1) * 6, (hash(i, 4 + k) - .5) * .7); });
+    inst(new THREE.OctahedronGeometry(1, 0), M(0x7fe9ff, { emissive: 0x3fc7ff, emissiveIntensity: 1.2, roughness: .2 }), 26, (i, o) => { const a = hash(i, 51) * 6.283, r = 10 + hash(i, 52) * (R - 12), s = .18 + hash(i, 53) * .32; o.position.set(Math.cos(a) * r, s * .8, Math.sin(a) * r); o.scale.set(s, s * 2.4, s); o.rotation.set((hash(i, 54) - .5) * .6, a, (hash(i, 55) - .5) * .6); });
   } else {
     const snow = biome === 'snow';
     inst(new THREE.CylinderGeometry(.3, .45, 1, 5), M(snow ? 0x4b3a30 : 0x5b4028), 90, (i, o) => { const [x, z, r] = ring(i, 90, R + 6, 84); const h = 3 + hash(i, 6) * 3; o.position.set(x, yAt(r) + h / 2 - .5, z); o.scale.set(1.2, h, 1.2); o.rotation.set(0, 0, 0); });
@@ -412,7 +420,7 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
     }
   }
   // tufts / shards inside the arena (no collision)
-  inst(cone(.14, .5, 3), M(biome === 'forest' ? 0x86b356 : biome === 'snow' ? 0xb6cad9 : 0x5a3a34), 220, (i, o) => { const a = hash(i, 11) * 6.283, r = Math.sqrt(hash(i, 12)) * (R + 3); o.position.set(Math.cos(a) * r, .22, Math.sin(a) * r); o.scale.setScalar(.7 + hash(i, 13)); o.rotation.set(hash(i, 14) * .5 - .25, hash(i, 15) * 6, hash(i, 16) * .5 - .25); });
+  inst(cone(.14, .5, 3), M(biome === 'forest' ? 0x86b356 : biome === 'snow' ? 0xb6cad9 : biome === 'crystal' ? 0x4c5a86 : 0x5a3a34), 220, (i, o) => { const a = hash(i, 11) * 6.283, r = Math.sqrt(hash(i, 12)) * (R + 3); o.position.set(Math.cos(a) * r, .22, Math.sin(a) * r); o.scale.setScalar(.7 + hash(i, 13)); o.rotation.set(hash(i, 14) * .5 - .25, hash(i, 15) * 6, hash(i, 16) * .5 - .25); });
   // Sparse collision-free field props, dense perimeter.
   inst(new THREE.DodecahedronGeometry(1,0), M(biome === 'snow' ? 0xf1f6fa : biome === 'forest' ? 0x7b8170 : 0x292b32), 34, (i,o)=>{const a=hash(i,41)*6.283,r=12+hash(i,42)*(R-15),s=.25+hash(i,43)*.65;o.position.set(Math.cos(a)*r,s*.3,Math.sin(a)*r);o.scale.set(s*1.5,s*.65,s);o.rotation.set(0,a,.2);});
   if(biome === 'snow') inst(loft([[0,0,.32,.32],[.2,1,.25,.3],[.4,2.8,.03,.04]],5),M(0x98d1e4),24,(i,o)=>{const [x,z,r]=ring(i,24,R-3,R+8);o.position.set(x,yAt(r),z);o.scale.setScalar(.7+hash(i,44));o.rotation.set(0,hash(i,45)*6,0);});
@@ -433,7 +441,7 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
   moteMat.customProgramCacheKey = () => 'arena-soft-motes';
   const motes = new THREE.Points(mg, moteMat);
   group.add(motes);
-  const dir = biome === 'volcano' ? 1 : biome === 'snow' ? -1.6 : .25;
+  const dir = biome === 'volcano' ? 1 : biome === 'snow' ? -1.6 : biome === 'crystal' ? .45 : .25;
   const update = (dt, t) => {
     const a = mg.attributes.position;
     for (let i = 0; i < N; i++) { let y = a.getY(i) + dir * dt * (.6 + (i % 5) * .2); if (y > 16) y = 0; if (y < 0) y = 16; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t * .7 + i) * dt * .4); }
