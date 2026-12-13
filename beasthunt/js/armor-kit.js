@@ -3,7 +3,8 @@
 // Each tier adds: 1 leather bracers · 2 shoulder plates · 3 steel cuffs and rims · 4 second plate
 // and neck guard · 5 gold trim and studs · 6 spikes · 7 glowing runes · 8 circlet ·
 // 9 bigger plates, third spike, crest gem · 10 a lantern wisp that circles the hunter ·
-// 11 a second wisp on the opposite side · 12 crystal fins fanning from the back.
+// 11 a second wisp on the opposite side · 12 crystal fins fanning from the back ·
+// 13 two frost horns sweeping back from the circlet.
 // Presentation only: no sim, save or co-op data changes.
 import * as THREE from 'three';
 export const ARMOR_FIT = {
@@ -13,10 +14,10 @@ export const ARMOR_FIT = {
 };
 const TRIM = [0xc6a77b, 0xe8c35a];
 export function armorPieces(tier) {
-  const t = Math.max(1, Math.min(12, tier | 0));
+  const t = Math.max(1, Math.min(13, tier | 0));
   return { bracers: true, pauldrons: t >= 2, steel: t >= 3, rims: t >= 3, lame: t >= 4, gorget: t >= 4,
     gold: t >= 5, studs: t >= 5, spikes: t >= 9 ? 3 : t >= 6 ? 2 : 0, runes: t >= 7,
-    circlet: t >= 8, crest: t >= 9, big: t >= 9, wisp: t >= 10, wisps: t >= 11 ? 2 : t >= 10 ? 1 : 0, fins: t >= 12 };
+    circlet: t >= 8, crest: t >= 9, big: t >= 9, wisp: t >= 10, wisps: t >= 11 ? 2 : t >= 10 ? 1 : 0, fins: t >= 12, horns: t >= 13 };
 }
 const bonesOf = (model) => { const b = {}; model.traverse((o) => { if (o.isBone) b[o.name.replace('mixamorig:', '').replace('mixamorig', '')] = o; }); return b; };
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: .5, flatShading: true, ...o });
@@ -90,6 +91,11 @@ export function attachArmorKit(model, tier, skin, armorColor) {
     const g = frame(model, b.Head, null), [h, rx, rz, dz] = fit.head;
     const ring = part(new THREE.TorusGeometry(1, .009, 5, 32), M.trim); ring.rotation.x = Math.PI / 2; ring.scale.set(rx, rz, 1); ring.position.set(0, h, dz); g.add(ring);
     if (p.crest) { const gem = part(new THREE.OctahedronGeometry(.016), M.gem); gem.scale.set(1, 1.5, .6); gem.position.set(0, h + .012, dz + rz); g.add(gem); }
+    if (p.horns) for (const sd of [-1, 1]) {
+      // A frost horn on each temple, curving up and back like the Frost Tusk's tusks.
+      const hn = part(new THREE.ConeGeometry(.018, .11, 5), M.gem); hn.position.set(sd * rx * .78, h + .045, dz + rz * .2); hn.rotation.set(-.75, 0, -sd * .55); g.add(hn);
+      const tip = part(new THREE.ConeGeometry(.011, .06, 4), M.trim); tip.position.set(sd * rx * .95, h + .1, dz - rz * .25); tip.rotation.set(-1.4, 0, -sd * .3); g.add(tip);
+    }
     kit.groups.push(g);
   }
   if (p.wisp && b.Spine2) {

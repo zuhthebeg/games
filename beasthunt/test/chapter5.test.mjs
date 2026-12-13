@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {T,buildMonsterActor} from './monster-weapon-fixture.mjs';
 const {MONSTERS,QUESTS,PREFIX,UPG,FORGE,ATK,ARMOR,TIERS,ELEM_WEAK,lootTable,questOpen,QUEST_REC,nodesAt}=await import('../js/data.js');
-const {Sim,MA,TONGUE,BUBBLE,ROLL,BOLT,CHAIN}=await import('../js/sim.js');
+const {Sim,MA,TONGUE,BUBBLE,ROLL,BOLT,CHAIN,TRUNK,STAMPEDE,BLIZZARD}=await import('../js/sim.js');
 const {MONSTER_SUPPORTS}=await import('../js/monster-supports.js');
 const {ARMOR_COL}=await import('../js/models.js');
 const I=await import('../js/i18n.js');
@@ -130,4 +130,50 @@ test('StormPangolin GLB: roll, bolts and chain clips, sits on the floor, crest/c
  for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
   const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);assert.deepEqual(w.breaks.snap(part),[]);}
  for(const [state,ak] of [['atk','roll'],['atk','bolts'],['atk','chain'],['atk','bite'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
+});
+
+// Frost Tusk (q20).
+test('Frost Tusk follows the pangolin and forges the thirteenth tier with ice',()=>{
+ const q=Q('q20');assert.equal(ALL.indexOf('q20'),ALL.indexOf('q19')+1);assert.equal(q.mon,'mammoth');assert.equal(q.ch,5);
+ assert.equal(questOpen(q,{q18:1}),false);assert.equal(questOpen(q,{q19:1}),true);
+ const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q20')>hp('q19'));assert.ok(Q('q20').shards>Q('q19').shards);
+ const d=MONSTERS.mammoth;assert.equal(d.actor,'FrostTusk');assert.equal(d.biome,'snow');assert.equal(PREFIX.mammoth,'z');assert.equal(QUEST_REC.q20,12);
+ assert.ok(MONSTER_SUPPORTS.FrostTusk.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^z_/);
+ assert.equal(FORGE.ice13.src,'z');assert.equal(nodesAt(13).length,6);for(const n of nodesAt(13))assert.ok(n.mats.z_hide>=3&&n.mats.z_fang>=2,n.id);
+ assert.ok(ELEM_WEAK.mammoth.fire>1&&ELEM_WEAK.mammoth.ice<1);for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
+});
+
+test('mammoth names, story, attack labels and part names exist in all three languages',()=>{
+ const seen=new Set();for(let i=0;i<3;i++){const lang=I.nextLang();
+  for(const k of ['mon_mammoth','m_z','qs_q20','t_tusk','look_13','a_bite_gore','a_stomp_rear','a_sweep_tusk','a_trunk','a_stampede','a_blizzard','n_z_hide','n_z_fang','n_z_horn','n_z_blade','n_z_tail','part_head_mammoth','brk_tail_mammoth'])assert.notEqual(I.t(k),k,lang+':'+k);
+  seen.add(I.t('mon_mammoth'));}
+ assert.equal(seen.size,3);
+});
+
+test('trunk throw grabs the hunter in front and flings them far to their side; one behind is safe',()=>{
+ const s=arena('q20',7,4.5);s.p.x=.6;play(s,'trunk',T_ATK('trunk'));for(let i=0;i<120;i++)s.step({});
+ assert.ok(s.p.hp<s.p.maxHp);assert.ok(s.p.x>TRUNK.fling*.6,'x '+s.p.x.toFixed(2));
+ const b=arena('q20',7,-6);play(b,'trunk',T_ATK('trunk'));assert.equal(b.p.hp,b.p.maxHp);
+});
+
+test('ice spike stomps: three slams, each re-aimed, each sending a line of spikes toward the hunter',()=>{
+ const s=arena('q20',7,16);const z=[];const oz=s.zone.bind(s);s.zone=(o)=>{z.push({...o,yaw:s.m.yaw});return oz(o);};
+ s.startMonAtk('stampede');for(let i=0;i<T_ATK('stampede')&&s.m.state==='atk';i++){s.step({});if(z.length===STAMPEDE.spikes)s.p.x=8;}
+ assert.equal(z.length,3*STAMPEDE.spikes);assert.ok(z.every((o)=>o.k==='spike'));
+ assert.ok(z.at(-1).x>2,'later lines follow the hunter who stepped aside');assert.ok(s.p.hp<s.p.maxHp);assert.equal(s.m.zones,undefined);
+});
+
+test('pulling blizzard drags a standing hunter into the burst; running out keeps them clear',()=>{
+ const s=arena('q20',7,14);play(s,'blizzard',T_ATK('blizzard'));assert.ok(Math.hypot(s.p.x,s.p.z)<9);assert.ok(s.p.hp<s.p.maxHp);
+ const f=arena('q20',7,14);f.startMonAtk('blizzard');for(let i=0;i<T_ATK('blizzard')&&f.m.state==='atk';i++)f.step({p1:{moveZ:127,run:true}});
+ assert.equal(f.p.hp,f.p.maxHp);assert.ok(Math.hypot(f.p.x,f.p.z)>BLIZZARD.burst*MONSTERS.mammoth.scale);
+});
+
+test('FrostTusk GLB: trunk, stampede and blizzard clips, sits on the floor, tusks/greaves/tail snap off once',async()=>{
+ const d=MONSTERS.mammoth,h=d.dims.h*2*d.scale,a=buildMonsterActor('mammoth',h);await a.ready;assert.equal(a.status,'ready',a.error);
+ const w=a.motion;for(const clip of ['idle','walk','run','swipe','smash','spin','trunk','stampede','blizzard','roar','flinch','topple','dead'])assert.ok(w.actions[clip],clip);
+ const b=new T.Box3().setFromObject(a.root);assert.ok(b.min.y>-.05);assert.ok(Math.abs(b.max.y-b.min.y-h)<h*.15);
+ for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
+  const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);assert.deepEqual(w.breaks.snap(part),[]);}
+ for(const [state,ak] of [['atk','trunk'],['atk','stampede'],['atk','blizzard'],['atk','bite'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
 });

@@ -106,9 +106,12 @@ export class Hunt {
     const zm = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
     const disc = flat(new THREE.CircleGeometry(1, 40)), ring = flat(new THREE.RingGeometry(.86, 1, 64)), edge = flat(new THREE.RingGeometry(.93, 1, 48));
     this.zonePool = [];
-    for (let i = 0; i < 12; i++) {
-      const d = new THREE.Mesh(disc, zm()), e = new THREE.Mesh(edge, zm()), r = new THREE.Mesh(ring, zm()), b = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xffffff }));
-      d.position.y = .05; e.position.y = .055; r.position.y = .3; for (const o of [d, e, r, b]) { o.visible = false; o.renderOrder = 2; sc.add(o); } this.zonePool.push({ d, e, r, b });
+    // An ice spike per zone (Frost Tusk's stomp lines): a faceted cone that bursts out of the ground.
+    const spg = new THREE.ConeGeometry(.55, 1, 5); spg.translate(0, .5, 0);
+    for (let i = 0; i < 16; i++) {
+      const d = new THREE.Mesh(disc, zm()), e = new THREE.Mesh(edge, zm()), r = new THREE.Mesh(ring, zm()), b = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xffffff })),
+        sp = new THREE.Mesh(spg, new THREE.MeshStandardMaterial({ color: 0xbfefff, emissive: 0x2a6f9a, roughness: .15, metalness: .1, flatShading: true, transparent: true }));
+      d.position.y = .05; e.position.y = .055; r.position.y = .3; for (const o of [d, e, r, b, sp]) { o.visible = false; o.renderOrder = 2; sc.add(o); } this.zonePool.push({ d, e, r, b, sp });
     }
     const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0, .5); this.beams = [];
     for (let i = 0; i < 2; i++) { const core = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xfff8d8, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })), glow = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); core.visible = glow.visible = false; sc.add(core, glow); this.beams.push({ core, glow }); }
@@ -380,7 +383,7 @@ export class Hunt {
     if (!this.zonePool) return;
     const m = this.m, Z = m.zones || [], now = performance.now() / 1000;
     this.zonePool.forEach((z, i) => {
-      const q = Z[i]; z.d.visible = z.e.visible = z.r.visible = z.b.visible = false; if (!q) return;
+      const q = Z[i]; z.d.visible = z.e.visible = z.r.visible = z.b.visible = z.sp.visible = false; if (!q) return;
       const col = q.c ?? ZONE_COL[q.k] ?? 0xff2a1a, k = clamp(q.t / Math.max(.01, q.d), 0, 1);
       if (q.k === 'ring') {
         if (q.t < q.d) return; const r = q.r + (q.t - q.d) * q.v;
@@ -393,10 +396,11 @@ export class Hunt {
         z.d.material.color.setHex(0x4fae1c); z.d.material.opacity = (.2 + Math.sin(now * 6 + i) * .04) * fade; return;
       }
       // Warning disc fills toward detonation; the edge ring marks the full radius.
-      const boom = q.t >= q.d, fade = boom ? 1 - (q.t - q.d) / .35 : 1;
+      const boom = q.t >= q.d, fade = boom ? 1 - (q.t - q.d) / (q.k === 'spike' ? .8 : .35) : 1;
       z.d.visible = z.e.visible = true; z.d.position.set(q.x, .05, q.z); z.e.position.set(q.x, .055, q.z);
       const rr = boom ? q.r : q.r * (.25 + .75 * k); z.d.scale.set(rr, 1, rr); z.e.scale.set(q.r, 1, q.r);
       z.d.material.color.setHex(boom ? 0xffffff : 0xff3a22); z.d.material.opacity = boom ? .55 * fade : .14 + .32 * k; z.e.material.color.setHex(col); z.e.material.opacity = boom ? .6 * fade : .7;
+      if (boom && q.k === 'spike') { const u = (q.t - q.d) / .8, h = q.r * 2.6 * Math.min(1, u * 4); z.sp.visible = true; z.sp.position.set(q.x, 0, q.z); z.sp.rotation.set(Math.sin(i * 7.1) * .25, i * 1.3, Math.sin(i * 3.3) * .25); z.sp.scale.set(q.r, h, q.r); z.sp.material.opacity = Math.min(1, (1 - u) * 3); }
       if (boom) return;
       // Something falls onto the zone: an arcing glob/bubble from its source, or a shard from the sky.
       if (q.sx !== undefined) { const y0 = this.def.dims.h * this.def.scale; z.b.visible = true; z.b.position.set(lerp(q.sx, q.x, k), y0 * (1 - k) + Math.sin(k * PI) * 7, lerp(q.sz, q.z, k)); z.b.scale.setScalar(q.k === 'pool' ? .6 : .5); z.b.material.color.setHex(q.k === 'pool' ? 0x7dff3a : col); }

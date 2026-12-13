@@ -97,11 +97,17 @@ export const MA = {
   roll: { w: .9, a: 2.4, r: 1.0, min: 4, max: 34, ang: 9, dmg: 30, heavy: 1 },
   bolts: { w: 1.0, a: 1.6, r: .9, min: 0, max: 40, ang: 9, dmg: 24, heavy: 1 },
   chain: { w: 1.0, a: .35, r: 1.0, min: 0, max: 26, ang: 9, dmg: 22, heavy: 1 },
+  // Frost Tusk: the trunk grabs a hunter in front and flings them far to the side, three
+  // rearing stomps that each send a line of ice spikes racing toward the hunter, and a
+  // blizzard that drags every hunter in toward the mammoth before it bursts.
+  trunk: { w: 1.0, a: .5, r: 1.1, min: 0, max: 10, ang: 1.0, dmg: 26, heavy: 1 },
+  stampede: { w: 1.1, a: 1.5, r: 1.0, min: 0, max: 24, ang: 9, dmg: 28, heavy: 1 },
+  blizzard: { w: .9, a: 2.4, r: 1.1, min: 0, max: 30, ang: 9, dmg: 30, heavy: 1 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5 };
-const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0 };
+const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -115,6 +121,13 @@ export const BUBBLE = { v: 6.5, turn: 1.3, life: 4.5, rad: .9 };
 export const ROLL = { v: 19, legs: 2, legs2: 3, hop: 1.4 };
 export const BOLT = { far: 10, every: .45, every2: .36, r: 2.3, delay: .7 };
 export const CHAIN = { jump: 10, jump2: 14, w: 1.1, lock: .6 };
+// Frost Tusk: trunk reach and half-width from the head and how far a grabbed hunter is thrown
+// sideways; per stomp a line of `spikes` ice spikes `gap` m apart (radius r, each `step` s
+// later than the one before); the blizzard pulls hunters within `range` at `pull` m/s (never
+// closer than `near`) and bursts within `burst` (times scale).
+export const TRUNK = { reach: 4.5, w: 1.6, fling: 10 };
+export const STAMPEDE = { spikes: 4, gap: 3, r: 1.7, step: .12, lead: .3 };
+export const BLIZZARD = { range: 18, pull: 4.2, near: 3, burst: 7 };
 // Directional hits (2026-12-13). Every hit circle has a height band (fractions
 // of dims.h, before scale; bipeds stand 2h tall) and every swing reaches a band
 // of heights. Where the hunter aims picks the column, the swing picks the height:
@@ -827,6 +840,9 @@ export class Sim {
     else if (k === 'flop') { m.tx = p.x; m.tz = p.z; this.showTele('circle', m.tx, m.tz, 0, 5 * s, 5 * s, wk); }
     else if (k === 'roll') this.showTele('rect', m.x, m.z, m.yaw, dm.bw * 2.4 * s, ROLL.v * MA.roll.a / (m.phase ? ROLL.legs2 : ROLL.legs), wk);
     else if (k === 'chain') { if (wk < CHAIN.lock || !m.chain) m.chain = this.chainPath(p); }
+    else if (k === 'trunk') this.showTele('rect', hx, hz, m.yaw, TRUNK.w * 2, TRUNK.reach * s, wk);
+    else if (k === 'stampede') this.showTele('rect', hx, hz, m.yaw, STAMPEDE.r * 2, STAMPEDE.gap * STAMPEDE.spikes + 2, wk * .7);
+    else if (k === 'blizzard') this.showTele('circle', m.x, m.z, 0, BLIZZARD.burst * s, BLIZZARD.burst * s, wk);
   }
   // The chain's path: the monster, its target, then each next hunter close to the last one.
   chainPath(p) {
@@ -866,6 +882,19 @@ export class Sim {
         // have been knocked back on their own screens) steer the ball the same way.
         m.aims = []; for (const q of this.players) if (q.state !== 'dead') m.aims.push(q.x, q.z); }
       else if (k === 'bolts') { this.sound('roar'); this.emit('shake', { amount: .3 }); }
+      else if (k === 'trunk') { this.hideTele(); this.sound('swingH');
+        // Grabbed and thrown: a downed hunter slides TRUNK.fling metres out to the side they stood on.
+        const c = Math.cos(m.yaw), n = Math.sin(m.yaw), R = TRUNK.reach * s, active = this.activeId;
+        for (const q of this.players) {
+          const dx = q.x - hx, dz = q.z - hz, along = dx * n + dz * c, side = dx * c - dz * n;
+          if (along < -1.2 || along > R || Math.abs(side) > TRUNK.w) continue;
+          this.activeId = q.id;
+          if (this.hurt(A.dmg, hx, hz, true)) { m.hitP = true; this.burst('ice', q.x, 1.6, q.z, 10, 4, .5);
+            if (q.state === 'down') { const sd = side < 0 ? -1 : 1, v = TRUNK.fling * .08 * 60; q.kbx = c * sd * v; q.kbz = -n * sd * v; } }
+        }
+        this.activeId = active; }
+      else if (k === 'stampede') { this.hideTele(); }
+      else if (k === 'blizzard') { this.hideTele(); this.sound('roar'); this.emit('shake', { amount: .35 }); }
       else if (k === 'chain') { this.hideTele(); this.sound('fire'); this.emit('shake', { amount: .45 }); const c = m.chain || this.chainPath(p); m.chain = c;
         this.hurtPlayers(q => { for (let i = 0; i + 3 < c.length; i += 2) if (segDist(q.x, q.z, c[i], c[i + 1], c[i + 2], c[i + 3]) < CHAIN.w) return true; return false; }, A.dmg, m.x, m.z, true, true);
         for (let i = 2; i < c.length; i += 2) this.burst('thunder', c[i], 1.1, c[i + 1], 14, 6, .5); }
@@ -932,6 +961,22 @@ export class Sim {
       this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < dm.bw * 1.15 * s + .6, A.dmg, m.x, m.z, true, true);
       this.emit('chanceBurst', { chance: .6, args: ['thunder', m.x, .3, m.z, 1, 3, .35, 0] });
     }
+    else if (k === 'stampede') {
+      // Three slams: each turns to the target, hits round the front feet and sends a spike line.
+      if (m.fired < 3 && tA >= m.fired * A.a / 3) {
+        m.fired++; m.yaw = toP; const [fx, fz] = this.mPt(0, dm.headZ * .75), c = Math.cos(m.yaw), n = Math.sin(m.yaw);
+        this.hurtPlayers(q => Math.hypot(q.x - fx, q.z - fz) < 3 * s, A.dmg, fx, fz, true);
+        for (let j = 0; j < STAMPEDE.spikes; j++) { const d = STAMPEDE.lead * 6 + (j + 1) * STAMPEDE.gap;
+          this.zone({ k: 'spike', x: fx + n * d, z: fz + c * d, r: STAMPEDE.r, d: STAMPEDE.lead + j * STAMPEDE.step, dmg: A.dmg * .75, heavy: true, fx: 'ice', c: 0x9fe8ff }); }
+        this.burst('ice', fx, .3, fz, 22, 8, .6); this.sound('stomp'); this.emit('shake', { amount: .8 });
+      }
+    }
+    else if (k === 'blizzard') {
+      // Everyone within range slides toward the mammoth, stopping just short of it.
+      for (const q of this.players) { if (q.state === 'dead') continue; const dx = m.x - q.x, dz = m.z - q.z, d = Math.hypot(dx, dz), near = BLIZZARD.near * s;
+        if (d > BLIZZARD.range || d <= near) continue; const v = Math.min(d - near, BLIZZARD.pull * dt); q.x += dx / d * v; q.z += dz / d * v; }
+      this.emit('chanceBurst', { chance: .9, args: ['ice', m.x, 1.5, m.z, 2, 9, .8, 0] });
+    }
     else if (k === 'bolts') {
       // Every round strikes where each far hunter stands now; the first round reaches everyone.
       const every = m.phase ? BOLT.every2 : BOLT.every, rounds = Math.floor((A.a - BOLT.delay) / every) + 1;
@@ -966,6 +1011,9 @@ export class Sim {
     else if (k === 'tongue') delete m.tl;
     else if (k === 'roll') { m.y = 0; delete m.leg; delete m.ryaw; delete m.aims; }
     else if (k === 'chain') delete m.chain;
+    else if (k === 'blizzard') { const R = BLIZZARD.burst * s; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < R, A.dmg, m.x, m.z, true);
+      this.burst('ice', m.x, .8, m.z, 44, 12, .9); this.sound('stomp'); this.emit('shake', { amount: 1 });
+      this.zone({ k: 'ring', x: m.x, z: m.z, r: R, v: 12, rmax: R + 8, d: 0, dmg: A.dmg * .4, heavy: false, hit: {}, fx: 'ice', c: 0x9fe8ff }); }
     else if (k === 'flop') { m.y = 0; m.x = m.tx; m.z = m.tz; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 5 * s, A.dmg, m.x, m.z, true); this.burst('poison', m.x, .3, m.z, 40, 11, .9); this.sound('stomp'); this.emit('shake', { amount: 1.1 });
       this.zone({ k: 'ring', x: m.x, z: m.z, r: 5 * s, v: 13, rmax: 17, d: 0, dmg: A.dmg * .5, heavy: false, hit: {}, fx: 'poison', c: 0x8cff4a }); }
   }
@@ -984,7 +1032,7 @@ export class Sim {
         if (r >= z.rmax) Z.splice(i, 1);
       } else {
         if (!z.done) { z.done = 1; this.hurtPlayers(q => Math.hypot(q.x - z.x, q.z - z.z) < z.r, z.dmg, z.x, z.z, z.heavy); this.burst(z.fx, z.x, .4, z.z, 16, 7, .6); this.sound('stomp'); this.emit('shake', { amount: .35 }); }
-        if (z.t >= z.d + .35) Z.splice(i, 1);
+        if (z.t >= z.d + (z.k === 'spike' ? .8 : .35)) Z.splice(i, 1);
       }
     }
     if (!Z.length) delete m.zones;

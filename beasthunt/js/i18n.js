@@ -279,6 +279,25 @@ Object.assign(D['zh-TW'], { t_pango: '雷鱗', look_12: '背後水晶鰭',
   a_bite_rake: '爪擊刮', a_stomp_plates: '鱗甲重壓', a_roll: '彈跳滾撞', a_bolts: '落雷', a_chain: '連鎖閃電',
   n_p_hide: '雷鱗穿山甲皮', n_p_fang: '雷鱗穿山甲鱗片', n_p_horn: '雷鱗穿山甲冠', n_p_blade: '雷鱗穿山甲掘爪', n_p_tail: '雷鱗穿山甲尾刺',
   part_head_pangolin: '頭冠', part_arms_pangolin: '掘爪', part_tail_pangolin: '尾刺', brk_head_pangolin: '頭冠破壞', brk_arms_pangolin: '掘爪破壞', brk_tail_pangolin: '尾刺破壞' });
+// Chapter 5: Frost Tusk (q20).
+Object.assign(D.ko, { t_tusk: '서리상아', look_13: '뿔 달린 머리띠',
+  mon_mammoth: '서리상아', m_z: '서리상아',
+  qs_q20: '서리갈기가 다스리던 설원에 새 주인이 나타났다. 털가죽에 얼음이 엉겨 붙은 거대한 매머드다. 엄니 끝마저 얼어붙었다. 코로 사냥꾼을 붙잡아 옆으로 내던지고, 앞발을 세 번 내리찍을 때마다 얼음가시 줄기가 사냥꾼 쪽으로 솟구쳐 온다. 눈보라를 일으키면 주변 사냥꾼을 모두 끌어당긴 뒤 한꺼번에 터뜨린다. 끌려갈 때 멀리 벗어나야 한다.',
+  a_bite_gore: '엄니 들이받기', a_stomp_rear: '앞발 내리찍기', a_sweep_tusk: '엄니 휘두르기', a_trunk: '코로 내던지기', a_stampede: '얼음가시 짓밟기', a_blizzard: '끌어당기는 눈보라',
+  n_z_hide: '서리상아 털가죽', n_z_fang: '서리상아 어금니', n_z_horn: '서리상아 언 엄니끝', n_z_blade: '서리상아 얼음정강이', n_z_tail: '서리상아 고드름꼬리',
+  part_head_mammoth: '엄니', part_arms_mammoth: '얼음정강이', part_tail_mammoth: '고드름꼬리', brk_head_mammoth: '엄니 파괴', brk_arms_mammoth: '얼음정강이 파괴', brk_tail_mammoth: '고드름꼬리 파괴' });
+Object.assign(D.en, { t_tusk: 'Frost Tusk', look_13: 'Horned circlet',
+  mon_mammoth: 'Frost Tusk', m_z: 'Frost Tusk',
+  qs_q20: 'The Frost Mane\'s old snowfield has a new master: a giant mammoth with ice crusted in its shaggy coat and frozen points on its tusks. Its trunk grabs a hunter and throws them aside, and each of its three rearing stomps sends a line of ice spikes racing at you. When it raises a blizzard it drags every hunter nearby toward it before the storm bursts, so get clear while you are being pulled.',
+  a_bite_gore: 'Tusk gore', a_stomp_rear: 'Rearing stomp', a_sweep_tusk: 'Tusk sweep', a_trunk: 'Trunk throw', a_stampede: 'Ice spike stomps', a_blizzard: 'Pulling blizzard',
+  n_z_hide: 'Mammoth Fur', n_z_fang: 'Mammoth Molar', n_z_horn: 'Frozen Tusk Tip', n_z_blade: 'Mammoth Ice Greave', n_z_tail: 'Mammoth Icicle Tail',
+  part_head_mammoth: 'Tusks', part_arms_mammoth: 'Ice greaves', part_tail_mammoth: 'Icicle tail', brk_head_mammoth: 'Tusks Broken', brk_arms_mammoth: 'Ice Greaves Broken', brk_tail_mammoth: 'Icicle Tail Broken' });
+Object.assign(D['zh-TW'], { t_tusk: '霜牙', look_13: '帶角頭環',
+  mon_mammoth: '霜牙猛獁', m_z: '霜牙猛獁',
+  qs_q20: '霜鬃曾經統治的雪原來了新主人：一頭毛皮結滿冰霜、連象牙尖都凍住的巨大猛獁。牠會用鼻子抓起獵人甩到一旁，每次抬起前腳重踏三下，冰刺就會沿著地面朝獵人竄來。牠掀起暴風雪時會把附近的獵人全部拉過去，然後一口氣爆開，被拉扯時要盡快逃開。',
+  a_bite_gore: '象牙頂撞', a_stomp_rear: '抬腳重踏', a_sweep_tusk: '象牙橫掃', a_trunk: '鼻子甩擲', a_stampede: '冰刺踐踏', a_blizzard: '牽引暴風雪',
+  n_z_hide: '霜牙毛皮', n_z_fang: '霜牙臼齒', n_z_horn: '霜牙凍牙尖', n_z_blade: '霜牙冰脛甲', n_z_tail: '霜牙冰柱尾',
+  part_head_mammoth: '象牙', part_arms_mammoth: '冰脛甲', part_tail_mammoth: '冰柱尾', brk_head_mammoth: '象牙破壞', brk_arms_mammoth: '冰脛甲破壞', brk_tail_mammoth: '冰柱尾破壞' });
 export const matName = (id) => { const [m, p] = id.split('_'), n = t('n_' + id); return n !== 'n_' + id ? n : t('m_' + m) + ' ' + t('p_' + p); };
 export const partName = (mon, k) => tx('part_' + k + '_' + mon, 'part_' + k);
 export const LANG_LABEL = { ko: '한국어', en: 'English', 'zh-TW': '繁體中文' };
