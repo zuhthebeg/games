@@ -1,20 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh19';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh20';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh19';
+import { VERSION } from './net/protocol.js?v=20261213bh20';
 import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh19';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh20';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh19';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh19';
+import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh20';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh20';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh19';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh19';
+import { GSSoundView } from './gs-sound.js?v=20261213bh20';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh20';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh19';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh20';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';

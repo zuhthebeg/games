@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import {QUESTS,WTYPES,questOpen,moveOf} from 'bh/data';
 import {buildHunter} from 'bh/models';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261213bh19';
-import {WorkerHost} from './worker-host.js?v=20261213bh19';
+import {GuestSession} from './guest.js?v=20261213bh20';
+import {WorkerHost} from './worker-host.js?v=20261213bh20';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261213bh19';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261213bh20';
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
