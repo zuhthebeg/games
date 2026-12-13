@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261213bh39';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh39';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261213bh40';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh40';
+import { hammerPhase } from './hammer-timing.js?v=20261213bh40';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
@@ -56,7 +57,7 @@ const MOVES = {
   // full-body sweep through the front, and the head wrapping around the left shoulder.
   bat: { wind: P([-.06, .42, 1.22], [-.55, .62, .56], [.7, -.4, -.3], .2, -.02, -.95, [-.08, .08], 0, .45),
     hit: P([.56, .06, 1.08], [.94, -.3, .02], [-.35, -.94, 0], .24, .18, .35, [.16, -.04], 0, .45),
-    follow: P([.16, -.36, 1.38], [-.45, -.62, .64], [-.8, .3, .5], .1, .04, 1.15, [.1, -.1], 0, .45), ext: .14, lead: .78 },
+    follow: P([.16, -.36, 1.38], [-.45, -.62, .64], [-.8, .3, .5], .1, .04, 1.15, [.1, -.1], 0, .45), ext: .14 },
 };
 // Which light move each normal combo index plays (data: h, h2, v).
 const LIGHT = ['h', 'h2', 'v'];
@@ -64,6 +65,20 @@ function mix(a, b, k) {
   const out = {};
   for (const key in a) out[key] = Array.isArray(a[key]) ? a[key].map((v, i) => lerp(v, b[key][i], k)) : lerp(a[key], b[key], k);
   return out;
+}
+// The body (hips, spine, step) moves by kb and the arms and hammer by ka, so the
+// body can lead a heavy swing and the hammer head drag behind it.
+const BODY = ['crouch', 'lean', 'twist', 'shift', 'lift', 'hip'];
+function mix2(a, b, kb, ka) {
+  const out = mix(a, b, ka);
+  for (const key of BODY) out[key] = Array.isArray(a[key]) ? a[key].map((v, i) => lerp(v, b[key][i], kb)) : lerp(a[key], b[key], kb);
+  return out;
+}
+// The load before the blow: the wind-up pushed a little further away from the hit, sitting lower.
+function deepen(M) {
+  if (M.deep) return M.deep;
+  const o = mix(M.hit, M.wind, 1.16); o.crouch = M.wind.crouch + .06; o.lift = M.wind.lift * 1.12; o.hip = M.wind.hip; o.ext = 0;
+  return (M.deep = o);
 }
 // The pose the sim state calls for (view only). spinAt: when a held charge starts spinning.
 export function hammerPose(p, spinAt = 1.7) {
@@ -77,16 +92,20 @@ export function hammerPose(p, spinAt = 1.7) {
     // A linked blow starts where the last one ended (its follow-through).
     const prev = p.combo > 0 && M === MOVES[LIGHT[p.combo]] ? MOVES[LIGHT[p.combo - 1]] : null;
     const start = a.sw === 'heavy' ? CHARGE : a.sw === 'bat' ? SPIN : prev ? prev.follow : REST;
-    const lead = h0 * (M.lead || .62);
-    if (t < lead) return mix(start, M.wind, ease(t / lead));
+    // Heave the hammer up (hips sink first, the arms follow), sink deeper into the
+    // load for a beat, then the body leads the downswing and the head whips in late.
+    const ph = hammerPhase(a), lift = h0 * ph.lift, swing = h0 * ph.swing, deep = deepen(M);
+    if (t < lift) { const k = t / lift; return mix2(start, M.wind, ease(Math.min(1, k * 1.4)), ease(k)); }
+    if (t < swing) return mix(M.wind, deep, out2((t - lift) / Math.max(.01, swing - lift)));
     if (t < h0) {
-      // Accelerate into the hit; the hands swing out on an arc on the way.
-      const k = (t - lead) / (h0 - lead), o = mix(M.wind, M.hit, accel(k)); o.ext = (M.ext || 0) * Math.sin(Math.PI * k); return o;
+      const k = (t - swing) / (h0 - swing), o = mix2(deep, M.hit, ease(Math.min(1, k * 1.5)), k * k * k);
+      o.ext = (M.ext || 0) * Math.sin(Math.PI * k); return o;
     }
-    if (t < h1) return mix(M.hit, M.follow, out2((t - h0) / Math.max(.01, h1 - h0)));
-    // Hold the follow-through a beat (slams longer), then haul the hammer back to the shoulder.
-    const k = clamp((t - h1) / Math.max(.01, dur - h1), 0, 1), hold = M.hold ? .3 : .35, back = clamp((k - hold) / (1 - hold), 0, 1);
-    return mix(M.follow, REST, ease(back));
+    // Momentum carries the head past the follow-through, then it settles back.
+    if (t < h1) { const k = (t - h0) / Math.max(.01, h1 - h0); return mix2(M.hit, M.follow, out2(k), out2(k) + .16 * Math.sin(Math.PI * k)); }
+    // Hold the follow-through a beat (slams longer), then haul the heavy hammer back to the shoulder.
+    const k = clamp((t - h1) / Math.max(.01, dur - h1), 0, 1), hold = M.hold ? .3 : .22, back = clamp((k - hold) / (1 - hold), 0, 1);
+    return mix2(M.follow, REST, ease(Math.min(1, back * 1.3)), ease(back) ** 2);
   }
   return REST;
 }
@@ -111,7 +130,7 @@ export function syncHunterHammer(p, H, dt, clock = 0, W = null) {
   else {
     if (hm.last === 'charge' && p.state === 'atk' && p.cur?.sw === 'bat' && hm.angle > 0) {
       const m = ((hm.angle % TAU) + TAU) % TAU; hm.carry = m > 1e-3 ? m - TAU : 0; hm.carryAge = 0;
-      hm.carryDur = clamp(-hm.carry / 15, .12, (p.cur.h0 || .4) * (MOVES.bat.lead || .78));
+      hm.carryDur = clamp(-hm.carry / 15, .12, (p.cur.h0 || .4) * hammerPhase(p.cur).lift);
     }
     if (p.state === 'atk' && p.cur?.sw === 'bat' && hm.carryAge < hm.carryDur) { spin = hm.carry * (1 - out2(hm.carryAge / hm.carryDur)); hm.carryAge += Math.max(0, dt); }
     if (p.state !== 'charge') hm.angle = 0;

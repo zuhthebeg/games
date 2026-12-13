@@ -1,20 +1,21 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh39';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh40';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh39';
+import { VERSION } from './net/protocol.js?v=20261213bh40';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook } from 'bh/data';
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261213bh39';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261213bh40';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh39';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh39';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh40';
+import { hammerSwingAt } from './hammer-timing.js?v=20261213bh40';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh40';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh39';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh39';
+import { GSSoundView } from './gs-sound.js?v=20261213bh40';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh40';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh39';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh40';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -584,9 +585,13 @@ export class Hunt {
     }
     if (p.weapon === 'hm' && H.gs && this.scene) {
       H.hmTrail ||= new RibbonTrail(this.scene, 12); H.hmPair ||= { base: new THREE.Vector3(), tip: new THREE.Vector3() };
-      const a = p.cur, spin = p.state === 'charge' && (p.t || 0) >= WTYPES.hm.heavy.spinAt, active = spin || p.state === 'atk' && !!a && p.t >= a.h0 - .08 && p.t <= a.h1 + .05;
+      const a = p.cur, spin = p.state === 'charge' && (p.t || 0) >= WTYPES.hm.heavy.spinAt, active = spin || p.state === 'atk' && !!a && p.t >= hammerSwingAt(a) - .02 && p.t <= a.h1 + .05;
       const u = spin ? p.t - WTYPES.hm.heavy.spinAt : -1, full = u >= WTYPES.hm.bat.spinFull;
       H.hmTrail.update(dt, active ? hammerTrailPair(H, H.hmPair) : null, active, p.counter ? FX_COL.counter : full ? 0xffe2a0 : FX_COL.hm);
+      // Big blows: the feet dig in as the downswing starts.
+      const at = a && p.state === 'atk' ? hammerSwingAt(a) : -1, big = a && (a.slam || a.sw === 'bat');
+      if (at >= 0 && p.t >= at && H.hmSwing !== a) { H.hmSwing = a; if (big && p.t < at + .1) { this.burst('dust', p.x, .1, p.z, 7, 2.4, .45); if (p.id === this.localId) this.shake = Math.max(this.shake, .12); } }
+      if (p.state !== 'atk' || p.t < at) H.hmSwing = null;
       // Spin: a whoosh each turn; a gold flash once the swing is at full power.
       if (spin) {
         const turn = Math.floor(hammerSpin(u, WTYPES.hm.bat.spinFull) / (2 * Math.PI) + .25);

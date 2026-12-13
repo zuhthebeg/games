@@ -80,7 +80,9 @@ export const WTYPES = {
     ],
     heavy: { charge: 1.2, mv0: .5, mv1: 2.0, dur: .55, h0: .12, h1: .12, shot: true, sw: 'bow' },
   },
-  // Hammer (2026-12-13): side swing, return swing, overhead slam. Holding heavy
+  // Hammer (2026-12-13): side swing, return swing, overhead slam. Every blow heaves the
+  // hammer up and sinks into the load before it lands (2026-12-14: the released heavy
+  // waits .44 s to land, so it is no longer the only move worth pressing). Holding heavy
   // winds up (three levels, movable); a release before spinAt is the ground slam.
   // Held past spinAt the hunter spins on the spot with the hammer out (stamina
   // drains); the release (or empty stamina) is the bat swing, stronger the longer
@@ -88,11 +90,11 @@ export const WTYPES = {
   hm: {
     speed: 5.6, rollCost: 22, chargeMove: .6, spinMove: .75,
     light: [
-      { dur: .62, h0: .24, h1: .36, mv: .9, reach: 3.5, arc: 1.5, lunge: 1.6, sw: 'h' },
-      { dur: .64, h0: .25, h1: .37, mv: 1.0, reach: 3.5, arc: 1.5, lunge: 1.4, sw: 'h2' },
-      { dur: 1.0, h0: .44, h1: .54, mv: 1.65, reach: 3.7, arc: 1.0, lunge: 2.2, sw: 'v', slam: true },
+      { dur: .68, h0: .30, h1: .42, mv: .95, reach: 3.5, arc: 1.5, lunge: 1.6, sw: 'h' },
+      { dur: .70, h0: .30, h1: .42, mv: 1.05, reach: 3.5, arc: 1.5, lunge: 1.4, sw: 'h2' },
+      { dur: 1.08, h0: .52, h1: .62, mv: 1.75, reach: 3.7, arc: 1.0, lunge: 2.2, sw: 'v', slam: true },
     ],
-    heavy: { charge: 1.3, spinAt: 1.7, spinCost: 16, mv0: 1.1, mv1: 3.7, dur: .92, h0: .26, h1: .42, reach: 4.0, arc: 1.6, lunge: 2.6, sw: 'heavy', slam: true },
+    heavy: { charge: 1.3, spinAt: 1.7, spinCost: 16, mv0: 1.1, mv1: 3.7, dur: 1.12, h0: .44, h1: .58, reach: 4.0, arc: 1.6, lunge: 2.6, sw: 'heavy', slam: true },
     // Bat swing out of the spin: one last fast turn, then a flat full-body sweep.
     // frac = how long it spun (spinFull s for the most power).
     bat: { spinFull: 1.2, mv0: 3.9, mv1: 5.0, dur: 1.12, h0: .4, h1: .54, reach: 4.4, arc: 2.6, lunge: 1.8, sw: 'bat' },

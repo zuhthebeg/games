@@ -176,3 +176,27 @@ test('hammer spin turns the drawn body: the local root keeps the spin the hammer
   assert.match(hm, /H\.yawExtra = spin/);
   assert.match(src, /this\.H\.root\.rotation\.y = p\.yaw \+ p\.spin \+ \(this\.p\.weapon === 'hm' \? this\.H\.yawExtra/);
 });
+
+test('hammer blows heave up, sink into the load, then the body leads the downswing (2026-12-14)', async () => {
+  const { hammerPose } = await import('../js/hammer-motion.js');
+  const { hammerSwingAt, HM_PHASE } = await import('../js/hammer-timing.js');
+  const H = WTYPES.hm.heavy, [h] = WTYPES.hm.light;
+  assert.ok(H.h0 >= .4, 'released heavy lands after a real wind-up delay');
+  for (const a of WTYPES.hm.light) assert.ok(H.h0 > a.h0 - .1, 'heavy is not faster to land than a light blow');
+  const wind = hammerPose({ state: 'atk', cur: h, t: h.h0 * HM_PHASE.lift }), load = hammerPose({ state: 'atk', cur: h, t: hammerSwingAt(h) - 1e-4 });
+  assert.ok(load.twist < wind.twist && load.crouch > wind.crouch, 'sinks deeper into the load before swinging');
+  const mid = hammerPose({ state: 'atk', cur: h, t: (hammerSwingAt(h) + h.h0) / 2 }), hit = hammerPose({ state: 'atk', cur: h, t: h.h0 });
+  const bodyK = (mid.twist - load.twist) / (hit.twist - load.twist), armK = (mid.d[0] - load.d[0]) / (hit.d[0] - load.d[0]);
+  assert.ok(bodyK > armK + .2, 'body leads, the hammer head drags: ' + bodyK.toFixed(2) + ' vs ' + armK.toFixed(2));
+  const over = hammerPose({ state: 'atk', cur: h, t: h.h0 + (h.h1 - h.h0) * .8 }), fol = hammerPose({ state: 'atk', cur: h, t: h.h1 - 1e-4 });
+  assert.ok(over.d[1] < fol.d[1], 'momentum carries the head past the follow-through');
+});
+
+test('hammer whoosh plays as the downswing starts, not as the wind-up begins', async () => {
+  const { GSSoundView } = await import('../js/gs-sound.js');
+  const { hammerSwingAt } = await import('../js/hammer-timing.js');
+  const played = [], v = new GSSoundView(n => played.push(n), () => {}), cur = WTYPES.hm.heavy, p = { id: 'a', weapon: 'hm', state: 'atk', cur, combo: -1, t: 0, x: 0, z: 0 };
+  v.event({ type: 'sound', name: 'swingH' }, p, p); assert.equal(played.length, 0);
+  v.update(p, p); p.t = hammerSwingAt(cur) - .02; v.update(p, p); assert.equal(played.length, 0);
+  p.t = hammerSwingAt(cur) + .01; v.update(p, p); assert.equal(played.length, 1); p.t += .05; v.update(p, p); assert.equal(played.length, 1);
+});
