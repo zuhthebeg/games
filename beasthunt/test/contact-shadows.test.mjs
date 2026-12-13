@@ -65,6 +65,6 @@ test('elongated collider footprint rotates with actor without stationary matrix 
 });
 test('shadow generation pins both changed modules exactly, preserving other module keys',()=>{
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),imports=JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
- assert.equal(imports['bh/game'],'./js/game.js?v=20261213bh3');assert.equal(imports['bh/models'],'./js/models.js?v=20261213bh3');
- const game=fs.readFileSync(new URL('../js/game.js',import.meta.url),'utf8');assert.ok(game.includes("from './contact-shadows.js?v=20261117sh'"));assert.ok(game.includes("from './sim.js?v=20261213bh3'"));
+ assert.equal(imports['bh/game'],'./js/game.js?v=20261213bh4');assert.equal(imports['bh/models'],'./js/models.js?v=20261213bh4');
+ const game=fs.readFileSync(new URL('../js/game.js',import.meta.url),'utf8');assert.ok(game.includes("from './contact-shadows.js?v=20261117sh'"));assert.ok(game.includes("from './sim.js?v=20261213bh4'"));
 });
