@@ -25,6 +25,12 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
 const turn = (a, b, max) => { const d = angDiff(b, a); return a + clamp(d, -max, max); };
 const ease = (k) => k * k * (3 - 2 * k);
+// Perfect dodge (2026-12-13): a hit that lands inside a roll's own i-frames
+// opens a short counter span. Attack or heavy during it (from the second
+// half of the roll, or right after) launches the weapon's heavy for free:
+// greatsword a near-full charged slam, bow a full-charge shot, dual blades
+// the whirlwind. Moves stay the existing 'heavy' wire move.
+const ROLL_IFRAME = .38, JUST_SAFE = .6, JUST_WINDOW = 1, JUST_STAMINA = 20, JUST_SLOW = .45, COUNTER_FRAC = { gs: .8, bow: 1, db: 0 };
 
 // Monster attack timings: w=windup, a=active, r=recover; min/max = usable distance; ang = max |angle| to target.
 export const MA = {
@@ -208,7 +214,7 @@ export class Sim {
     this.clearCombo();if(comboIdx>=0)p.comboWeapon=this.wt;
     delete p.guardArm; delete p.guardRelease; delete p.bPending;
     if (this.network) p.attackTick = this.network.viewTick ?? this.tick;
-    p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
+    delete p.counter; p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
     p.mv = move.mv !== undefined ? move.mv : move.mv0 + (move.mv1 - move.mv0) * Math.pow(frac, 1.3); p.frac = frac;
     const dm = Math.hypot(m.x - p.x, m.z - p.z), toM = Math.atan2(m.x - p.x, m.z - p.z);
     if (this.lock && m.state !== 'dead' && (move.shot || dm < 10)) p.yaw = toM; else if (hasMv) p.yaw = myaw;
@@ -223,6 +229,8 @@ export class Sim {
     // admitted by step(), including while local hitstop pauses this updater.
     if(!recovery && !this.over && p.state==='atk' && p.combo>=0 && p.comboWeapon===this.wt && this.take('attack'))p.comboNext=true;
     p.t += dt; p.inv = Math.max(0, p.inv - dt); p.stDelay -= dt;
+    // The dodged attack's remaining active frames cannot catch the roll's tail.
+    if (p.dodgeSafe !== undefined) { p.dodgeSafe -= dt; if (p.dodgeSafe <= 1e-9) delete p.dodgeSafe; }
     if (p.snare !== undefined) { p.snare -= dt; if (p.snare <= 0) delete p.snare; }
     const fx = Math.sin(inp.aimYaw), fz = Math.cos(inp.aimYaw);
     let wx = fx * inp.moveZ / 127 - fz * inp.moveX / 127, wz = fz * inp.moveZ / 127 + fx * inp.moveX / 127; const ml = Math.hypot(wx, wz), hasMv = ml > .15, myaw = hasMv ? Math.atan2(wx, wz) : p.yaw;
@@ -252,6 +260,11 @@ export class Sim {
           }
         }
       }
+    }
+    if (p.just !== undefined) {
+      if (recovery || !['roll', 'idle'].includes(p.state)) delete p.just;
+      else if ((p.state === 'idle' || p.t >= .2 - 1e-9) && (p.buffer.attack > 0 || p.buffer.heavy > 0)) { this.take('attack'); this.take('heavy'); this.startCounter(myaw, hasMv); }
+      else { p.just -= dt; if (p.just <= 1e-9) delete p.just; }
     }
     switch (p.state) {
       case 'idle': {
@@ -304,7 +317,7 @@ export class Sim {
           if (a.shot && this.take('attack')) { this.startAtk(W.light[0], 0, 0, myaw, hasMv); break; }
           if (this.take('heavy')) { this.startHeavy(myaw, hasMv); break; }
         }
-        if (p.t >= a.dur) { p.state = 'idle'; p.spin = 0; if(p.combo>=0 && p.comboWeapon===this.wt && !this.over)p.comboGrace=.15; }
+        if (p.t >= a.dur) { p.state = 'idle'; p.spin = 0; delete p.counter; if(p.combo>=0 && p.comboWeapon===this.wt && !this.over)p.comboGrace=.15; }
         break;
       }
       case 'roll': {
@@ -329,7 +342,19 @@ export class Sim {
     this.clampArena(p, R_ARENA);
   }
   advance(v) { const p = this.p; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; }
-  startRoll(yaw) { const p = this.p; this.clearCombo(); delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost; p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
+  startRoll(yaw) { const p = this.p; this.clearCombo(); delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost; p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
+  perfectDodge(sx, sz) {
+    const p = this.p; p.justRoll = true; p.just = JUST_WINDOW; p.dodgeSafe = JUST_SAFE; p.st = Math.min(100, p.st + JUST_STAMINA);
+    // Solo only: a coop owner never bends its own fixed clock.
+    if (!this.network) this.slow = Math.max(this.slow, JUST_SLOW);
+    this.emit('just', { playerId: p.id, x: p.x, z: p.z, sx, sz }); this.sound('just');
+  }
+  startCounter(myaw, hasMv) {
+    const p = this.p, m = this.m, W = this.W; delete p.just; delete p.bPending; delete p.heavyPressAt; delete p.heavyReleasedAfter;
+    this.startAtk(W.heavy, COUNTER_FRAC[this.wt] ?? 1, -1, myaw, hasMv); p.counter = true;
+    if (m.state !== 'dead' && (W.heavy.shot || Math.hypot(m.x - p.x, m.z - p.z) < 14)) p.yaw = Math.atan2(m.x - p.x, m.z - p.z);
+    this.emit('counter', { playerId: p.id, weapon: this.wt, x: p.x, z: p.z }); this.sound('counter');
+  }
   startCombo(button,myaw,hasMv) {
     const p=this.p,W=this.W,linked=p.combo>=0&&(p.state==='atk'||p.comboGrace>0);
     const node=this.wt==='gs' ? (linked?W.combo.next[p.combo][button]:button===0?0:3) : linked?(p.combo+1)%W.light.length:0;
@@ -368,7 +393,7 @@ export class Sim {
     const p = this.p, m = this.m; let yaw = p.yaw;
     if (this.lock && m.state !== 'dead') yaw = p.yaw = Math.atan2(m.x - p.x, m.z - p.z);
     if (this.arrows.length >= 12) return;
-    this.arrows.push({ ...(this.network ? { moveId: p.combo < 0 ? 'heavy' : 'light:' + p.combo, actionTick: p.attackTick } : {}), id: this.nextEntity++, owner: p.id, frac: p.frac, yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, vx: Math.sin(yaw) * 70, vz: Math.cos(yaw) * 70, life: .75, raw: this.atk * p.mv * DMG_SCALE, mv: p.mv });
+    this.arrows.push({ ...(this.network ? { moveId: p.combo < 0 ? 'heavy' : 'light:' + p.combo, actionTick: p.attackTick } : {}), id: this.nextEntity++, owner: p.id, frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, vx: Math.sin(yaw) * 70, vz: Math.cos(yaw) * 70, life: .75, raw: this.atk * p.mv * DMG_SCALE, mv: p.mv });
     this.sound('shot');
   }
   hurtPlayers(predicate, dmg, sx, sz, heavy, once = false, chip) {
@@ -382,7 +407,9 @@ export class Sim {
   // chip (a particle kind): lingering damage such as venom; no stagger, guard or knockback.
   hurt(dmg, sx, sz, heavy, chip) {
     if (this.network?.role === 'world' || (this.network && this.activeId !== this.network.localId)) return false;
-    const p = this.p; if (p.inv > 0 || p.state === 'dead' || p.state === 'down' || this.over) return false;
+    const p = this.p;
+    if (!chip && !this.over && p.state === 'roll' && p.t <= ROLL_IFRAME + 1e-9) { if (!p.justRoll) this.perfectDodge(sx, sz); return false; }
+    if (p.inv > 0 || p.dodgeSafe > 0 || p.state === 'dead' || p.state === 'down' || this.over) return false;
     const rolling=p.state==='roll';
     const keepBreak=this.wt==='gs' && p.state==='stun' && p.guardBroken, breakT=p.t;
     dmg = Math.max(1, Math.round(dmg * this.def.dmg * this.hr.dmg * (this.m.enr ? 1.2 : 1) * 80 / (80 + this.arm.def)));

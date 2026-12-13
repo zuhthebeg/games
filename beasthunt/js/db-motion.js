@@ -64,7 +64,7 @@ export function dbClipTime(p, name, meta) {
 
 export function syncHunterDb(p, H, dt, clock = 0) {
   const b = H.db; if (!b) return false;
-  restoreNormalPose(b); b.dance?.restore();
+  b.dance?.restore(); restoreNormalPose(b);
   // Zero-first: paused evaluation must never consume last frame's lift.
   if (b.arissa) b.model.position.y = 0;
   H.root.position.set(p.x || 0, 0, p.z || 0); H.root.rotation.y = (p.yaw || 0) + (p.state === 'atk' && p.cur?.sw === 'spin' ? whirlwindTurns((p.t-p.cur.h0)/Math.max(1e-8,p.cur.h1-p.cur.h0))*Math.PI*2 : (p.spin || 0));

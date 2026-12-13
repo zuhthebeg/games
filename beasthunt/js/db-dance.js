@@ -119,12 +119,15 @@ export class DbDance {
         out.d.set(...st[S + 'd']).normalize().lerp(new THREE.Vector3(...rn[S + 'd']).normalize(), run).normalize(); out.e = null;
       }
       const target = out.p.clone().applyQuaternion(rq).add(chest), dir = out.d.clone().applyQuaternion(rq);
-      let edge = out.e ? out.e.clone().applyQuaternion(rq) : null;
-      if (!edge && move && this.prevU !== undefined && !restarted) {
-        // Edge follows the path's own direction of travel in the character frame.
-        const ahead = sample(move[S], Math.min(1, u + .03), { p: new THREE.Vector3(), d: new THREE.Vector3(), e0: new THREE.Vector3() }).p;
-        edge = ahead.sub(out.p).applyQuaternion(rq); if (edge.lengthSq() < 1e-8) edge = null;
+      // Edge (character frame): authored, else the path's own direction of
+      // travel, handing over to the stance's edge-down grip while landing.
+      const rest = new THREE.Vector3(0, -1, 0).lerp(new THREE.Vector3(0, 0, 1), Math.min(1, p.moving || 0) * (move ? 0 : 1));
+      let e = out.e ? out.e.clone() : null;
+      if (!e && move) {
+        const ahead = sample(move[S], Math.min(1, u + .03), { p: new THREE.Vector3(), d: new THREE.Vector3(), e0: new THREE.Vector3() }).p.sub(out.p);
+        e = ahead.lengthSq() > 1e-6 ? ahead.normalize().multiplyScalar(1 - land).addScaledVector(rest, land) : rest;
       }
+      const edge = (e || rest).applyQuaternion(rq);
       const sgn = S === 'R' ? -1 : 1;
       const pole = new THREE.Vector3(sgn * .8, -1, -.45).applyQuaternion(rq);
       const up = n[S === 'R' ? 'RightArm' : 'LeftArm'], lo = n[S === 'R' ? 'RightForeArm' : 'LeftForeArm'], hand = n[S === 'R' ? 'RightHand' : 'LeftHand'];
