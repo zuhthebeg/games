@@ -377,7 +377,7 @@ export const BIOMES = {
   forest: { sky: 0x9cc7d6, fog: [70, 170], g: [0x5d8a3c, 0x6f9a45, 0x7d8f4c], sun: 0xfff1cf, amb: [0xcfe8ff, 0x4a5a32], mote: 0xf5ffb0, far: 0x52706a },
   snow: { sky: 0xc3d6e6, fog: [55, 150], g: [0xeaf2f7, 0xd6e4ee, 0xc2d5e3], sun: 0xeaf4ff, amb: [0xdfeeff, 0x7d8ea0], mote: 0xffffff, far: 0x8ea6bb },
   volcano: { sky: 0x3b2226, fog: [50, 140], g: [0x3c3131, 0x4a3633, 0x2f2727], sun: 0xffb27a, amb: [0x8a5a50, 0x2a1512], mote: 0xff9a3c, far: 0x241416 },
-  crystal: { sky: 0x231d3a, fog: [48, 135], g: [0x34364a, 0x3d3f56, 0x2b2c3f], sun: 0xd6c8ff, amb: [0x8c9cff, 0x1e1630], mote: 0x8ff0ff, far: 0x1c1733 },
+  crystal: { sky: 0x231d3a, fog: [48, 135], g: [0x3a3c52, 0x43465e, 0x313246], sun: 0xe6dcff, amb: [0xb4bcff, 0x3a2e58], mote: 0x8ff0ff, far: 0x1c1733 },
 };
 
 export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) {
@@ -389,7 +389,7 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
     if (r > R + 5) pos.setY(i, Math.pow(r - R - 5, 1.25) * .32 + n * 1.6);
     c.setHex(B.g[Math.floor(n * 3) % 3]); c2.setHex(B.g[(Math.floor(n * 7)) % 3]); c.lerp(c2, hash(z, x));
     if (biome === 'volcano' && hash(x * .5, z * .5) > .93) c.setHex(0xff5a1a);
-    if (biome === 'crystal' && hash(x * .5, z * .5) > .95) c.setHex(0x4fc8e0);
+    if (biome === 'crystal' && r < R && hash(x * .5, z * .5) > .975) c.setHex(0x3f7aa0);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
