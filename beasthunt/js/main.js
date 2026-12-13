@@ -191,7 +191,7 @@ function renderHub() {
   $('langBtn').textContent = LANG_LABEL[getLang()]; $('langBtn').dataset.short = { ko: 'KO', en: 'EN', 'zh-TW': '繁' }[getLang()] || ''; $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
   $('tabQuest').textContent = t('tab_quest'); $('tabForge').textContent = t('tab_forge');
   $('tabQuest').classList.toggle('on', tab === 'quest'); $('tabForge').classList.toggle('on', tab === 'forge');
-  $('panelQuest').hidden = tab !== 'quest'; $('panelForge').hidden = tab !== 'forge';
+  $('hub').classList.toggle('forge', tab === 'forge'); focus = null; $('panelQuest').hidden = tab !== 'quest'; $('panelForge').hidden = tab !== 'forge';
   $('practiceEntry').textContent=t('practice_entry'); $('practiceSkip').textContent=t('practice_skip');$('practiceRetry').textContent=t('practice_retry');$('loadRetry').textContent=t('practice_retry');$('loadLeave').textContent=t('back');
   $('depart').textContent = t('depart'); $('coop').textContent = t('coop'); $('setBtn').title = t('settings'); $('pauseSet').textContent = t('settings');
   const cur = QUESTS.find((x) => x.id === sel), curStars = questStars(cur);

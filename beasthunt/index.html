@@ -118,13 +118,15 @@ h1 .claw{position:absolute;left:-.12em;top:-.18em;width:1.9em;height:1em;z-index
 #loadout{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .wp{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 3px 5px;border-radius:9px;border:1px solid #3d3226;background:rgba(14,11,9,.72);text-align:center;font-size:10px;color:#b9ab94;min-width:0}
 .wp svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:#cdbfa6}
-.wp b{font-size:13px;color:var(--bone);font-weight:400;font-family:"Black Han Sans","Gowun Dodum",sans-serif}
+.wp b{font-size:13px;color:var(--bone);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-family:"Black Han Sans","Gowun Dodum",sans-serif}
 .wp span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .wp.sel{border-color:var(--gold);background:linear-gradient(rgba(233,196,106,.26),rgba(233,196,106,.08))}.wp.sel svg{color:var(--gold)}.wp.ar{opacity:.85;cursor:default}
 #depart{position:relative;overflow:hidden;width:100%;padding:12px;font-size:26px;letter-spacing:.32em;text-indent:.32em;color:#1b1206;background:linear-gradient(#f7dc95,#d9a441 60%,#c38a2c);border-radius:12px;box-shadow:0 4px 0 #7a5516,0 10px 24px rgba(0,0,0,.55),0 0 0 1px rgba(255,240,200,.5) inset}
 #depart::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 3.2s ease-in-out infinite}
 #depart:active{transform:translateY(3px);box-shadow:0 1px 0 #7a5516}
 @keyframes shine{0%,55%{left:-60%}85%,100%{left:130%}}
+html[lang=en] #depart{letter-spacing:.14em;text-indent:.14em}html[lang=en] .wp b{font-size:12px}
+#hub.forge #heroStory{display:none}
 #acts{display:flex;gap:6px}#acts .chip{flex:1;font-size:13px;padding:8px 6px;overflow:hidden;text-overflow:ellipsis}
 #coop{border-color:#8a6d3b}
 
@@ -142,6 +144,7 @@ h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
 #controls span{display:contents}#controls span>*{padding:7px 4px;border-bottom:1px solid #33291f}
 #controls em{font-style:normal;color:#cdbfa6}#controls b{color:var(--gold);font-weight:400;text-align:right}
 
+@media (min-width:601px) and (max-aspect-ratio:23/20){h1{font-size:clamp(30px,6vw,48px)}}
 /* portrait phones: icons on their own row, the logo centred under them */
 @media (max-width:600px) and (max-aspect-ratio:23/20){.wp span{display:none}.wp{padding:5px 2px}#depart{padding:10px}}
 @media (max-width:600px){#top{flex-direction:column;align-items:stretch;gap:4px}#chips{order:-1}#brand{text-align:center}h1{display:inline-block;font-size:clamp(28px,9vw,44px)}#sub{justify-content:center;margin-top:3px;font-size:11px}}
