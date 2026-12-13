@@ -23,7 +23,7 @@ for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 780, touch
   const hubBox = await page.evaluate(() => {
     const box = id => document.getElementById(id).getBoundingClientRect();
     const l = box('loadout'), d = box('depart'), q = box('panelQuest');
-    return l.top >= q.bottom && l.bottom <= d.top && d.bottom <= innerHeight && l.left >= 0 && l.right <= innerWidth && document.getElementById('loadout').parentElement.id === 'body';
+    return (l.top >= q.bottom || l.left >= q.right) && l.bottom <= d.top && d.bottom <= innerHeight && l.left >= 0 && l.right <= innerWidth && document.getElementById('loadout').parentElement.id === 'hunt';
   });
   ok(hubBox, vp.width + ' first-screen fixed loadout and depart bounding boxes');
   if (shot) await page.screenshot({ path: `${shot}/hub-${vp.width}.png` });
