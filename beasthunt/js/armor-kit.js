@@ -4,7 +4,8 @@
 // and neck guard · 5 gold trim and studs · 6 spikes · 7 glowing runes · 8 circlet ·
 // 9 bigger plates, third spike, crest gem · 10 a lantern wisp that circles the hunter ·
 // 11 a second wisp on the opposite side · 12 crystal fins fanning from the back ·
-// 13 two frost horns sweeping back from the circlet · 14 a flame halo standing behind the shoulders.
+// 13 two frost horns sweeping back from the circlet · 14 a flame halo standing behind the shoulders ·
+// 15 a third wisp and a glowing heart crystal on the chest, like the Prism Colossus.
 // Presentation only: no sim, save or co-op data changes.
 import * as THREE from 'three';
 export const ARMOR_FIT = {
@@ -14,10 +15,10 @@ export const ARMOR_FIT = {
 };
 const TRIM = [0xc6a77b, 0xe8c35a];
 export function armorPieces(tier) {
-  const t = Math.max(1, Math.min(14, tier | 0));
+  const t = Math.max(1, Math.min(15, tier | 0));
   return { bracers: true, pauldrons: t >= 2, steel: t >= 3, rims: t >= 3, lame: t >= 4, gorget: t >= 4,
     gold: t >= 5, studs: t >= 5, spikes: t >= 9 ? 3 : t >= 6 ? 2 : 0, runes: t >= 7,
-    circlet: t >= 8, crest: t >= 9, big: t >= 9, wisp: t >= 10, wisps: t >= 11 ? 2 : t >= 10 ? 1 : 0, fins: t >= 12, horns: t >= 13, halo: t >= 14 };
+    circlet: t >= 8, crest: t >= 9, big: t >= 9, wisp: t >= 10, wisps: t >= 15 ? 3 : t >= 11 ? 2 : t >= 10 ? 1 : 0, fins: t >= 12, horns: t >= 13, halo: t >= 14, heart: t >= 15 };
 }
 const bonesOf = (model) => { const b = {}; model.traverse((o) => { if (o.isBone) b[o.name.replace('mixamorig:', '').replace('mixamorig', '')] = o; }); return b; };
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: .5, flatShading: true, ...o });
@@ -124,12 +125,20 @@ export function attachArmorKit(model, tier, skin, armorColor) {
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, f = part(new THREE.ConeGeometry(.018, .07, 4), M.gem, false); f.position.set(Math.cos(a) * .22, .26 + Math.sin(a) * .22, -.17); f.rotation.z = a - Math.PI / 2; g.add(f); }
     kit.materials.push(ring.material, glow.material); kit.groups.push(g);
   }
+  if (p.heart && b.Spine2) {
+    // A violet heart crystal set in the chest plate, ringed by four small shards.
+    const g = frame(model, b.Spine2, null), vio = new THREE.MeshStandardMaterial({ color: 0xd6b8ff, emissive: 0x7a3ad0, emissiveIntensity: 1.4, roughness: .2, metalness: .1, flatShading: true });
+    const gem = part(new THREE.OctahedronGeometry(.055, 0), vio, false); gem.position.set(0, .12, .17); gem.scale.set(1, 1.4, .7); g.add(gem);
+    const glow = part(new THREE.SphereGeometry(.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0xb07aff, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), false); glow.position.copy(gem.position); g.add(glow);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4, f = part(new THREE.ConeGeometry(.014, .05, 4), vio, false); f.position.set(Math.cos(a) * .075, .12 + Math.sin(a) * .075, .16); f.rotation.z = a - Math.PI / 2; g.add(f); }
+    kit.materials.push(vio, glow.material); kit.groups.push(g);
+  }
   const pulse = p.runes ? (M.rune.userData.base = M.rune.color.clone(), M.rune) : null;
   let driver = wisp; if (!driver) for (const g of kit.groups) g.traverse((o) => { if (!driver && o.isMesh && o.material === M.rune) driver = o; });
   if (driver && (pulse || wisp)) driver.onBeforeRender = () => {
     const t = performance.now() / 1000;
     if (pulse) pulse.color.copy(pulse.userData.base).multiplyScalar(.75 + .45 * (.5 + .5 * Math.sin(t * 2.6)));
-    wisps.forEach((w, i) => { const a = t * 1.3 + i * Math.PI; w.position.set(Math.cos(a) * .42, .28 + Math.sin(t * 2.1 + i * 1.7) * .06, Math.sin(a) * .42); });
+    wisps.forEach((w, i) => { const a = t * 1.3 + i * Math.PI * 2 / wisps.length; w.position.set(Math.cos(a) * .42, .28 + Math.sin(t * 2.1 + i * 1.7) * .06, Math.sin(a) * .42); });
   };
   model.userData.armorKit = kit;
   return kit;

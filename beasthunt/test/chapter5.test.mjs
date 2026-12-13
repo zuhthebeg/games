@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {T,buildMonsterActor} from './monster-weapon-fixture.mjs';
 const {MONSTERS,QUESTS,PREFIX,UPG,FORGE,ATK,ARMOR,TIERS,ELEM_WEAK,lootTable,questOpen,QUEST_REC,nodesAt}=await import('../js/data.js');
-const {Sim,MA,TONGUE,BUBBLE,ROLL,BOLT,CHAIN,TRUNK,STAMPEDE,BLIZZARD,FAN,LUNGE,GEYSER}=await import('../js/sim.js');
+const {Sim,MA,TONGUE,BUBBLE,ROLL,BOLT,CHAIN,TRUNK,STAMPEDE,BLIZZARD,FAN,LUNGE,GEYSER,CAGE,FIST,ORBIT}=await import('../js/sim.js');
 const {MONSTER_SUPPORTS}=await import('../js/monster-supports.js');
 const {ARMOR_COL}=await import('../js/models.js');
 const I=await import('../js/i18n.js');
@@ -231,4 +231,67 @@ test('MagmaHydra GLB: fan, lunge and geyser clips, sits on the floor, horns/claw
  for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
   const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);assert.deepEqual(w.breaks.snap(part),[]);}
  for(const [state,ak] of [['atk','fan'],['atk','lunge'],['atk','geyser'],['atk','bite'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
+});
+
+// Prism Colossus (q22).
+test('Prism Colossus closes chapter 5 after the hydra and forges the fifteenth tier with crystal',()=>{
+ const q=Q('q22');assert.equal(ALL.indexOf('q22'),ALL.indexOf('q21')+1);assert.equal(q.mon,'golem');assert.equal(q.ch,5);
+ assert.equal(questOpen(q,{q20:1}),false);assert.equal(questOpen(q,{q21:1}),true);
+ const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q22')>hp('q21'));assert.ok(Q('q22').shards>Q('q21').shards);
+ const d=MONSTERS.golem;assert.equal(d.actor,'PrismColossus');assert.equal(d.biome,'crystal');assert.equal(PREFIX.golem,'o');assert.equal(QUEST_REC.q22,14);
+ assert.ok(MONSTER_SUPPORTS.PrismColossus.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^o_/);
+ assert.equal(FORGE.crystal15.src,'o');assert.deepEqual(Object.keys(FORGE.crystal15.mats).filter((k)=>/_(horn|blade)$/.test(k)),['o_horn','o_blade']);
+ assert.equal(nodesAt(15).length,6);for(const n of nodesAt(15))assert.ok(n.mats.o_hide>=3&&n.mats.o_fang>=2,n.id);
+ assert.ok(ELEM_WEAK.golem.thunder>1&&ELEM_WEAK.golem.crystal<1);for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
+});
+
+test('colossus names, story, attack labels and part names exist in all three languages',()=>{
+ const seen=new Set();for(let i=0;i<3;i++){const lang=I.nextLang();
+  for(const k of ['mon_golem','m_o','qs_q22','t_golem','look_15','a_bite_backhand','a_stomp_fists','a_sweep_arms','a_cage','a_fist','a_orbit','n_o_hide','n_o_fang','n_o_horn','n_o_blade','n_o_tail','part_arms_golem','brk_head_golem'])assert.notEqual(I.t(k),k,lang+':'+k);
+  seen.add(I.t('mon_golem'));}
+ assert.equal(seen.size,3);
+});
+
+// The cage round the hunter: where its open side faces (the middle of the widest gap between pillars).
+function cageGap(s){const P=(s.m.zones||[]).filter((z)=>z.k==='pillar'),c=(s.m.zones||[]).find((z)=>z.k==='spike');
+ const a=P.map((z)=>Math.atan2(z.x-c.x,z.z-c.z)).sort((x,y)=>x-y);let best=0,at=0;
+ for(let i=0;i<a.length;i++){const g=(i+1<a.length?a[i+1]:a[0]+2*Math.PI)-a[i];if(g>best){best=g;at=a[i]+g/2;}}return {c,at,gap:best,n:P.length};}
+
+test('crystal cage: pillars ring the hunter with one way out; leaving by it is safe, the walls hold anyone else in for the burst',()=>{
+ const s=arena('q22',7,10);s.startMonAtk('cage');while(!(s.m.zones||[]).some((z)=>z.k==='pillar'))s.step({});
+ const g=cageGap(s);assert.equal(g.n,CAGE.n-CAGE.gap);assert.ok(Math.abs(Math.hypot(g.c.x,g.c.z-10))<1e-6,'built round the hunter');assert.ok(g.gap>2*Math.PI/CAGE.n*CAGE.gap);
+ const run=(s,dir)=>{for(let i=0;i<T_ATK('cage')&&s.m.state==='atk';i++){const d=Math.hypot(s.p.x-g.c.x,s.p.z-g.c.z);if(d<8){s.p.x+=Math.sin(dir)*7/60;s.p.z+=Math.cos(dir)*7/60;}s.step({});}};
+ run(s,g.at);assert.equal(s.p.hp,s.p.maxHp,'out through the gap');
+ const w=arena('q22',7,10);w.startMonAtk('cage');while(!(w.m.zones||[]).some((z)=>z.k==='pillar'))w.step({});
+ const g2=cageGap(w);let far=0;for(let i=0;i<T_ATK('cage')&&w.m.state==='atk';i++){w.p.x+=Math.sin(g2.at+Math.PI)*7/60;w.p.z+=Math.cos(g2.at+Math.PI)*7/60;w.step({});if((w.m.zones||[]).some((z)=>z.k==='spike'&&z.t<=z.d+.02))far=Math.max(far,Math.hypot(w.p.x-g2.c.x,w.p.z-g2.c.z));}
+ assert.ok(far<CAGE.R,'held in at '+far.toFixed(2));assert.ok(w.p.hp<w.p.maxHp,'caught by the burst');
+ const {s:ps}=party('q22',[[0,9],[8,7],[-8,7]]);ps.startMonAtk('cage');while(!(ps.m.zones||[]).some((z)=>z.k==='pillar'))ps.step({});
+ assert.equal(ps.m.zones.filter((z)=>z.k==='spike').length,3,'one cage per hunter');
+});
+
+test('rocket fist flies out at a far hunter and curves back to the arm; phase 2 sends one at each of two hunters',()=>{
+ const s=arena('q22',7,14);let last=null;s.startMonAtk('fist');const out=[];
+ for(let i=0;i<T_ATK('fist')&&s.m.state==='atk';i++){s.step({});if(s.m.fp&&s.m.fp.length){last=s.m.fp.slice();out.push(last);}}
+ assert.ok(s.p.hp<s.p.maxHp,'far hunter hit');const [sx,sz]=s.m.fs?[s.m.fs[0],s.m.fs[1]]:[out[0][0],out[0][1]];
+ assert.ok(Math.hypot(last[0]-sx,last[1]-sz)<1.5,'came back');
+ const mid=out[Math.floor(out.length*.75)],ex=s.m.fs?0:0,[fx,fz]=out[Math.floor(out.length*.44)],L=Math.hypot(fx-sx,fz-sz),line=Math.abs((mid[0]-sx)*(fz-sz)-(mid[1]-sz)*(fx-sx))/L;assert.ok(line>1,'the way back curves off the line ('+line.toFixed(2)+')');
+ const {s:ps,hits}=party('q22',[[0,12],[9,10]]);ps.m.phase=1;ps.startMonAtk('fist');for(let i=0;i<T_ATK('fist')&&ps.m.state==='atk';i++)ps.step({});
+ assert.deepEqual(Object.keys(hits).sort(),['p1','p2']);
+});
+
+test('shard orbit: the shards swing from close in to wide out and back; hugging the colossus is safe, mid range is not',()=>{
+ const s=arena('q22',7,11);let lo=99,hi=0,n=0;s.startMonAtk('orbit');
+ for(let i=0;i<T_ATK('orbit')&&s.m.state==='atk';i++){s.step({});const op=s.m.op||[];if(op.length){n=op.length/2;for(let j=0;j<op.length;j+=2){const r=Math.hypot(op[j],op[j+1]);lo=Math.min(lo,r);hi=Math.max(hi,r);}}}
+ assert.equal(n,ORBIT.n);assert.ok(lo<ORBIT.r0+.2&&hi>ORBIT.r1-.2,lo.toFixed(2)+'..'+hi.toFixed(2));assert.ok(s.p.hp<s.p.maxHp);
+ const c=arena('q22',7,ORBIT.r0-ORBIT.r-.4);play(c,'orbit',T_ATK('orbit'));assert.equal(c.p.hp,c.p.maxHp);
+ const p2=arena('q22',7,7);p2.m.phase=1;p2.startMonAtk('orbit');let n2=0;for(let i=0;i<T_ATK('orbit')&&p2.m.state==='atk';i++){p2.step({});if(p2.m.op)n2=p2.m.op.length/2;}assert.equal(n2,ORBIT.n2);
+});
+
+test('PrismColossus GLB: cage, fist and orbit clips, sits on the floor, crown/knuckles/back crystals snap off once',async()=>{
+ const d=MONSTERS.golem,h=d.dims.h*2*d.scale,a=buildMonsterActor('golem',h);await a.ready;assert.equal(a.status,'ready',a.error);
+ const w=a.motion;for(const clip of ['idle','walk','run','swipe','smash','spin','cage','fist','orbit','roar','flinch','topple','dead'])assert.ok(w.actions[clip],clip);
+ const b=new T.Box3().setFromObject(a.root);assert.ok(b.min.y>-.05);assert.ok(Math.abs(b.max.y-b.min.y-h)<h*.15);
+ for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
+  const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);assert.deepEqual(w.breaks.snap(part),[]);}
+ for(const [state,ak] of [['atk','cage'],['atk','fist'],['atk','orbit'],['atk','bite'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
 });

@@ -110,11 +110,17 @@ export const MA = {
   fan: { w: 1.0, a: 2.4, r: 1.0, min: 0, max: 16, ang: 9, dmg: 14 },
   lunge: { w: .9, a: 1.2, r: 1.0, min: 0, max: 18, ang: 1.4, dmg: 30, heavy: 1 },
   geyser: { w: 1.0, a: 2.0, r: 1.1, min: 0, max: 26, ang: 9, dmg: 32, heavy: 1 },
+  // Prism Colossus: a ring of crystal pillars round each hunter with one way out before the
+  // inside bursts, a fist that flies out at a hunter and curves back to its arm, and its head
+  // shards wheeling round it, swinging out wide and back in close.
+  cage: { w: .9, a: 1.9, r: 1.0, min: 0, max: 30, ang: 9, dmg: 34, heavy: 1 },
+  fist: { w: .8, a: 1.6, r: .9, min: 4, max: 26, ang: 1.0, dmg: 30, heavy: 1 },
+  orbit: { w: 1.0, a: 3.0, r: 1.0, min: 0, max: 16, ang: 9, dmg: 22, heavy: 1 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0 };
-const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0 };
+const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -143,6 +149,16 @@ export const BLIZZARD = { range: 18, pull: 4.2, near: 3, burst: 7 };
 export const FAN = { len: 12, half: .3, spread: 2.094, turn: 1.0, turn2: 1.35 };
 export const LUNGE = { reach: 15, w: 1.2, lock: .35, gap: .4, side: 1.8 };
 export const GEYSER = { waves: 3, every: .55, r0: 4.5, step: 4.2, n0: 6, dn: 3, r: 1.7, delay: .6 };
+// Prism Colossus: round each of up to `max` hunters, `n` pillar slots (radius `pr`) at radius R
+// with `gap` neighbouring slots left open; the pillars rise `rise` s into the attack, stand
+// `life` s and push hunters out of them, and the inside bursts `boom` s in. The fist flies `out`
+// s to at most `reach` m, then curves `side` m off its line on the way back over `back` s,
+// hitting within `r` once each way; in phase 2 the other fist follows `lag` s later at the next
+// hunter. Orbit: `n` shards (`n2` in phase 2) wheel at `w` rad/s, their radius swinging from r0
+// out to r1 and back every `period` s, each hitting a hunter within `r` once.
+export const CAGE = { n: 10, R: 4.2, pr: 1.4, gap: 2, rise: .15, life: 1.9, boom: 1.6, max: 3 };
+export const FIST = { reach: 18, out: .6, back: .75, side: 4, r: 1.6, lag: .3 };
+export const ORBIT = { n: 4, n2: 6, w: 2.2, r0: 3.5, r1: 11.5, period: 3, r: 1.4 };
 // Directional hits (2026-12-13). Every hit circle has a height band (fractions
 // of dims.h, before scale; bipeds stand 2h tall) and every swing reaches a band
 // of heights. Where the hunter aims picks the column, the swing picks the height:
@@ -826,7 +842,7 @@ export class Sim {
       if (NEW_ATK.has(k)) this.newEnd(k);
     }
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
-    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; } }
+    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; delete m.fs; delete m.fp; delete m.fh; delete m.op; delete m.oh; } }
   }
   spawnProj(x, z, yaw, sp, rad, dmg, heavy, kind, o) {
     if (this.projs.length >= 8) return; const fire = this.def.proj === 'fire';
@@ -860,6 +876,9 @@ export class Sim {
     else if (k === 'blizzard') this.showTele('circle', m.x, m.z, 0, BLIZZARD.burst * s, BLIZZARD.burst * s, wk);
     else if (k === 'fan') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('breath', hx, hz, m.yaw, FAN.len, FAN.len, wk); }
     else if (k === 'geyser') this.showTele('circle', m.x, m.z, 0, GEYSER.r0 * s, GEYSER.r0 * s, wk);
+    else if (k === 'cage') this.showTele('circle', p.x, p.z, 0, CAGE.R, CAGE.R, wk);
+    else if (k === 'fist') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('rect', hx, hz, m.yaw, FIST.r * 2, FIST.reach, wk); }
+    else if (k === 'orbit') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('circle', m.x, m.z, 0, ORBIT.r1, ORBIT.r1, wk); }
   }
   // The chain's path: the monster, its target, then each next hunter close to the last one.
   chainPath(p) {
@@ -915,6 +934,20 @@ export class Sim {
       else if (k === 'fan') { this.hideTele(); m.b0 = m.yaw; this.sound('fire'); }
       else if (k === 'lunge') { m.li = 0; }
       else if (k === 'geyser') { this.hideTele(); this.sound('roar'); this.emit('shake', { amount: .4 }); }
+      else if (k === 'cage') { this.hideTele(); this.sound('stomp'); this.emit('shake', { amount: .6 });
+        // Each cage is built where its hunter stands now; the way out faces a seeded direction.
+        const alive = this.players.filter(q => q.state !== 'dead').slice(0, CAGE.max);
+        alive.forEach((q, i) => { const g0 = this.arand(i + 1) * TAU, cx = q.x, cz = q.z;
+          for (let j = CAGE.gap; j < CAGE.n; j++) { const a = g0 + j / CAGE.n * TAU;
+            this.zone({ k: 'pillar', x: cx + Math.sin(a) * CAGE.R, z: cz + Math.cos(a) * CAGE.R, cx, cz, r: CAGE.pr, d: CAGE.rise, life: CAGE.life, dmg: A.dmg * .35, heavy: false, fx: 'crystal', c: 0xc79bff }); }
+          this.zone({ k: 'spike', x: cx, z: cz, r: CAGE.R, d: CAGE.boom, dmg: A.dmg, heavy: true, fx: 'crystal', c: 0xc79bff }); }); }
+      else if (k === 'fist') { this.hideTele(); this.sound('swingH');
+        // Fists leave from either arm; each locks onto a hunter (taking them in turn) as it leaves.
+        const alive = this.players.filter(q => q.state !== 'dead'), dm2 = this.def.dims; m.fs = []; m.fh = {};
+        for (let f = 0; f < (m.phase ? 2 : 1); f++) { const q = alive.length ? alive[f % alive.length] : p, [sx, sz] = this.mPt((f ? 1 : -1) * dm2.armX, dm2.armZ + .6),
+            a = Math.atan2(q.x - sx, q.z - sz), L = Math.min(FIST.reach, Math.hypot(q.x - sx, q.z - sz) + 3);
+          m.fs.push(sx, sz, sx + Math.sin(a) * L, sz + Math.cos(a) * L); } }
+      else if (k === 'orbit') { this.hideTele(); this.sound('ice'); m.b0 = this.arand(1) * TAU; m.oh = {}; }
       else if (k === 'chain') { this.hideTele(); this.sound('fire'); this.emit('shake', { amount: .45 }); const c = m.chain || this.chainPath(p); m.chain = c;
         this.hurtPlayers(q => { for (let i = 0; i + 3 < c.length; i += 2) if (segDist(q.x, q.z, c[i], c[i + 1], c[i + 2], c[i + 3]) < CHAIN.w) return true; return false; }, A.dmg, m.x, m.z, true, true);
         for (let i = 2; i < c.length; i += 2) this.burst('thunder', c[i], 1.1, c[i + 1], 14, 6, .5); }
@@ -1032,6 +1065,31 @@ export class Sim {
         this.burst('fire', m.x, .4, m.z, 18, 7, .6); this.sound('stomp'); this.emit('shake', { amount: .5 });
       }
     }
+    else if (k === 'fist') {
+      // Out along a straight line, back along a curve to one side; hits once each way.
+      const fs = m.fs || [], fp = []; m.fp = fp;
+      for (let f = 0; f * 4 < fs.length; f++) {
+        const t = tA - f * FIST.lag, [sx, sz, ex, ez] = fs.slice(f * 4, f * 4 + 4); if (t < 0 || t >= FIST.out + FIST.back) continue;
+        let x, z, leg;
+        if (t < FIST.out) { const u = 1 - (1 - t / FIST.out) ** 2; x = lerp(sx, ex, u); z = lerp(sz, ez, u); leg = 0; }
+        else { const u = (t - FIST.out) / FIST.back, L = Math.hypot(ex - sx, ez - sz) || 1, cx = (sx + ex) / 2 + (ez - sz) / L * FIST.side * m.bd, cz = (sz + ez) / 2 - (ex - sx) / L * FIST.side * m.bd, v = 1 - u;
+          x = v * v * ex + 2 * v * u * cx + u * u * sx; z = v * v * ez + 2 * v * u * cz + u * u * sz; leg = 1; }
+        fp.push(x, z); const active = this.activeId;
+        for (const q of this.players) { const key = f + '' + leg + q.id; if (m.fh[key] || q.state === 'dead' || Math.hypot(q.x - x, q.z - z) > FIST.r) continue;
+          this.activeId = q.id; if (this.hurt(A.dmg, x, z, true)) { m.fh[key] = 1; m.hitP = true; this.burst('crystal', q.x, 1.2, q.z, 12, 5, .5); } }
+        this.activeId = active;
+        this.emit('chanceBurst', { chance: .6, args: ['crystal', x, 1.4, z, 1, 2, .35, 0] });
+      }
+    }
+    else if (k === 'orbit') {
+      // The shards' angles and radius follow the clock alone, so every copy of the sim agrees.
+      const n = m.phase ? ORBIT.n2 : ORBIT.n, r = (ORBIT.r0 + ORBIT.r1) / 2 - (ORBIT.r1 - ORBIT.r0) / 2 * Math.cos(TAU * tA / ORBIT.period), op = []; m.op = op;
+      const active = this.activeId;
+      for (let i = 0; i < n; i++) { const a = m.b0 + m.bd * ORBIT.w * tA + i / n * TAU, x = m.x + Math.sin(a) * r, z = m.z + Math.cos(a) * r; op.push(x, z);
+        for (const q of this.players) { const key = i + ':' + q.id; if (m.oh[key] || q.state === 'dead' || Math.hypot(q.x - x, q.z - z) > ORBIT.r) continue;
+          this.activeId = q.id; if (this.hurt(A.dmg, x, z, true)) { m.oh[key] = 1; m.hitP = true; this.burst('crystal', q.x, 1.2, q.z, 10, 5, .5); } } }
+      this.activeId = active;
+    }
     else if (k === 'bolts') {
       // Every round strikes where each far hunter stands now; the first round reaches everyone.
       const every = m.phase ? BOLT.every2 : BOLT.every, rounds = Math.floor((A.a - BOLT.delay) / every) + 1;
@@ -1069,6 +1127,8 @@ export class Sim {
     else if (k === 'fan') { delete m.b0; delete m.bd; }
     else if (k === 'lunge') { delete m.lg; delete m.li; }
     else if (k === 'geyser') delete m.b0;
+    else if (k === 'fist') { delete m.fs; delete m.fp; delete m.fh; delete m.bd; }
+    else if (k === 'orbit') { delete m.op; delete m.oh; delete m.b0; delete m.bd; }
     else if (k === 'blizzard') { const R = BLIZZARD.burst * s; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < R, A.dmg, m.x, m.z, true);
       this.burst('ice', m.x, .8, m.z, 44, 12, .9); this.sound('stomp'); this.emit('shake', { amount: 1 });
       this.zone({ k: 'ring', x: m.x, z: m.z, r: R, v: 12, rmax: R + 8, d: 0, dmg: A.dmg * .4, heavy: false, hit: {}, fx: 'ice', c: 0x9fe8ff }); }
@@ -1082,6 +1142,16 @@ export class Sim {
       if (z.k === 'pool') {
         if (!z.done) { z.done = 1; this.burst('poison', z.x, .3, z.z, 16, 5, .6); }
         z.tick -= dt; if (z.tick <= 0) { z.tick = .6; this.hurtPlayers(q => Math.hypot(q.x - z.x, q.z - z.z) < z.r, z.dmg, z.x, z.z, false, false, 'poison'); }
+        if (z.t >= z.d + z.life) Z.splice(i, 1);
+      } else if (z.k === 'pillar') {
+        // A crystal pillar: hurts whoever it rises under, then stands solid and pushes hunters out.
+        if (!z.done) { z.done = 1; this.hurtPlayers(q => Math.hypot(q.x - z.x, q.z - z.z) < z.r, z.dmg, z.x, z.z, z.heavy); this.burst(z.fx, z.x, .5, z.z, 8, 5, .5); }
+        // Pushed straight in or out along the line from the cage's centre, never round the pillar,
+        // so nobody slips through the seam between two pillars.
+        for (const q of this.players) { if (q.state === 'dead') continue; const dx = q.x - z.x, dz = q.z - z.z; if (dx * dx + dz * dz >= z.r * z.r) continue;
+          const ux = q.x - z.cx, uz = q.z - z.cz, rc = Math.hypot(ux, uz) || 1e-4, ex = ux / rc, ez = uz / rc, px = z.x - z.cx, pz = z.z - z.cz,
+            pr = px * ex + pz * ez, h = Math.sqrt(Math.max(0, z.r * z.r - Math.max(0, px * px + pz * pz - pr * pr))), t = rc < pr ? pr - h : pr + h;
+          q.x = z.cx + ex * t; q.z = z.cz + ez * t; }
         if (z.t >= z.d + z.life) Z.splice(i, 1);
       } else if (z.k === 'ring') {
         const r = z.r + (z.t - z.d) * z.v;

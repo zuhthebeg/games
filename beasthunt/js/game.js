@@ -109,7 +109,7 @@ export class Hunt {
     this.zonePool = [];
     // An ice spike per zone (Frost Tusk's stomp lines): a faceted cone that bursts out of the ground.
     const spg = new THREE.ConeGeometry(.55, 1, 5); spg.translate(0, .5, 0);
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 64; i++) {
       const d = new THREE.Mesh(disc, zm()), e = new THREE.Mesh(edge, zm()), r = new THREE.Mesh(ring, zm()), b = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xffffff })),
         sp = new THREE.Mesh(spg, new THREE.MeshStandardMaterial({ color: 0xbfefff, emissive: 0x2a6f9a, roughness: .15, metalness: .1, flatShading: true, transparent: true }));
       d.position.y = .05; e.position.y = .055; r.position.y = .3; for (const o of [d, e, r, b, sp]) { o.visible = false; o.renderOrder = 2; sc.add(o); } this.zonePool.push({ d, e, r, b, sp });
@@ -118,6 +118,10 @@ export class Hunt {
     for (let i = 0; i < 2; i++) { const core = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xfff8d8, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })), glow = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); core.visible = glow.visible = false; sc.add(core, glow); this.beams.push({ core, glow }); }
     // Mire Toad's tongue: a fleshy strip from the mouth, as long as the sim's m.tl.
     this.tongue = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0xd9566a, roughness: .35, emissive: 0x4a0f18 })); this.tongue.visible = false; sc.add(this.tongue);
+    // Prism Colossus: flying crystal fists and the wheeling head shards, placed from m.fp / m.op.
+    const crm = new THREE.MeshStandardMaterial({ color: 0xd6b8ff, emissive: 0x6a34c0, roughness: .2, metalness: .1, flatShading: true });
+    this.fists = [0, 1].map(() => { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(.9, 0), crm); o.visible = false; sc.add(o); return o; });
+    this.shards = Array.from({ length: 6 }, () => { const o = new THREE.Mesh(new THREE.OctahedronGeometry(.75, 0), crm); o.scale.set(.8, 1.6, .8); o.visible = false; sc.add(o); return o; });
     this.lungeStreak = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffa03a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })); this.lungeStreak.visible = false; sc.add(this.lungeStreak);
     // Storm Pangolin's chain: jagged bolt pieces along m.chain, faint while it aims, bright when it strikes.
     this.chainBolts = [];
@@ -401,6 +405,11 @@ export class Hunt {
         const fade = Math.min(1, left * 2); z.e.visible = true; z.e.position.set(q.x, .055, q.z); z.e.scale.set(q.r, 1, q.r); z.e.material.color.setHex(col); z.e.material.opacity = (.55 + Math.sin(now * 5 + i) * .15) * fade;
         z.d.material.color.setHex(0x4fae1c); z.d.material.opacity = (.2 + Math.sin(now * 6 + i) * .04) * fade; return;
       }
+      // Prism Colossus pillar: a violet crystal column that shoots up, stands, and sinks away.
+      if (q.k === 'pillar' && q.t >= q.d) { const u = q.t - q.d, h = 3.4 * Math.min(1, u * 8) * Math.min(1, (q.d + q.life - q.t) * 4);
+        z.sp.visible = true; z.sp.position.set(q.x, 0, q.z); z.sp.rotation.set(Math.sin(i * 7.1) * .08, i * 1.3, Math.sin(i * 3.3) * .08); z.sp.scale.set(q.r * .85, Math.max(.01, h), q.r * .85);
+        z.sp.material.opacity = .92; z.sp.material.color.setHex(0xd6b8ff); z.sp.material.emissive.setHex(0x5a2aa0);
+        z.e.visible = true; z.e.position.set(q.x, .055, q.z); z.e.scale.set(q.r, 1, q.r); z.e.material.color.setHex(col); z.e.material.opacity = .5; return; }
       // Warning disc fills toward detonation; the edge ring marks the full radius.
       const boom = q.t >= q.d, fade = boom ? 1 - (q.t - q.d) / (q.k === 'spike' ? .8 : .35) : 1;
       z.d.visible = z.e.visible = true; z.d.position.set(q.x, .05, q.z); z.e.position.set(q.x, .055, q.z);
@@ -408,7 +417,7 @@ export class Hunt {
       z.d.material.color.setHex(boom ? 0xffffff : 0xff3a22); z.d.material.opacity = boom ? .55 * fade : .14 + .32 * k; z.e.material.color.setHex(col); z.e.material.opacity = boom ? .6 * fade : .7;
       if (boom && q.k === 'spike') { const u = (q.t - q.d) / .8, h = q.r * 2.6 * Math.min(1, u * 4); z.sp.visible = true; z.sp.position.set(q.x, 0, q.z); z.sp.rotation.set(Math.sin(i * 7.1) * .25, i * 1.3, Math.sin(i * 3.3) * .25); z.sp.scale.set(q.r, h, q.r); z.sp.material.opacity = Math.min(1, (1 - u) * 3);
         // Ice spikes stay pale blue; a lava geyser (Magma Hydra) is a glowing orange column.
-        const lava = q.fx === 'fire'; z.sp.material.color.setHex(lava ? 0xff7a2a : 0xbfefff); z.sp.material.emissive.setHex(lava ? 0xc03a08 : 0x2a6f9a); }
+        const lava = q.fx === 'fire', cry = q.fx === 'crystal'; z.sp.material.color.setHex(lava ? 0xff7a2a : cry ? 0xd6b8ff : 0xbfefff); z.sp.material.emissive.setHex(lava ? 0xc03a08 : cry ? 0x5a2aa0 : 0x2a6f9a); }
       if (boom) return;
       // Something falls onto the zone: an arcing glob/bubble from its source, or a shard from the sky.
       if (q.sx !== undefined) { const y0 = this.def.dims.h * this.def.scale; z.b.visible = true; z.b.position.set(lerp(q.sx, q.x, k), y0 * (1 - k) + Math.sin(k * PI) * 7, lerp(q.sz, q.z, k)); z.b.scale.setScalar(q.k === 'pool' ? .6 : .5); z.b.material.color.setHex(q.k === 'pool' ? 0x7dff3a : col); }
@@ -443,6 +452,10 @@ export class Hunt {
       // Each streak points along its inward spiral path, longer at the rim.
       o.position.set(x, y, z); o.rotation.set(0, ang + PI / 2 + .55, 0, 'YXZ'); o.scale.set(1, 1, 1.2 + f * 2.4);
     });
+    const fp = m.state === 'atk' && m.ak === 'fist' ? m.fp || [] : [], fy = (this.def.dims.armZ ? 2.2 : 2) * this.def.scale, tnow = performance.now() / 1000;
+    this.fists.forEach((o, i) => { o.visible = i * 2 < fp.length; if (o.visible) { o.position.set(fp[i * 2], fy, fp[i * 2 + 1]); o.rotation.set(tnow * 9, tnow * 7 + i, 0); } });
+    const op = m.state === 'atk' && m.ak === 'orbit' ? m.op || [] : [];
+    this.shards.forEach((o, i) => { o.visible = i * 2 < op.length; if (o.visible) { o.position.set(op[i * 2], 2.2 + Math.sin(tnow * 4 + i) * .25, op[i * 2 + 1]); o.rotation.set(.3, tnow * 6 + i, 0); } });
     // Magma Hydra's strike: a faint line while a head takes aim, a burning streak as it lands.
     const lg = m.state === 'atk' && m.ak === 'lunge' && A ? m.lg : null, ls = this.lungeStreak; ls.visible = !!lg;
     if (lg) { const since = m.t - A.w * er - lg[4], hot = since >= 0 && since < .22, dx = lg[2] - lg[0], dz = lg[3] - lg[1], L = Math.hypot(dx, dz), w = hot ? .9 : .12;

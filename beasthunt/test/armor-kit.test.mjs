@@ -21,7 +21,7 @@ function dressed(skin,tier){const m=clone(SKINS[skin].scene);const kit=attachArm
 
 test('armor pieces grow tier by tier on every hunter',()=>{
  for(const skin of Object.keys(ARMOR_FIT)){let last=0;
-  for(let tier=1;tier<=14;tier++){const {m,kit}=dressed(skin,tier);assert.ok(kit,skin+' kit');const n=pieces(m);assert.ok(n>last||(tier>1&&n>=last),skin+' tier '+tier+': '+n+' after '+last);last=n;}
+  for(let tier=1;tier<=15;tier++){const {m,kit}=dressed(skin,tier);assert.ok(kit,skin+' kit');const n=pieces(m);assert.ok(n>last||(tier>1&&n>=last),skin+' tier '+tier+': '+n+' after '+last);last=n;}
   assert.ok(last>=20,skin+' tier 10 pieces '+last);}
  assert.equal(armorPieces(1).pauldrons,false);assert.equal(armorPieces(2).pauldrons,true);assert.equal(armorPieces(10).wisp,true);assert.equal(armorPieces(9).spikes,3);
 });
