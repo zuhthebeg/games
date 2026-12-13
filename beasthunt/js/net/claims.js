@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf } from '../data.js?v=20261213bh29';
+import { WTYPES, ATK, DMG_SCALE, moveOf } from '../data.js?v=20261213bh30';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -7,6 +7,11 @@ const interrupts=new Set(['roll','charge','guard','drink','hit','down','stun','d
 // These are playback bounds, never an arrival-time cooldown.
 const CHAIN_GRACE=9, CHAIN_SLACK=6;
 const spacing=a=>Math.floor((a.multi>1?(a.h1-a.h0)/(a.multi-1):a.dur*.65)*60);
+// Contact-to-contact floor from one melee move to the next: the next may start at 65% of
+// the first, and each lands at its own h0. A combo that steps from a slow-landing move
+// into a quick one (GS 1.1s -> light) lands sooner than 65% of the first move's length,
+// so take the smaller of the two floors. Bow claims carry start ticks and keep spacing().
+const gap=(a,b)=>a.shot||b.shot?spacing(a):Math.min(spacing(a),Math.floor(Math.max(0,a.dur*.65-a.h0+b.h0)*60));
 export class HitClaims {
   constructor(hunt=null) {
     this.hunt=hunt;this.history=[];this.sequences=new Map();this.moves=new Map();this.shots=new Map();
@@ -120,7 +125,7 @@ export class HitClaims {
     }
     // One sender+weapon lane, including heavy and all graded normal IDs.
     // Preserve the longer heavy gap as well as bow's release dedup floor.
-    if(entries.some(e=>actionTick>=e.tick?actionTick-e.tick<spacing(e.move):e.tick-actionTick<spacing(move)))return no('interval');
+    if(entries.some(e=>actionTick>=e.tick?actionTick-e.tick<gap(e.move,move):e.tick-actionTick<gap(move,e.move)))return no('interval');
     const chain=(this.chains.get(key)||[]).filter(e=>e.tick>=sim.tick-180);
     const prev=chain.filter(e=>e.tick<actionTick).at(-1);
     // GS B's initial other-arm strike (3) is legal without a prior A strike.

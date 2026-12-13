@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules } from './data.js?v=20261213bh29';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules } from './data.js?v=20261213bh30';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -8,14 +8,33 @@ export const FIXED_DT = 1 / 60;
 // Optional edgeAgeMs maps combat edge names to age at sampling (default 0).
 // This plain replay input preserves the original total 260ms press deadline.
 export const neutralInput = () => ({ moveX: 0, moveZ: 0, aimYaw: 0, light: false, heavy: false, dodge: false, potion: false, lock: false, heavyHeld: false, sprint: false });
-// Nearest living hunter; a damage contribution in the last 5 seconds reduces
-// effective distance by 25%. Stable array order breaks exact ties.
+// Monster focus in a party (2026-12-13). With one hunter it is always that hunter.
+// Otherwise each hunter is scored by
+//   threat share  - damage dealt, halving every THREAT_HALF seconds, over the party total
+//   + closeness   - up to NEAR_W for a hunter at the monster, nothing past NEAR_R
+//   + neglect     - grows the longer the monster has not looked at that hunter, so a
+//                   bow at the back is turned on every so often even while a blade tanks
+//   + keep        - a small bonus for the current target, so it does not flicker.
+// A new target is held at least FOCUS_HOLD seconds (m.tgtLock). Before anyone has
+// dealt damage the nearest hunter wins, as before. Everything is a function of the
+// world's own state and tick, so every co-op screen agrees.
+export const THREAT_HALF = 8, NEAR_W = .35, NEAR_R = 30, NEGLECT_W = .03, NEGLECT_MAX = .45, KEEP_W = .1, FOCUS_HOLD = 6;
+export function threatOf(p, tick) { return p.threat ? p.threat * Math.pow(.5, (tick - p.threatTick) / (THREAT_HALF * 60)) : 0; }
+export function addThreat(p, dmg, tick) { p.threat = threatOf(p, tick) + dmg; p.threatTick = tick; }
 export function selectTarget(players, monster, tick) {
-  let best = null, score = Infinity;
-  for (const p of players) { if (p.state === 'dead') continue;
-    const d = Math.hypot(p.x - monster.x, p.z - monster.z) * (tick - p.lastDamageTick <= 300 ? .75 : 1);
-    if (d < score) { best = p; score = d; }
-  }
+  const alive = players.filter((p) => p.state !== 'dead');
+  if (alive.length <= 1) return alive[0] ?? null;
+  const cur = alive.find((p) => p.id === monster.targetId);
+  if (cur && monster.tgtLock > tick) return cur;
+  const th = alive.map((p) => threatOf(p, tick)), total = th.reduce((a, b) => a + b, 0);
+  let best = null, score = -Infinity;
+  alive.forEach((p, i) => {
+    const d = Math.hypot(p.x - monster.x, p.z - monster.z);
+    let v = NEAR_W * Math.max(0, 1 - d / NEAR_R) + (p === cur ? KEEP_W : 0);
+    // Neglect only counts for a hunter who is fighting (at least 5% of the threat), so an idle one is left alone.
+    if (total > 0) v += th[i] / total + (th[i] >= total * .05 ? Math.min(NEGLECT_MAX, NEGLECT_W * Math.max(0, tick - (p.seenTick ?? tick)) / 60) : 0);
+    if (v > score + 1e-9) { best = p; score = v; }
+  });
   return best;
 }
 export const R_ARENA = 42;
@@ -584,7 +603,7 @@ export class Sim {
     if (this.network?.role === 'owner') return this.claimHit(part,raw,x,z,mv,moveId,actionTick,hy);
     const m = this.m, d = this.def; if (m.state === 'dead') return;
     const mult = d.parts[part] * (m.state === 'topple' ? 1.1 : 1) * (m.guard ? (m.broke.tail ? .6 : .2) : 1), dmg = Math.max(1, Math.round(raw * mult * (.95 + this.random() * .1)));
-    m.hp -= dmg; this.dmgDealt += dmg; this.p.lastDamageTick = this.tick; this.p.contribution += dmg; m.stag += dmg; const y = hy ?? this.hitY(part), weak = mult >= 1.2;
+    m.hp -= dmg; this.dmgDealt += dmg; this.p.lastDamageTick = this.tick; this.p.contribution += dmg; if (this.players.length > 1) addThreat(this.p, dmg, this.tick); m.stag += dmg; const y = hy ?? this.hitY(part), weak = mult >= 1.2;
     this.emit('hit', { x, y: y + .6, z, damage: dmg, cls: weak ? 'weak' : mult < .9 ? 'dull' : '', playerId: this.p.id });
     this.burst(weak ? 'weak' : 'spark', x, y, z, mv > 1.4 ? 12 : 6, mv > 1.4 ? 7 : 4.5, .35);
     this.sound(mv > 1.4 ? 'hitBig' : 'hit'); if (weak) this.sound('weak');
@@ -650,6 +669,8 @@ export class Sim {
     if (this.network?.role === 'owner') this.activeId = this.network.localId;
     else { const target=selectTarget(this.players, this.m, this.tick);
       if(this.network?.role==='world' && !target && !['atk','roar','dead'].includes(this.m.state)){this.m.targetId=null;this.m.moving=0;return;}
+      // A switch commits the monster for a while; the one it looks at is no longer neglected.
+      if (target && this.players.length > 1) { if (target.id !== this.m.targetId) this.m.tgtLock = this.tick + FOCUS_HOLD * 60; for (const h of this.players) if (h === target || h.seenTick === undefined) h.seenTick = this.tick; }
       this.activeId = target?.id ?? this.activeId; this.m.targetId = this.activeId; }
     const m = this.m, d = this.def, p = this.p, s = d.scale; if (m.state === 'dead') { m.t += dt; return; }
     const spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1), dx = p.x - m.x, dz = p.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);

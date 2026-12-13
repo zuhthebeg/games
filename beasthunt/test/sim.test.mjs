@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import { Sim, selectTarget, neutralInput } from '../js/sim.js';
+import { Sim, selectTarget, neutralInput, addThreat, threatOf, THREAT_HALF } from '../js/sim.js';
 import { QUESTS } from '../js/data.js';
 import { FixedClock, interpolatePose } from '../js/fixed.js';
 
@@ -46,15 +46,34 @@ test('two independent loadouts/inputs, replay and snapshot',()=>{
   assert.equal(hash(a),hash(b));assert.ok(a.players.every(p=>p.contribution>0));
   assert.notEqual(a.players[0].x,a.players[1].x);assert.equal(a.players[1].weapon,'bow');
 });
-test('target: nearest, recent damage, expired contribution, dead exclusion, stable ties',()=>{
+test('target: nearest before any damage, dead exclusion, stable ties, solo always the one hunter',()=>{
   const s=new Sim(QUESTS[0],save('gs'));const a=s.players[0],b=s.addPlayer('b',save('db'));
   s.m.x=s.m.z=0;a.x=10;a.z=0;b.x=11;b.z=0;
   assert.equal(selectTarget(s.players,s.m,100).id,a.id);
-  b.lastDamageTick=99;assert.equal(selectTarget(s.players,s.m,100).id,b.id);
-  assert.equal(selectTarget(s.players,s.m,400).id,a.id);
   a.state='dead';assert.equal(selectTarget(s.players,s.m,400).id,b.id);
   a.state='idle';b.x=10;assert.equal(selectTarget(s.players,s.m,400).id,a.id);
   b.state=a.state='dead';assert.equal(selectTarget(s.players,s.m,400),null);
+  const solo=new Sim(QUESTS[0],save('gs'));solo.p.x=40;assert.equal(selectTarget(solo.players,solo.m,0).id,'p1');
+});
+test('target: damage draws the monster, a new focus is held, threat fades',()=>{
+  const s=new Sim(QUESTS[0],save('gs'));const a=s.players[0],b=s.addPlayer('b',save('bow'));
+  s.m.x=s.m.z=0;a.x=4;a.z=0;b.x=24;b.z=0;
+  addThreat(b,500,0);assert.equal(selectTarget(s.players,s.m,0).id,b.id);
+  s.m.targetId=b.id;s.m.tgtLock=360;addThreat(a,5000,10);assert.equal(selectTarget(s.players,s.m,100).id,b.id);
+  assert.equal(selectTarget(s.players,s.m,400).id,a.id);
+  assert.ok(threatOf(a,10+THREAT_HALF*60)<2501&&threatOf(a,10+THREAT_HALF*60)>2499);
+});
+test('co-op: a bow at the back is turned on every so often while a blade tanks up close',()=>{
+  const s=new Sim(QUESTS[0],save('gs'),3);const a=s.players[0],b=s.addPlayer('b',save('bow'));
+  s.network=undefined;let onBow=0,switches=0,last=null;const idle=s.addPlayer('c',save('gs'));
+  for(let t=0;t<60*90;t++){
+    s.m.x=s.m.z=0;a.x=4;a.z=0;b.x=0;b.z=24;idle.x=-6;idle.z=0;a.hp=b.hp=idle.hp=1e6;
+    if(t%30===0){addThreat(a,60,s.tick);addThreat(b,60,s.tick);}
+    s.updMon(1/60);s.tick++;
+    if(s.m.targetId==='b')onBow++;if(s.m.targetId!==last){switches++;last=s.m.targetId;}
+    assert.notEqual(s.m.targetId,'c');
+  }
+  assert.ok(onBow>60*15,'bow focused '+onBow/60+'s of 90');assert.ok(onBow<60*60,'blade still tanks most');assert.ok(switches<20,'no flicker: '+switches);
 });
 test('shared three-cart limit, individual respawn and party failure',()=>{
   const s=new Sim(QUESTS[0],save('gs'));const b=s.addPlayer('b',save('db')),a=s.players[0];
@@ -113,7 +132,7 @@ test('render interpolation uses shortest yaw and never mutates sim state',()=>{
 test('sim dependency graph contains no three/DOM/audio/platform randomness',()=>{
   const sim=fs.readFileSync(new URL('../js/sim.js',import.meta.url),'utf8');
   assert.doesNotMatch(sim,/\b(?:THREE|window|document|performance|requestAnimationFrame)\b|Math\.random|from\s+['"][^'"]*(?:three|models|audio|input)/);
-  const imports=[...sim.matchAll(/from\s+['"]([^'"]+)/g)].map(m=>m[1]);assert.deepEqual(imports,['./data.js?v=20261213bh29']);
+  const imports=[...sim.matchAll(/from\s+['"]([^'"]+)/g)].map(m=>m[1]);assert.deepEqual(imports,['./data.js?v=20261213bh30']);
 });
 
 test('live snapshot preserves charged moves, hitstop, enemy shots and arrow ownership',()=>{

@@ -1,14 +1,14 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh29';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh30';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh29';
+import { Coop } from './net/coop.js?v=20261213bh30';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh29';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh30';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh29';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh29';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh30';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh30';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
