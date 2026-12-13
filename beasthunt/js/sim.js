@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules } from './data.js?v=20261213bh22';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules } from './data.js?v=20261213bh23';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -81,6 +81,8 @@ const SWING_ANY = [.3, 3.0];
 // A downed monster lies low; a flinch bends it down a little.
 const POSE_LOW = { topple: .45, flinch: .85 };
 // Arrows: muzzle height, speed and spread (radians) by draw.
+// Camera pitch range mapped top-to-bottom of the monster, and how much height counts against bearing.
+export const AIM_PITCH = [.08, .7, .9];
 export const ARROW = { y: 1.45, speed: 70, spread: .065, full: .02, counter: .01 };
 
 export class Sim {
@@ -237,13 +239,18 @@ export class Sim {
   // The part the hunter's camera points at: least angle off the aim ray beyond
   // part of its own apparent width, nearer first on ties (face-on: head before
   // body). An aim that points well off the monster falls back to its centre.
-  aimPart(p = this.p, yaw = p.input?.aimYaw ?? p.yaw) {
+  aimPart(p = this.p, yaw = p.input?.aimYaw ?? p.yaw, pitch = p.input?.aimPitch) {
     const m = this.m; if (m.state === 'dead') return null;
-    const toM = Math.atan2(m.x - p.x, m.z - p.z); let best = null, bs = 1e9, span = 0;
-    for (const c of this.mParts()) {
+    const toM = Math.atan2(m.x - p.x, m.z - p.z), parts = this.mParts(); let best = null, bs = 1e9, span = 0, top = 0;
+    for (const c of parts) top = Math.max(top, this.partBand(c.n)[1]);
+    // Camera pitch picks a height: level aims high (head), looking down aims low (legs).
+    const ty = Number.isFinite(pitch) ? top * (1 - clamp((pitch - AIM_PITCH[0]) / (AIM_PITCH[1] - AIM_PITCH[0]), 0, 1)) : null;
+    for (const c of parts) {
       const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz) || 1e-3, b = Math.atan2(dx, dz), half = Math.asin(Math.min(1, c.r / Math.max(d, c.r)));
       span = Math.max(span, Math.abs(angDiff(b, toM)) + half);
-      const s = Math.max(0, Math.abs(angDiff(b, yaw)) - half * .6) + d * .004; if (s < bs) { bs = s; best = c; }
+      let s = Math.max(0, Math.abs(angDiff(b, yaw)) - half * .6) + d * .004;
+      if (ty !== null) { const [y0, y1] = this.partBand(c.n); s += Math.max(0, y0 - ty, ty - y1) / Math.max(top, 1) * AIM_PITCH[2]; }
+      if (s < bs) { bs = s; best = c; }
     }
     return Math.abs(angDiff(yaw, toM)) <= span + .35 ? best : null;
   }
@@ -431,14 +438,14 @@ export class Sim {
   }
   meleeHit(a) {
     const p = this.p; if (this.m.state === 'dead' || this.m.air || this.m.under) return false;
-    const [lo, hi] = this.swingBand(a); let best = null, bd = 1e9, by = 0;
+    const [lo, hi] = this.swingBand(a), aim = this.lock ? this.aimPart(p)?.n : null; let best = null, bd = 1e9, by = 0;
     for (const c of this.mParts()) {
       const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz); if (d > a.reach + c.r) continue;
       const ad = Math.abs(angDiff(Math.atan2(dx, dz), p.yaw)), slack = Math.asin(Math.min(1, c.r / Math.max(d, c.r)));
       if (ad > a.arc / 2 + slack) continue;
       // Out of this swing's reach in height (a sweep under a raised head, an overhead over a low tail).
       const [y0, y1] = this.partBand(c.n); if (y1 < lo || y0 > hi) continue;
-      const sd = d - c.r + ad * .6; if (sd < bd) { bd = sd; best = c; by = (Math.max(y0, lo) + Math.min(y1, hi)) / 2; }
+      const sd = d - c.r + ad * .6 - (c.n === aim ? 1.5 : 0); if (sd < bd) { bd = sd; best = c; by = (Math.max(y0, lo) + Math.min(y1, hi)) / 2; }
     }
     if (!best) return false;
     const dx = best.x - p.x, dz = best.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - best.r * .7) / d;

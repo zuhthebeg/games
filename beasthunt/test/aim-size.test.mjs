@@ -43,3 +43,9 @@ test('a bigger monster is bigger, tougher and hits harder; size 1 is unchanged',
  assert.ok(b.mParts().find(p=>p.n==='body').r>a.mParts().find(p=>p.n==='body').r);
 });
 test('co-op wire carries the plan size under a new protocol version',()=>{assert.equal(VERSION,16);});
+test('camera pitch picks the height: level aims at the head, looking down aims at the legs',()=>{
+ const s=new Sim(quest('q2'),save('gs'),5),p=facing(s),toM=Math.atan2(s.m.x-p.x,s.m.z-p.z);
+ assert.equal(s.aimPart(p,toM,.08).n,'head');assert.equal(s.aimPart(p,toM,.75).n,'legs');
+ p.input={aimYaw:toM,aimPitch:.75};let part;s.hitMonster=n=>part=n;
+ s.p.yaw=s.aimYawAt(p);s.meleeHit(WTYPES.gs.light[0]);assert.equal(part,'legs','a locked overhead lands on the aimed legs');
+});

@@ -7,14 +7,14 @@
       "monsterHP": 1622
     },
     "gs:42": {
-      "sha256": "5491ebda76ab153ac4e92b1b36bed672ddf8346902764d0e3f821e151167809d",
+      "sha256": "f6d2ed565cbfa109e61a0c38d5d16266f081b7f8257839625599a62d1a4f9416",
       "hp": 24,
-      "monsterHP": 1500
+      "monsterHP": 1498
     },
     "gs:999": {
-      "sha256": "75e536984bb2d3d851edd1b94f2de555726e4be5238bb53265f08ae28accb828",
+      "sha256": "08f593ee3093cfddd1a69ded8fbab5f0bdc1aa6c416e5c7a16b70d703e92de6b",
       "hp": 24,
-      "monsterHP": 1471
+      "monsterHP": 1455
     },
     "db:1": {
       "sha256": "c1160aa1b7cb6af7e7de20e879a8fdc8592205b5f70f80e2e021219635f31fa2",

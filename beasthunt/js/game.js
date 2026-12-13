@@ -1,20 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh22';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh23';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh22';
+import { VERSION } from './net/protocol.js?v=20261213bh23';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh22';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh23';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh22';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh22';
+import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh23';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh23';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh22';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh22';
+import { GSSoundView } from './gs-sound.js?v=20261213bh23';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh23';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh22';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh23';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -397,8 +397,8 @@ export class Hunt {
     this.ticker.advance(restored ? 0 : this.session?.recovery?.phase==='active'?Math.min(rdt,1/60):rdt, () => {
       this.fixedSteps++;
       this.previous = this.sim.snapshot();
-      if (this.session) this.presentEvents(this.session.tick(this.in.sample(this.cy), performance.now()));
-      else { this.sim.step({ [this.localId]: this.in.sample(this.cy) }); this.presentEvents(); }
+      if (this.session) this.presentEvents(this.session.tick(this.in.sample(this.cy, this.cp), performance.now()));
+      else { this.sim.step({ [this.localId]: this.in.sample(this.cy, this.cp) }); this.presentEvents(); }
     });
     // Wall-time view pause only: fixed ticks and input above always continue.
     if ((this.impactStop || 0) > 0) { this.impactStop = Math.max(0,this.impactStop-rdt); this.updHud(); return; }
@@ -549,7 +549,7 @@ export class Hunt {
     const p = this.p, m = this.m, lk = this.in.takeLook(), view = this.view || {}, sens = (this.in.isTouch ? .0052 : .0026) * (view.sens ?? 1);
     this.cy -= lk.x * sens; this.cp = clamp(this.cp + lk.y * sens * (view.invertY ? -1 : 1), .06, 1.15);
     let dist = this.cd;
-    if (this.lock && m.state !== 'dead') { const dm = Math.hypot(m.x - p.x, m.z - p.z), c = this.sim.aimPart(p, this.cy) || m; if (dm > 2.5) this.cy = turn(this.cy, Math.atan2(c.x - p.x, c.z - p.z), 3.2 * dt * (Math.abs(lk.x) > 0 ? 0 : 1)); dist += clamp(dm * .12, 0, 3.5); }
+    if (this.lock && m.state !== 'dead') { const dm = Math.hypot(m.x - p.x, m.z - p.z), c = this.sim.aimPart(p, this.cy, this.cp) || m; if (dm > 2.5) this.cy = turn(this.cy, Math.atan2(c.x - p.x, c.z - p.z), 3.2 * dt * (Math.abs(lk.x) > 0 ? 0 : 1)); dist += clamp(dm * .12, 0, 3.5); }
     const tk = snap ? 1 : 1 - Math.exp(-11 * dt); this.ct.x = lerp(this.ct.x, p.x, tk); this.ct.z = lerp(this.ct.z, p.z, tk);
     const fx = Math.sin(this.cy), fz = Math.cos(this.cy), ch = Math.cos(this.cp), sh = this.shake * (view.shake ?? 1); this.shake = Math.max(0, this.shake - (this.impactStop>0?0:dt) * 2.4);
     this.cam.position.set(this.ct.x - fx * dist * ch + (Math.random() - .5) * sh * .5, 1.7 + dist * Math.sin(this.cp) + (Math.random() - .5) * sh * .5, this.ct.z - fz * dist * ch);
@@ -562,7 +562,7 @@ export class Hunt {
   // Locked: a mark on the part the camera points at (where the next blow goes).
   updAimMark() {
     const mk = this.aimMark; if (!mk) return;
-    const p = this.p, m = this.m, c = this.lock && m.state !== 'dead' && !m.under && !this.over ? this.sim.aimPart(p, this.cy) : null;
+    const p = this.p, m = this.m, c = this.lock && m.state !== 'dead' && !m.under && !this.over ? this.sim.aimPart(p, this.cy, this.cp) : null;
     mk.visible = !!c; if (!c) return;
     const [y0, y1] = this.sim.partBand(c.n), y = (y0 + Math.min(y1, y0 + 2.4)) / 2, k = this.aimK = lerp(this.aimK ?? 1, this.aimLast === c.n ? 1 : 1.6, .25);
     this.aimLast = c.n;

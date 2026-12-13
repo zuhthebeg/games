@@ -73,11 +73,11 @@ export class Input {
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
     return { x, y };
   }
-  sample(yaw) {
+  sample(yaw, pitch) {
     const mv = this.move(), now = performance.now(), edgeAgeMs = {};
     for (const [edge, action] of [['light','attack'],['heavy','heavy'],['dodge','roll'],['potion','potion']])
       edgeAgeMs[edge] = Math.max(0, now - (this.pressed[action] || 0));
-    return { moveX: Math.round(mv.x*127), moveZ: Math.round(mv.y*127), aimYaw: yaw,
+    return { moveX: Math.round(mv.x*127), moveZ: Math.round(mv.y*127), aimYaw: yaw, ...(Number.isFinite(pitch) ? { aimPitch: pitch } : {}),
       light: this.take('attack'), heavy: this.take('heavy'), dodge: this.take('roll'), potion: this.take('potion'), lock: this.take('lock'),
       edgeAgeMs, ...(Number.isFinite(this.heavyHoldMs)?{heavyHoldMs:this.heavyHoldMs}:{}), attackHeld: !!this.held.attack, heavyHeld: !!this.held.heavy, sprint: !!this.held.sprint };
   }
