@@ -184,6 +184,10 @@ Object.assign(D.en, { w_hm: 'Hammer', w_ln: 'Lance', ko: 'Knocked Out!', c_heavy
   practice_attack_hm: '3-hit combo · Short charge: slam · Long hold: spin, release to swing', practice_attack_ln: '3 thrusts · Hold to guard · Charge heavy, release to dash' });
 Object.assign(D['zh-TW'], { w_hm: '鐵鎚', w_ln: '騎槍', ko: '擊暈！', c_heavy_hm: '長按：放開砸地 · 再長按旋轉 → 放開橫掃', c_heavy_ln: '長按：舉盾蓄力 → 放開衝刺突刺', c_atk_ln: '三段突刺 · 長按舉盾防禦',
   practice_attack_hm: '三段普通攻擊 · 短蓄力砸地 · 長按旋轉，放開橫掃', practice_attack_ln: '三段突刺 · 長按防禦 · 蓄力重擊放開衝刺' });
+// Armor looks (2026-12-13): what the next forged tier adds to the hunter's body.
+Object.assign(D.ko, { look_next: '다음 외형', look_2: '어깨 갑옷', look_3: '강철 팔보호대·테두리', look_4: '겹어깨판·목 보호대', look_5: '금장 장식·보석', look_6: '어깨 가시', look_7: '빛나는 문양', look_8: '머리 장식', look_9: '큰 어깨판·세 번째 가시', look_10: '따라다니는 등불 정령' });
+Object.assign(D.en, { look_next: 'Next look', look_2: 'Shoulder plates', look_3: 'Steel bracers and rims', look_4: 'Layered pauldrons and neck guard', look_5: 'Gold trim and gems', look_6: 'Shoulder spikes', look_7: 'Glowing runes', look_8: 'Circlet', look_9: 'Great pauldrons and a third spike', look_10: 'A lantern wisp that follows you' });
+Object.assign(D['zh-TW'], { look_next: '下一階外觀', look_2: '肩甲', look_3: '鋼製護腕與鑲邊', look_4: '疊層肩甲與護頸', look_5: '金飾與寶石', look_6: '肩部尖刺', look_7: '發光紋樣', look_8: '頭飾', look_9: '巨型肩甲與第三根尖刺', look_10: '隨身環繞的燈火精靈' });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
 try {

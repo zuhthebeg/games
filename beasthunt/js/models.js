@@ -1,16 +1,17 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh24';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh25';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261213bh24';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261213bh24';
-import { buildDualBlade } from './db-blade.js?v=20261213bh24';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261213bh24';
-import { syncHunterHammer } from './hammer-motion.js?v=20261213bh24';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261213bh24';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261213bh25';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261213bh25';
+import { buildDualBlade } from './db-blade.js?v=20261213bh25';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261213bh25';
+import { syncHunterHammer } from './hammer-motion.js?v=20261213bh25';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261213bh25';
+import { attachArmorKit } from './armor-kit.js?v=20261213bh25';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -162,6 +163,7 @@ export function buildHunterBow(wTier,aTier) {
   const model=cloneSkeleton(asset.scene);
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>erika?source.clone():paladinMaterial(source,aTier));if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   model.updateMatrixWorld(true);
+  if(erika)attachArmorKit(model,aTier,'erika',ARMOR_COL[aTier-1]);
   const bow=hunterBowProp(M(0x283238),M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),M(WPN_COL[wTier-1],{metalness:.6,roughness:.3}));
   const next=createBowMotion(model,asset.animations,bow,{erika});
   H.bow?.mixer.stopAllAction();if(H.bow)H.bow.mixer.uncacheRoot(H.bow.model);
@@ -195,6 +197,7 @@ export function buildHunterDb(wTier,aTier) {
   const model=cloneSkeleton(asset.scene);
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>arissa?source.clone():paladinMaterial(source,aTier));if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   model.updateMatrixWorld(true);
+  if(arissa)attachArmorKit(model,aTier,'arissa',ARMOR_COL[aTier-1]);
   const db={};
   for(const side of ['Right','Left']){
    // Curved diamond-section blade with guard and pommel (tip along -Y).
@@ -226,6 +229,7 @@ export function buildHunterGS(wTier,aTier) {
   const model=cloneSkeleton(asset.scene);
   // Existing scene disposal owns its resources, never the cached template.
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>source.clone());if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
+  attachArmorKit(model,aTier,'maria',ARMOR_COL[aTier-1]);
   const sword=hunterBlade(G(),2.12,.23,M(0x283238),M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),M(WPN_COL[wTier-1],{metalness:.6,roughness:.3}),true);
   sword.rotation.set(0,0,0);
   H.gs=createGSMotion(model,asset.animations,sword,{maria:true});
@@ -243,6 +247,7 @@ export function buildHunterHammer(wTier,aTier) {
   if(!asset)return H;
   const model=cloneSkeleton(asset.scene);
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>source.clone());if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
+  attachArmorKit(model,aTier,'maria',ARMOR_COL[aTier-1]);
   const hammer=buildHammer(WPN_COL[wTier-1],aTier>=5?0xe8c35a:0xc6a77b);
   H.gs=createGSMotion(model,asset.animations,hammer,{maria:true,slamLen:2.05,slamFloor:.42});
   for(const c of [...H.root.children]){H.root.remove(c);c.traverse(o=>{o.geometry?.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());});}
