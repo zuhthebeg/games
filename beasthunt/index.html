@@ -72,7 +72,7 @@ h1 .claw{position:absolute;left:-.12em;top:-.18em;width:1.9em;height:1em;z-index
 #shards::before{content:"";width:10px;height:10px;margin-right:6px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 8px var(--gold)}
 
 /* hero caption: the selected monster, over the scene */
-#hero{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;pointer-events:none;padding:0 4px}
+#hero{order:1;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;pointer-events:none;padding:0 4px}
 #heroCh{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.28em;color:var(--gold);text-shadow:0 1px 3px #000}
 #heroCh::before,#heroCh::after{content:"";height:1px;width:clamp(18px,6vw,60px);background:linear-gradient(90deg,transparent,var(--gold))}#heroCh::after{transform:scaleX(-1)}
 #heroName{font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-size:clamp(40px,12vw,96px);line-height:1;margin:4px 0 2px;letter-spacing:.04em;color:#fff6e2;text-shadow:0 4px 0 #000,0 0 34px rgba(0,0,0,.85),0 0 60px var(--biome,rgba(233,196,106,.35))}
@@ -81,7 +81,7 @@ h1 .claw{position:absolute;left:-.12em;top:-.18em;width:1.9em;height:1em;z-index
 #heroStory.full{-webkit-line-clamp:unset}
 
 /* quest / forge panel */
-#side{flex-shrink:0;display:flex;flex-direction:column;min-height:0}
+#side{order:2;flex-shrink:0;display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;gap:4px}
 .tab{padding:8px 18px;font-size:16px;background:rgba(22,18,15,.55);border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;color:#a89880}
 .tab.on{background:var(--panel);color:var(--gold)}
@@ -104,7 +104,7 @@ h1 .claw{position:absolute;left:-.12em;top:-.18em;width:1.9em;height:1em;z-index
 .q .qok{position:absolute;right:7px;bottom:7px;font-size:11px;color:var(--green)}
 
 /* hunt panel: briefing, gear, depart */
-#hunt{flex-shrink:0;display:flex;flex-direction:column;gap:7px;min-height:0}
+#hunt{order:3;flex-shrink:0;display:flex;flex-direction:column;gap:7px;min-height:0}
 #qinfo{font-size:12px;line-height:1.45;color:#cdbfa6}
 .qtags{display:flex;flex-wrap:wrap;gap:5px}
 .tg{display:inline-flex;gap:5px;align-items:baseline;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #4a3c2b;font-size:12px;color:var(--bone)}
@@ -141,6 +141,8 @@ h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
 #controls span{display:contents}#controls span>*{padding:7px 4px;border-bottom:1px solid #33291f}
 #controls em{font-style:normal;color:#cdbfa6}#controls b{color:var(--gold);font-weight:400;text-align:right}
 
+/* portrait phones: icons on their own row, the logo centred under them */
+@media (max-width:600px){#top{flex-direction:column;align-items:stretch;gap:4px}#chips{order:-1}#brand{text-align:center}h1{display:inline-block;font-size:clamp(28px,9vw,44px)}#sub{justify-content:center;margin-top:3px;font-size:11px}}
 /* narrow phones */
 @media (max-width:420px){.chip{padding:7px 10px;font-size:13px}#chips{gap:4px}.chip.ic,#chips .chip{height:32px}.chip.ic{width:32px}#heroStory{font-size:12px}#depart{font-size:22px;padding:11px}}
 @media (max-width:360px){#sub{display:none}}
@@ -173,7 +175,7 @@ h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
   #heroName{font-size:clamp(34px,5vw,56px)}#heroStory{-webkit-line-clamp:2;font-size:12px}#heroCh{font-size:11px}
   .q{padding:5px 10px 5px 12px}.qn{font-size:15px}.qm{display:none}
   .tab{padding:5px 14px;font-size:14px}
-  #hunt{gap:5px}.qmore{display:none}.wp{padding:4px 2px}.wp svg{width:16px;height:16px}.wp span{display:none}
+  #hunt{gap:5px}.wp{padding:4px 2px}.wp svg{width:16px;height:16px}.wp span{display:none}
   #depart{font-size:22px;padding:8px}#acts .chip{padding:5px}
 }
 
