@@ -1,16 +1,16 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh8';
-import {attachHeadCrest} from './monster-break.js?v=20261213bh8';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh8';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh9';
+import {attachHeadCrest} from './monster-break.js?v=20261213bh9';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh9';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh8';
-export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm'});
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh9';
+export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
-const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261213gw1',DuneWyrm:'20261213dw1'};
+const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261213gw1',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc1'};
 // Colour of a broken part's cracked core, per authored actor (default violet crystal).
-const CRACK={SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040};
+const CRACK={SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8};
 const cache=new Map();
 export function loadMonsterActor(id){
  const name=MONSTER_ACTORS[id];if(!name)return Promise.reject(new Error('Unknown actor'));

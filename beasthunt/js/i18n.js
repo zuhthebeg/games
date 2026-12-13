@@ -104,6 +104,11 @@ Object.assign(D.ko, {
   a_bite_mandible: '세 갈래 턱 물기', a_spit_sand: '모래 탄', a_burrow: '잠행 습격', a_quake: '지진 내려찍기',
   n_d_fang: '모래굴뱀 비늘니', n_d_horn: '모래굴뱀 턱날', n_d_blade: '모래굴뱀 삽발톱', n_d_tail: '모래굴뱀 꼬리드릴',
   part_head_wyrm: '세 갈래 턱', part_arms_wyrm: '삽 발톱', part_tail_wyrm: '꼬리 드릴', brk_head_wyrm: '턱 파괴', brk_arms_wyrm: '발톱 파괴', brk_tail_wyrm: '꼬리 드릴 파괴',
+  mon_crab: '성채게', m_k: '성채게',
+  qs_q16: '모래굴뱀이 지키던 길은 바닷가로 이어진다. 등에 낡은 요새를 짊어진 거대한 게가 빛나는 파도를 막고 서 있다. 껍데기 속에 숨으면 칼이 잘 먹히지 않으니, 먼저 성벽 꼭대기를 부수자.',
+  a_bite_pincer: '집게 찌르기', a_stomp_claws: '양 집게 내려찍기', a_sweep_claw: '집게 휘두르기', a_shell: '요새 웅크리기', a_mortar: '포탑 포격', a_scuttle: '옆걸음 돌진',
+  n_k_fang: '성채게 집게니', n_k_horn: '성채게 눈자루', n_k_blade: '성채게 집게날', n_k_tail: '성채게 성벽돌',
+  part_head_crab: '눈자루', part_arms_crab: '집게', part_tail_crab: '등 성채', brk_head_crab: '눈자루 파괴', brk_arms_crab: '집게 파괴', brk_tail_crab: '성벽 파괴',
 });
 Object.assign(D.en, {
   mon_weaver: 'Swamp Weaver', m_v: 'Weaver',
@@ -121,6 +126,11 @@ Object.assign(D.en, {
   a_bite_mandible: 'Triple-jaw bite', a_spit_sand: 'Sand shot', a_burrow: 'Ambush from below', a_quake: 'Quake slam',
   n_d_fang: 'Wyrm Scale Tooth', n_d_horn: 'Wyrm Mandible', n_d_blade: 'Wyrm Spade Claw', n_d_tail: 'Wyrm Tail Drill',
   part_head_wyrm: 'Mandibles', part_arms_wyrm: 'Spade claws', part_tail_wyrm: 'Tail drill', brk_head_wyrm: 'Mandibles Broken', brk_arms_wyrm: 'Claws Broken', brk_tail_wyrm: 'Tail Drill Broken',
+  mon_crab: 'Bastion Crab', m_k: 'Bastion Crab',
+  qs_q16: 'The road the Dune Wyrm guarded runs on to the shore. A giant crab carrying an old fortress on its back stands against the glowing tide. When it hides in its shell, blades barely bite, so break the battlements first.',
+  a_bite_pincer: 'Pincer jab', a_stomp_claws: 'Double pincer slam', a_sweep_claw: 'Pincer sweep', a_shell: 'Fortress guard', a_mortar: 'Tower mortar', a_scuttle: 'Sideways ram',
+  n_k_fang: 'Crab Pincer Tooth', n_k_horn: 'Crab Eye Stalk', n_k_blade: 'Crab Pincer Blade', n_k_tail: 'Crab Battlement Stone',
+  part_head_crab: 'Eye stalks', part_arms_crab: 'Pincers', part_tail_crab: 'Back fortress', brk_head_crab: 'Eye Stalks Broken', brk_arms_crab: 'Pincers Broken', brk_tail_crab: 'Battlements Broken',
 });
 Object.assign(D['zh-TW'], {
   mon_weaver: '毒網蛛', m_v: '毒網蛛',
@@ -138,6 +148,11 @@ Object.assign(D['zh-TW'], {
   a_bite_mandible: '三叉顎咬', a_spit_sand: '沙彈', a_burrow: '潛沙突襲', a_quake: '震地重砸',
   n_d_fang: '沙穴蛇鱗牙', n_d_horn: '沙穴蛇顎刃', n_d_blade: '沙穴蛇鏟爪', n_d_tail: '沙穴蛇尾鑽',
   part_head_wyrm: '三叉顎', part_arms_wyrm: '鏟爪', part_tail_wyrm: '尾鑽', brk_head_wyrm: '顎部破壞', brk_arms_wyrm: '鏟爪破壞', brk_tail_wyrm: '尾鑽破壞',
+  mon_crab: '堡壘蟹', m_k: '堡壘蟹',
+  qs_q16: '沙穴蛇守護的道路通往海岸。一隻背著古老要塞的巨蟹擋在發光的浪潮前。牠縮進殼裡時刀刃幾乎無效，先打碎城牆頂端吧。',
+  a_bite_pincer: '鉗擊', a_stomp_claws: '雙鉗重砸', a_sweep_claw: '鉗掃', a_shell: '要塞防禦', a_mortar: '砲塔轟擊', a_scuttle: '橫行衝撞',
+  n_k_fang: '堡壘蟹鉗牙', n_k_horn: '堡壘蟹眼柄', n_k_blade: '堡壘蟹鉗刃', n_k_tail: '堡壘蟹城牆石',
+  part_head_crab: '眼柄', part_arms_crab: '巨鉗', part_tail_crab: '背上要塞', brk_head_crab: '眼柄破壞', brk_arms_crab: '巨鉗破壞', brk_tail_crab: '城牆破壞',
 });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';

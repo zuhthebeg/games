@@ -17,7 +17,7 @@ test('Mixamo main bodies have no invisible tails and break head/arms like Warrok
  let toppled=false;for(let i=0;i<40&&!toppled;i++){s.m.state='idle';s.hitMonster('legs',100,0,0,1);toppled=s.m.state==='topple';}
  assert.ok(toppled);
  }
- assert.deepEqual(QUESTS.map(q=>q.id),['q9','q13','q10','q14','q11','q12','q1','q2','q3','q7','q15']);
+ assert.deepEqual(QUESTS.map(q=>q.id),['q9','q13','q10','q14','q11','q12','q1','q2','q3','q7','q15','q16']);
 });
 test('legacy forge tail/horn costs stay reachable; the changed ones carry heart crystals',()=>{
  for(const mon of ['boar','frost','ember']){
@@ -30,10 +30,10 @@ test('legacy forge tail/horn costs stay reachable; the changed ones carry heart 
  const w=rollLoot(QUESTS.find(q=>q.mon==='warrok'),{head:true,arms:true},()=>.1);assert.equal(w.w_claw,1);assert.equal(w.w_gem,1);
  assert.equal(UPG[2].a.b_tail,1);
 });
-test('changed biped contact contract rejects previous wire v3',()=>{assert.equal(VERSION,9);assert.equal(compatible({v:3}),false);});
+test('changed biped contact contract rejects previous wire v3',()=>{assert.equal(VERSION,10);assert.equal(compatible({v:3}),false);});
 
 test('every story quest: seeded determinism, rising HP/reward budgets and save contracts',()=>{
- const budget=[[1800,400,20],[2300,650,30],[2850,900,40],[3500,1250,50],[4200,1600,60],[5800,2600,90],[7600,3600,110],[8100,4600,130],[8650,5600,150],[11550,7000,200],[12500,8000,230]];
+ const budget=[[1800,400,20],[2300,650,30],[2850,900,40],[3500,1250,50],[4200,1600,60],[5800,2600,90],[7600,3600,110],[8100,4600,130],[8650,5600,150],[11550,7000,200],[12500,8000,230],[14000,9000,260]];
  for(const [i,q]of QUESTS.entries())for(const weapon of ['gs','db','bow']){
  const gear={...save,weapon},bytes=JSON.stringify(gear),a=new Sim(q,gear,33129),b=new Sim(q,gear,33129);
  assert.deepEqual([a.m.maxHp,q.shards,q.gold],budget[i]);

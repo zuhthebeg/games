@@ -94,6 +94,33 @@ test('DuneWyrm GLB: 13 clips incl. burrow and quake, grounded, mandibles/claws/t
  for(const [state,ak] of [['atk','burrow'],['atk','quake'],['atk','spit'],['atk','bite'],['atk','sweep'],['atk','charge'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
 });
 
+test('Bastion Crab follows the Dune Wyrm in chapter 4 and forges the ninth tier',()=>{
+ const ids=QUESTS.map((q)=>q.id),q=Q('q16');assert.equal(ids.indexOf('q16'),ids.indexOf('q15')+1);
+ assert.equal(q.mon,'crab');assert.equal(q.ch,4);assert.equal(questOpen(q,{q7:{n:1}}),false);assert.equal(questOpen(q,{q7:{n:1},q15:{n:1}}),true);
+ const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q16')>hp('q15'));assert.ok(Q('q16').shards>Q('q15').shards);
+ const d=MONSTERS.crab;assert.equal(d.actor,'BastionCrab');assert.equal(d.biome,'shore');assert.ok(BIOMES.shore);assert.equal(PREFIX.crab,'k');assert.equal(QUEST_REC.q16,8);
+ assert.ok(MONSTER_SUPPORTS.BastionCrab.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^k_/);
+ assert.ok(Object.keys(UPG[8].w).includes('k_blade'));assert.ok(Object.keys(UPG[8].a).includes('k_tail'));for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
+});
+test('the crab in its shell shrugs off blows until its battlements (tail) break',()=>{
+ const g=arena('q16');g.startMonAtk('shell');for(let i=0;i<Math.ceil(MA.shell.w*60)+5;i++)g.step({});assert.equal(g.m.guard,1);
+ const hp=g.m.hp;g.hitMonster('body',1000,0,1,1);const guarded=hp-g.m.hp;const o=arena('q16');const hp2=o.m.hp;o.hitMonster('body',1000,0,1,1);assert.ok(guarded<(hp2-o.m.hp)*.3);
+ g.breakPart('tail');const hp3=g.m.hp;g.hitMonster('body',1000,0,1,1);assert.ok(hp3-g.m.hp>guarded*2);
+});
+test('crab names, story, attack labels and its own part names exist in all three languages',()=>{
+ const seen=new Set();for(let i=0;i<3;i++){const lang=I.nextLang();for(const k of ['mon_crab','m_k','qs_q16','t_bastion','a_bite_pincer','a_stomp_claws','a_sweep_claw','a_shell','a_mortar','a_scuttle','n_k_tail','part_tail_crab','brk_tail_crab'])assert.notEqual(I.t(k),k,lang+':'+k);seen.add(I.t('mon_crab'));
+  assert.equal(I.matName('k_tail'),I.t('n_k_tail'));assert.equal(I.partName('crab','tail'),I.t('part_tail_crab'));}
+ assert.equal(seen.size,3);
+});
+test('BastionCrab GLB: 13 clips incl. shell, mortar and scuttle, grounded, eyes/pincers/battlements snap off once',async()=>{
+ const d=MONSTERS.crab,h=d.dims.h*2*d.scale,a=buildMonsterActor('crab',h);await a.ready;assert.equal(a.status,'ready',a.error);
+ const w=a.motion;for(const clip of ['idle','walk','run','swipe','smash','spin','shell','mortar','scuttle','roar','flinch','topple','dead'])assert.ok(w.actions[clip],clip);
+ assert.ok(w.ground()>-.05);const b=new T.Box3().setFromObject(a.root);assert.ok(Math.abs(b.max.y-b.min.y-h)<h*.15);
+ for(const part of ['head','arms','tail']){assert.ok(w.breaks.has(part),part);const tips=w.breaks.parts[part].tips;assert.ok(tips.length>0);
+  const pieces=w.breaks.snap(part);assert.equal(pieces.length,tips.length);for(const t of tips)assert.equal(t.visible,false);assert.deepEqual(w.breaks.snap(part),[]);}
+ for(const [state,ak] of [['atk','shell'],['atk','mortar'],['atk','scuttle'],['atk','bite'],['atk','stomp'],['atk','sweep'],['idle'],['topple'],['dead']])w.sync({state,ak,t:.5,dur:2,atk:ak&&MA[ak]},1/60);a.dispose();
+});
+
 test('web shot snares the hunter: slower steps for a moment, then back to normal',()=>{
  const s=arena();let snared=false;play(s,'web',T_ATK('web')+80,(s)=>{if(s.p.snare>0)snared=true;});assert.ok(snared);
  const s2=arena();s2.p.snare=2;const x0=s2.p.x;for(let i=0;i<30;i++)s2.step({p1:{moveX:127}});const slow=Math.abs(s2.p.x-x0);
