@@ -1,23 +1,25 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh27';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh28';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh27';
+import { VERSION } from './net/protocol.js?v=20261213bh28';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh27';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh28';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh27';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh27';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh28';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh28';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh27';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh27';
+import { GSSoundView } from './gs-sound.js?v=20261213bh28';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh28';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh27';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh28';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
+// Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
+const DEATH = { stop: .26, shove: 1.1, lift: .9, air: .5 };
 export { R_ARENA };
 const PI = Math.PI, TAU = PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -238,6 +240,25 @@ export class Hunt {
   }
   // Per-weapon hit feel for the local hunter's own hits (sim already pauses
   // the fixed clock by move value; this adds the view: marks, sparks, camera).
+  // The killing blow: hit-stop, white and gold shock rings, a burst of sparks and dust.
+  deathFx() {
+    const m = this.m, p = this.p, d = this.def?.dims; if (!m || !d) return;
+    const sc = this.def.scale || 1, y = d.h * sc * .6, r = (d.bw || 1.2) * sc;
+    let dx = m.x - (p?.x ?? m.x), dz = m.z - (p?.z ?? m.z - 1); const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    this.deathFxT = 0; this.deathShove = { x: dx * DEATH.shove * r, z: dz * DEATH.shove * r, h: DEATH.lift * Math.min(1.6, sc), landed: false };
+    this.impactStop = Math.max(this.impactStop || 0, DEATH.stop); this.shake = Math.max(this.shake, 1.5); this.fovPunch = Math.max(this.fovPunch || 0, 5);
+    this.rings?.spawn(m.x, y, m.z, 0xffffff, r * 3.2, .5); this.rings?.spawn(m.x, .15, m.z, FX_COL.ko, r * 4.5, .75); this.rings?.spawn(m.x, .15, m.z, FX_COL.counter, r * 6.5, 1);
+    this.slashes?.spawn(m.x, y, m.z, 0xffffff, 5 * sc, Math.atan2(dz, dx) + Math.PI / 2, .3); this.slashes?.spawn(m.x, y, m.z, FX_COL.counter, 4 * sc, Math.atan2(dz, dx) + 1.1, .26);
+    this.burst('counter', m.x, y, m.z, 30, 11, .9, 4); this.burst('spark', m.x, y, m.z, 26, 13, .6, 7); this.burst('dust', m.x, .5, m.z, 24, 7, .9);
+  }
+  // The body hits the ground.
+  deathLand(x, z) {
+    const d = this.def?.dims; if (!d) return; const r = (d.bw || 1.2) * (this.def.scale || 1);
+    this.rings?.spawn(x, .12, z, 0xd8c49a, r * 3.6, .6); this.rings?.spawn(x, .12, z, 0xffffff, r * 2.2, .35);
+    this.burst('dust', x, .3, z, 40, 9, 1.1, 5); this.burst('spark', x, .3, z, 10, 6, .4);
+    this.shake = Math.max(this.shake, 1.1); this.fovPunch = Math.max(this.fovPunch || 0, 2.4); this.impactStop = Math.max(this.impactStop || 0, .06);
+    this.gsSound?.emit('stomp', { x, z }, this.p); this.gsSound?.emit('gs_hit_part', { x, z }, this.p, { volume: .7 });
+  }
   weaponHitFeel(e) {
     const p = this.p; if (!p || !this.parts) return;
     const counter = (this.counterUntil || 0) > this.clock && (p.counter || p.weapon === 'bow'), y = e.y - .6;
@@ -257,12 +278,16 @@ export class Hunt {
       // Pierce: a short streak along the thrust line and tight sparks.
       // The third (upward) thrust closes the combo: a bigger streak, a ring and a harder stop.
       const dash = p.combo === -1, hi = p.cur?.sw === 'thrustHi', ang = Math.atan2(Math.cos(p.yaw), Math.sin(p.yaw));
-      this.slashes?.spawn(e.x, y, e.z, dash ? FX_COL.lnDash : FX_COL.ln, dash ? 2.4 : hi ? 2.3 : 1.7, hi ? ang + .9 : ang, .12);
-      if (hi) { this.slashes?.spawn(e.x, y, e.z, 0xffffff, 1.5, ang + .9, .1); this.rings?.spawn(e.x, Math.max(.1, y), e.z, FX_COL.ln, 1.6, .25); }
-      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, dash ? 10 : hi ? 12 : 6, 7, .3, 4);
-      if (e.cls !== 'weak') this.burst('blood', e.x, y, e.z, hi ? 5 : 3, 4, .45);
-      this.shake = Math.max(this.shake, dash ? .22 : hi ? .28 : .12); this.fovPunch = Math.max(this.fovPunch || 0, dash ? .8 : hi ? .9 : .35);
-      this.impactStop = Math.max(this.impactStop || 0, dash ? .03 : hi ? .06 : .02);
+      this.slashes?.spawn(e.x, y, e.z, dash ? FX_COL.lnDash : FX_COL.ln, dash ? 3 : hi ? 3 : 2.4, hi ? ang + .9 : ang, .16);
+      this.slashes?.spawn(e.x, y, e.z, 0xffffff, dash ? 2 : hi ? 2 : 1.5, hi ? ang + .9 : ang, .1);
+      // Pierce: a tight ring at the point and sparks jetting out behind the target.
+      this.rings?.spawn(e.x, Math.max(.1, y), e.z, dash ? FX_COL.lnDash : FX_COL.ln, hi ? 2.2 : dash ? 1.8 : 1.3, hi ? .32 : .2);
+      if (hi) this.rings?.spawn(e.x, Math.max(.1, y), e.z, 0xffffff, 1.3, .2);
+      for (let i = 0; i < (hi ? 8 : 5); i++) this.jet(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, p.yaw, (hi ? 12 : 9) * (.6 + Math.random() * .6), .3, .4);
+      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, dash ? 12 : hi ? 16 : 9, 8, .35, 4);
+      if (e.cls !== 'weak') this.burst('blood', e.x, y, e.z, hi ? 7 : 4, 5, .5);
+      this.shake = Math.max(this.shake, dash ? .32 : hi ? .55 : .26); this.fovPunch = Math.max(this.fovPunch || 0, dash ? 1.1 : hi ? 1.8 : .7);
+      this.impactStop = Math.max(this.impactStop || 0, dash ? .045 : hi ? .1 : .045);
     } else if (p.weapon === 'db') {
       const spin = p.cur?.sw === 'spin', col = spin ? FX_COL.dbSpin : FX_COL.db;
       // Two crossing marks: one per blade, like the cut that caused them.
@@ -281,12 +306,16 @@ export class Hunt {
     const mv = p.cur?.mv || 1, big = mv >= 1.5 || p.combo === -1, y = e.y - .6;
     this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, big ? 14 : 8, big ? 9 : 6, .4, 6);
     this.burst('blood', e.x, y, e.z, big ? 8 : 4, big ? 6 : 4, .55);
-    this.shake = Math.max(this.shake, .18 + mv * .2);
-    this.fovPunch = Math.max(this.fovPunch || 0, .5 + mv * .6);
+    this.shake = Math.max(this.shake, .3 + mv * .22);
+    this.fovPunch = Math.max(this.fovPunch || 0, .7 + mv * .6);
     if (big && p.combo !== -1 && this.gsImpacts) this.gsImpacts.spawn({ ...p, frac: .4 }, { x: e.x, z: e.z });
-    // A heavy steel streak across the hit, longer the heavier the swing.
-    this.slashes?.spawn(e.x, y, e.z, big ? 0xffc46a : 0xfff0d0, 1.8 + mv * .5, (p.cur?.sw === 'v' ? Math.PI / 2 : 0) + (Math.random() - .5) * .5, .2);
-    if (mv >= 2.2) this.impactStop = Math.max(this.impactStop || 0, .04 + (mv - 2.2) * .03);
+    // A heavy steel streak across the hit (a white core inside), longer the heavier the swing.
+    const roll = (p.cur?.sw === 'v' ? Math.PI / 2 : 0) + (Math.random() - .5) * .5;
+    this.slashes?.spawn(e.x, y, e.z, big ? 0xffc46a : 0xfff0d0, 2.2 + mv * .6, roll, .22); this.slashes?.spawn(e.x, y, e.z, 0xffffff, 1.4 + mv * .4, roll, .14);
+    // Cleave: a ring and dust on every blow, bigger and stopping harder on the heavy ones.
+    this.rings?.spawn(e.x, Math.max(.1, y), e.z, big ? 0xffc46a : 0xfff0d0, big ? 2.4 : 1.4, big ? .34 : .22);
+    if (big) this.burst('dust', e.x, y, e.z, 8, 4, .5);
+    this.impactStop = Math.max(this.impactStop || 0, mv >= 2.2 ? .1 + (mv - 2.2) * .03 : big ? .075 : .045);
   }
   breakVisual(part) {
     const G = this.G;
@@ -417,6 +446,15 @@ export class Hunt {
     // The hammer's spin turns the whole body on top of the facing (camera stays put).
     this.H.root.position.set(p.x,0,p.z); this.H.root.rotation.y = p.yaw + p.spin + (this.p.weapon === 'hm' ? this.H.yawExtra || 0 : 0);
     this.G.root.position.set(m.x,m.y,m.z); this.G.root.rotation.y = m.yaw + m.spin;
+    // Monster death: a finishing freeze and blast, then the body is thrown up and back
+    // and lands with a second, heavier thud (view only; the sim is untouched).
+    { const dead = this.m?.state === 'dead'; if (dead && !this.wasDead) this.deathFx(); this.wasDead = dead; }
+    if (this.deathFxT !== undefined) {
+      const k = this.deathFxT, D = this.deathShove; this.deathFxT += dt;
+      const lift = k < DEATH.air ? Math.sin(Math.PI * k / DEATH.air) * D.h : k < DEATH.air + .22 ? Math.sin(Math.PI * (k - DEATH.air) / .22) * D.h * .18 : 0, out = 1 - Math.pow(1 - Math.min(1, k / (DEATH.air + .2)), 3);
+      this.G.root.position.x += D.x * out; this.G.root.position.z += D.z * out; this.G.root.position.y += lift;
+      if (!D.landed && k >= DEATH.air) { D.landed = true; this.deathLand(this.G.root.position.x, this.G.root.position.z); }
+    }
     // Recovery is an explicit re-entry boundary, not a visible monster seek.
     this.syncProjectiles(alpha);
     if(this.session){const covered=this.session.recovery && this.session.recovery.phase!=='active';this.G.root.visible=!covered;if(covered)for(const q of [...this.projPool,...this.arrowPool])q.visible=false;}
