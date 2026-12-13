@@ -1,18 +1,18 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh12';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh13';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh12';
+import { VERSION } from './net/protocol.js?v=20261213bh13';
 import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh12';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh13';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, disposeHunterActors } from 'bh/models';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
 import { GSSoundView } from './gs-sound.js?v=20261117mt1';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh12';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh13';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh12';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh13';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -89,7 +89,7 @@ export class Hunt {
     const ag = new THREE.BoxGeometry(.07, .07, 1.2); this.arrowPool = [];
     // Each arrow carries an additive streak behind it, brighter and longer
     // for charged shots and gold for counter shots (view only).
-    const sg2 = new THREE.BoxGeometry(.16, .16, 1); sg2.translate(0, 0, -.5);
+    const sg2 = new THREE.CylinderGeometry(.06, .015, 1, 6, 1, true); sg2.rotateX(Math.PI / 2); sg2.translate(0, 0, -.5);
     for (let i = 0; i < 12; i++) {
       const m = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xfff3c4 })), glow = new THREE.Mesh(sg2, new THREE.MeshBasicMaterial({ color: 0xffe39a, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending }));
       glow.name = 'arrow-streak'; m.add(glow); m.visible = false; sc.add(m); this.arrowPool.push(m);
@@ -280,7 +280,7 @@ export class Hunt {
           mesh.rotation.y = q.yaw; mesh.scale.set(1+q.frac*1.5,1+q.frac*1.5,1+q.frac*.6);
           const glow = mesh.children?.[0], hot = q.counter ? 1 : q.frac || 0;
           mesh.material.color.setHex(q.counter ? 0xffe08a : 0xfff3c4);
-          if (glow) { glow.visible = hot > .05; glow.material.color.setHex(q.counter ? FX_COL.counter : FX_COL.bowCharged); glow.material.opacity = .25 + .45 * hot; glow.scale.set(1 + hot, 1 + hot, (2.5 + 4 * hot) / (1 + q.frac * .6)); }
+          if (glow) { glow.visible = hot > .05; glow.material.color.setHex(q.counter ? FX_COL.counter : FX_COL.bowCharged); glow.material.opacity = .25 + .45 * hot; const thin = (1 + .6 * hot) / (1 + q.frac * 1.5); glow.scale.set(thin, thin, (2.5 + 4 * hot) / (1 + q.frac * .6)); }
         }
         else { mesh.material.color.setHex(PROJ_COL[q.kind] ?? 0xa8ecff); mesh.scale.setScalar(q.rad); }
       });
