@@ -241,6 +241,25 @@ Object.assign(D['zh-TW'], {
   n_c_hide: '晶鐮甲殼', n_c_fang: '晶鐮晶片', n_c_horn: '晶鐮王冠', n_c_tail: '晶鐮尾錘',
   n_v_hide: '毒網蛛外殼', n_v_fang: '毒網蛛蛛絲', n_g_hide: '暴風翼絨羽', n_d_hide: '沙穴蛇鱗皮', n_k_hide: '堡壘蟹甲殼', n_l_hide: '源光燈鱗片',
 });
+// Chapter 5 (2026-12-13), the echo: the light scattered from the abyss woke an apex in each old region.
+Object.assign(D.ko, { ch5: '5장 · 메아리', t_toad: '수렁', look_11: '빛 구슬 두 개',
+  mon_toad: '수렁두꺼비', m_a: '수렁두꺼비',
+  qs_q18: '근원등불이 쓰러지자 심연의 빛이 흩어져 옛 땅으로 스며들었다. 첫 메아리는 독그물의 늪에서 들려왔다. 늪 밑에서 잠자던 거대한 두꺼비가 깨어난 것이다. 멀리 떨어져 있어도 혀가 닿고, 맞으면 입 앞까지 끌려간다. 땅에 그려지는 혀의 줄을 옆으로 피하자.',
+  a_bite_toad: '아가리 물기', a_stomp_hands: '양손 내려찍기', a_sweep_kick: '뒷발 차기', a_tongue: '혀 채찍', a_flop: '배치기', a_bubbles: '독 거품',
+  n_a_hide: '수렁두꺼비 혹가죽', n_a_fang: '수렁두꺼비 점액', n_a_horn: '수렁두꺼비 눈썹뿔', n_a_blade: '수렁두꺼비 독발톱', n_a_tail: '수렁두꺼비 독샘',
+  part_head_toad: '눈썹뿔', part_arms_toad: '독발톱', part_tail_toad: '독샘', brk_head_toad: '눈썹뿔 파괴', brk_arms_toad: '독발톱 파괴', brk_tail_toad: '독샘 파괴' });
+Object.assign(D.en, { ch5: 'Ch.5 · The Echo', t_toad: 'Mire', look_11: 'Twin wisps',
+  mon_toad: 'Mire Toad', m_a: 'Mire Toad',
+  qs_q18: 'With the Source Lantern fallen, its light scattered and seeped back into the old lands. The first echo comes from the Weaver\'s swamp, where a giant toad has woken beneath the bog. Its tongue reaches hunters far away and drags them to its mouth. Step sideways off the line it draws on the ground.',
+  a_bite_toad: 'Gulp', a_stomp_hands: 'Two-hand slam', a_sweep_kick: 'Hind-leg kick', a_tongue: 'Tongue lash', a_flop: 'Belly flop', a_bubbles: 'Venom bubbles',
+  n_a_hide: 'Toad Warty Hide', n_a_fang: 'Toad Slime', n_a_horn: 'Toad Brow Horn', n_a_blade: 'Toad Venom Claw', n_a_tail: 'Toad Venom Gland',
+  part_head_toad: 'Brow horns', part_arms_toad: 'Venom claws', part_tail_toad: 'Venom glands', brk_head_toad: 'Brow Horns Broken', brk_arms_toad: 'Venom Claws Broken', brk_tail_toad: 'Venom Glands Broken' });
+Object.assign(D['zh-TW'], { ch5: '第五章 · 回響', t_toad: '泥沼', look_11: '雙光靈',
+  mon_toad: '泥沼蟾蜍', m_a: '泥沼蟾蜍',
+  qs_q18: '源光燈倒下後，深淵之光四散，滲回了舊日的土地。第一聲回響來自毒網蛛的沼澤，一隻沉睡在泥沼下的巨大蟾蜍醒了過來。牠的舌頭能打到遠處的獵人，被打中就會被拖到嘴前。看到地上畫出的舌頭軌跡，就往旁邊閃開。',
+  a_bite_toad: '吞咬', a_stomp_hands: '雙掌重拍', a_sweep_kick: '後腿踢掃', a_tongue: '長舌鞭', a_flop: '肚皮重壓', a_bubbles: '毒泡',
+  n_a_hide: '泥沼蟾蜍疣皮', n_a_fang: '泥沼蟾蜍黏液', n_a_horn: '泥沼蟾蜍眉角', n_a_blade: '泥沼蟾蜍毒爪', n_a_tail: '泥沼蟾蜍毒腺',
+  part_head_toad: '眉角', part_arms_toad: '毒爪', part_tail_toad: '毒腺', brk_head_toad: '眉角破壞', brk_arms_toad: '毒爪破壞', brk_tail_toad: '毒腺破壞' });
 export const matName = (id) => { const [m, p] = id.split('_'), n = t('n_' + id); return n !== 'n_' + id ? n : t('m_' + m) + ' ' + t('p_' + p); };
 export const partName = (mon, k) => tx('part_' + k + '_' + mon, 'part_' + k);
 export const LANG_LABEL = { ko: '한국어', en: 'English', 'zh-TW': '繁體中文' };

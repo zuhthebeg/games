@@ -33,7 +33,7 @@ def V(*a): return Vector(a)
 def reset(seed=7):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = 30
-    random.seed(seed); B.clear(); REST.clear(); state.clear()
+    random.seed(seed); B.clear(); REST.clear(); state.clear(); SCALE.clear()
     state['col'] = bpy.context.collection
     mb = bpy.data.metaballs.new('Field'); mb.resolution = .045; mb.render_resolution = .045; mb.threshold = .3
     o = bpy.data.objects.new('Field', mb); state['col'].objects.link(o)
@@ -280,6 +280,9 @@ def phases(w, a, r):
     T = w + a + r; return w / T, (w + a) / T
 
 
+SCALE = set()   # bones whose uniform scale is keyed (a pose value of ('s', k) sets it)
+
+
 def key_action(name, length, pose_fn, fps=30, root_bone='Hips'):
     rig = state['rig']; pbs = rig.pose.bones
     act = bpy.data.actions.new(name); rig.animation_data_create(); rig.animation_data.action = act
@@ -287,11 +290,14 @@ def key_action(name, length, pose_fn, fps=30, root_bone='Hips'):
     for f in range(n + 1):
         t = f / n; pose = pose_fn(t)
         for pb in pbs:
-            pb.rotation_quaternion = Quaternion(); pb.location = (0, 0, 0)
+            pb.rotation_quaternion = Quaternion(); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
         for bname, val in pose.items():
             if bname == 'root': pbs[root_bone].location = REST[root_bone].transposed() @ Vector(val); continue
+            sc = [v for v in val if v[0] == 's']; val = [v for v in val if v[0] != 's']
+            if sc: pbs[bname].scale = (sc[0][1],) * 3
             pbs[bname].rotation_quaternion = qw(bname, *val)
         for pb in pbs: pb.keyframe_insert('rotation_quaternion', frame=f + 1)
+        for bn in SCALE: pbs[bn].keyframe_insert('scale', frame=f + 1)
         pbs[root_bone].keyframe_insert('location', frame=f + 1)
     act.use_fake_user = True
     track = rig.animation_data.nla_tracks.new(); track.name = name

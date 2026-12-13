@@ -2,7 +2,8 @@
 // Code-built pieces ride the Mixamo bones, so they follow every clip with no new assets.
 // Each tier adds: 1 leather bracers · 2 shoulder plates · 3 steel cuffs and rims · 4 second plate
 // and neck guard · 5 gold trim and studs · 6 spikes · 7 glowing runes · 8 circlet ·
-// 9 bigger plates, third spike, crest gem · 10 a lantern wisp that circles the hunter.
+// 9 bigger plates, third spike, crest gem · 10 a lantern wisp that circles the hunter ·
+// 11 a second wisp on the opposite side.
 // Presentation only: no sim, save or co-op data changes.
 import * as THREE from 'three';
 export const ARMOR_FIT = {
@@ -12,10 +13,10 @@ export const ARMOR_FIT = {
 };
 const TRIM = [0xc6a77b, 0xe8c35a];
 export function armorPieces(tier) {
-  const t = Math.max(1, Math.min(10, tier | 0));
+  const t = Math.max(1, Math.min(11, tier | 0));
   return { bracers: true, pauldrons: t >= 2, steel: t >= 3, rims: t >= 3, lame: t >= 4, gorget: t >= 4,
     gold: t >= 5, studs: t >= 5, spikes: t >= 9 ? 3 : t >= 6 ? 2 : 0, runes: t >= 7,
-    circlet: t >= 8, crest: t >= 9, big: t >= 9, wisp: t >= 10 };
+    circlet: t >= 8, crest: t >= 9, big: t >= 9, wisp: t >= 10, wisps: t >= 11 ? 2 : t >= 10 ? 1 : 0 };
 }
 const bonesOf = (model) => { const b = {}; model.traverse((o) => { if (o.isBone) b[o.name.replace('mixamorig:', '').replace('mixamorig', '')] = o; }); return b; };
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: .5, flatShading: true, ...o });
@@ -84,7 +85,7 @@ export function attachArmorKit(model, tier, skin, armorColor) {
     const edge = part(new THREE.TorusGeometry(r * 1.3, .008, 5, 22), M.trim); edge.rotation.x = Math.PI / 2 + .22; edge.position.y = -.026; g.add(edge);
     kit.groups.push(g);
   }
-  let wisp = null;
+  let wisp = null; const wisps = [];
   if (p.circlet) {
     const g = frame(model, b.Head, null), [h, rx, rz, dz] = fit.head;
     const ring = part(new THREE.TorusGeometry(1, .009, 5, 32), M.trim); ring.rotation.x = Math.PI / 2; ring.scale.set(rx, rz, 1); ring.position.set(0, h, dz); g.add(ring);
@@ -93,16 +94,19 @@ export function attachArmorKit(model, tier, skin, armorColor) {
   }
   if (p.wisp && b.Spine2) {
     const g = frame(model, b.Spine2, null);
-    wisp = part(new THREE.IcosahedronGeometry(.045, 1), M.rune, false);
-    const halo = part(new THREE.SphereGeometry(.1, 12, 8), new THREE.MeshBasicMaterial({ color: col.clone().lerp(new THREE.Color(0xfff2b0), .5), transparent: true, opacity: .28, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), false);
-    kit.materials.push(halo.material); wisp.add(halo); g.add(wisp); kit.groups.push(g);
+    for (let i = 0; i < p.wisps; i++) {
+      const w = part(new THREE.IcosahedronGeometry(.045, 1), M.rune, false);
+      const halo = part(new THREE.SphereGeometry(.1, 12, 8), new THREE.MeshBasicMaterial({ color: col.clone().lerp(new THREE.Color(0xfff2b0), .5), transparent: true, opacity: .28, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), false);
+      kit.materials.push(halo.material); w.add(halo); g.add(w); wisps.push(w);
+    }
+    wisp = wisps[0]; kit.groups.push(g);
   }
   const pulse = p.runes ? (M.rune.userData.base = M.rune.color.clone(), M.rune) : null;
   let driver = wisp; if (!driver) for (const g of kit.groups) g.traverse((o) => { if (!driver && o.isMesh && o.material === M.rune) driver = o; });
   if (driver && (pulse || wisp)) driver.onBeforeRender = () => {
     const t = performance.now() / 1000;
     if (pulse) pulse.color.copy(pulse.userData.base).multiplyScalar(.75 + .45 * (.5 + .5 * Math.sin(t * 2.6)));
-    if (wisp) wisp.position.set(Math.cos(t * 1.3) * .42, .28 + Math.sin(t * 2.1) * .06, Math.sin(t * 1.3) * .42);
+    wisps.forEach((w, i) => { const a = t * 1.3 + i * Math.PI; w.position.set(Math.cos(a) * .42, .28 + Math.sin(t * 2.1 + i * 1.7) * .06, Math.sin(a) * .42); });
   };
   model.userData.armorKit = kit;
   return kit;

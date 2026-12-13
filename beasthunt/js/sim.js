@@ -84,12 +84,22 @@ export const MA = {
   beam: { w: 1.0, a: 2.4, r: 1.0, min: 0, max: 30, ang: 9, dmg: 10 },
   rain: { w: .9, a: 1.2, r: .9, min: 0, max: 40, ang: 9, dmg: 22, heavy: 1 },
   nova: { w: .9, a: 1.2, r: 1.0, min: 0, max: 22, ang: 9, dmg: 24, heavy: 1 },
+  // Chapter 5 (2026-12-13). Mire Toad: a tongue that drags a hit hunter to its mouth, a high
+  // belly flop with a venom shock ring, and venom bubbles that drift after their own target.
+  tongue: { w: .8, a: .5, r: 1.0, min: 4, max: 23, ang: 9, dmg: 18, heavy: 1 },
+  flop: { w: .7, a: 1.0, r: 1.1, min: 5, max: 26, ang: 9, dmg: 34, heavy: 1 },
+  bubbles: { w: .9, a: 1.0, r: .8, min: 0, max: 34, ang: 9, dmg: 16 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
-  web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0 };
-const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova']);
+  web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
+  tongue: 2.5, flop: 3, bubbles: 2 };
+const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
+// Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
+// a dragged hunter ends up, and the bubbles' drift (speed m/s, turn rad/s, life s).
+export const TONGUE = { reach: 20, reach2: 24, w: 1.1, stop: 3.2 };
+export const BUBBLE = { v: 6.5, turn: 1.3, life: 4.5, rad: .9 };
 // Directional hits (2026-12-13). Every hit circle has a height band (fractions
 // of dims.h, before scale; bipeds stand 2h tall) and every swing reaches a band
 // of heights. Where the hunter aims picks the column, the swing picks the height:
@@ -773,11 +783,13 @@ export class Sim {
       if (NEW_ATK.has(k)) this.newEnd(k);
     }
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
-    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; } }
+    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; } }
   }
-  spawnProj(x, z, yaw, sp, rad, dmg, heavy, kind) {
+  spawnProj(x, z, yaw, sp, rad, dmg, heavy, kind, o) {
     if (this.projs.length >= 8) return; const fire = this.def.proj === 'fire';
-    this.projs.push({ id: this.nextEntity++, x, z, vx: Math.sin(yaw) * sp, vz: Math.cos(yaw) * sp, life: 1.9, rad, dmg, heavy, kind: kind || (this.def.proj === 'sand' ? 'sand' : fire ? 'fire' : 'ice') });
+    const q = { id: this.nextEntity++, x, z, vx: Math.sin(yaw) * sp, vz: Math.cos(yaw) * sp, life: o?.life ?? 1.9, rad, dmg, heavy, kind: kind || (this.def.proj === 'sand' ? 'sand' : fire ? 'fire' : 'ice') };
+    if (o?.home !== undefined) q.home = o.home;
+    this.projs.push(q);
   }
 
   // ---------- later monsters' patterns (web … nova) ----------
@@ -796,6 +808,8 @@ export class Sim {
     else if (k === 'scuttle') { if (m.sd === undefined || wk < .1) m.sd = Math.sin(angDiff(Math.atan2(p.x - m.x, p.z - m.z), m.yaw)) >= 0 ? 1 : -1; this.showTele('rect', m.x, m.z, m.yaw + m.sd * PI / 2, dm.bw * 2.2 * s, 16, wk); }
     else if (k === 'beam') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; m.b0 = m.yaw; this.showTele('rect', m.x, m.z, m.yaw - BEAM_ARC * m.bd, 1.6, 26, wk); }
     else if (k === 'nova') this.showTele('circle', m.x, m.z, 0, 3.4 * s, 3.4 * s, wk);
+    else if (k === 'tongue') this.showTele('rect', hx, hz, m.yaw, TONGUE.w * 2, m.phase ? TONGUE.reach2 : TONGUE.reach, wk);
+    else if (k === 'flop') { m.tx = p.x; m.tz = p.z; this.showTele('circle', m.tx, m.tz, 0, 5 * s, 5 * s, wk); }
   }
   newAct(k, tA, dt, p, hx, hz, toP) {
     const m = this.m, d = this.def, s = d.scale, dm = d.dims, A = m.atk, ak = tA / A.a, first = !m.flag;
@@ -818,6 +832,8 @@ export class Sim {
           this.zone({ k: 'rain', x: cx + Math.sin(a) * r, z: cz + Math.cos(a) * r, r: 2.4 * s, d: .55 + i * .11, dmg: A.dmg, heavy: true, fx: 'prism' }); } }
       else if (k === 'nova') { this.sound('ice'); this.emit('shake', { amount: .5 }); this.hideTele();
         for (let i = 0; i < (m.phase ? 2 : 1); i++) this.zone({ k: 'ring', x: m.x, z: m.z, r: 1.5, v: 17, rmax: 24, d: i * .65, dmg: A.dmg, heavy: true, hit: {}, fx: 'prism' }); }
+      else if (k === 'tongue') { m.tl = 0; this.sound('swing'); this.hideTele(); }
+      else if (k === 'flop') { const t = { x: m.tx, z: m.tz }; this.clampArena(t, R_ARENA - 3); m.tx = t.x; m.tz = t.z; m.yaw = Math.atan2(m.tx - m.x, m.tz - m.z); this.sound('swingH'); }
     }
     if (k === 'hop') { m.x = lerp(m.fx, m.tx, ak); m.z = lerp(m.fz, m.tz, ak); m.y = Math.sin(ak * PI) * 3.2; this.showTele('circle', m.tx, m.tz, 0, 3.6 * s, 3.6 * s, .6 + ak * .4); }
     else if (k === 'skydive') {
@@ -844,6 +860,36 @@ export class Sim {
       this.hurtPlayers(q => this.mParts().some(c => c.n !== 'tail' && c.n !== 'legs' && Math.hypot(q.x - c.x, q.z - c.z) < c.r + .7), A.dmg, m.x, m.z, true, true);
       this.emit('chanceBurst', { chance: .5, args: ['water', m.x, .2, m.z, 1, 3, .5, 0] });
     }
+    else if (k === 'tongue') {
+      // Out fast, a beat at full reach, then reeled in; only the way out catches a hunter.
+      const R = m.phase ? TONGUE.reach2 : TONGUE.reach, out = ak < .4, L = R * (out ? ease(ak / .4) : ak < .55 ? 1 : 1 - ease((ak - .55) / .45));
+      m.tl = L;
+      if (ak < .55) {
+        const c = Math.cos(m.yaw), n = Math.sin(m.yaw), hits = m.hitPlayers || (m.hitPlayers = {}), active = this.activeId;
+        for (const q of this.players) {
+          if (hits[q.id]) continue; const dx = q.x - hx, dz = q.z - hz, along = dx * n + dz * c;
+          if (along < -1 || along > L || Math.abs(dx * c - dz * n) > TONGUE.w) continue;
+          this.activeId = q.id;
+          if (this.hurt(A.dmg, hx, hz, true)) {
+            hits[q.id] = true; m.hitP = true;
+            // Knocked down and dragged: slide back to just in front of the mouth ('down' slides
+            // kb/60/(1-.92) metres, so set the speed for that distance).
+            if (q.state === 'down') { const d = Math.max(0, along - TONGUE.stop * s), v = d * .08 * 60; q.kbx = -n * v; q.kbz = -c * v; this.burst('poison', q.x, 1.2, q.z, 8, 3, .5); }
+          }
+        }
+        this.activeId = active;
+      }
+    }
+    else if (k === 'flop') { m.x = lerp(m.fx, m.tx, ease(ak)); m.z = lerp(m.fz, m.tz, ease(ak)); m.y = Math.pow(Math.sin(ak * PI), .6) * 9; this.showTele('circle', m.tx, m.tz, 0, 5 * s, 5 * s, .6 + ak * .4); }
+    else if (k === 'bubbles') {
+      // Three puffs; each bubble picks a hunter in turn, so one hiding at the back gets some too.
+      const per = m.phase ? 3 : 2;
+      if (m.fired < 3 && tA >= m.fired * .4) {
+        m.fired++; this.sound('ice');
+        for (let i = 0; i < per; i++) { const q = this.players[((m.fired - 1) * per + i) % this.players.length], a = Math.atan2(q.x - hx, q.z - hz) + (i - (per - 1) / 2) * .5;
+          this.spawnProj(hx, hz, a, BUBBLE.v, BUBBLE.rad, A.dmg, false, 'bubble', { home: q.id, life: BUBBLE.life }); }
+      }
+    }
     else if (k === 'beam') {
       m.yaw = m.b0 + (-BEAM_ARC + 2 * BEAM_ARC * ease(ak)) * m.bd;
       m.tick -= dt;
@@ -857,6 +903,9 @@ export class Sim {
     else if (k === 'skydive') { delete m.air; m.y = 0; m.x = m.tx; m.z = m.tz; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 4.5 * s, A.dmg, m.x, m.z, true); this.burst('dust', m.x, .3, m.z, 34, 11, .8); this.burst('feather', m.x, 1.5, m.z, 14, 6, 1.1, 2); this.sound('stomp'); this.emit('shake', { amount: 1 }); }
     else if (k === 'burrow') { delete m.under; m.y = 0; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 4.2 * s, A.dmg, m.x, m.z, true); this.burst('sand', m.x, .4, m.z, 44, 12, .9); this.sound('stomp'); this.emit('shake', { amount: 1 }); }
     else if (k === 'shell') { delete m.guard; m.spin = 0; }
+    else if (k === 'tongue') delete m.tl;
+    else if (k === 'flop') { m.y = 0; m.x = m.tx; m.z = m.tz; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 5 * s, A.dmg, m.x, m.z, true); this.burst('poison', m.x, .3, m.z, 40, 11, .9); this.sound('stomp'); this.emit('shake', { amount: 1.1 });
+      this.zone({ k: 'ring', x: m.x, z: m.z, r: 5 * s, v: 13, rmax: 17, d: 0, dmg: A.dmg * .5, heavy: false, hit: {}, fx: 'poison', c: 0x8cff4a }); }
   }
   updZones(dt) {
     const m = this.m, Z = m.zones, active = this.activeId;
@@ -882,7 +931,10 @@ export class Sim {
   updProjs(dt) {
     const y = (this.def.dims.projectileY ?? this.def.dims.h * .75) * this.def.scale;
     for (let i = this.projs.length - 1; i >= 0; i--) {
-      const q = this.projs[i]; q.x += q.vx * dt; q.z += q.vz * dt; q.life -= dt; q.y = Math.max(1.1, y * Math.min(1, q.life));
+      const q = this.projs[i];
+      // A homing bubble bends toward its hunter while that hunter is alive.
+      if (q.home !== undefined) { const h = this.players.find((p) => p.id === q.home); if (h && h.state !== 'dead') { const sp = Math.hypot(q.vx, q.vz), a = Math.atan2(q.vx, q.vz), want = Math.atan2(h.x - q.x, h.z - q.z), na = a + Math.max(-BUBBLE.turn * dt, Math.min(BUBBLE.turn * dt, angDiff(want, a))); q.vx = Math.sin(na) * sp; q.vz = Math.cos(na) * sp; } }
+      q.x += q.vx * dt; q.z += q.vz * dt; q.life -= dt; q.y = Math.max(1.1, y * Math.min(1, q.life));
       this.emit('chanceBurst', { chance: .7, args: [q.kind, q.x, q.y, q.z, 1, 1.5, .35, 0] });
       let dead = q.life <= 0 || Math.hypot(q.x, q.z) > R_ARENA + 4;
       for (const player of this.players) if (!dead && Math.hypot(player.x - q.x, player.z - q.z) < q.rad + .55) { this.activeId = player.id; if (this.hurt(q.dmg, q.x - q.vx, q.z - q.vz, q.heavy)) { dead = true; if (q.kind === 'web') player.snare = 2.4; } }

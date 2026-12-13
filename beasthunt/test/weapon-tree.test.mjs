@@ -25,7 +25,7 @@ test('every material in the tree drops somewhere, and each line keeps its elemen
   for(const k of Object.keys(n.mats))assert.ok(drops.has(k),n.id+' needs '+k);
   assert.ok(ELEMS.includes(n.line));assert.ok(n.rank>=1&&n.rank<=ATK.length);
  }
- assert.equal(FORGE.iron1.elem,'none');assert.equal(Object.keys(FORGE).length,48);
+ assert.equal(FORGE.iron1.elem,'none');assert.equal(Object.keys(FORGE).length,48+6*(ATK.length-10));
  // Each element has at least two monsters weak to it; every monster has a weakness.
  for(const e of ELEMS.filter(e=>e!=='raw'))assert.ok(Object.values(ELEM_WEAK).filter(w=>w[e]>1).length>=2,e);
  for(const mon of Object.keys(MONSTERS))assert.ok(monsterElems(mon).weak.length>=1,mon);

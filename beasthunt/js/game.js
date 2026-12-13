@@ -31,7 +31,7 @@ const ease = (k) => k * k * (3 - 2 * k);
 const PCOL = { spark: 0xffe27a, weak: 0xff9a2a, dust: 0xb9a888, fire: 0xff7a1e, ice: 0x9fe8ff, heal: 0x7dffa0, blood: 0xd8433a,
   web: 0xe9f2dc, poison: 0x7dff3a, sand: 0xd8b878, feather: 0xc4e4ff, prism: 0xfff0a0, water: 0x8fd8ff, just: 0x9fe8ff, counter: 0xffc43a, thunder: 0xffe25a, crystal: 0xc79bff };
 // Projectile and zone colours by sim kind (fire/ice predate the later monsters).
-const PROJ_COL = { fire: 0xff8a2a, ice: 0xa8ecff, web: 0xf2f7e6, feather: 0xd2ecff, sand: 0xdcb46e, prism: 0xffe8a0 };
+const PROJ_COL = { fire: 0xff8a2a, ice: 0xa8ecff, web: 0xf2f7e6, feather: 0xd2ecff, sand: 0xdcb46e, prism: 0xffe8a0, bubble: 0x9bff5a };
 const ZONE_COL = { pool: 0x58ff2e, bomb: 0x7fd4ff, rain: 0xffe08a, quake: 0xd8a860, ring: 0xfff2b0 };
 
 export class Hunt {
@@ -112,6 +112,8 @@ export class Hunt {
     }
     const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0, .5); this.beams = [];
     for (let i = 0; i < 2; i++) { const core = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xfff8d8, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })), glow = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false })); core.visible = glow.visible = false; sc.add(core, glow); this.beams.push({ core, glow }); }
+    // Mire Toad's tongue: a fleshy strip from the mouth, as long as the sim's m.tl.
+    this.tongue = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0xd9566a, roughness: .35, emissive: 0x4a0f18 })); this.tongue.visible = false; sc.add(this.tongue);
     const lg = new THREE.RingGeometry(.9, 1, 24); lg.rotateX(-PI / 2);
     this.lockRing = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xffd35a, transparent: true, opacity: .7, depthWrite: false })); this.lockRing.position.y = .08; sc.add(this.lockRing);
     // Aim mark: the part a locked hunter's camera points at, drawn over the monster.
@@ -371,7 +373,7 @@ export class Hunt {
     const m = this.m, Z = m.zones || [], now = performance.now() / 1000;
     this.zonePool.forEach((z, i) => {
       const q = Z[i]; z.d.visible = z.e.visible = z.r.visible = z.b.visible = false; if (!q) return;
-      const col = ZONE_COL[q.k] ?? 0xff2a1a, k = clamp(q.t / Math.max(.01, q.d), 0, 1);
+      const col = q.c ?? ZONE_COL[q.k] ?? 0xff2a1a, k = clamp(q.t / Math.max(.01, q.d), 0, 1);
       if (q.k === 'ring') {
         if (q.t < q.d) return; const r = q.r + (q.t - q.d) * q.v;
         z.r.visible = true; z.r.position.set(q.x, .3, q.z); z.r.scale.set(r, 1, r); z.r.material.color.setHex(col); z.r.material.opacity = .85 * (1 - r / q.rmax * .6); return;
@@ -400,6 +402,9 @@ export class Hunt {
       const y = d.beamY ? d.beamY * sc0 : d.h * sc0 * 1.15 * .55, f = i === 0 && d.beamZ ? d.beamZ * sc0 : 0, bx = m.x + Math.sin(yaw) * f, bz = m.z + Math.cos(yaw) * f;
       for (const [o, sc] of [[b.core, w], [b.glow, w * 2.6]]) { o.position.set(bx, y, bz); o.rotation.set(Math.atan2(y - .4, 27), yaw, 0, 'YXZ'); o.scale.set(sc, sc * .6, 27); }
     });
+    const tg = this.tongue, tl = m.state === 'atk' && m.ak === 'tongue' ? m.tl || 0 : 0; tg.visible = tl > .2;
+    if (tg.visible) { const d = this.def.dims, sc0 = this.def.scale, f = (d.headZ + .2) * sc0, y = (d.mouthY || d.h * .5) * sc0;
+      tg.position.set(m.x + Math.sin(m.yaw) * f, y, m.z + Math.cos(m.yaw) * f); tg.rotation.set(Math.atan2(y - 1.1, tl), m.yaw, 0, 'YXZ'); tg.scale.set(.42 * sc0, .2 * sc0, tl + .6 * sc0); }
   }
   hideTele() { for (const k in this.tele) this.tele[k].visible = false; }
   showTele(kind, x, z, yaw, sx, sz, k) { const t = this.tele[kind]; t.visible = true; t.position.x = x; t.position.z = z; t.rotation.y = yaw; t.scale.set(sx, 1, sz); t.material.opacity = .12 + .38 * clamp(k, 0, 1); }
