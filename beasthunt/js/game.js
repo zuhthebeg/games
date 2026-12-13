@@ -1,20 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh25';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh26';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh25';
+import { VERSION } from './net/protocol.js?v=20261213bh26';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh25';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh26';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh25';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh25';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh26';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh26';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh25';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh25';
+import { GSSoundView } from './gs-sound.js?v=20261213bh26';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh26';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh25';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh26';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -160,7 +160,7 @@ export class Hunt {
         }
         case 'guard': this.gsSound.event(e,this.sim.players.find(p=>p.id===e.playerId)||this.p,this.p); this.guardFx?.(e); break;
         case 'toast': this.ui.toast(e.key, e.kind, this.q?.mon); if (e.key === 'topple' || e.key === 'ko') this.stats.topples++; break;
-        case 'ko': this.koFx?.(e); break;
+        case 'ko': case 'batKO': this.koFx?.(e); break;
         case 'flash': this.ui.flash(); break;
         case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls === 'weak') this.stats.weak++; this.weaponHitFeel(e); } break;
         case 'shake': this.shake = Math.max(this.shake,e.amount); break;
@@ -406,6 +406,8 @@ export class Hunt {
     if(this.session){const ids=new Set([this.localId,...this.session.rep.hunters.keys()]);this.gsSound?.prune(ids);this.weaponSound?.prune(ids);}
     this.gsImpacts?.update(rdt); this.slashes?.update(rdt, this.cam); this.rings?.update(rdt);
     const dt = this.stop > 0 ? 0 : this.slow > 0 ? rdt*.28 : rdt;
+    // Hammer bat: the beast's feet plough dust while it slides.
+    { const kb = this.sim.m?.kb; if (kb && dt > 0 && Math.random() < .7) { const v = Math.hypot(kb.x, kb.z), w = (this.def?.dims?.bw || 1.2) * (this.def?.scale || 1); this.burst('dust', this.sim.m.x + (Math.random() - .5) * w, .15, this.sim.m.z + (Math.random() - .5) * w, 2, 2 + v * .2, .55); } }
     for (const b of this.debris || []) if (!b.rest) { b.vy -= 18 * dt; const o = b.m.position; o.x += b.vx * dt; o.y += b.vy * dt; o.z += b.vz * dt; b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt; if (o.y < .12) { o.y = .12; if (b.vy < -2.5) { b.vy *= -.28; b.vx *= .5; b.vz *= .5; b.rx *= .4; b.rz *= .4; } else b.rest = true; } }
     for (const q of this.parts) if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; const o = q.m.position; o.x += q.vx * dt; o.y += q.vy * dt; o.z += q.vz * dt; if (o.y < .05) { o.y = .05; q.vy *= -.3; } const k = q.life / q.max; q.m.scale.setScalar(Math.max(.01, k) * 1.2); q.m.rotation.x += dt * 9; if (q.life <= 0) q.m.visible = false; }
     this.arena.update(dt,this.clock); this.syncModels(dt);
@@ -500,7 +502,14 @@ export class Hunt {
     if (p.weapon === 'hm' && H.gs && this.scene) {
       H.hmTrail ||= new RibbonTrail(this.scene, 12); H.hmPair ||= { base: new THREE.Vector3(), tip: new THREE.Vector3() };
       const a = p.cur, spin = p.state === 'charge' && (p.t || 0) >= WTYPES.hm.heavy.spinAt, active = spin || p.state === 'atk' && !!a && p.t >= a.h0 - .08 && p.t <= a.h1 + .05;
-      H.hmTrail.update(dt, active ? hammerTrailPair(H, H.hmPair) : null, active, p.counter ? FX_COL.counter : spin && (p.clv || 0) >= 2 ? 0xffe2a0 : FX_COL.hm);
+      const u = spin ? p.t - WTYPES.hm.heavy.spinAt : -1, full = u >= WTYPES.hm.bat.spinFull;
+      H.hmTrail.update(dt, active ? hammerTrailPair(H, H.hmPair) : null, active, p.counter ? FX_COL.counter : full ? 0xffe2a0 : FX_COL.hm);
+      // Spin: a whoosh each turn; a gold flash once the swing is at full power.
+      if (spin) {
+        const turn = Math.floor(hammerSpin(u, WTYPES.hm.bat.spinFull) / (2 * Math.PI) + .25);
+        if (turn !== H.hmTurn) { H.hmTurn = turn; this.gsSound?.emit(full ? 'gs_swing_spin' : 'gs_swing_light', p, this.p); }
+        if (full && !H.hmFull) { H.hmFull = true; this.rings?.spawn(p.x, .1, p.z, 0xffe2a0, 2.6, .4); this.burst('counter', p.x, 1.2, p.z, 10, 4, .5, 1); this.gsSound?.emit('gs_charge_3', p, this.p); if (p.id === this.localId) this.shake = Math.max(this.shake, .25); }
+      } else { H.hmTurn = undefined; H.hmFull = false; }
     }
     if (p.weapon === 'ln' && H.ln && this.scene) {
       H.lnTrail ||= new RibbonTrail(this.scene, 7); H.lnPair ||= { base: new THREE.Vector3(), tip: new THREE.Vector3() };

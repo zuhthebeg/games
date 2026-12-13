@@ -154,3 +154,18 @@ test('coop: the bat is its own wire move with its own power cap', async () => {
   assert.equal(v.validate(p.id, { seq: 0, hostTick: s.tick, actionTick: s.tick, moveId: 'bat', part: part.n, raw }, p, s).ok, true);
   assert.equal(v.validate(p.id, { seq: 1, hostTick: s.tick, actionTick: s.tick, moveId: 'heavy', part: part.n, raw }, p, s).reason, 'raw');
 });
+
+test('hammer bat sends the beast sliding away and staggers it; a full-power bat knocks it down once per cooldown', () => {
+  const H = WTYPES.hm.heavy, B = WTYPES.hm.bat;
+  const batHit = (spinS, s0) => { const s = s0 || at('hm'), p = s.p; p.inv = 999; p.st = 100; p.x = 0; p.z = 0; p.yaw = 0; s.m.z = 40; s.m.state = 'topple'; s.m.t = 0; s.m.dur = 999; delete s.m.kb;
+    const step = i => s.step({ [p.id]: { aimYaw: 0, ...i } }); let w = 0; while (p.state !== 'idle' && w++ < 300) step({});
+    step({ heavy: true, heavyHeld: true }); for (let i = 0; i < Math.round((H.spinAt + spinS) * 60); i++) step({ heavyHeld: true });
+    s.m.state = 'chase'; s.m.think = 99; p.x = 0; p.z = 0; p.yaw = 0; step({}); s.m.x = 0; s.m.z = 3; s.m.yaw = Math.PI; s.drainEvents();
+    let g = 0; while (!s.m.kb && g++ < 60) step({});
+    return { s, p, step }; };
+  { const { s, step } = batHit(.6); assert.ok(s.m.kb, 'slides'); assert.equal(s.m.state, 'flinch'); const x0 = s.m.x, z0 = s.m.z;
+    for (let i = 0; i < 60; i++) step({}); assert.ok(s.m.z - z0 > 1.5, 'pushed away from the hunter'); assert.ok(s.m.x - x0 > .5, 'and toward the swing side');
+    assert.equal(s.m.kb, undefined, 'slide stops'); }
+  { const { s } = batHit(B.spinFull + .2); assert.equal(s.m.state, 'topple'); assert.ok(s.drainEvents().some(e => e.type === 'batKO'));
+    batHit(B.spinFull + .2, s); assert.equal(s.m.state, 'flinch', 'second full bat within the cooldown only staggers'); }
+});

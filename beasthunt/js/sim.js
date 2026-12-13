@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules } from './data.js?v=20261213bh25';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules } from './data.js?v=20261213bh26';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -34,6 +34,9 @@ const ROLL_IFRAME = .38, JUST_SAFE = .6, JUST_WINDOW = 1, JUST_STAMINA = 20, JUS
 // Hammer knock-out: head damage per KO, as a share of max HP, and the growth of
 // that threshold after each KO.
 const KO_SHARE = .1, KO_GROW = 1.45, KO_TIME = 3.8;
+// Hammer bat knock-back: slide speed (m/s, before the beast's scale), sideways share,
+// decay rate, the full-power threshold, its knock-down time and per-beast cooldown.
+const BAT = { v0: 10, v1: 16, side: .55, decay: 5, full: .95, down: 2.4, cd: 20, flinch: .55 };
 
 // Monster attack timings: w=windup, a=active, r=recover; min/max = usable distance; ang = max |angle| to target.
 export const MA = {
@@ -593,6 +596,17 @@ export class Sim {
     } else if (part === 'legs' && d.brk.legs != null && m.hp > 0) { m.brk.legs += dmg; if (m.brk.legs >= m.legTh && m.state !== 'topple') { m.brk.legs = 0; m.legTh *= 1.35; return this.setMon('topple', 4.6, 'topple'); } }
     if (m.hp <= 0) return this.monDie();
     if (d.atks2 && !m.phase && m.hp / m.maxHp < .5) { m.phase = 2; m.rageQ = true; }
+    // Hammer bat (released spin): the blow sends the beast sliding away to the swing's
+    // side and staggers it; a full-power bat knocks it over, at most once per BAT.cd.
+    if (this.wt === 'hm' && this.p.combo === -2 && !m.guard && !m.air && !m.under && m.state !== 'topple') {
+      const f = clamp(this.p.frac || 0, 0, 1), yaw = this.p.yaw, sc = d.scale || 1;
+      let kx = Math.sin(yaw) + Math.cos(yaw) * BAT.side, kz = Math.cos(yaw) - Math.sin(yaw) * BAT.side; const kl = Math.hypot(kx, kz) || 1;
+      const v = (BAT.v0 + BAT.v1 * f) / sc; m.kb = { x: kx / kl * v, z: kz / kl * v };
+      this.burst('dust', m.x, .4, m.z, 16, 7, .7); this.emit('shake', { amount: .5 + .4 * f }); m.stag = 0;
+      const est = [.7, .35][m.enrStage]; if (est && m.hp / m.maxHp < est) { m.enrStage++; m.rageQ = true; }
+      if (f >= BAT.full && !(m.batCD > this.clock)) { m.batCD = this.clock + BAT.cd; this.emit('batKO', { playerId: this.p.id }); return this.setMon('topple', BAT.down, 'topple'); }
+      return this.setMon('flinch', BAT.flinch + BAT.flinch * f);
+    }
     if (this.wt === 'hm' && part === 'head' && m.state !== 'topple' && m.state !== 'dead') {
       m.ko = (m.ko || 0) + dmg; m.koTh ??= m.maxHp * KO_SHARE;
       if (m.ko >= m.koTh) { m.ko = 0; m.koTh *= KO_GROW; m.stag = 0; this.emit('ko', { playerId: this.p.id }); return this.setMon('topple', KO_TIME, 'ko'); }
@@ -661,6 +675,7 @@ export class Sim {
       }
       case 'flinch': case 'topple': if (m.t > m.dur) { m.think = m.state === 'topple' ? .5 : .3; m.state = 'chase'; } break;
     }
+    if (m.kb) { m.x += m.kb.x * dt; m.z += m.kb.z * dt; const k = Math.exp(-BAT.decay * dt); m.kb.x *= k; m.kb.z *= k; if (Math.hypot(m.kb.x, m.kb.z) < .4) delete m.kb; }
     if (m.zones) this.updZones(dt);
     this.clampArena(m, R_ARENA - 2);
   }
