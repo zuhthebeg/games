@@ -1,21 +1,21 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh41';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh42';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh41';
+import { VERSION } from './net/protocol.js?v=20261213bh42';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook } from 'bh/data';
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261213bh41';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261213bh42';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh41';
-import { hammerSwingAt } from './hammer-timing.js?v=20261213bh41';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh41';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh42';
+import { hammerSwingAt } from './hammer-timing.js?v=20261213bh42';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh42';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh41';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh41';
+import { GSSoundView } from './gs-sound.js?v=20261213bh42';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh42';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh41';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh42';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
