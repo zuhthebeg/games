@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261213bh26';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh26';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261213bh27';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh27';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
@@ -116,7 +116,7 @@ export function syncHunterHammer(p, H, dt, clock = 0, W = null) {
     if (p.state === 'atk' && p.cur?.sw === 'bat' && hm.carryAge < hm.carryDur) { spin = hm.carry * (1 - out2(hm.carryAge / hm.carryDur)); hm.carryAge += Math.max(0, dt); }
     if (p.state !== 'charge') hm.angle = 0;
   }
-  H.root.rotation.y = (p.yaw || 0) + spin;
+  H.root.rotation.y = (p.yaw || 0) + spin; H.yawExtra = spin;
   // A new move (or a combo link) starts from wherever the last pose was.
   const sig = p.state + ':' + (p.cur?.sw || '') + ':' + (p.combo ?? '');
   if (sig !== hm.sig || (p.t || 0) < (hm.lastT ?? 0) - 1e-6) { if (hm.pose) { hm.from = hm.pose; hm.fromAge = 0; } }

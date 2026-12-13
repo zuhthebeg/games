@@ -169,3 +169,10 @@ test('hammer bat sends the beast sliding away and staggers it; a full-power bat 
   { const { s } = batHit(B.spinFull + .2); assert.equal(s.m.state, 'topple'); assert.ok(s.drainEvents().some(e => e.type === 'batKO'));
     batHit(B.spinFull + .2, s); assert.equal(s.m.state, 'flinch', 'second full bat within the cooldown only staggers'); }
 });
+
+test('hammer spin turns the drawn body: the local root keeps the spin the hammer sync adds', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8'), hm = readFileSync(new URL('../js/hammer-motion.js', import.meta.url), 'utf8');
+  assert.match(hm, /H\.yawExtra = spin/);
+  assert.match(src, /this\.H\.root\.rotation\.y = p\.yaw \+ p\.spin \+ \(this\.p\.weapon === 'hm' \? this\.H\.yawExtra/);
+});
