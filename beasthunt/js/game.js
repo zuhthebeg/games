@@ -1,20 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh23';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh24';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh23';
+import { VERSION } from './net/protocol.js?v=20261213bh24';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh23';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh24';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh23';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh23';
+import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh24';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh24';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh23';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh23';
+import { GSSoundView } from './gs-sound.js?v=20261213bh24';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh24';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh23';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh24';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -566,7 +566,9 @@ export class Hunt {
     mk.visible = !!c; if (!c) return;
     const [y0, y1] = this.sim.partBand(c.n), y = (y0 + Math.min(y1, y0 + 2.4)) / 2, k = this.aimK = lerp(this.aimK ?? 1, this.aimLast === c.n ? 1 : 1.6, .25);
     this.aimLast = c.n;
-    mk.position.set(c.x, y, c.z); mk.quaternion.copy(this.cam.quaternion); mk.scale.setScalar(clamp(c.r * .75, .45, 1.6) * k * (1 + Math.sin(this.clock * 6) * .05));
+    mk.position.set(c.x, y, c.z); mk.quaternion.copy(this.cam.quaternion);
+    // Same size on screen near or far, so it never hides the part it marks.
+    const cd = this.cam.position.distanceTo?.(mk.position) ?? 10; mk.scale.setScalar(clamp(cd * .042, .3, 1.3) * k * (1 + Math.sin(this.clock * 6) * .05));
   }
   updHud() {
     const p = this.p, m = this.m, e = this.ui.el, left = Math.max(0, this.practice ? 180 - this.practice.elapsed : TIME_LIMIT - this.time);
