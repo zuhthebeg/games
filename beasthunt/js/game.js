@@ -1,20 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh34';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh35';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh34';
+import { VERSION } from './net/protocol.js?v=20261213bh35';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh34';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh35';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh34';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh34';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh35';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh35';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh34';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh34';
+import { GSSoundView } from './gs-sound.js?v=20261213bh35';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh35';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh34';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh35';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -363,7 +363,12 @@ export class Hunt {
           mesh.material.color.setHex(q.counter ? 0xffe08a : 0xfff3c4);
           if (glow) { glow.visible = hot > .05; glow.material.color.setHex(q.counter ? FX_COL.counter : FX_COL.bowCharged); glow.material.opacity = .25 + .45 * hot; const thin = (1 + .6 * hot) / (1 + q.frac * 1.5); glow.scale.set(thin, thin, (2.5 + 4 * hot) / (1 + q.frac * .6)); }
         }
-        else { mesh.material.color.setHex(PROJ_COL[q.kind] ?? 0xa8ecff); mesh.scale.setScalar(q.rad); }
+        else {
+          // Venom bubbles read as bubbles: see-through and wobbling; every other shot stays solid.
+          const bub = q.kind === 'bubble', mt = mesh.material; mt.color.setHex(PROJ_COL[q.kind] ?? 0xa8ecff);
+          if (mt.transparent !== bub) { mt.transparent = bub; mt.depthWrite = !bub; mt.needsUpdate = true; } mt.opacity = bub ? .55 : 1;
+          if (bub) { const w = Math.sin(performance.now() / 1000 * 9 + i * 1.7) * .1; mesh.scale.set(q.rad * (1 + w), q.rad * (1 - w), q.rad * (1 + w)); } else mesh.scale.setScalar(q.rad);
+        }
       });
     }
     this.syncZones();
