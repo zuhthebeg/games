@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261213bh17';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh17';
+import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261213bh18';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh18';
 // Lance hunter presentation (2026-12-13), view only. The Paladin rig's own
 // clips carry the legs and body (stance, strafe walk, roll, hits, downs);
 // the lance and tower shield poses are solved on top: couched lance at the
@@ -17,13 +17,25 @@ const V = () => new THREE.Vector3();
 const REST = { rh: [.06, .27, .98], dir: [1, -.05, -.07], lh: [.3, -.28, 1.16], sn: [.78, -.62, 0], crouch: 0, lean: .04, twist: -.08 };
 const GUARD = { rh: [.04, .3, 1.04], dir: [1, -.02, .02], lh: [.5, -.08, 1.14], sn: [1, -.12, 0], crouch: .17, lean: .2, twist: -.32 };
 const DASH = { rh: [.42, .24, 1.12], dir: [1, -.02, -.01], lh: [.46, -.1, 1.18], sn: [1, -.18, 0], crouch: .1, lean: .34, twist: -.18 };
-function thrustPoses(sw) {
-  const hi = sw === 'thrustHi' ? .2 : 0, side = sw === 'thrust2' ? .2 : .27;
-  return {
-    cock: { rh: [-.26, side + .02, 1.02 + hi * .5], dir: [1, -.04, -.02 + hi * .6], lh: [.38, -.2, 1.15], sn: [.86, -.5, 0], crouch: .06, lean: -.02, twist: -.3 },
-    reach: { rh: [.66, side - .06, 1.2 + hi], dir: [1, -.02, hi * .9], lh: [.26, -.26, 1.12], sn: [.7, -.7, 0], crouch: .08, lean: .26, twist: .34 },
-  };
-}
+// Braced charge: lance drawn back at the hip, low like a sprinter at the line.
+const CHARGE = { rh: [-.16, .3, .96], dir: [1, -.03, -.06], lh: [.5, -.1, 1.12], sn: [1, -.12, 0], crouch: .26, lean: .32, twist: -.26 };
+// Light combo, monster-hunter style: two mid thrusts that step deeper, then an
+// upward thrust that rises out of a gathered crouch with the shield dropped.
+const THRUSTS = {
+  thrust: {
+    cock: { rh: [-.28, .3, 1.0], dir: [1, -.04, -.03], lh: [.4, -.18, 1.15], sn: [.9, -.44, 0], crouch: .08, lean: .02, twist: -.36 },
+    reach: { rh: [.68, .2, 1.17], dir: [1, -.02, 0], lh: [.24, -.28, 1.12], sn: [.72, -.7, 0], crouch: .1, lean: .28, twist: .32 },
+  },
+  thrust2: {
+    cock: { rh: [-.08, .26, 1.04], dir: [1, -.03, -.02], lh: [.36, -.2, 1.14], sn: [.86, -.5, 0], crouch: .12, lean: .14, twist: -.18 },
+    reach: { rh: [.84, .16, 1.15], dir: [1, -.01, -.01], lh: [.18, -.32, 1.1], sn: [.64, -.76, 0], crouch: .17, lean: .4, twist: .48 },
+  },
+  thrustHi: {
+    cock: { rh: [-.22, .3, .9], dir: [1, -.03, -.2], lh: [.44, -.16, 1.08], sn: [.95, -.3, -.1], crouch: .22, lean: .2, twist: -.3 },
+    reach: { rh: [.5, .22, 1.62], dir: [.74, -.02, .68], lh: [.12, -.36, 1.02], sn: [.5, -.78, -.35], crouch: 0, lean: -.08, twist: .24 },
+  },
+};
+const thrustPoses = sw => THRUSTS[sw] || THRUSTS.thrust;
 function mix(a, b, k) {
   const out = {};
   for (const key in a) out[key] = Array.isArray(a[key]) ? a[key].map((v, i) => lerp(v, b[key][i], k)) : lerp(a[key], b[key], k);
@@ -56,21 +68,22 @@ function baseClip(p, b, dt) {
     const d = b.actions.walkF?.getClip().duration || 1;
     return { name: 'walkF', time: (p.t * 2.4 * d) % d, run: p.t < p.cur.h1 };
   }
-  if (p.state === 'idle' && p.moving || p.state === 'charge' && p.moving) return { name: 'walk', time: (p.walk || 0) / (p.state === 'charge' ? 2.0 : 2.6) };
-  if (p.state === 'idle' || p.state === 'charge' || p.state === 'atk') { b.idleTime += Math.max(0, dt); const d = b.actions.idle?.getClip().duration || 1; return { name: 'idle', time: b.idleTime % d }; }
+  if ((p.state === 'idle' || p.state === 'charge' || p.state === 'guard') && p.moving) return { name: 'walk', time: (p.walk || 0) / (p.state === 'charge' ? 2.0 : 2.6) };
+  if (p.state === 'idle' || p.state === 'charge' || p.state === 'guard' || p.state === 'atk') { b.idleTime += Math.max(0, dt); const d = b.actions.idle?.getClip().duration || 1; return { name: 'idle', time: b.idleTime % d }; }
   const name = STATE_SECONDS[p.state] ? p.state : 'idle', a = b.actions[name], d = a?.getClip().duration || 1;
   return { name, time: d * clamp((p.t || 0) / (STATE_SECONDS[p.state] || d), 0, 1) };
 }
 
 export function lancePose(p) {
-  if (p.state === 'charge') {
-    const k = ease(clamp((p.t || 0) / .16, 0, 1));
-    return mix(REST, GUARD, k);
+  if (p.state === 'guard') {
+    const up = ease(clamp((p.t || 0) / .1, 0, 1)), down = ease(clamp((p.guardRelease || 0) / .12, 0, 1));
+    return mix(REST, GUARD, up * (1 - down));
   }
+  if (p.state === 'charge') return mix(GUARD, CHARGE, ease(clamp((p.t || 0) / .22, 0, 1)));
   if (p.state === 'atk' && p.cur) {
     const a = p.cur, t = p.t || 0;
     if (a.dash) {
-      if (t < a.h0) return mix(GUARD, DASH, ease(t / a.h0));
+      if (t < a.h0) return mix(CHARGE, DASH, ease(t / a.h0));
       if (t < a.h1) return DASH;
       return mix(DASH, REST, ease(clamp((t - a.h1) / Math.max(.01, a.dur - a.h1), 0, 1)));
     }
@@ -105,10 +118,16 @@ export function syncHunterLance(p, H, dt, clock = 0, charge = 1.1) {
   b.mixer.update(Math.max(0, dt));
   groundRecovery(b, p);
   // Overlay weight: armed states solve the lance and shield, others keep the clip.
-  const armed = ['idle', 'charge', 'atk'].includes(p.state), target = armed ? 1 : 0;
+  const armed = ['idle', 'charge', 'guard', 'atk'].includes(p.state), target = armed ? 1 : 0;
   b.w = dt > 0 ? b.w + (target - b.w) * (1 - Math.exp(-18 * dt)) : target;
   b.lance.visible = !UNARMED.includes(p.state); b.shield.visible = !['drink', 'dead'].includes(p.state);
-  const pose = lancePose(p); b.pose = pose;
+  // A new move (or a combo link) starts from wherever the last pose was.
+  const sig = p.state + ':' + (p.cur?.sw || '') + ':' + (p.combo ?? '');
+  if (sig !== b.sig || (p.t || 0) < (b.lastT ?? 0) - 1e-6) { if (b.pose) { b.from = b.pose; b.fromAge = 0; } }
+  b.sig = sig; b.lastT = p.t || 0;
+  let pose = lancePose(p);
+  if (b.from && b.fromAge < .09) { pose = mix(b.from, pose, ease(b.fromAge / .09)); b.fromAge += Math.max(0, dt); }
+  b.pose = pose;
   if (b.w > .002) applyPose(b, H, pose, b.w, p, clock, charge);
   const level = p.state === 'charge' ? Math.min(2, Math.floor(p.clv || 0)) : p.state === 'atk' && p.combo === -1 && p.t < (p.cur?.h1 ?? 0) ? Math.min(2, Math.floor((p.frac || 0) * 3)) : -1;
   chargeGlow(b.mats, level, b.lance.userData.weaponColor || 0xffb13b, clock);

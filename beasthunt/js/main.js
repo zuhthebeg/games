@@ -1,14 +1,14 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh17';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh18';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh17';
+import { Coop } from './net/coop.js?v=20261213bh18';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh17';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh18';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh17';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh17';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh18';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh18';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -251,7 +251,7 @@ function renderHub() {
   const C = input.isTouch
     ? [['c_move', t('k_stick')], ['c_sprint', t('k_stickfar')], ['c_cam', t('k_drag')], ['c_atk', '⚔'], ['c_heavy', '✦'], ['c_roll', '➤'], ['c_potion', '✚'], ['c_lock', '◎']]
     : [['c_move', 'WASD'], ['c_cam', t('k_mouse')], ['c_atk', t('k_lmb') + ' / J'], ['c_heavy', t('k_rmb') + ' / K'], ['c_roll', 'Space'], ['c_sprint', 'Shift'], ['c_potion', 'E'], ['c_lock', 'Q']];
-  if (save.weapon === 'hm' || save.weapon === 'ln') C.forEach(r => { if (r[0] === 'c_heavy') r[0] = 'c_heavy_' + save.weapon; });
+  if (save.weapon === 'hm' || save.weapon === 'ln') C.forEach(r => { if (r[0] === 'c_heavy') r[0] = 'c_heavy_' + save.weapon; else if (r[0] === 'c_atk' && save.weapon === 'ln') r[0] = 'c_atk_ln'; });
   $('controls').innerHTML = C.map(([k, v]) => `<span><em>${t(k)}</em><b>${v}</b></span>`).join('');
   $('resBack').textContent = t('back'); $('pauseTitle').textContent = t('paused'); $('resume').textContent = t('resume'); $('abandon').textContent = t('abandon');
 }

@@ -97,7 +97,9 @@ export const WTYPES = {
 };
 // Frontal guard half-angle while a lance is held in charge, and the opening span
 // of a hold that counts as a perfect guard.
-export const LANCE_GUARD = { arc: 60 * Math.PI / 180, just: .2, chip: .1, cost: .6, bump: .5 };
+// arm: how long the first attack press must be held before it becomes the guard
+// (before the opening thrust lands, so a long press never pokes).
+export const LANCE_GUARD = { arc: 60 * Math.PI / 180, just: .2, chip: .1, cost: .6, bump: .5, arm: .15 };
 
 export const MONSTERS = {
   boar: {

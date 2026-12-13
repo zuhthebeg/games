@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD } from './data.js?v=20261213bh17';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD } from './data.js?v=20261213bh18';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -265,7 +265,7 @@ export class Sim {
       }
     }
     if (p.just !== undefined) {
-      if (recovery || !['roll', 'idle'].includes(p.state)) delete p.just;
+      if (recovery || !(p.state === 'roll' || p.state === 'idle' || p.state === 'guard' && this.wt === 'ln')) delete p.just;
       else if (p.buffer.attack > 0 || p.buffer.heavy > 0) { this.take('attack'); this.take('heavy'); this.startCounter(myaw, hasMv); }
       else { p.just -= dt; if (p.just <= 1e-9) delete p.just; }
     }
@@ -275,7 +275,7 @@ export class Sim {
         walk(W.speed * (sprint ? 1.45 : 1));
         if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
         if (this.take('potion') && p.potions > 0 && p.hp < p.maxHp) { this.clearCombo();delete p.bPending; p.potions--; p.state = 'drink'; p.t = 0; this.sound('potion'); break; }
-        if (this.take('attack')) { this.startCombo(0, myaw, hasMv); if(this.wt==='gs' && inp.attackHeld) p.guardArm=true; break; }
+        if (this.take('attack')) { this.startCombo(0, myaw, hasMv); if((this.wt==='gs'||this.wt==='ln') && inp.attackHeld) p.guardArm=true; break; }
         if (this.take('heavy')) this.startHeavy(myaw, hasMv);
         break;
       }
@@ -284,6 +284,8 @@ export class Sim {
         walk(W.speed*.35);
         if(this.lock && this.m.state!=='dead') p.yaw=turn(p.yaw,Math.atan2(this.m.x-p.x,this.m.z-p.z),8*dt);
         if(this.take('roll') && p.st>=W.rollCost){delete p.guardRelease;this.startRoll(myaw);break;}
+        // Lance: heavy from the guard braces straight into the charge (shield stays up).
+        if(this.wt==='ln' && p.just===undefined && this.take('heavy')){delete p.guardRelease;this.beginCharge(myaw,hasMv);p.t=LANCE_GUARD.just+1e-3;break;}
         if(inp.attackHeld) delete p.guardRelease;
         else {p.guardRelease=(p.guardRelease||0)+dt;if(p.guardRelease>=.12-1e-9){p.state='idle';p.t=0;delete p.guardRelease;}}
         p.x+=p.kbx*dt;p.z+=p.kbz*dt;p.kbx*=.7;p.kbz*=.7;
@@ -303,7 +305,7 @@ export class Sim {
         if (recovery) { p.hits = p.cur?.multi || 1; if (p.t >= (p.cur?.dur ?? 0)) { p.state = 'idle'; p.spin = 0; } break; }
         if(p.guardArm){
           if(!inp.attackHeld) delete p.guardArm;
-          else if(p.t>=.20-1e-9){this.clearCombo();delete p.guardArm;p.state='guard';p.t=0;p.spin=0;p.kbx=p.kbz=0;break;}
+          else if(p.t>=(this.wt==='ln'?LANCE_GUARD.arm:.20)-1e-9){this.clearCombo();delete p.guardArm;p.state='guard';p.t=0;p.spin=0;p.kbx=p.kbz=0;break;}
         }
         const a = p.cur, n = a.multi || 1;
         if (a.sw === 'spin') { if (p.t > a.h0 && p.t < a.h1) this.advance(a.lunge / (a.h1 - a.h0) * dt); p.spin = clamp((p.t - a.h0) / (a.h1 - a.h0), 0, 1) * TAU * 2; }
@@ -425,7 +427,7 @@ export class Sim {
         if (this.carts >= MAX_CARTS && this.network?.role !== 'owner') this.finish(false, 2.2); }
       return true;
     }
-    if(this.wt==='ln' && p.state==='charge' && Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=LANCE_GUARD.arc+1e-9) return this.lanceGuard(dmg,sx,sz,heavy);
+    if(this.wt==='ln' && (p.state==='charge' || p.state==='guard' && !p.guardRelease) && Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=LANCE_GUARD.arc+1e-9) return this.lanceGuard(dmg,sx,sz,heavy);
     if(this.wt==='gs' && p.state==='guard' && !p.guardRelease && Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=70*PI/180+1e-9){
       guarded=true;const cost=dmg*.9;broken=p.st<cost;p.st=Math.max(0,p.st-cost);p.stDelay=2;
       dmg=Math.max(1,Math.round(dmg*(broken?.6:.15)));heavy=false;
@@ -453,9 +455,12 @@ export class Sim {
   lanceGuard(dmg, sx, sz, heavy) {
     const p = this.p, G = LANCE_GUARD, W = this.W;
     let dx = p.x - sx, dz = p.z - sz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+    const guard = p.state === 'guard';
     this.clearCombo();
     if (p.t <= G.just + 1e-9) {
-      p.t = Math.max(p.t, W.heavy.charge); p.clv = 3; p.st = Math.min(100, p.st + JUST_STAMINA);
+      // Charge: the hold jumps to full. Guard: the next attack or heavy is a free full dash.
+      if (guard) p.just = JUST_WINDOW; else { p.t = Math.max(p.t, W.heavy.charge); p.clv = 3; }
+      p.st = Math.min(100, p.st + JUST_STAMINA);
       if (!this.network) this.slow = Math.max(this.slow, JUST_SLOW * .7);
       this.emit('guard', { playerId: p.id, broken: false, damage: 0, cost: 0, just: true }); this.emit('shake', { amount: .2 }); this.sound('just');
       this.burst('spark', p.x + Math.sin(p.yaw) * .9, 1.3, p.z + Math.cos(p.yaw) * .9, 14, 6, .35);
@@ -470,7 +475,7 @@ export class Sim {
     if (broken) { p.state = 'stun'; p.t = 0; p.spin = 0; p.inv = .25; p.kbx = dx * 4; p.kbz = dz * 4; return true; }
     // Shield push-back, and the block feeds the charge ("guard charge").
     const push = heavy ? 1.1 : .5; p.x += dx * push; p.z += dz * push;
-    p.t = Math.min(W.heavy.charge, p.t + W.heavy.charge * G.bump);
+    if (!guard) p.t = Math.min(W.heavy.charge, p.t + W.heavy.charge * G.bump);
     return true;
   }
   // Network roles are opt-in; the shared attack updater below is the ONLY

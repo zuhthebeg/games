@@ -84,3 +84,42 @@ test('hammer spin view speeds up with charge and the slam fires once per swing',
   let fired = 0; for (let t = 0; t < cur.dur; t += 1 / 60) { p.t = t; if (crossedSlam(p, view)) fired++; }
   assert.equal(fired, 1);
 });
+
+test('lance: a long attack press raises the shield without poking; a short press thrusts the 3-hit combo', () => {
+  const s = at('ln'), p = s.p; s.m.z = 4;
+  const step = input => s.step({ [p.id]: { aimYaw: 0, ...input } });
+  step({ light: true, attackHeld: true }); for (let i = 0; i < 20; i++) step({ attackHeld: true });
+  assert.equal(p.state, 'guard'); assert.ok(!s.drainEvents().some(e => e.type === 'hit'), 'no poke before the guard');
+  // Frontal block in the guard: chip only, stays guarding, shield cost from stamina.
+  for (let i = 0; i < 20; i++) step({ attackHeld: true });
+  const hp = p.hp, st = p.st; assert.equal(s.hurt(40, 0, 5, true), true);
+  assert.equal(p.state, 'guard'); assert.ok(hp - p.hp >= 1 && hp - p.hp < 10); assert.ok(p.st < st);
+  // Heavy from the guard braces into the charge.
+  step({ attackHeld: true, heavy: true, heavyHeld: true }); assert.equal(p.state, 'charge');
+  // Short presses: thrust, thrust, upward thrust.
+  const c = at('ln'), q = c.p, seen = [];
+  for (let i = 0; i < 160; i++) { c.step({ [q.id]: { aimYaw: 0, light: i % 12 === 0, attackHeld: i % 12 < 2 } }); if (q.state === 'atk' && seen.at(-1) !== q.cur.sw) seen.push(q.cur.sw); }
+  assert.deepEqual(seen.slice(0, 3), ['thrust', 'thrust2', 'thrustHi']);
+});
+
+test('lance: a perfect guard in the opening of the shield readies a free full dash', () => {
+  const s = at('ln'), p = s.p;
+  const step = input => s.step({ [p.id]: { aimYaw: 0, ...input } });
+  step({ light: true, attackHeld: true }); let g = 0; while (p.state !== 'guard' && g++ < 30) step({ attackHeld: true });
+  const hp = p.hp; assert.equal(s.hurt(40, 0, 5, true), false); assert.equal(p.hp, hp);
+  assert.ok(s.drainEvents().some(e => e.type === 'guard' && e.just)); assert.ok(p.just > 0);
+  step({ attackHeld: true, heavy: true, heavyHeld: true });
+  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, WTYPES.ln.heavy); assert.equal(p.counter, true); assert.equal(p.frac, 1);
+});
+
+test('hammer poses are its own: shoulder carry, side swing, floor uppercut, buried slam', async () => {
+  const { hammerPose } = await import('../js/hammer-motion.js');
+  const rest = hammerPose({ state: 'idle' }); assert.ok(rest.d[2] > .5 && rest.d[0] < 0, 'head up behind the shoulder');
+  const [h, h2, v] = WTYPES.hm.light;
+  const hw = hammerPose({ state: 'atk', cur: h, t: h.h0 * .62 }), hh = hammerPose({ state: 'atk', cur: h, t: h.h0 });
+  assert.ok(hw.d[1] > .5 && hh.d[0] > .8, 'side swing goes from the right to the front');
+  const uw = hammerPose({ state: 'atk', cur: h2, t: h2.h0 * .62 }), uh = hammerPose({ state: 'atk', cur: h2, t: h2.h0 });
+  assert.ok(uw.d[2] < 0 && uh.d[2] > .5, 'uppercut rises from low');
+  const vh = hammerPose({ state: 'atk', cur: v, t: v.h0 }); assert.ok(vh.d[2] < 0 && vh.crouch > .25, 'slam into the floor');
+  const sp = hammerPose({ state: 'charge', t: 1 }); assert.ok(sp.d[1] > .8, 'spin holds the head out to the side');
+});

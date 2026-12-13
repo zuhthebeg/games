@@ -1,20 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh17';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh18';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh17';
+import { VERSION } from './net/protocol.js?v=20261213bh18';
 import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh17';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh18';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh17';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh17';
+import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh18';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh18';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh17';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh17';
+import { GSSoundView } from './gs-sound.js?v=20261213bh18';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh18';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh17';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh18';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -244,12 +244,14 @@ export class Hunt {
       this.impactStop = Math.max(this.impactStop || 0, big ? .07 : .035);
     } else if (p.weapon === 'ln') {
       // Pierce: a short streak along the thrust line and tight sparks.
-      const dash = p.combo === -1, ang = Math.atan2(Math.cos(p.yaw), Math.sin(p.yaw));
-      this.slashes?.spawn(e.x, y, e.z, dash ? FX_COL.lnDash : FX_COL.ln, dash ? 2.4 : 1.7, ang, .12);
-      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, dash ? 10 : 6, 7, .3, 4);
-      if (e.cls !== 'weak') this.burst('blood', e.x, y, e.z, 3, 4, .45);
-      this.shake = Math.max(this.shake, dash ? .22 : .12); this.fovPunch = Math.max(this.fovPunch || 0, dash ? .8 : .35);
-      this.impactStop = Math.max(this.impactStop || 0, dash ? .03 : .02);
+      // The third (upward) thrust closes the combo: a bigger streak, a ring and a harder stop.
+      const dash = p.combo === -1, hi = p.cur?.sw === 'thrustHi', ang = Math.atan2(Math.cos(p.yaw), Math.sin(p.yaw));
+      this.slashes?.spawn(e.x, y, e.z, dash ? FX_COL.lnDash : FX_COL.ln, dash ? 2.4 : hi ? 2.3 : 1.7, hi ? ang + .9 : ang, .12);
+      if (hi) { this.slashes?.spawn(e.x, y, e.z, 0xffffff, 1.5, ang + .9, .1); this.rings?.spawn(e.x, Math.max(.1, y), e.z, FX_COL.ln, 1.6, .25); }
+      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, dash ? 10 : hi ? 12 : 6, 7, .3, 4);
+      if (e.cls !== 'weak') this.burst('blood', e.x, y, e.z, hi ? 5 : 3, 4, .45);
+      this.shake = Math.max(this.shake, dash ? .22 : hi ? .28 : .12); this.fovPunch = Math.max(this.fovPunch || 0, dash ? .8 : hi ? .9 : .35);
+      this.impactStop = Math.max(this.impactStop || 0, dash ? .03 : hi ? .06 : .02);
     } else if (p.weapon === 'db') {
       const spin = p.cur?.sw === 'spin', col = spin ? FX_COL.dbSpin : FX_COL.db;
       // Two crossing marks: one per blade, like the cut that caused them.
