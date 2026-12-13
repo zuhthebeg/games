@@ -1,20 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh28';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh29';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh28';
+import { VERSION } from './net/protocol.js?v=20261213bh29';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh28';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh29';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh28';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh28';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh29';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh29';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh28';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh28';
+import { GSSoundView } from './gs-sound.js?v=20261213bh29';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh29';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh28';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh29';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -245,7 +245,9 @@ export class Hunt {
     const m = this.m, p = this.p, d = this.def?.dims; if (!m || !d) return;
     const sc = this.def.scale || 1, y = d.h * sc * .6, r = (d.bw || 1.2) * sc;
     let dx = m.x - (p?.x ?? m.x), dz = m.z - (p?.z ?? m.z - 1); const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-    this.deathFxT = 0; this.deathShove = { x: dx * DEATH.shove * r, z: dz * DEATH.shove * r, h: DEATH.lift * Math.min(1.6, sc), landed: false };
+    this.deathFxT = 0; this.deathShove = { x: dx * DEATH.shove * r, z: dz * DEATH.shove * r, h: DEATH.lift * Math.min(1.6, sc), landed: false,
+      // Skinned bodies land when their death clip meets the floor; coded rigs after DEATH.air.
+      air: this.G?.motion?.deathHit || DEATH.air };
     this.impactStop = Math.max(this.impactStop || 0, DEATH.stop); this.shake = Math.max(this.shake, 1.5); this.fovPunch = Math.max(this.fovPunch || 0, 5);
     this.rings?.spawn(m.x, y, m.z, 0xffffff, r * 3.2, .5); this.rings?.spawn(m.x, .15, m.z, FX_COL.ko, r * 4.5, .75); this.rings?.spawn(m.x, .15, m.z, FX_COL.counter, r * 6.5, 1);
     this.slashes?.spawn(m.x, y, m.z, 0xffffff, 5 * sc, Math.atan2(dz, dx) + Math.PI / 2, .3); this.slashes?.spawn(m.x, y, m.z, FX_COL.counter, 4 * sc, Math.atan2(dz, dx) + 1.1, .26);
@@ -451,9 +453,9 @@ export class Hunt {
     { const dead = this.m?.state === 'dead'; if (dead && !this.wasDead) this.deathFx(); this.wasDead = dead; }
     if (this.deathFxT !== undefined) {
       const k = this.deathFxT, D = this.deathShove; this.deathFxT += dt;
-      const lift = k < DEATH.air ? Math.sin(Math.PI * k / DEATH.air) * D.h : k < DEATH.air + .22 ? Math.sin(Math.PI * (k - DEATH.air) / .22) * D.h * .18 : 0, out = 1 - Math.pow(1 - Math.min(1, k / (DEATH.air + .2)), 3);
+      const lift = k < D.air ? Math.sin(Math.PI * k / D.air) * D.h : k < D.air + .22 ? Math.sin(Math.PI * (k - D.air) / .22) * D.h * .18 : 0, out = 1 - Math.pow(1 - Math.min(1, k / (D.air + .2)), 3);
       this.G.root.position.x += D.x * out; this.G.root.position.z += D.z * out; this.G.root.position.y += lift;
-      if (!D.landed && k >= DEATH.air) { D.landed = true; this.deathLand(this.G.root.position.x, this.G.root.position.z); }
+      if (!D.landed && k >= D.air) { D.landed = true; this.deathLand(this.G.root.position.x, this.G.root.position.z); }
     }
     // Recovery is an explicit re-entry boundary, not a visible monster seek.
     this.syncProjectiles(alpha);

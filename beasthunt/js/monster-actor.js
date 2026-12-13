@@ -1,11 +1,12 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh28';
-import {attachHeadCrest} from './monster-break.js?v=20261213bh28';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh28';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261213bh29';
+import {attachHeadCrest} from './monster-break.js?v=20261213bh29';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261213bh29';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh28';
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261213bh29';
+import {deathPace} from './death-pace.js?v=20261213bh29';
 export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
 const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261213gw2',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261213sl2'};
@@ -53,7 +54,10 @@ export function buildMonsterActor(id,height){
    const a=actions[want]||actions[Object.keys(actions).find(n=>n.toLowerCase().includes(want))]||Object.values(actions)[0];
    if(w.current!==a){mixer.stopAllAction();a.reset().play();a.paused=true;w.current=a;}
    w.clock+=dt;const cd=a.getClip().duration;
-   a.time=one?Math.min(cd-.00001,Math.max(0,m.t)/Math.max(.01,dur)*cd):w.clock%cd;
+   // Death skips the clip's slow wind-up and hits the floor fast (see death-pace.js).
+   if(m.state==='dead'&&hips&&!w.pace){const y=new THREE.Vector3();w.pace=deathPace(t=>{a.time=t;mixer.update(0);w.ground();root.worldToLocal(hips.getWorldPosition(y));return y.y;},cd);w.deathHit=w.pace.hit;}
+   if(m.state!=='dead')w.pace=w.deathHit=null;
+   a.time=m.state==='dead'&&w.pace?w.pace.time(Math.max(0,m.t)):one?Math.min(cd-.00001,Math.max(0,m.t)/Math.max(.01,dur)*cd):w.clock%cd;
    mixer.update(0);w.ground();w.breaks?.glow(!!m.enr,m.state==='dead');
   };
   w.sync({state:'idle',t:0},0);actor.status='ready';return actor;
