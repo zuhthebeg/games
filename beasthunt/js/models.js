@@ -1,15 +1,18 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh15';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh16';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261213bh15';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261213bh15';
-import { buildDualBlade } from './db-blade.js?v=20261213bh15';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261213bh16';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261213bh16';
+import { buildDualBlade } from './db-blade.js?v=20261213bh16';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261213bh16';
+import { syncHunterHammer } from './hammer-motion.js?v=20261213bh16';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261213bh16';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
-export { syncHunterGS, syncHunterBow, syncHunterDb };
+export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
 const M = (color,o={}) => new THREE.MeshStandardMaterial({color,flatShading:true,roughness:.85,...o});
 const G=(x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);return g;};
@@ -41,7 +44,10 @@ function buildProceduralHunter(wt,wTier,aTier){
  const leg=s=>{const g=G(s*.17,0,0);hips.add(g);link(g,[0,0,0],[0,-.4,0],.135,.095,dark);const k=G(0,-.4,0);g.add(k);k.add(mesh(sph(.125),trim));link(k,[0,0,0],[0,-.37,0],.12,.085,am);k.add(mesh(loft([[-.12,-.4,.1,.08],[.09,-.4,.12,.08],[.23,-.42,.07,.05]],6),dark));knees.push(k);return g;};
  const legL=leg(1),legR=leg(-1);
  const blade=(h,len,w)=>hunterBlade(h,len,w,dark,trim,steel);
- if(wt==='gs')hunterBlade(R.hand,2.12,.23,dark,trim,steel,true);else if(wt==='db'){blade(R.hand,.92,.13);blade(L.hand,.92,.13);}else{const pts=[[0,-.55,-.62],[0,-.2,-.8],[0,.2,-.55],[0,.5,0],[0,.2,.55],[0,-.2,.8],[0,-.55,.62]];horn(L.hand,pts,.055,steel);link(L.hand,pts[0],pts.at(-1),.008,.008,trim,3);link(torso,[.18,.14,-.32],[.3,.7,-.32],.12,.14,dark);for(let i=0;i<3;i++)link(torso,[.18+i*.06,.5,-.32],[.18+i*.06,.94,-.32],.012,.012,trim,3);}
+ const trimHex=aTier>=5?0xe8c35a:0xc6a77b;
+ if(wt==='hm'){const h=buildHammer(WPN_COL[wTier-1],trimHex);h.rotation.x=-1.25;R.hand.add(h);}
+ else if(wt==='ln'){const l=buildLance(WPN_COL[wTier-1],trimHex);l.rotation.x=-1.45;R.hand.add(l);const sh=buildShield(WPN_COL[wTier-1],trimHex,ARMOR_COL[aTier-1]);sh.rotation.y=-.6;sh.position.set(.05,0,.12);L.hand.add(sh);}
+ else if(wt==='gs')hunterBlade(R.hand,2.12,.23,dark,trim,steel,true);else if(wt==='db'){blade(R.hand,.92,.13);blade(L.hand,.92,.13);}else{const pts=[[0,-.55,-.62],[0,-.2,-.8],[0,.2,-.55],[0,.5,0],[0,.2,.55],[0,-.2,.8],[0,-.55,.62]];horn(L.hand,pts,.055,steel);link(L.hand,pts[0],pts.at(-1),.008,.008,trim,3);link(torso,[.18,.14,-.32],[.3,.7,-.32],.12,.14,dark);for(let i=0;i<3;i++)link(torso,[.18+i*.06,.5,-.32],[.18+i*.06,.94,-.32],.012,.012,trim,3);}
  batch(root);return {root,hips,torso,head,armR:R.a,armL:L.a,legL,legR,elbows,knees};
 }
 function hunterBlade(h,len,w,dark,trim,steel,refined=false){if(refined)return greatswordBlade(h,len,w,dark,trim,steel);const g=G();g.rotation.x=-1.25;h.add(g);link(g,[0,.14,0],[0,-.25,0],.045,.045,dark);horn(g,[[-w*.9,-.25,0],[0,-.31,.03],[w*.9,-.25,0]],.065,trim);const b=mesh(loft([[0,0,w,.045],[len*.75,0,w*.65,.04],[len,0,.005,.005]],4),steel,0,-.31,0);b.name='hunter-blade';b.rotation.x=Math.PI/2;g.add(b);link(g,[0,-.32,.05],[0,-len*.85,.05],.022,.006,trim);return g;}
@@ -130,7 +136,7 @@ function hunterBowProp(dark,trim,steel){
  g.userData.weaponColor=steel.color.getHex();return g;
 }
 export function buildHunter(wt,wTier,aTier) {
- return wt==='gs' ? buildHunterGS(wTier,aTier) : wt==='bow' ? buildHunterBow(wTier,aTier) : wt==='db' ? buildHunterDb(wTier,aTier) : buildProceduralHunter(wt,wTier,aTier);
+ return wt==='hm' ? buildHunterHammer(wTier,aTier) : wt==='ln' ? buildHunterLance(wTier,aTier) : wt==='gs' ? buildHunterGS(wTier,aTier) : wt==='bow' ? buildHunterBow(wTier,aTier) : wt==='db' ? buildHunterDb(wTier,aTier) : buildProceduralHunter(wt,wTier,aTier);
 }
 // Cached textures belong to the page template; geometry/material/skeleton to actor.
 function releaseHunterTree(root) {
@@ -227,6 +233,41 @@ export function buildHunterGS(wTier,aTier) {
   H.root.add(model); return H;
  };
  H.ready=gsAsset ? Promise.resolve(upgrade(gsAsset)) : loadHunterGS().then(upgrade);
+ return H;
+}
+// Hammer hunter: Maria's two-handed clips with the code-built hammer in the
+// greatsword socket. The slam steers the head (not a blade tip) to the floor.
+export function buildHunterHammer(wTier,aTier) {
+ const H=buildProceduralHunter('hm',wTier,aTier);H.weaponColor=WPN_COL[wTier-1];
+ const upgrade=asset=>{
+  if(!asset)return H;
+  const model=cloneSkeleton(asset.scene);
+  model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>source.clone());if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
+  const hammer=buildHammer(WPN_COL[wTier-1],aTier>=5?0xe8c35a:0xc6a77b);
+  H.gs=createGSMotion(model,asset.animations,hammer,{maria:true,slamLen:2.05,slamFloor:.42});
+  for(const c of [...H.root.children]){H.root.remove(c);c.traverse(o=>{o.geometry?.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());});}
+  H.root.add(model); return H;
+ };
+ H.ready=gsAsset ? Promise.resolve(upgrade(gsAsset)) : loadHunterGS().then(upgrade);
+ return H;
+}
+// Lance hunter: the Paladin knight rig (already shipped as the sword-and-shield
+// fallback) with a code-built lance and tower shield; armour tinted by tier.
+export function buildHunterLance(wTier,aTier) {
+ const H=buildProceduralHunter('ln',wTier,aTier);H.weaponColor=WPN_COL[wTier-1];
+ let disposed=false;
+ H.dispose=()=>{if(disposed)return;disposed=true;H.ln?.mixer.stopAllAction();if(H.ln)H.ln.mixer.uncacheRoot(H.ln.model);releaseHunterTree(H.root);H.root.clear();H.ln=null;};
+ H.root.userData.disposeHunter=H.dispose;H.root.addEventListener('removed',H.dispose);
+ const upgrade=asset=>{
+  if(!asset||disposed)return H;
+  const model=cloneSkeleton(asset.scene);
+  model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>paladinMaterial(source,aTier));if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
+  model.updateMatrixWorld(true);
+  const trim=aTier>=5?0xe8c35a:0xc6a77b;
+  const next=createLanceMotion(model,asset.animations,buildLance(WPN_COL[wTier-1],trim),buildShield(WPN_COL[wTier-1],trim,ARMOR_COL[aTier-1]));
+  releaseHunterTree(H.root);H.root.clear();H.ln=next;H.root.add(model);return H;
+ };
+ H.ready=loadPaladinDb().then(upgrade);
  return H;
 }
 let warrokLoad = null, warrokAsset = null;

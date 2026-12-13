@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE } from '../data.js?v=20261213bh15';
+import { WTYPES, ATK, DMG_SCALE } from '../data.js?v=20261213bh16';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -104,7 +104,8 @@ export class HitClaims {
     if(c.raw>ATK[player.tier-1]*maxMv*DMG_SCALE+.001)return no('raw');
     let frame=null;for(const h of this.history)if(h.tick<=c.hostTick)frame=h;else break;
     if(!frame)return no('history');
-    const reach=move.shot?70*.75+.8:move.reach;
+    // A lance dash outruns the interpolated host view: allow its travel lag.
+    const reach=move.shot?70*.75+.8:move.reach+(move.dash?move.dash[1]*.2:0);
     const part=frame.parts.find(p=>p.n===c.part && Math.hypot(player.x-p.x,player.z-p.z)<=reach+p.r+1.5);
     if(!part)return no('range');
     // Melee wire claims carry contact ticks; bow carries attack-start identity.

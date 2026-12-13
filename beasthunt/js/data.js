@@ -70,7 +70,34 @@ export const WTYPES = {
     ],
     heavy: { charge: 1.2, mv0: .5, mv1: 2.0, dur: .55, h0: .12, h1: .12, shot: true, sw: 'bow' },
   },
+  // Hammer (2026-12-13): side swing, return swing, overhead slam. Holding heavy
+  // spins the hunter (faster each level, movable); release is the ground slam.
+  // Head hits build a knock-out (KO) meter that topples the monster.
+  hm: {
+    speed: 5.6, rollCost: 22, chargeMove: .6,
+    light: [
+      { dur: .62, h0: .24, h1: .36, mv: .9, reach: 3.5, arc: 1.5, lunge: 1.6, sw: 'h' },
+      { dur: .64, h0: .25, h1: .37, mv: 1.0, reach: 3.5, arc: 1.5, lunge: 1.4, sw: 'h2' },
+      { dur: 1.0, h0: .44, h1: .54, mv: 1.65, reach: 3.7, arc: 1.0, lunge: 2.2, sw: 'v', slam: true },
+    ],
+    heavy: { charge: 1.3, mv0: 1.1, mv1: 3.7, dur: .92, h0: .26, h1: .42, reach: 4.0, arc: 1.6, lunge: 2.6, sw: 'heavy', slam: true },
+  },
+  // Lance: three quick reaching thrusts. Holding heavy raises the tower shield
+  // (frontal guard; a block early in the hold is a perfect guard that fills the
+  // charge); release is a charging dash thrust, farther the longer it was held.
+  ln: {
+    speed: 5.0, rollCost: 22, chargeMove: .4,
+    light: [
+      { dur: .46, h0: .16, h1: .24, mv: .52, reach: 4.6, arc: .6, lunge: .9, sw: 'thrust' },
+      { dur: .46, h0: .16, h1: .24, mv: .58, reach: 4.6, arc: .6, lunge: .9, sw: 'thrust2' },
+      { dur: .66, h0: .26, h1: .34, mv: .95, reach: 4.9, arc: .75, lunge: 1.6, sw: 'thrustHi' },
+    ],
+    heavy: { charge: 1.1, mv0: .45, mv1: 1.2, dur: .95, h0: .14, h1: .62, multi: 3, reach: 3.4, arc: .9, dash: [3.5, 11], sw: 'dash', guard: true },
+  },
 };
+// Frontal guard half-angle while a lance is held in charge, and the opening span
+// of a hold that counts as a perfect guard.
+export const LANCE_GUARD = { arc: 60 * Math.PI / 180, just: .2, chip: .1, cost: .6, bump: .5 };
 
 export const MONSTERS = {
   boar: {

@@ -1,29 +1,34 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh15';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh16';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh15';
+import { Coop } from './net/coop.js?v=20261213bh16';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh15';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh16';
 import { Hunt } from 'bh/game';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh15';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh15';
+import { attachHuntDebug } from './hunt-debug.js?v=20261213bh16';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh16';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
-import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, loadHunterBow, loadHunterDb, loadWarrok, disposeHunterActors } from 'bh/models';
+import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
 import { initAudio, sfx, setMuted, isMuted, setVolume, preloadGS, preloadWeapon } from 'bh/audio';
 import { t, tx, getLang, nextLang, matName, partName, LANG_LABEL } from 'bh/i18n';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'beasthunt_save_v1';
-const fresh = () => ({ v: 1, shards: 0, mats: {}, w: { gs: 1, db: 1, bow: 1 }, armor: 1, weapon: 'gs', clears: {}, open: [] });
+const fresh = () => ({ v: 1, shards: 0, mats: {}, w: { gs: 1, db: 1, bow: 1, hm: 1, ln: 1 }, armor: 1, weapon: 'gs', clears: {}, open: [] });
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (s && s.v === 1 && s.w && WTYPES[s.weapon]) {
       // Preserve the save key and migrate the legacy currency field once.
       const migrated = Object.assign(fresh(), s);
+      // Weapons added later (hammer, lance 2026-12-13) start at the save's best weapon tier,
+      // so trying one never means re-grinding the forge from iron.
+      const best = Math.max(1, ...Object.values(s.w).filter(Number.isInteger));
+      migrated.w = { ...fresh().w };
+      for (const k of Object.keys(WTYPES)) migrated.w[k] = Number.isInteger(s.w[k]) ? s.w[k] : Math.min(best, ATK.length);
       migrated.shards = Number.isFinite(s.shards) ? s.shards : (Number.isFinite(s.z) ? s.z : 0);
       delete migrated.z;
       // Story reorder (2026-12-13): retired dusk clears fold into their dawn quest.
@@ -92,7 +97,7 @@ function framePreview(dt) {
     p.G.head.rotation.x = Math.sin(p.t * .9) * .1; p.G.body.position.y = p.d.dims.h + Math.sin(p.t * 1.6) * .04; p.G.jaw.rotation.x = .1 + Math.max(0, Math.sin(p.t * .5)) * .25;
   }
   const pose={ state:'idle',t:p.t,x:4.6,z:4.2,yaw:-2.2,spin:0,inv:0,moving:0 };
-  if (save.weapon === 'gs') syncHunterGS(pose, p.H, dt, p.t); else if (save.weapon === 'bow') syncHunterBow(pose, p.H, dt, p.t); else if (save.weapon === 'db') syncHunterDb(pose, p.H, dt, p.t);
+  if (save.weapon === 'hm') syncHunterHammer(pose, p.H, dt, p.t); else if (save.weapon === 'ln') syncHunterLance(pose, p.H, dt, p.t); else if (save.weapon === 'gs') syncHunterGS(pose, p.H, dt, p.t); else if (save.weapon === 'bow') syncHunterBow(pose, p.H, dt, p.t); else if (save.weapon === 'db') syncHunterDb(pose, p.H, dt, p.t);
   renderer.render(p.scene, p.cam);
 }
 
@@ -117,6 +122,8 @@ const ICON = {
   gs: '<svg viewBox="0 0 24 24"><path d="M5 19 16.5 7.5l1-4 2.9-1.4-1.4 2.9-4 1L3.5 17.5"/><path d="m3 15 6 6M5.5 18.5 3 21"/></svg>',
   db: '<svg viewBox="0 0 24 24"><path d="M4 4l11 11M20 4 9 15"/><path d="m13 17 4 4M11 17l-4 4M15 13l2 2M9 13l-2 2"/></svg>',
   bow: '<svg viewBox="0 0 24 24"><path d="M6 3c9 2 13 9 13 18"/><path d="M6 3l13 18"/><path d="M3 21 15 9M15 9l-3.5.5M15 9l-.5 3.5"/></svg>',
+  hm: '<svg viewBox="0 0 24 24"><path d="M14.5 9.5 4 20"/><path d="m11 4.5 8.5 8.5 2-2L13 2.5z"/><path d="M15.2 8.8l-2 2"/></svg>',
+  ln: '<svg viewBox="0 0 24 24"><path d="M21 3 9 15"/><path d="M21 3l-5.5 1.5L19.5 8.5z"/><path d="M7 11a6 6 0 0 0 6 6l-4 4-6-6z"/></svg>',
   armor: '<svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z"/><path d="M12 7v10M8.5 10.5h7"/></svg>',
 };
 let moreOpen = false;
@@ -236,7 +243,7 @@ function renderHub() {
       <div class="fs">${stat}</div><div class="fc">${costHtml}</div>
       ${u ? `<button class="up" data-up="${key}" ${canPay(u, kind) ? '' : 'disabled'}>${t('upgrade')}</button>` : `<span class="mx">${t('max')}</span>`}</div>`;
   };
-  $('forge').innerHTML = Object.keys(WTYPES).map((k) => { const tr = save.w[k]; return row(k, t('w_' + k), tr, 'w', `${t('atk')}: ${ATK[tr - 1]}${tr < 5 ? ' → ' + ATK[tr] : ''}`); }).join('')
+  $('forge').innerHTML = Object.keys(WTYPES).map((k) => { const tr = save.w[k]; return row(k, t('w_' + k), tr, 'w', `${t('atk')}: ${ATK[tr - 1]}${tr < ATK.length ? ' → ' + ATK[tr] : ''}`); }).join('')
     + row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}`);
   const inv = Object.entries(save.mats).filter(([, n]) => n > 0);
   $('inv').innerHTML = `<h4>${t('mats')}</h4>` + (inv.length ? inv.map(([k, n]) => `<span class="mt">${matName(k)}: ${n}</span>`).join('') : `<span class="mt">${t('none')}</span>`);
@@ -244,13 +251,14 @@ function renderHub() {
   const C = input.isTouch
     ? [['c_move', t('k_stick')], ['c_sprint', t('k_stickfar')], ['c_cam', t('k_drag')], ['c_atk', '⚔'], ['c_heavy', '✦'], ['c_roll', '➤'], ['c_potion', '✚'], ['c_lock', '◎']]
     : [['c_move', 'WASD'], ['c_cam', t('k_mouse')], ['c_atk', t('k_lmb') + ' / J'], ['c_heavy', t('k_rmb') + ' / K'], ['c_roll', 'Space'], ['c_sprint', 'Shift'], ['c_potion', 'E'], ['c_lock', 'Q']];
+  if (save.weapon === 'hm' || save.weapon === 'ln') C.forEach(r => { if (r[0] === 'c_heavy') r[0] = 'c_heavy_' + save.weapon; });
   $('controls').innerHTML = C.map(([k, v]) => `<span><em>${t(k)}</em><b>${v}</b></span>`).join('');
   $('resBack').textContent = t('back'); $('pauseTitle').textContent = t('paused'); $('resume').textContent = t('resume'); $('abandon').textContent = t('abandon');
 }
 $('hub').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; initAudio();
   if (b.dataset.q) { sel = b.dataset.q; if (QUESTS.find((x) => x.id === sel)?.mon==='warrok') void loadWarrok(); sfx('ui'); makePreview(); renderHub(); }
-  else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
+  else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.up) {
     const key = b.dataset.up, isA = key === 'armor', tier = isA ? save.armor : save.w[key], u = UPG[tier], kind = isA ? 'a' : 'w';
     if (!u || !canPay(u, kind)) return;

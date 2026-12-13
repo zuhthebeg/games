@@ -177,6 +177,13 @@ Object.assign(D['zh-TW'], { more_info: '詳細資訊', controls: '操作方式' 
 Object.assign(D.ko, { press_touch: '화면을 터치해 시작', press_key: '아무 키나 눌러 시작', title_tag: '공격을 읽고 · 구르고 · 베어내라', sys_menu: '메뉴', fullscreen: '전체 화면', fullscreen_off: '전체 화면 끄기', account: '계정', login: '로그인', logout: '로그아웃', guest: '게스트', portal: '게임 목록으로', language: '언어', pr_quest: '의뢰', pr_weapon: '무기', pr_forge: '대장간', pr_menu: '메뉴' });
 Object.assign(D.en, { press_touch: 'Tap to start', press_key: 'Press any key', title_tag: 'Read it · Roll · Cut it down', sys_menu: 'Menu', fullscreen: 'Fullscreen', fullscreen_off: 'Exit fullscreen', account: 'Account', login: 'Log in', logout: 'Log out', guest: 'Guest', portal: 'All games', language: 'Language', pr_quest: 'Quest', pr_weapon: 'Weapon', pr_forge: 'Forge', pr_menu: 'Menu' });
 Object.assign(D['zh-TW'], { press_touch: '輕觸畫面開始', press_key: '按任意鍵開始', title_tag: '看穿 · 翻滾 · 斬落', sys_menu: '選單', fullscreen: '全螢幕', fullscreen_off: '關閉全螢幕', account: '帳號', login: '登入', logout: '登出', guest: '訪客', portal: '遊戲列表', language: '語言', pr_quest: '委託', pr_weapon: '武器', pr_forge: '鍛造', pr_menu: '選單' });
+// Hammer and lance (2026-12-13).
+Object.assign(D.ko, { w_hm: '해머', w_ln: '랜스', ko: '기절!', c_heavy_hm: '홀드: 회전 → 놓으면 내려찍기', c_heavy_ln: '홀드: 방패 가드 → 놓으면 돌진 찌르기',
+  practice_attack_hm: '일반 공격 · 모아서 돌다가 놓으면 내려찍기', practice_attack_ln: '찌르기 · 방패로 버티다 놓으면 돌진' });
+Object.assign(D.en, { w_hm: 'Hammer', w_ln: 'Lance', ko: 'Knocked Out!', c_heavy_hm: 'Hold: spin → release to slam', c_heavy_ln: 'Hold: shield guard → release to charge',
+  practice_attack_hm: 'Light attack · Hold to spin, release to slam', practice_attack_ln: 'Thrust · Guard, then release to charge' });
+Object.assign(D['zh-TW'], { w_hm: '鐵鎚', w_ln: '騎槍', ko: '暈眩！', c_heavy_hm: '長按：旋轉 → 放開砸地', c_heavy_ln: '長按：舉盾防禦 → 放開衝刺突刺',
+  practice_attack_hm: '普通攻擊 · 長按旋轉，放開砸地', practice_attack_ln: '突刺 · 舉盾後放開衝刺' });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
 try {

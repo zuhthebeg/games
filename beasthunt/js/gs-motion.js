@@ -41,7 +41,7 @@ export function createGSMotion(model, clips, sword, options={}) {
  const target=new THREE.Object3D();target.name='gs-left-grip';target.position.set(0,.13,0);socket.add(target);
  const chargeMats=[],bladeMats=[];model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.userData.gsCharge)chargeMats.push(m);});sword.traverse(o=>{if(['hunter-blade','hunter-edge'].includes(o.name))bladeMats.push(o.material);});
  const low=/[?&]lowfx=1/.test(location.search),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const gs={maria,model,mixer,actions,bones,socket,target,sword,chargeMats,bladeMats,low,reduced,key:null,lastT:0,combo:null,clipTime:0,ikDistance:0,ikMax:0,walkPhase:0,chargeStage:-1,chargePulseAge:1};
+ const gs={maria,model,mixer,actions,bones,socket,target,sword,chargeMats,bladeMats,low,reduced,slamLen:options.slamLen??2.43,slamFloor:options.slamFloor??.04,key:null,lastT:0,combo:null,clipTime:0,ikDistance:0,ikMax:0,walkPhase:0,chargeStage:-1,chargePulseAge:1};
  if(maria){socket.position.set(0.000014597739209420979,5.723743438720703,-0.0007479626801796257);model.userData.character='Maria';}
  createChargeWalk(gs,clips.find(c=>c.name==='walk'));
  return gs;
@@ -52,7 +52,7 @@ export function createGSMotion(model, clips, sword, options={}) {
 // sweeps the tip along the floor back to the authored arc instead of under it.
 function mariaSlamAxis(gs,p,axis,w){
  const sock=gs.socket.getWorldPosition(V()),handW=gs.socket.parent.getWorldQuaternion(Q()),handQ=handW.clone().invert();
- const len=2.43,floor=.04,fx=Math.sin(p.yaw||0),fz=Math.cos(p.yaw||0);
+ const len=gs.slamLen??2.43,floor=gs.slamFloor??.04,fx=Math.sin(p.yaw||0),fz=Math.cos(p.yaw||0);
  const auth=axis.clone().applyQuaternion(handW).negate(),ah=Math.hypot(auth.x,auth.z)||1e-6;
  let hx=p.x+fx*2-sock.x,hz=p.z+fz*2-sock.z;const hl=Math.hypot(hx,hz);
  if(hl<1e-6){hx=fx;hz=fz;}else{hx/=hl;hz/=hl;}

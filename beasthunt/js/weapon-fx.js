@@ -114,4 +114,4 @@ export function screenTint(kind) {
   e.className = ''; void e.offsetWidth; e.className = 'on' + (kind === 'counter' ? ' counter' : '');
 }
 // Colours: dual-blade steps, counters and perfect dodges.
-export const FX_COL = { db: 0xbfe8ff, dbSpin: 0x7ff0d8, counter: 0xffc43a, just: 0x8fdcff, bowCharged: 0xffe39a };
+export const FX_COL = { db: 0xbfe8ff, dbSpin: 0x7ff0d8, counter: 0xffc43a, just: 0x8fdcff, bowCharged: 0xffe39a, hm: 0xffa860, ln: 0xd8ecff, lnDash: 0x9fd4ff, ko: 0xffe066 };

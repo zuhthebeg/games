@@ -1,0 +1,158 @@
+import * as THREE from 'three';
+import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
+import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261213bh16';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh16';
+// Lance hunter presentation (2026-12-13), view only. The Paladin rig's own
+// clips carry the legs and body (stance, strafe walk, roll, hits, downs);
+// the lance and tower shield poses are solved on top: couched lance at the
+// hip, shield across the front, thrusts that drive the hand forward with the
+// chest, a crouched braced guard while the heavy is held, and a running dash
+// with the lance levelled. Reads sim state, writes bones and props only.
+const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, ease = k => k * k * (3 - 2 * k);
+const STATE_SECONDS = { roll: .62, drink: 1.25, hit: .42, stun: 1.25, down: 1.15, dead: 2.3 };
+const UNARMED = ['roll', 'drink', 'dead', 'down'];
+const V = () => new THREE.Vector3();
+// Poses in metres for a 1.45 m shoulder height: [forward, right, up].
+// rh right hand, dir lance tip direction, lh left hand, sn shield face normal.
+const REST = { rh: [.06, .27, .98], dir: [1, -.05, -.07], lh: [.3, -.28, 1.16], sn: [.78, -.62, 0], crouch: 0, lean: .04, twist: -.08 };
+const GUARD = { rh: [.04, .3, 1.04], dir: [1, -.02, .02], lh: [.5, -.08, 1.14], sn: [1, -.12, 0], crouch: .17, lean: .2, twist: -.32 };
+const DASH = { rh: [.42, .24, 1.12], dir: [1, -.02, -.01], lh: [.46, -.1, 1.18], sn: [1, -.18, 0], crouch: .1, lean: .34, twist: -.18 };
+function thrustPoses(sw) {
+  const hi = sw === 'thrustHi' ? .2 : 0, side = sw === 'thrust2' ? .2 : .27;
+  return {
+    cock: { rh: [-.26, side + .02, 1.02 + hi * .5], dir: [1, -.04, -.02 + hi * .6], lh: [.38, -.2, 1.15], sn: [.86, -.5, 0], crouch: .06, lean: -.02, twist: -.3 },
+    reach: { rh: [.66, side - .06, 1.2 + hi], dir: [1, -.02, hi * .9], lh: [.26, -.26, 1.12], sn: [.7, -.7, 0], crouch: .08, lean: .26, twist: .34 },
+  };
+}
+function mix(a, b, k) {
+  const out = {};
+  for (const key in a) out[key] = Array.isArray(a[key]) ? a[key].map((v, i) => lerp(v, b[key][i], k)) : lerp(a[key], b[key], k);
+  return out;
+}
+
+export function createLanceMotion(model, clips, lance, shield) {
+  const mixer = new THREE.AnimationMixer(model), actions = {};
+  for (const source of recoveryClips(clips)) { const a = mixer.clipAction(source); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.paused = true; actions[source.name] = a; }
+  const bones = {}; model.traverse(o => { if (o.isBone) bones[o.name.replace('mixamorig:', '').replace('mixamorig', '')] = o; });
+  const sockets = {};
+  for (const [side, prop] of [['Right', lance], ['Left', shield]]) {
+    const hand = bones[side + 'Hand'], socket = new THREE.Group(); socket.name = 'ln-' + side + '-hand-socket';
+    socket.scale.setScalar(1 / hand.getWorldScale(V()).x); hand.add(socket);
+    socket.position.copy(bones[side + 'HandMiddle1'].position).multiplyScalar(.5);
+    socket.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(side === 'Right' ? 1 : -1, 0, 0));
+    socket.add(prop); sockets[side] = socket;
+  }
+  model.updateWorldMatrix(true, true);
+  const shoulder = bones.RightArm.getWorldPosition(V()).y;
+  const b = { model, mixer, actions, bones, sockets, lance, shield, key: null, idleTime: 0, lastPos: null, dirW: { walkF: 0, walkB: 0, walkL: 0, walkR: 0 },
+    k: shoulder > .5 ? shoulder / 1.45 : 1, w: 0, scratch: new PoseScratch(), mats: [...glowMats(lance), ...glowMats(shield)], pose: null };
+  b.touched = ['Hips', 'Spine', 'Spine1', 'Spine2', 'RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'].map(n => bones[n]).filter(Boolean);
+  return b;
+}
+
+// Which Paladin clip carries the body, and at what time.
+function baseClip(p, b, dt) {
+  if (p.state === 'atk' && p.cur?.dash) {
+    const d = b.actions.walkF?.getClip().duration || 1;
+    return { name: 'walkF', time: (p.t * 2.4 * d) % d, run: p.t < p.cur.h1 };
+  }
+  if (p.state === 'idle' && p.moving || p.state === 'charge' && p.moving) return { name: 'walk', time: (p.walk || 0) / (p.state === 'charge' ? 2.0 : 2.6) };
+  if (p.state === 'idle' || p.state === 'charge' || p.state === 'atk') { b.idleTime += Math.max(0, dt); const d = b.actions.idle?.getClip().duration || 1; return { name: 'idle', time: b.idleTime % d }; }
+  const name = STATE_SECONDS[p.state] ? p.state : 'idle', a = b.actions[name], d = a?.getClip().duration || 1;
+  return { name, time: d * clamp((p.t || 0) / (STATE_SECONDS[p.state] || d), 0, 1) };
+}
+
+export function lancePose(p) {
+  if (p.state === 'charge') {
+    const k = ease(clamp((p.t || 0) / .16, 0, 1));
+    return mix(REST, GUARD, k);
+  }
+  if (p.state === 'atk' && p.cur) {
+    const a = p.cur, t = p.t || 0;
+    if (a.dash) {
+      if (t < a.h0) return mix(GUARD, DASH, ease(t / a.h0));
+      if (t < a.h1) return DASH;
+      return mix(DASH, REST, ease(clamp((t - a.h1) / Math.max(.01, a.dur - a.h1), 0, 1)));
+    }
+    const P = thrustPoses(a.sw);
+    if (t < a.h0) return mix(REST, P.cock, ease(t / a.h0));
+    if (t < a.h1) return mix(P.cock, P.reach, ease((t - a.h0) / (a.h1 - a.h0)));
+    const back = clamp((t - a.h1) / Math.max(.01, a.dur - a.h1), 0, 1);
+    return mix(P.reach, REST, ease(clamp(back * 1.15 - .1, 0, 1)));
+  }
+  return REST;
+}
+
+export function syncHunterLance(p, H, dt, clock = 0, charge = 1.1) {
+  const b = H.ln; if (!b) return false;
+  b.scratch.restore();
+  H.root.position.set(p.x || 0, 0, p.z || 0); H.root.rotation.y = p.yaw || 0;
+  H.root.visible = !(p.inv > 0 && p.state !== 'roll' && Math.floor(clock * 20) % 2 === 0);
+  const base = baseClip(p, b, dt), clip = base.name === 'walk' ? 'walkF' : base.name, action = b.actions[clip];
+  if (b.key !== base.name) {
+    const immediate = ['roll', 'hit', 'down', 'stun'].includes(p.state) || !b.key;
+    for (const a of Object.values(b.actions)) if (a !== action && !(base.name === 'walk' && a._walk)) { if (immediate) { a.stop(); a._walk = false; } else a.fadeOut(.12); }
+    if (action) { action.reset(); action.paused = true; action.enabled = true; action.setEffectiveWeight(1); action.play(); if (!immediate) action.fadeIn(.12); }
+    b.key = base.name;
+  }
+  if (base.name === 'walk') {
+    let f = 1, s = 0;
+    if (b.lastPos && dt > 0) { const dx = p.x - b.lastPos.x, dz = p.z - b.lastPos.z, d = Math.hypot(dx, dz); if (d > 1e-4) { const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); f = (dx * sy + dz * cy) / d; s = (dx * cy - dz * sy) / d; } }
+    const w = { walkF: Math.max(0, f), walkB: Math.max(0, -f), walkL: Math.max(0, s), walkR: Math.max(0, -s) }, sum = w.walkF + w.walkB + w.walkL + w.walkR || 1;
+    for (const k in w) { const a = b.actions[k]; if (!a) continue; a._walk = true; const cur = b.dirW[k] + (w[k] / sum - b.dirW[k]) * Math.min(1, dt * 10); b.dirW[k] = cur; a.enabled = true; a.setEffectiveWeight(cur); if (!a.isRunning()) { a.reset().play(); a.paused = true; } const d = a.getClip().duration; a.time = ((base.time % d) + d) % d; }
+  } else { for (const k in b.dirW) { const a = b.actions[k]; if (a && a._walk && a !== action) { a.fadeOut(.12); a._walk = false; } b.dirW[k] = 0; } if (action) action.time = base.time; }
+  b.lastPos = { x: p.x, z: p.z };
+  b.mixer.update(Math.max(0, dt));
+  groundRecovery(b, p);
+  // Overlay weight: armed states solve the lance and shield, others keep the clip.
+  const armed = ['idle', 'charge', 'atk'].includes(p.state), target = armed ? 1 : 0;
+  b.w = dt > 0 ? b.w + (target - b.w) * (1 - Math.exp(-18 * dt)) : target;
+  b.lance.visible = !UNARMED.includes(p.state); b.shield.visible = !['drink', 'dead'].includes(p.state);
+  const pose = lancePose(p); b.pose = pose;
+  if (b.w > .002) applyPose(b, H, pose, b.w, p, clock, charge);
+  const level = p.state === 'charge' ? Math.min(2, Math.floor(p.clv || 0)) : p.state === 'atk' && p.combo === -1 && p.t < (p.cur?.h1 ?? 0) ? Math.min(2, Math.floor((p.frac || 0) * 3)) : -1;
+  chargeGlow(b.mats, level, b.lance.userData.weaponColor || 0xffb13b, clock);
+  return true;
+}
+
+const F = V(), R = V(), U = new THREE.Vector3(0, 1, 0), O = V();
+function world(v, out) { return out.copy(O).addScaledVector(F, v[0]).addScaledVector(R, v[1]).addScaledVector(U, v[2]); }
+function dir(v, out) { return out.set(0, 0, 0).addScaledVector(F, v[0]).addScaledVector(R, v[1]).addScaledVector(U, v[2]).normalize(); }
+function applyPose(b, H, P, w, p, clock, charge) {
+  const B = b.bones, k = b.k;
+  b.scratch.begin(b.touched);
+  const yaw = H.root.rotation.y; F.set(Math.sin(yaw), 0, Math.cos(yaw)); R.set(-Math.cos(yaw), 0, Math.sin(yaw)); O.copy(H.root.position);
+  H.root.updateWorldMatrix(true, true);
+  // Brace: lower the hips, keep the feet where the clip put them.
+  const crouch = P.crouch * k * w;
+  if (crouch > .001 && B.Hips && B.LeftFoot && B.RightFoot) {
+    const feet = [B.LeftFoot.getWorldPosition(V()), B.RightFoot.getWorldPosition(V())];
+    const s = B.Hips.parent.getWorldScale(V()).y || 1; B.Hips.position.y -= crouch / s; B.Hips.updateWorldMatrix(false, true);
+    const knee = F.clone().multiplyScalar(1).addScaledVector(U, .1);
+    twoBone(B.LeftUpLeg, B.LeftLeg, B.LeftFoot, feet[0], knee.clone().addScaledVector(R, -.3));
+    twoBone(B.RightUpLeg, B.RightLeg, B.RightFoot, feet[1], knee.clone().addScaledVector(R, .3));
+  }
+  // Chest: lean forward around the right axis, turn about up.
+  const lean = -P.lean * w, twist = P.twist * w;
+  const qLean = new THREE.Quaternion().setFromAxisAngle(R, lean * .5), qTwist = new THREE.Quaternion().setFromAxisAngle(U, twist * .5);
+  for (const n of ['Spine', 'Spine1']) if (B[n]) rotateWorld(B[n], qLean.clone().multiply(qTwist));
+  // Charge tremble on the lance arm once the hold reaches level 2.
+  const shake = p.state === 'charge' && (p.clv || 0) >= 2 ? Math.sin(clock * 47) * .008 : 0;
+  const rh = world([P.rh[0] * k, P.rh[1] * k + shake, P.rh[2] * k], V()), lh = world([P.lh[0] * k, P.lh[1] * k, P.lh[2] * k], V());
+  twoBone(B.RightArm, B.RightForeArm, B.RightHand, rh, V().copy(U).negate().addScaledVector(R, .8).addScaledVector(F, -.3).normalize(), w);
+  twoBone(B.LeftArm, B.LeftForeArm, B.LeftHand, lh, V().copy(U).negate().addScaledVector(R, -.9).normalize(), w);
+  aimTool(B.RightHand, b.lance, new THREE.Vector3(0, -1, 0), null, dir(P.dir, V()), null, w);
+  // Shield: world basis from the pose (face normal, up), blended over the hand's own.
+  const n = dir(P.sn, V()), up = U.clone().addScaledVector(n, -U.dot(n)).normalize(), x = up.clone().cross(n);
+  const want = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, n));
+  const parent = b.shield.parent; parent.updateWorldMatrix(true, false);
+  b.shield.quaternion.identity();
+  const pq = parent.getWorldQuaternion(new THREE.Quaternion()), cur = pq.clone();
+  b.shield.quaternion.copy(pq.invert().multiply(cur.slerp(want, w)));
+  b.shield.updateWorldMatrix(false, true);
+}
+// World tip of the lance (trail / impact point).
+export function lanceTipPair(H, pair) {
+  const l = H.ln?.lance; if (!l) return null; l.updateWorldMatrix(true, false);
+  pair.tip.set(0, -3.0, 0); l.localToWorld(pair.tip); pair.base.set(0, -1.2, 0); l.localToWorld(pair.base); return pair;
+}

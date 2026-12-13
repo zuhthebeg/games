@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT } from './data.js?v=20261213bh15';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD } from './data.js?v=20261213bh16';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -30,7 +30,10 @@ const ease = (k) => k * k * (3 - 2 * k);
 // of the roll, or right after it) launches the weapon's heavy for free:
 // greatsword a near-full charged slam, bow a full-charge shot, dual blades
 // the whirlwind. Moves stay the existing 'heavy' wire move.
-const ROLL_IFRAME = .38, JUST_SAFE = .6, JUST_WINDOW = 1, JUST_STAMINA = 20, JUST_SLOW = .45, COUNTER_FRAC = { gs: .8, bow: 1, db: 0 };
+const ROLL_IFRAME = .38, JUST_SAFE = .6, JUST_WINDOW = 1, JUST_STAMINA = 20, JUST_SLOW = .45, COUNTER_FRAC = { gs: .8, bow: 1, db: 0, hm: 1, ln: 1 };
+// Hammer knock-out: head damage per KO, as a share of max HP, and the growth of
+// that threshold after each KO.
+const KO_SHARE = .1, KO_GROW = 1.45, KO_TIME = 3.8;
 
 // Monster attack timings: w=windup, a=active, r=recover; min/max = usable distance; ang = max |angle| to target.
 export const MA = {
@@ -288,7 +291,7 @@ export class Sim {
       }
       case 'charge': {
         if (recovery) { p.state = 'idle'; p.spin = 0; break; }
-        walk(W.speed * .35); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, Math.atan2(m.x - p.x, m.z - p.z), 8 * dt);
+        walk(W.speed * (W.chargeMove ?? .35)); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, Math.atan2(m.x - p.x, m.z - p.z), 8 * dt);
         const fr = clamp(p.t / W.heavy.charge, 0, 1), lv = Math.floor(fr * 3 + .001); if (lv > p.clv) { p.clv = lv; this.sound('charge'); this.burst('spark', p.x, 1.4, p.z, 5, 3, .3, 0); }
         if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
         if (!inp.heavyHeld) this.startAtk(W.heavy, fr, -1, myaw, false);
@@ -304,6 +307,7 @@ export class Sim {
         }
         const a = p.cur, n = a.multi || 1;
         if (a.sw === 'spin') { if (p.t > a.h0 && p.t < a.h1) this.advance(a.lunge / (a.h1 - a.h0) * dt); p.spin = clamp((p.t - a.h0) / (a.h1 - a.h0), 0, 1) * TAU * 2; }
+        else if (a.dash) { if (p.t < a.h1) this.advance(lerp(a.dash[0], a.dash[1], p.frac) / a.h1 * dt); }
         else if (a.lunge && p.t < a.h0) this.advance(a.lunge / a.h0 * dt);
         while (p.hits < n) {
           const ht = n > 1 ? a.h0 + (a.h1 - a.h0) * p.hits / (n - 1) : a.h0; if (p.t < ht) break;
@@ -381,7 +385,7 @@ export class Sim {
       const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz); if (d > a.reach + c.r) continue;
       const ad = Math.abs(angDiff(Math.atan2(dx, dz), p.yaw)), slack = Math.asin(Math.min(1, c.r / Math.max(d, c.r)));
       if (ad > a.arc / 2 + slack) continue; const sd = d - c.r + ad * .6; if (sd < bd) { bd = sd; best = c; }
-      if(this.wt==='gs' && (c.n==='tail'||c.n==='head'&&!this.m.broke.head) && sd<sdBest){special=c;sdBest=sd;}
+      if((this.wt==='gs' && (c.n==='tail'||c.n==='head'&&!this.m.broke.head) || this.wt==='hm' && c.n==='head') && sd<sdBest){special=c;sdBest=sd;}
     }
     if(best?.n==='body' && special) best=special;
     if (!best) return false;
@@ -421,6 +425,7 @@ export class Sim {
         if (this.carts >= MAX_CARTS && this.network?.role !== 'owner') this.finish(false, 2.2); }
       return true;
     }
+    if(this.wt==='ln' && p.state==='charge' && Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=LANCE_GUARD.arc+1e-9) return this.lanceGuard(dmg,sx,sz,heavy);
     if(this.wt==='gs' && p.state==='guard' && !p.guardRelease && Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=70*PI/180+1e-9){
       guarded=true;const cost=dmg*.9;broken=p.st<cost;p.st=Math.max(0,p.st-cost);p.stDelay=2;
       dmg=Math.max(1,Math.round(dmg*(broken?.6:.15)));heavy=false;
@@ -443,6 +448,31 @@ export class Sim {
     return true;
   }
 
+  // Lance shield block while the heavy is held (dmg already armor-scaled). Stays in
+  // charge; a block in the hold's opening span is a perfect guard (no damage, full charge).
+  lanceGuard(dmg, sx, sz, heavy) {
+    const p = this.p, G = LANCE_GUARD, W = this.W;
+    let dx = p.x - sx, dz = p.z - sz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+    this.clearCombo();
+    if (p.t <= G.just + 1e-9) {
+      p.t = Math.max(p.t, W.heavy.charge); p.clv = 3; p.st = Math.min(100, p.st + JUST_STAMINA);
+      if (!this.network) this.slow = Math.max(this.slow, JUST_SLOW * .7);
+      this.emit('guard', { playerId: p.id, broken: false, damage: 0, cost: 0, just: true }); this.emit('shake', { amount: .2 }); this.sound('just');
+      this.burst('spark', p.x + Math.sin(p.yaw) * .9, 1.3, p.z + Math.cos(p.yaw) * .9, 14, 6, .35);
+      p.x += dx * .25; p.z += dz * .25; return false;
+    }
+    const cost = dmg * G.cost, broken = p.st < cost; p.st = Math.max(0, p.st - cost); p.stDelay = 1.5;
+    const chip = Math.max(1, Math.round(dmg * (broken ? .6 : G.chip))); p.hp -= chip; p.healLeft = 0;
+    this.emit('guard', { playerId: p.id, broken, damage: chip, cost }); this.emit('shake', { amount: broken ? .5 : heavy ? .3 : .15 }); this.sound('hurt');
+    this.burst('spark', p.x + Math.sin(p.yaw) * .9, 1.3, p.z + Math.cos(p.yaw) * .9, 8, 4, .3);
+    if (p.hp <= 0) { p.hp = 0; p.state = 'dead'; p.t = 0; this.carts++; this.emit('cart', { playerId: p.id, carts: this.carts }); this.sound('faint'); this.toast('faint', 'bad');
+      if (this.carts >= MAX_CARTS && this.network?.role !== 'owner') this.finish(false, 2.2); return true; }
+    if (broken) { p.state = 'stun'; p.t = 0; p.spin = 0; p.inv = .25; p.kbx = dx * 4; p.kbz = dz * 4; return true; }
+    // Shield push-back, and the block feeds the charge ("guard charge").
+    const push = heavy ? 1.1 : .5; p.x += dx * push; p.z += dz * push;
+    p.t = Math.min(W.heavy.charge, p.t + W.heavy.charge * G.bump);
+    return true;
+  }
   // Network roles are opt-in; the shared attack updater below is the ONLY
   // monster motion/contact timeline on both world and owner simulations.
   emitMonsterState() {
@@ -492,6 +522,10 @@ export class Sim {
     } else if (part === 'legs' && d.brk.legs != null && m.hp > 0) { m.brk.legs += dmg; if (m.brk.legs >= m.legTh && m.state !== 'topple') { m.brk.legs = 0; m.legTh *= 1.35; return this.setMon('topple', 4.6, 'topple'); } }
     if (m.hp <= 0) return this.monDie();
     if (d.atks2 && !m.phase && m.hp / m.maxHp < .5) { m.phase = 2; m.rageQ = true; }
+    if (this.wt === 'hm' && part === 'head' && m.state !== 'topple' && m.state !== 'dead') {
+      m.ko = (m.ko || 0) + dmg; m.koTh ??= m.maxHp * KO_SHARE;
+      if (m.ko >= m.koTh) { m.ko = 0; m.koTh *= KO_GROW; m.stag = 0; this.emit('ko', { playerId: this.p.id }); return this.setMon('topple', KO_TIME, 'ko'); }
+    }
     if (newlyBroken) return;
     if (!m.guard && m.stag >= m.maxHp * .13 && m.state !== 'topple' && m.state !== 'roar') { m.stag = 0; this.setMon('flinch', .95); }
     const st = [.7, .35][m.enrStage]; if (st && m.hp / m.maxHp < st) { m.enrStage++; m.rageQ = true; }
@@ -539,7 +573,7 @@ export class Sim {
     switch (m.state) {
       case 'idle': if (this.network?.role !== 'owner' && dist < 24) this.monRoar(false); break;
       case 'roar':
-        if (!m.roared && m.t > .5) { m.roared = true; this.sound('roar'); this.emit('shake', { amount: .8 }); for (const hunter of this.players) if ((!this.network || (this.network.role === 'owner' && hunter.id === this.network.localId)) && Math.hypot(hunter.x-m.x,hunter.z-m.z) < 15 && hunter.inv <= 0 && ['idle','charge','drink'].includes(hunter.state)) { hunter.state = 'stun'; hunter.t = 0; } }
+        if (!m.roared && m.t > .5) { m.roared = true; this.sound('roar'); this.emit('shake', { amount: .8 }); for (const hunter of this.players) if ((!this.network || (this.network.role === 'owner' && hunter.id === this.network.localId)) && Math.hypot(hunter.x-m.x,hunter.z-m.z) < 15 && hunter.inv <= 0 && ['idle','charge','drink'].includes(hunter.state) && !(hunter.weapon === 'ln' && hunter.state === 'charge')) { hunter.state = 'stun'; hunter.t = 0; } }
         if (m.t > m.dur) { m.state = 'chase'; m.think = .2; } break;
       case 'chase': {
         if (this.network?.role === 'owner') break;

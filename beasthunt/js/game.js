@@ -1,18 +1,20 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh15';
+import {buildMonsterActor} from './monster-actor.js?v=20261213bh16';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh15';
+import { VERSION } from './net/protocol.js?v=20261213bh16';
 import { WTYPES, TIME_LIMIT, MAX_CARTS } from 'bh/data';
-import { Sim, R_ARENA } from './sim.js?v=20261213bh15';
+import { Sim, R_ARENA } from './sim.js?v=20261213bh16';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
-import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, disposeHunterActors } from 'bh/models';
+import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
+import { hammerHead, hammerTrailPair, crossedSlam } from './hammer-motion.js?v=20261213bh16';
+import { lanceTipPair } from './lance-motion.js?v=20261213bh16';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261117mt1';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh15';
+import { GSSoundView } from './gs-sound.js?v=20261213bh16';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh16';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh15';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh16';
 import { t as tr } from 'bh/i18n';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
@@ -37,7 +39,7 @@ export class Hunt {
     this.stats = { damage: 0, hits: 0, weak: 0, topples: 0 };
     this.practice = practice; this.session = session; this.sim = practice?.sim || session?.sim || new Sim(quest, save, crypto.getRandomValues(new Uint32Array(1))[0]);
     this.localId = this.sim.players[0].id;
-    this.gsSound = new GSSoundView(sfx,stopSfx); this.weaponSound = new WeaponSoundView(sfx); if(this.p.weapon==='gs')void preloadGS(); else void preloadWeapon(this.p.weapon);
+    this.gsSound = new GSSoundView(sfx,stopSfx); this.weaponSound = new WeaponSoundView(sfx); if(['gs','hm','ln'].includes(this.p.weapon))void preloadGS(); else void preloadWeapon(this.p.weapon);
     // Compatibility aliases for the HUD and existing __bh debug consumers.
     for (const key of ['q','def','hr','m','time','carts','over','win','endT','ended','stop','slow','clock','dmgDealt','projs','arrows'])
       Object.defineProperty(this, key, { get: () => this.sim[key], set: value => { this.sim[key] = value; } });
@@ -147,8 +149,9 @@ export class Hunt {
           const monsterSwing=['swing','swingH'].includes(e.name)&&(source.state!=='atk'||source.t>1/60+.001);
           this.gsSound.event(e,monsterSwing?{...source,weapon:null}:source,this.p); break;
         }
-        case 'guard': this.gsSound.event(e,this.sim.players.find(p=>p.id===e.playerId)||this.p,this.p); break;
-        case 'toast': this.ui.toast(e.key, e.kind, this.q?.mon); if (e.key === 'topple') this.stats.topples++; break;
+        case 'guard': this.gsSound.event(e,this.sim.players.find(p=>p.id===e.playerId)||this.p,this.p); this.guardFx?.(e); break;
+        case 'toast': this.ui.toast(e.key, e.kind, this.q?.mon); if (e.key === 'topple' || e.key === 'ko') this.stats.topples++; break;
+        case 'ko': this.koFx?.(e); break;
         case 'flash': this.ui.flash(); break;
         case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls === 'weak') this.stats.weak++; this.weaponHitFeel(e); } break;
         case 'shake': this.shake = Math.max(this.shake,e.amount); break;
@@ -170,9 +173,9 @@ export class Hunt {
     this.audioClaims=[];const seen=new Map(),weaponSeen=new Map();
     const listener=ev=>{try{
       const d=JSON.parse(ev.data),q=d.data?.bh,from=d.from,c=q?.payload;
-      if(d.type!=='rt'||q?.type!=='hit'||q.v!==VERSION||q.hunt!==this.session?.hunt||from===this.localId||!['gs','db','bow'].includes(roster[from]?.save.weapon)||!Number.isSafeInteger(q.seq)||q.seq<=(seen.get(from)??-1))return;
+      if(d.type!=='rt'||q?.type!=='hit'||q.v!==VERSION||q.hunt!==this.session?.hunt||from===this.localId||!['gs','db','bow','hm','ln'].includes(roster[from]?.save.weapon)||!Number.isSafeInteger(q.seq)||q.seq<=(seen.get(from)??-1))return;
       if(!Number.isFinite(c?.hostTick)||!Number.isFinite(c.raw)||c.raw<=0||!Object.hasOwn(this.def.parts,c.part))return;
-      seen.set(from,q.seq);if(roster[from]?.save.weapon!=='gs'){const key=from+':'+c.hostTick;if(weaponSeen.has(key))return;weaponSeen.set(key,true);if(weaponSeen.size>128)weaponSeen.delete(weaponSeen.keys().next().value);}this.audioClaims.push({from,c});if(this.audioClaims.length>16)this.audioClaims.shift();
+      seen.set(from,q.seq);if(!['gs','hm'].includes(roster[from]?.save.weapon)){const key=from+':'+c.hostTick;if(weaponSeen.has(key))return;weaponSeen.set(key,true);if(weaponSeen.size>128)weaponSeen.delete(weaponSeen.keys().next().value);}this.audioClaims.push({from,c});if(this.audioClaims.length>16)this.audioClaims.shift();
     }catch{} };
     socket.addEventListener('message',listener);this.detachAudio=()=>socket.removeEventListener('message',listener);
   }
@@ -208,6 +211,22 @@ export class Hunt {
     this.ui.dmg(new THREE.Vector3(p.x, 2.6, p.z).project(this.cam), tr('counter'), 'counter');
     this.fovPunch = Math.max(this.fovPunch || 0, 1.6); this.counterUntil = this.clock + 2.2;
   }
+  // Hammer knock-out: a heavy ring and stars at the monster's head.
+  koFx(e) {
+    const d = this.def?.dims; if (!d || !this.m) return;
+    const [x, z] = this.mPt(0, d.headZ + .6), y = d.h * this.def.scale * .9;
+    this.rings?.spawn(x, .1, z, FX_COL.ko, 4.2, .6); this.rings?.spawn(x, .1, z, 0xffffff, 2.4, .35);
+    this.burst('counter', x, y, z, 18, 5, .8, 1); this.burst('dust', x, .2, z, 14, 4, .6);
+    this.shake = Math.max(this.shake, .7);
+    if (e.playerId === this.localId) { this.impactStop = Math.max(this.impactStop || 0, .12); this.fovPunch = Math.max(this.fovPunch || 0, 2); }
+  }
+  // Lance block: sparks off the shield face; a perfect guard gets the full just-dodge flash.
+  guardFx(e) {
+    const p = this.sim.players.find(q => q.id === e.playerId); if (!p || p.weapon !== 'ln') return;
+    const x = p.x + Math.sin(p.yaw) * .8, z = p.z + Math.cos(p.yaw) * .8;
+    if (e.just && e.playerId === this.localId) { this.justFx(e); this.rings?.spawn(x, 1, z, FX_COL.ln, 1.6, .3); }
+    this.burst('spark', x, 1.1, z, e.just ? 16 : 8, e.just ? 7 : 5, .35, 3);
+  }
   // Per-weapon hit feel for the local hunter's own hits (sim already pauses
   // the fixed clock by move value; this adds the view: marks, sparks, camera).
   weaponHitFeel(e) {
@@ -215,7 +234,23 @@ export class Hunt {
     const counter = (this.counterUntil || 0) > this.clock && (p.counter || p.weapon === 'bow'), y = e.y - .6;
     if (counter) { this.slashes?.spawn(e.x, y, e.z, FX_COL.counter, 3.2); this.slashes?.spawn(e.x, y, e.z, 0xffffff, 2.4); this.burst('counter', e.x, y, e.z, 14, 9, .5, 6); this.impactStop = Math.max(this.impactStop || 0, .1); this.shake = Math.max(this.shake, .6); this.fovPunch = Math.max(this.fovPunch || 0, 1.8); if (p.weapon === 'bow') this.counterUntil = 0; }
     if (p.weapon === 'gs') return this.gsHitFeel(e);
-    if (p.weapon === 'db') {
+    if (p.weapon === 'hm') {
+      // Blunt: no blood streaks, a flat crush ring and a hard stop on big blows.
+      const mv = p.cur?.mv ?? p.mv ?? 1, big = mv >= 1.5 || p.combo === -1;
+      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, big ? 16 : 9, big ? 8 : 6, .4, 5);
+      this.burst('dust', e.x, y, e.z, big ? 10 : 5, big ? 5 : 3, .6);
+      this.rings?.spawn(e.x, Math.max(.1, y), e.z, FX_COL.hm, big ? 2.4 : 1.5, big ? .35 : .22);
+      this.shake = Math.max(this.shake, .25 + mv * .18); this.fovPunch = Math.max(this.fovPunch || 0, .6 + mv * .5);
+      this.impactStop = Math.max(this.impactStop || 0, big ? .07 : .035);
+    } else if (p.weapon === 'ln') {
+      // Pierce: a short streak along the thrust line and tight sparks.
+      const dash = p.combo === -1, ang = Math.atan2(Math.cos(p.yaw), Math.sin(p.yaw));
+      this.slashes?.spawn(e.x, y, e.z, dash ? FX_COL.lnDash : FX_COL.ln, dash ? 2.4 : 1.7, ang, .12);
+      this.burst(e.cls === 'weak' ? 'weak' : 'spark', e.x, y, e.z, dash ? 10 : 6, 7, .3, 4);
+      if (e.cls !== 'weak') this.burst('blood', e.x, y, e.z, 3, 4, .45);
+      this.shake = Math.max(this.shake, dash ? .22 : .12); this.fovPunch = Math.max(this.fovPunch || 0, dash ? .8 : .35);
+      this.impactStop = Math.max(this.impactStop || 0, dash ? .03 : .02);
+    } else if (p.weapon === 'db') {
       const spin = p.cur?.sw === 'spin', col = spin ? FX_COL.dbSpin : FX_COL.db;
       // Two crossing marks: one per blade, like the cut that caused them.
       const r = Math.random() * Math.PI; this.slashes?.spawn(e.x, y, e.z, col, spin ? 1.5 : 1.9, r); if (!spin) this.slashes?.spawn(e.x, y, e.z, 0xffffff, 1.2, r + 1.1 + Math.random() * .6);
@@ -420,7 +455,7 @@ export class Hunt {
     this.contactShadows?.attach(H,p);
     if (p.snare > 0 && dt > 0 && Math.random() < .5) this.burst('web', p.x + (Math.random() - .5) * .8, .3 + Math.random() * 1.2, p.z + (Math.random() - .5) * .8, 1, .6, .5, -1);
     if(!this.over && !this.paused && !document.hidden){this.gsSound?.update(p,this.p,p.id!==this.localId);this.weaponSound?.update(p,this.p,p.id!==this.localId);}
-    const skinned=p.weapon==='gs' ? !!(H.gs && syncHunterGS(p,H,dt,this.clock)) : p.weapon==='bow' ? !!(H.bow && syncHunterBow(p,H,dt,this.clock)) : p.weapon==='db' ? !!(H.db && syncHunterDb(p,H,dt,this.clock)) : false;
+    const skinned=p.weapon==='hm' ? !!(H.gs && syncHunterHammer(p,H,dt,this.clock,WTYPES.hm.heavy.charge)) : p.weapon==='ln' ? !!(H.ln && syncHunterLance(p,H,dt,this.clock,WTYPES.ln.heavy.charge)) : p.weapon==='gs' ? !!(H.gs && syncHunterGS(p,H,dt,this.clock)) : p.weapon==='bow' ? !!(H.bow && syncHunterBow(p,H,dt,this.clock)) : p.weapon==='db' ? !!(H.db && syncHunterDb(p,H,dt,this.clock)) : false;
     if (p.state==='charge') H.chargeLevel=Math.min(2,Math.floor(p.clv||0));
     if (crossedImpact(p,H)) {
       const visual=p.id===this.localId?p:{...p,frac:((H.chargeLevel||0)+.1)/3};
@@ -431,6 +466,25 @@ export class Hunt {
       this.gsSound?.slam(p,this.p,f.tier);
       if (!this.gsImpacts.low) this.burst('dust',f.x,.15,f.z,6+f.tier*3,2.5+f.tier,.55);
       if (p.id === this.localId) { this.impactStop=[.06,.09,.12][f.tier]; this.shake=Math.max(this.shake,.55+f.tier*.25); this.fovPunch=1.2+f.tier*.8; this.cam.fov=58-this.fovPunch; this.cam.updateProjectionMatrix(); }
+    }
+    if (p.weapon === 'hm' && H.gs && crossedSlam(p,H)) {
+      const head=hammerHead(H,new THREE.Vector3()),charged=p.combo===-1;
+      const visual=charged?(p.id===this.localId?p:{...p,frac:((H.chargeLevel||0)+.1)/3}):{...p,frac:.34};
+      const f=this.gsImpacts.spawn(visual,head);
+      this.gsSound?.slam(p,this.p,f.tier);
+      this.rings?.spawn(f.x,.1,f.z,FX_COL.hm,2.2+f.tier*1.1,.45);
+      if (!this.gsImpacts.low) this.burst('dust',f.x,.15,f.z,8+f.tier*4,3+f.tier,.6);
+      if (p.id === this.localId) { this.impactStop=Math.max(this.impactStop||0,[.07,.1,.14][f.tier]); this.shake=Math.max(this.shake,.6+f.tier*.3); this.fovPunch=1.3+f.tier*.9; this.cam.fov=58-this.fovPunch; this.cam.updateProjectionMatrix(); }
+    }
+    if (p.weapon === 'hm' && H.gs && this.scene) {
+      H.hmTrail ||= new RibbonTrail(this.scene, 12); H.hmPair ||= { base: new THREE.Vector3(), tip: new THREE.Vector3() };
+      const a = p.cur, spin = p.state === 'charge' && (p.t || 0) > .25, active = spin || p.state === 'atk' && !!a && p.t >= a.h0 - .08 && p.t <= a.h1 + .05;
+      H.hmTrail.update(dt, active ? hammerTrailPair(H, H.hmPair) : null, active, p.counter ? FX_COL.counter : spin && (p.clv || 0) >= 2 ? 0xffe2a0 : FX_COL.hm);
+    }
+    if (p.weapon === 'ln' && H.ln && this.scene) {
+      H.lnTrail ||= new RibbonTrail(this.scene, 7); H.lnPair ||= { base: new THREE.Vector3(), tip: new THREE.Vector3() };
+      const a = p.cur, active = p.state === 'atk' && !!a && p.t >= a.h0 - .05 && p.t <= a.h1 + .04;
+      H.lnTrail.update(dt, active ? lanceTipPair(H, H.lnPair) : null, active, p.counter ? FX_COL.counter : p.combo === -1 ? FX_COL.lnDash : FX_COL.ln);
     }
     if (p.weapon === 'gs' && H.gs && this.scene) {
       H.trail ||= new GSTrail(this.scene, !!this.gsImpacts?.low);
