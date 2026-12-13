@@ -37,7 +37,7 @@ export function buildAmbience(scene, biome, B) {
   skyG.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   scene.add(new THREE.Mesh(skyG, keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }))));
   // Far ground the arena sits on, lost in the fog.
-  const far = new THREE.Mesh(keep(new THREE.CircleGeometry(80, 40)), keep(new THREE.MeshStandardMaterial({ color: new THREE.Color(B.g[2] ?? B.g[0]).multiplyScalar(.7), roughness: 1 })));
+  const far = new THREE.Mesh(keep(new THREE.CircleGeometry(80, 40)), keep(new THREE.MeshStandardMaterial({ color: new THREE.Color(B.g[2] ?? B.g[0]).multiplyScalar(.5), roughness: 1 })));
   far.rotation.x = -Math.PI / 2; far.position.y = -.06; far.receiveShadow = true; scene.add(far);
   // Scattered rocks and tufts around the arena and on the far ground.
   const rockG = keep(new THREE.DodecahedronGeometry(1, 0)), rockM = keep(new THREE.MeshStandardMaterial({ color: B.rock ?? new THREE.Color(B.g[0]).multiplyScalar(.6), flatShading: true, roughness: 1 }));
