@@ -90,9 +90,9 @@ h1 .claw{position:absolute;left:-.12em;top:-.18em;width:1.9em;height:1em;z-index
 #panelForge{max-height:42vh}
 /* narrow: one horizontal strip of quest cards */
 #quests{display:flex;gap:6px}
-#panelQuest{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+#panelQuest{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;padding:6px}#panelQuest::-webkit-scrollbar{display:none}
 .chh{display:none}
-.q{--b:#666;position:relative;flex:0 0 auto;width:128px;display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px 8px 12px;border-radius:9px;border:1px solid #3d3226;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(0,0,0,.15));scroll-snap-align:start;overflow:hidden}
+.q{--b:#666;position:relative;flex:0 0 auto;width:124px;display:flex;flex-direction:column;gap:1px;text-align:left;padding:6px 9px 6px 12px;border-radius:9px;border:1px solid #3d3226;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(0,0,0,.15));scroll-snap-align:start;overflow:hidden}
 .q::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--b)}
 .b-forest{--b:#6f9a45}.b-snow{--b:#9fd3ee}.b-volcano{--b:#e2623c}.b-crystal{--b:#8a6cff}.b-swamp{--b:#7fa43a}.b-cliff{--b:#b9c9da}.b-dune{--b:#d9a55a}.b-shore{--b:#4fb6cf}.b-abyss{--b:#5a7cff}
 .q.sel{border-color:var(--gold);background:linear-gradient(160deg,rgba(233,196,106,.28),rgba(233,196,106,.04));box-shadow:0 0 0 1px var(--gold) inset,0 0 18px rgba(233,196,106,.18)}
@@ -109,9 +109,10 @@ h1 .claw{position:absolute;left:-.12em;top:-.18em;width:1.9em;height:1em;z-index
 .qtags{display:flex;flex-wrap:wrap;gap:5px}
 .tg{display:inline-flex;gap:5px;align-items:baseline;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid #4a3c2b;font-size:12px;color:var(--bone)}
 .tg em{font-style:normal;color:#9d8f78;font-size:11px}.tg.wk b{color:#ffb32a;font-weight:400}.tg.lo{border-color:#8a3a2c;color:#f0a090}
-.qmore{margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 10px}
-.qmore summary{cursor:pointer;list-style:none;padding:7px 0;font-size:12px;color:var(--gold);letter-spacing:.06em;display:flex;justify-content:space-between}
-.qmore summary::-webkit-details-marker{display:none}.qmore summary::after{content:"▾";transition:transform .2s}.qmore[open] summary::after{transform:rotate(180deg)}
+.qmore summary{cursor:pointer;list-style:none}
+.qmore summary::-webkit-details-marker{display:none}
+.tg.more{color:var(--gold);border-color:#7a6238;background:rgba(233,196,106,.1)}.tg.more::after{content:"▾";margin-left:2px;display:inline-block;transition:transform .2s}.qmore[open] .tg.more::after{transform:rotate(180deg)}
+.qmore[open]>:not(summary){background:var(--panel);border:1px solid var(--line);border-width:0 1px;padding-left:10px;padding-right:10px}.qmore[open] .row2:first-of-type{margin-top:6px;border-top-width:1px;border-radius:10px 10px 0 0;padding-top:8px}.qmore[open] .drops{border-bottom-width:1px;border-radius:0 0 10px 10px}
 .qmore .row2{display:flex;gap:8px;padding:2px 0 4px}.qmore .row2 em{font-style:normal;color:#8f8270;flex-shrink:0;min-width:4.5em}
 .qmore .drops{padding:2px 0 8px}.qmore .mt{margin:2px 4px 2px 0;padding:2px 7px;font-size:11px}.qmore .mt small{color:#a89880;margin-left:3px}
 #loadout{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
@@ -142,11 +143,13 @@ h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
 #controls em{font-style:normal;color:#cdbfa6}#controls b{color:var(--gold);font-weight:400;text-align:right}
 
 /* portrait phones: icons on their own row, the logo centred under them */
+@media (max-width:600px) and (max-aspect-ratio:23/20){.wp span{display:none}.wp{padding:5px 2px}#depart{padding:10px}}
 @media (max-width:600px){#top{flex-direction:column;align-items:stretch;gap:4px}#chips{order:-1}#brand{text-align:center}h1{display:inline-block;font-size:clamp(28px,9vw,44px)}#sub{justify-content:center;margin-top:3px;font-size:11px}}
 /* narrow phones */
 @media (max-width:420px){.chip{padding:7px 10px;font-size:13px}#chips{gap:4px}.chip.ic,#chips .chip{height:32px}.chip.ic{width:32px}#heroStory{font-size:12px}#depart{font-size:22px;padding:11px}}
 @media (max-width:360px){#sub{display:none}}
 /* portrait phones that are short (old devices, browser chrome) */
+@media (max-height:700px) and (max-aspect-ratio:23/20) and (max-width:600px){#top{flex-direction:row;align-items:center}#chips{order:1;gap:4px}#brand{text-align:left}h1{font-size:clamp(20px,6vw,28px)}#sub{display:none}#heroStory{display:none}#chips .chip,.chip.ic{height:30px}.chip.ic{width:30px}#shards{padding:0 9px;font-size:12px}#langBtn{font-size:0;padding:0;width:34px}#langBtn::after{content:attr(data-short);font-size:12px}}
 @media (max-height:700px) and (max-aspect-ratio:23/20){#heroStory{-webkit-line-clamp:1}#heroName{font-size:clamp(34px,10vw,56px)}.q{width:116px;padding:6px 8px 6px 11px}.qn{font-size:15px}.qm{display:none}}
 
 /* wide: quest list | monster | hunt panel */

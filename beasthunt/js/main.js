@@ -101,7 +101,7 @@ function previewFocus() {
   const top = box('top'), side = box('side'), panel = box('hunt');
   if (!$('hub').hidden && top && side && panel) {
     if (wide) { const cx = (side.right + panel.left) / 2 - st.left; x = w / 2 - cx; }
-    else { const free = Math.min(side.top, panel.top) - top.bottom, cy = top.bottom + free / 2 - st.top; y = Math.max(0, h / 2 - cy); zoom = Math.min(1.45, Math.max(1, Math.sqrt(h / Math.max(160, free)) * .9)); }
+    else { const free = Math.min(side.top, panel.top) - top.bottom, cy = top.bottom + free * .42 - st.top; y = Math.max(0, h / 2 - cy); zoom = Math.min(1.3, Math.max(1, Math.sqrt(h / Math.max(160, free)) * .78)); }
   }
   focus = { w, h, x: Math.round(x), y: Math.round(y), zoom, wide };
   return focus;
@@ -132,8 +132,7 @@ function questInfo(q) {
   const atks = Object.entries(d.atks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => attackName(d, k));
   const low = save.w[save.weapon] < rec || save.armor < rec;
   const drops = lootTable(q).map((x) => `<span class="mt">${matName(x.k)}${x.cond ? `<small>${t(x.cond)}</small>` : ''}</span>`).join('');
-  return `<div class="qtags"><span class="tg wk"><em>${t('qi_weak')}</em><b>${weak.join(', ') || t('none')}</b></span><span class="tg"><em>${t('qi_break')}</em>${brk.join(', ') || t('none')}</span>${d.brk.legs != null ? `<span class="tg"><em>${t('qi_down')}</em>${t('part_legs')}</span>` : ''}${low ? `<span class="tg lo">${t('qi_rec_low')}</span>` : ''}</div>
-    <details class="qmore" ${moreOpen ? 'open' : ''}><summary>${t('more_info')}</summary>
+  return `<details class="qmore" ${moreOpen ? 'open' : ''}><summary><span class="qtags"><span class="tg wk"><em>${t('qi_weak')}</em><b>${weak.join(', ') || t('none')}</b></span><span class="tg"><em>${t('qi_break')}</em>${brk.join(', ') || t('none')}</span>${d.brk.legs != null ? `<span class="tg"><em>${t('qi_down')}</em>${t('part_legs')}</span>` : ''}${low ? `<span class="tg lo">${t('qi_rec_low')}</span>` : ''}<span class="tg more">${t('more_info')}</span></span></summary>
     <div class="row2"><em>${t('qi_atks')}</em><span>${atks.join(', ')}</span></div>
     <div class="row2"><em>${t('qi_rec')}</em><span>${t(TIERS[rec - 1])} ${t('qi_rec_tier')}</span></div>
     <div class="row2"><em>${t('qi_drops')}</em></div><div class="drops">${drops}</div></details>`;
@@ -189,7 +188,7 @@ let pendingReload = null;
 function renderHub() {
   document.documentElement.lang = getLang() === 'zh-TW' ? 'zh-Hant' : getLang();
   $('sub').textContent = t('sub') + (DEBUG ? ' · DEBUG' : ''); $('shards').textContent = save.shards.toLocaleString() + ' ' + t('currency');
-  $('langBtn').textContent = LANG_LABEL[getLang()]; $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
+  $('langBtn').textContent = LANG_LABEL[getLang()]; $('langBtn').dataset.short = { ko: 'KO', en: 'EN', 'zh-TW': '繁' }[getLang()] || ''; $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
   $('tabQuest').textContent = t('tab_quest'); $('tabForge').textContent = t('tab_forge');
   $('tabQuest').classList.toggle('on', tab === 'quest'); $('tabForge').classList.toggle('on', tab === 'forge');
   $('panelQuest').hidden = tab !== 'quest'; $('panelForge').hidden = tab !== 'forge';
