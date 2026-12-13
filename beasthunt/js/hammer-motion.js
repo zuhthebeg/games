@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh16';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh17';
 // Hammer hunter presentation (2026-12-13), view only. Maria's two-handed clips
 // drive the hammer like the greatsword: side swing (h), return swing (h2),
 // overhead slam (v), charged slam (heavy). The hold is shown as a spin: the
