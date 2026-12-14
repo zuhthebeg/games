@@ -1,26 +1,26 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh56';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh57';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261214bh56';
-import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, elemGrade } from 'bh/data';
+import { VERSION } from './net/protocol.js?v=20261214bh57';
+import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, elemGrade } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh56';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh57';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh56';
-import { hammerSwingAt } from './hammer-timing.js?v=20261214bh56';
-import { lanceTipPair } from './lance-motion.js?v=20261214bh56';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh57';
+import { hammerSwingAt } from './hammer-timing.js?v=20261214bh57';
+import { lanceTipPair } from './lance-motion.js?v=20261214bh57';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261214bh56';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh56';
+import { GSSoundView } from './gs-sound.js?v=20261214bh57';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh57';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh56';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh57';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261214bh56';
-import { pickWeather, applyWeather } from './weather.js?v=20261214bh56';
-import { wornDye } from './dye.js?v=20261214bh56';
+import { ElemFx } from './elem-fx.js?v=20261214bh57';
+import { pickWeather, applyWeather } from './weather.js?v=20261214bh57';
+import { wornDye } from './dye.js?v=20261214bh57';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -542,6 +542,8 @@ export class Hunt {
     const p = interpolatePose(p0,this.p,alpha), m = interpolatePose(this.previous.m,this.m,alpha);
     // The hammer's spin turns the whole body on top of the facing (camera stays put).
     this.H.root.position.set(p.x,0,p.z); this.H.root.rotation.y = p.yaw + p.spin + (this.p.weapon === 'hm' ? this.H.yawExtra || 0 : 0);
+    // A coop spectator has no hunter in the field.
+    if (this.session?.spectator) this.H.root.visible = false;
     this.G.root.position.set(m.x,m.y,m.z); this.G.root.rotation.y = m.yaw + m.spin;
     // Monster death: a finishing freeze and blast, then the body is thrown up and back
     // and lands with a second, heavier thud (view only; the sim is untouched).
@@ -554,7 +556,7 @@ export class Hunt {
     }
     // Recovery is an explicit re-entry boundary, not a visible monster seek.
     this.syncProjectiles(alpha);
-    if(this.session){const covered=this.session.recovery && this.session.recovery.phase!=='active';this.G.root.visible=!covered;if(covered)for(const q of [...this.projPool,...this.arrowPool])q.visible=false;}
+    if(this.session){const covered=this.session.recovery && this.session.recovery.phase!=='active' || this.session.spectator && !this.session.initialized;this.G.root.visible=!covered;if(covered)for(const q of [...this.projPool,...this.arrowPool])q.visible=false;}
     this.updHud(); this.session?.render?.(this, rdt);
     this.contactShadows?.update();
     if (!this.skipRender) this.r.render(this.scene,this.cam);
@@ -695,10 +697,11 @@ export class Hunt {
     H.root.visible = !(p.inv > 0 && p.state !== 'roll' && Math.floor(t * 20) % 2 === 0);
   }
   updCam(dt, snap) {
-    const p = this.p, m = this.m, lk = this.in.takeLook(), view = this.view || {}, sens = (this.in.isTouch ? .0052 : .0026) * (view.sens ?? 1);
+    // Spectating (coop): follow the watched hunter; lock-on does not steer the view.
+    const watch = this.watch, p = watch || this.p, m = this.m, lk = this.in.takeLook(), view = this.view || {}, sens = (this.in.isTouch ? .0052 : .0026) * (view.sens ?? 1);
     this.cy -= lk.x * sens; this.cp = clamp(this.cp + lk.y * sens * (view.invertY ? -1 : 1), .06, 1.15);
     let dist = this.cd;
-    if (this.lock && m.state !== 'dead') { const dm = Math.hypot(m.x - p.x, m.z - p.z), c = this.sim.aimPart(p, this.cy, this.cp) || m; if (dm > 2.5) this.cy = turn(this.cy, Math.atan2(c.x - p.x, c.z - p.z), 3.2 * dt * (Math.abs(lk.x) > 0 ? 0 : 1)); dist += clamp(dm * .12, 0, 3.5); }
+    if (this.lock && !watch && m.state !== 'dead') { const dm = Math.hypot(m.x - p.x, m.z - p.z), c = this.sim.aimPart(p, this.cy, this.cp) || m; if (dm > 2.5) this.cy = turn(this.cy, Math.atan2(c.x - p.x, c.z - p.z), 3.2 * dt * (Math.abs(lk.x) > 0 ? 0 : 1)); dist += clamp(dm * .12, 0, 3.5); }
     const tk = snap ? 1 : 1 - Math.exp(-11 * dt); this.ct.x = lerp(this.ct.x, p.x, tk); this.ct.z = lerp(this.ct.z, p.z, tk);
     const fx = Math.sin(this.cy), fz = Math.cos(this.cy), ch = Math.cos(this.cp), sh = this.shake * (view.shake ?? 1); this.shake = Math.max(0, this.shake - (this.impactStop>0?0:dt) * 2.4);
     this.cam.position.set(this.ct.x - fx * dist * ch + (Math.random() - .5) * sh * .5, 1.7 + dist * Math.sin(this.cp) + (Math.random() - .5) * sh * .5, this.ct.z - fz * dist * ch);
@@ -711,7 +714,7 @@ export class Hunt {
   // Locked: a mark on the part the camera points at (where the next blow goes).
   updAimMark() {
     const mk = this.aimMark; if (!mk) return;
-    const p = this.p, m = this.m, c = this.lock && m.state !== 'dead' && !m.under && !this.over ? this.sim.aimPart(p, this.cy, this.cp) : null;
+    const p = this.p, m = this.m, c = this.lock && !this.watch && m.state !== 'dead' && !m.under && !this.over ? this.sim.aimPart(p, this.cy, this.cp) : null;
     mk.visible = !!c; if (!c) return;
     const [y0, y1] = this.sim.partBand(c.n), y = (y0 + Math.min(y1, y0 + 2.4)) / 2, k = this.aimK = lerp(this.aimK ?? 1, this.aimLast === c.n ? 1 : 1.6, .25);
     this.aimLast = c.n;
@@ -724,7 +727,7 @@ export class Hunt {
     e.hp.style.width = (p.hp / p.maxHp * 100) + '%'; e.hpHeal.style.width = (Math.min(p.maxHp, p.hp + p.healLeft) / p.maxHp * 100) + '%';
     e.st.style.width = p.st + '%'; e.mon.style.width = ((this.session?.displayHp ?? m.hp) / m.maxHp * 100) + '%';
     e.timer.textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
-    e.potions.textContent = p.potions; e.carts.textContent = (MAX_CARTS - this.carts);
+    e.potions.textContent = p.potions; e.carts.textContent = Math.max(0, (this.session ? COOP_FAINTS : MAX_CARTS) - this.carts);
     e.rage.hidden = !m.enr; e.lock.classList.toggle('on', this.lock);
     // Element build-up toward the next proc (the guest's copy of the monster has none).
     if (e.elb) { const el = p.elem, on = !!ELEM_EFFECT[el] && this.sim.network?.role !== 'owner' && m.state !== 'dead';

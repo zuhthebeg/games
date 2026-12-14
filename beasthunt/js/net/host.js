@@ -1,8 +1,8 @@
-import {Sim} from '../sim.js?v=20261214bh56';
-import {MAX_CARTS} from '../data.js?v=20261214bh56';
-import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261214bh56';
-import {HostReplication,GuestReplication} from './replication.js?v=20261214bh56';
-import {HitClaims} from './claims.js?v=20261214bh56';
+import {Sim} from '../sim.js?v=20261214bh57';
+import {COOP_FAINTS} from '../data.js?v=20261214bh57';
+import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261214bh57';
+import {HostReplication,GuestReplication} from './replication.js?v=20261214bh57';
+import {HitClaims} from './claims.js?v=20261214bh57';
 // Renderer-free world authority. Even the host's own hunter is an owner peer.
 export class HostSession {
   constructor({quest,roster,seed=1,hunt,host,transport}) {
@@ -22,7 +22,13 @@ export class HostSession {
   event(type,payload) {this.transport.sendEvent(envelope(type,this.hunt,this.eventSeq++,payload));}
   initial() {this.event('full',{hostTick:this.sim.tick,snapshot:this.sim.snapshot(),cartSeq:Object.fromEntries(this.cartSeq)});}
   receive(from,p,nowMs=0) {
-    if(!Object.hasOwn(this.roster,from) || !validEnvelope(p,this.hunt))return false;
+    if(!validEnvelope(p,this.hunt))return false;
+    // Watchers outside the roster may only ask for the broadcast full snapshot,
+    // at most once a second in all; everything else from them is ignored.
+    if(!Object.hasOwn(this.roster,from)){
+      if(p.type!=='resync' || this.sim.tick-(this.watchFull??-1e9)<60)return false;
+      this.watchFull=this.sim.tick;this.initial();return true;
+    }
     if(this.claims.hunt!==this.hunt){this.claims=new HitClaims(this.hunt);this.claims.record(this.sim);}
     const s=this.sim;
     if(p.type==='hardResync') {
@@ -71,7 +77,7 @@ export class HostSession {
       if(!Number.isSafeInteger(seq) || seq<1 || seq!==(this.cartSeq.get(from)??0)+1 || s.over)return false;
       this.cartSeq.set(from,seq);s.carts++;
       this.event('carts',{carts:s.carts});
-      if(s.carts>=MAX_CARTS)s.finish(false,2.2);
+      if(s.carts>=COOP_FAINTS)s.finish(false,2.2);
       this.flush();return true;
     }
     if(p.type==='resync') {this.initial();return true;}

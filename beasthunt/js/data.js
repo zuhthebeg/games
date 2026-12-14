@@ -414,6 +414,8 @@ export const sizeClass = (s) => !Number.isFinite(s) ? '' : s >= SIZE.king ? 'kin
 export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
+// Coop: the third party faint leaves that hunter down to watch the others; the fourth fails the hunt.
+export const COOP_FAINTS = 4;
 export const POTIONS = 5;
 
 export function rollLoot(q, broke, rnd = Math.random) {

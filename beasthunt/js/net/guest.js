@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261214bh56';
-import {moveIdOf} from '../data.js?v=20261214bh56';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261214bh56';
+import {Sim,FIXED_DT} from '../sim.js?v=20261214bh57';
+import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261214bh57';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261214bh57';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261214bh56';
+import {GuestReplication} from './replication.js?v=20261214bh57';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -38,7 +38,7 @@ export class GuestSession {
       (v.monster.state==='atk' && !v.monster.atk)))return false;
     if(['break','proc','end'].includes(p.type) && !Number.isFinite(v.startTick))return false;
     if(p.type==='proc' && (!['poison','ice','thunder','fire','crystal'].includes(v.elem) || ![1,2,3].includes(v.grade) || ![v.x,v.y,v.z,v.delay,v.dur].every(Number.isFinite)))return false;
-    if(p.type==='carts' && (!Number.isInteger(v.carts) || v.carts<0 || v.carts>3))return false;
+    if(p.type==='carts' && (!Number.isInteger(v.carts) || v.carts<0 || v.carts>COOP_FAINTS))return false;
     if(p.type==='resumeAnchor')return this.anchor(v,p,nowMs);
     if(p.type==='full' && v.hard)return this.hardFull(v,p,nowMs);
     this.hostSeq=p.seq;
@@ -134,8 +134,10 @@ export class GuestSession {
       !snap.players.some(p=>p.id===this.uid)||s.over)return false;
     // World combat state is authoritative only for this nonce-fenced escape hatch.
     // Keep owner execution role and local settlement cache, not the world's role/result lifecycle.
-    const network=s.network,cachedResult=s.cachedResult,ended=s.ended;
+    const network=s.network,cachedResult=s.cachedResult,ended=s.ended,out=s.p.out;
     s.restore(snap);s.network=network;s.activeId=this.uid;s.ended=ended;s.cachedResult=cachedResult;
+    // A hunter out of the hunt stays down across a restore (world puppets carry no such flag).
+    if(out){s.p.out=true;s.p.state='dead';s.p.hp=0;}
     // Puppets do not execute owner attacks: their cur/t are not replayable.
     // Apply the same offensive cancellation as suspend after restoring the full owner.
     if(['atk','charge','guard','drink'].includes(s.p.state)){s.p.state='idle';s.p.t=0;s.p.spin=0;s.p.drank=false;s.p.hits=s.p.cur?.multi||1;}
@@ -190,7 +192,7 @@ export class GuestSession {
         if(r.remaining>0){s.updMon(FIXED_DT);r.remaining--;}
         // Existing local contact entities outlive monster active independently.
         s.updProjs(FIXED_DT);s.arrows=arrows;
-        for(const e of s.drainEvents())if(e.type==='cart'){this.authorityCarts=Math.max(this.authorityCarts,s.carts);this.cart++;this.transport.sendEvent(envelope('cart',this.hunt,this.seq++,{cart:this.cart}));}else if(e.type==='hitClaim')this.recoveryMetrics.suppressedClaims++;else this.presentation.push(e);
+        for(const e of s.drainEvents())if(e.type==='cart')this.ownCart();else if(e.type==='hitClaim')this.recoveryMetrics.suppressedClaims++;else this.presentation.push(e);
         if(r.remaining<=0&&!s.projs.length)r.phase='anchor';
       }
       return this.drainEvents();
@@ -231,9 +233,8 @@ export class GuestSession {
     s.step({[this.uid]:input});
     for(const e of s.drainEvents()) {
       if(e.type==='hitClaim')this.state('hit',{...e,seq:this.seq});
-      else if(e.type==='cart') {
-        this.authorityCarts=Math.max(this.authorityCarts,s.carts);this.cart++;this.transport.sendEvent(envelope('cart',this.hunt,this.seq++,{cart:this.cart}));
-      } else this.presentation.push(e);
+      else if(e.type==='cart')this.ownCart();
+      else this.presentation.push(e);
     }
     if(s.p.state!==prev.state || s.p.t<prev.t) {
       this.transport.sendEvent(envelope('hunterAction',this.hunt,this.seq++,{
@@ -241,6 +242,16 @@ export class GuestSession {
     }
     if(s.tick%4===0) this.transport.sendState(encodeHunter(s.p,Math.round(viewTick),this.seq++,this.hunt));
     return this.drainEvents();
+  }
+  // A party faint is reported to the world. The third one keeps this hunter down
+  // (no respawn) to watch the others; the world fails the hunt on the fourth.
+  ownCart() {
+    // The world's count does not include this faint yet (a frame may already have
+    // reset the local count to it), so this faint is number world+1.
+    const s=this.sim,count=Math.max(this.authorityCarts+1,s.carts);
+    this.authorityCarts=Math.max(this.authorityCarts,s.carts);this.cart++;
+    if(count>=COOP_FAINTS-1)s.p.out=true;
+    this.transport.sendEvent(envelope('cart',this.hunt,this.seq++,{cart:this.cart}));
   }
   drainEvents() {const events=this.presentation;this.presentation=[];return events;}
 }

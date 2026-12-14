@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemEffect, elemGrade, elemGain } from './data.js?v=20261214bh56';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemEffect, elemGrade, elemGain } from './data.js?v=20261214bh57';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -484,7 +484,7 @@ export class Sim {
       case 'hit': p.x += p.kbx * dt; p.z += p.kbz * dt; p.kbx *= .9; p.kbz *= .9; if (p.t >= .42) p.state = 'idle'; break;
       case 'down': p.x += p.kbx * dt; p.z += p.kbz * dt; p.kbx *= .92; p.kbz *= .92; if (p.t >= 1.15) { p.state = 'idle'; p.inv = .7; } break;
       case 'stun': if (p.t >= 1.25) {p.state = 'idle';delete p.guardBroken;} break;
-      case 'dead': if (!recovery && p.t >= 2.3 && !this.over) { p.state = 'idle'; p.hp = p.maxHp; p.st = 100; p.x = 0; p.z = -34; p.yaw = 0; p.inv = 2.5; this.emit('respawn', { playerId: p.id }); } break;
+      case 'dead': if (!recovery && p.t >= 2.3 && !this.over && !p.out) { p.state = 'idle'; p.hp = p.maxHp; p.st = 100; p.potions = POTIONS; p.x = 0; p.z = -34; p.yaw = 0; p.inv = 2.5; this.emit('respawn', { playerId: p.id }); } break;
     }
     if (p.stDelay <= 0 && p.state !== 'roll' && p.state !== 'charge' && p.state !== 'guard') p.st = Math.min(100, p.st + 26 * dt);
     p.st = Math.max(0, p.st);

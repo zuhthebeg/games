@@ -1,16 +1,16 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261214bh56';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261214bh57';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261214bh56';
+import { Coop } from './net/coop.js?v=20261214bh57';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261214bh56';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261214bh57';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261214bh56';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261214bh56';
-import { attachHuntDebug } from './hunt-debug.js?v=20261214bh56';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261214bh56';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261214bh57';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261214bh57';
+import { attachHuntDebug } from './hunt-debug.js?v=20261214bh57';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261214bh57';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -478,7 +478,9 @@ const rewarded = new Set();
 function onHuntEnd(res) {
   if(practice || !hunt)return;
   let duplicate=false, resultKey=null;
-  if (hunt?.session) {
+  // A coop spectator only watched: no reward, record or settlement.
+  const watched=!!hunt?.session?.spectator;
+  if (hunt?.session && !watched) {
     const id=coop.plan.id;resultKey="bh_reward:"+id;
     const stored=sessionStorage.getItem(resultKey);
     duplicate=rewarded.has(id)||!!stored;
@@ -487,7 +489,7 @@ function onHuntEnd(res) {
   }
   hunt?.stopAudio?.(); input.enabled = false; if (document.pointerLockElement) document.exitPointerLock();
   const q = res.quest; let rec = false;
-  const trial = DEBUG && !hunt?.session; if (trial) duplicate = true;
+  const trial = DEBUG && !hunt?.session || watched; if (trial) duplicate = true;
   // Size records per monster (wins only): the largest and smallest hunted.
   let sizeRec = '';
   if (res.win && !duplicate && Number.isFinite(q.size)) {
@@ -510,9 +512,9 @@ function onHuntEnd(res) {
     } } catch (_) { /* wallet optional */ }
   }
   if (!duplicate && window.gtag) window.gtag('event', 'bh_quest_end', { quest: q.id, win: res.win ? 1 : 0, time: Math.round(res.time) });
-  $('resTitle').textContent = t(res.win ? 'res_win' : 'res_fail'); $('result').className = 'overlay ' + (res.win ? 'win' : 'fail');
+  $('resTitle').textContent = (watched ? t('watch_end') + ' · ' : '') + t(res.win ? 'res_win' : 'res_fail'); $('result').className = 'overlay ' + (res.win ? 'win' : 'fail');
   const st = hunt?.stats || { damage: 0, hits: 0, weak: 0, topples: 0 }, broken = Object.keys(res.broke || {}).filter((k) => res.broke[k]);
-  const rows = [[t('time'), fmtT(res.time) + (rec ? ' · ' + t('record') : '') + (trial ? ' · DEBUG' : '')], [t('faints'), res.carts],
+  const rows = [[t('time'), fmtT(res.time) + (rec ? ' · ' + t('record') : '') + (trial && !watched ? ' · DEBUG' : '')], [t('faints'), res.carts],
     [t('r_breaks'), broken.length ? broken.map((k) => partName(q.mon, k)).join(', ') : t('none')], [t('r_topples'), st.topples],
     [t('r_damage'), st.damage.toLocaleString() + (st.hits ? ' · ' + t('r_weak') + ' ' + Math.round(st.weak / st.hits * 100) + '%' : '')]];
   if (st.elem) rows.push([t('r_elem'), st.elem + ' · ' + Math.round(st.elem / Math.max(1, st.hits) * 100) + '%']);
