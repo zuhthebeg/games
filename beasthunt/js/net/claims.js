@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf } from '../data.js?v=20261214bh48';
+import { WTYPES, ATK, DMG_SCALE, moveOf } from '../data.js?v=20261214bh49';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
