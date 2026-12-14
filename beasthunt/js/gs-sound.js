@@ -1,6 +1,8 @@
 // Presentation-only: never writes player/simulation/wire state.
 // Hammer and lance reuse the greatsword's heavy steel samples (2026-12-13).
-import {hammerSwingAt} from './hammer-timing.js?v=20261214bh51';
+import {hammerSwingAt} from './hammer-timing.js?v=20261214bh52';
+// Greatsword chain blows whoosh as their downswing starts (gs-combo GS_COMBO_PHASE.swing).
+const GS_CHAIN={v:1,up:1,lift:1},gsChain=p=>p?.weapon==='gs'&&p.state==='atk'&&p.combo>=0&&p.combo<=2&&GS_CHAIN[p.cur?.sw],gsChainSwingAt=a=>(a?.h0||0)*.7;
 const HEAVY=['gs','hm','ln'];
 export function gsSoundName(name,p) {
   if(!HEAVY.includes(p?.weapon))return name;
@@ -14,15 +16,16 @@ export class GSSoundView {
   emit(name,p,listener,options={}){const volume=soundVolume(p,listener);if(volume>.02)this.play(name,{...options,volume:volume*(options.volume??1)});}
   event(e,p,listener){if(e.type==='guard'){if(p?.weapon==='gs'||p?.weapon==='ln')this.emit(e.broken?'gs_guard_break':'gs_guard_block',p,listener);return;}if(e.type==='sound'){
     // The hammer whooshes when its downswing starts (update), not as the wind-up begins.
-    if(p?.weapon==='hm'&&(e.name==='swing'||e.name==='swingH'))return;
+    if((p?.weapon==='hm'||gsChain(p))&&(e.name==='swing'||e.name==='swingH'))return;
     this.emit(gsSoundName(e.name,p),p,listener);}}
   update(p,listener,remote=false){
     if(!HEAVY.includes(p.weapon))return;
     const key='gs-charge:'+p.id,old=this.history.get(p.id), level=p.state==='charge'?Math.max(0,Math.min(3,Math.floor(p.clv||0))):0;
     const attack=p.state==='atk', fresh=old&&(old.state!==p.state||p.t<old.t||p.cur!==old.cur);
     // Remote state comes from existing read-only interpolated hunter/action view.
-    if(remote&&fresh&&attack&&p.weapon!=='hm')this.emit(gsSoundName('swingH',p),p,listener);
+    if(remote&&fresh&&attack&&p.weapon!=='hm'&&!gsChain(p))this.emit(gsSoundName('swingH',p),p,listener);
     if(attack&&p.weapon==='hm'&&p.cur){const at=hammerSwingAt(p.cur);if(p.t>=at&&p.t<at+.15&&(!old||fresh||old.t<at))this.emit(gsSoundName('swingH',p),p,listener);}
+    if(gsChain(p)){const at=gsChainSwingAt(p.cur);if(p.t>=at&&p.t<at+.15&&(!old||fresh||old.t<at))this.emit(gsSoundName('swingH',p),p,listener);}
     if(remote&&old&&p.state==='roll'&&fresh)this.emit('gs_roll',p,listener);
     if(remote&&old&&p.state==='charge'&&level>old.level)for(let i=old.state==='charge'?old.level+1:1;i<=level;i++)this.emit('gs_charge_'+i,p,listener);
     if(p.state==='charge' && p.weapon!=='ln' && soundVolume(p,listener)>.02){

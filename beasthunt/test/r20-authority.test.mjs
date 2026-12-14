@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {HostSession} from '../js/net/host.js';
-import {WTYPES} from '../js/data.js';
+import {WTYPES,biteTicks} from '../js/data.js';
 import {envelope,encodeHunter} from '../js/net/protocol.js';
 const save=weapon=>({weapon,w:{gs:1,db:1,bow:1},armor:1});
 function fixture(weapon){
@@ -17,14 +17,14 @@ test('review repro: fresh bow final stage deals zero host HP',()=>{
 });
 for(const weapon of ['gs','db'])test('review repro: '+weapon+' cross-stage one-tick spam is one legal first hit',()=>{
  const f=fixture(weapon),hp=f.s.m.hp;for(let node=0;node<WTYPES[weapon].light.length;node++){f.at(100+node);f.send(node,100+node);}
- console.log('REPRO '+weapon+'-burst HP='+(hp-f.s.m.hp));assert.equal(hp-f.s.m.hp,weapon==='gs'?29:10);assert.equal(f.host.claims.accepted,1);
+ console.log('REPRO '+weapon+'-burst HP='+(hp-f.s.m.hp));assert.equal(hp-f.s.m.hp,weapon==='gs'?34:10);assert.equal(f.host.claims.accepted,1);
 });
 for(const weapon of ['gs','db','bow'])test(weapon+' legal slow chain in a TCP burst has exact contract HP',()=>{
  const f=fixture(weapon),hp=f.s.m.hp;
  const ticks=weapon==='gs'?[100,147,195]:weapon==='db'?[100,121,142,163]:[100,130,160];
  // Arrival bursts stay inside the existing 60-tick history bound.
  for(let node=0;node<ticks.length;node++){f.at(ticks[Math.min(node+1,ticks.length-1)]);assert.equal(f.send(node,ticks[node]),true,'stage '+node);}
- assert.equal(hp-f.s.m.hp,{gs:120,db:63,bow:37}[weapon]);
+ assert.equal(hp-f.s.m.hp,{gs:134,db:63,bow:37}[weapon]);
 });
 test('bow long-flight predecessor after short-flight successor resolves only in legal stage order',()=>{
  const f=fixture('bow'),hp=f.s.m.hp;f.at(140);
@@ -35,7 +35,7 @@ test('bow long-flight predecessor after short-flight successor resolves only in 
 });
 for(const weapon of ['gs','db','bow'])for(const reset of ['expiry','roll','charge','guard','hit','down','dead','drink','stun','weapon','hunt','heavy'])test(weapon+' host chain resets on '+reset,()=>{
  const f=fixture(weapon);assert.equal(f.send(0,100),true);
- if(reset==='expiry')f.at(100+Math.ceil(WTYPES[weapon].light[0].dur*60)+16);
+ if(reset==='expiry')f.at(100+Math.ceil(WTYPES[weapon].light[0].dur*60)+16+biteTicks(weapon,0));
  else if(reset==='hunt'){f.host.hunt='next';f.at(130);}
  else if(reset==='heavy'){f.at(140);assert.equal(f.send('heavy',140,140,10),true);f.at(180);}
  else if(reset==='weapon'){f.s.p.weapon=weapon==='db'?'gs':'db';f.at(101);f.s.p.weapon=weapon;f.at(140);}
@@ -62,7 +62,7 @@ test('bow heavy same-lane cadence does not weaken its existing 21-tick threshold
  assert.equal(f.send('heavy',120,120,15),false);assert.equal(f.s.m.hp,hp);
 });
 for(const weapon of ['gs','db','bow'])test(weapon+' chain minimum and grace/slack maximum boundaries are exact',()=>{
- const min=Math.floor(WTYPES[weapon].light[0].dur*.65*60),max=Math.ceil(WTYPES[weapon].light[0].dur*60)+15;
+ const min=Math.floor(WTYPES[weapon].light[0].dur*.65*60),max=Math.ceil(WTYPES[weapon].light[0].dur*60)+15+biteTicks(weapon,0);
  for(const [delta,ok]of [[min-1,false],[min,true],[max,true],[max+1,false]]){const f=fixture(weapon);assert.equal(f.send(0,100),true);f.at(100+delta);assert.equal(f.send(1,100+delta),ok,'delta '+delta);}
 });
 test('accepted claim from another owner cannot prove a chain',()=>{

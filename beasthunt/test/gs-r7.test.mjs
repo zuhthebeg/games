@@ -44,7 +44,7 @@ test('exact 180ms tap boundary and 200ms guard boundary',()=>{
  const s=sim();s.p.buffer.attack=1;tick(s,{attackHeld:true});s.p.input={...neutralInput(),attackHeld:true};s.updPlayer(.199999);assert.equal(s.p.state,'atk');s.updPlayer(.000001);assert.equal(s.p.state,'guard');
 });
 test('early buffered B tap retains physical release duration; held B charges at link',()=>{
- for(const held of [false,true]){const s=sim();s.startAtk(WTYPES.gs.light[1],0,1,0,false);s.p.t=.34;
+ for(const held of [false,true]){const s=sim();s.startAtk(WTYPES.gs.light[1],0,1,0,false);s.p.t=.45;
  s.step({p1:{heavy:true,heavyHeld:true}});s.step({p1:{heavyHeld:held}});
  for(let i=0;i<16&&s.p.combo===1&&s.p.state==='atk';i++)s.step({p1:{heavyHeld:held}});
  if(held)assert.equal(s.p.state,'charge');else {assert.equal(s.p.state,'atk');assert.equal(s.p.combo,4);}

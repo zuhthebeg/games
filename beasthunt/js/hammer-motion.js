@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261214bh51';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261214bh51';
-import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261214bh51';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261214bh52';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261214bh52';
+import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261214bh52';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
@@ -61,7 +61,7 @@ const MOVES = {
 };
 // Which light move each normal combo index plays (data: h, h2, v).
 const LIGHT = ['h', 'h2', 'v'];
-function mix(a, b, k) {
+export function mix(a, b, k) {
   const out = {};
   for (const key in a) out[key] = Array.isArray(a[key]) ? a[key].map((v, i) => lerp(v, b[key][i], k)) : lerp(a[key], b[key], k);
   return out;
@@ -69,7 +69,7 @@ function mix(a, b, k) {
 // The body (hips, spine, step) moves by kb and the arms and hammer by ka, so the
 // body can lead a heavy swing and the hammer head drag behind it.
 const BODY = ['crouch', 'lean', 'twist', 'shift', 'lift', 'hip'];
-function mix2(a, b, kb, ka) {
+export function mix2(a, b, kb, ka) {
   const out = mix(a, b, ka);
   for (const key of BODY) out[key] = Array.isArray(a[key]) ? a[key].map((v, i) => lerp(v, b[key][i], kb)) : lerp(a[key], b[key], kb);
   return out;
@@ -117,8 +117,8 @@ export function hammerPose(p, spinAt = 1.7) {
 // momentum and the knees soak up each impact. Timing (the sim) is untouched.
 export const HM_WEIGHT = { k: 230, zeta: .58, bounce: .22, lag: .32, counter: .07, sink: .05, drag: .05, dip: .09 };
 // lock (0..1) pulls the head onto the pose so it catches up exactly at the moment of contact.
-export function hammerWeight(st, pose, dt, hit = false, lock = 0) {
-  const C = HM_WEIGHT, c = 2 * C.zeta * Math.sqrt(C.k);
+export function hammerWeight(st, pose, dt, hit = false, lock = 0, C = HM_WEIGHT) {
+  const c = 2 * C.zeta * Math.sqrt(C.k);
   if (!st.d) { st.d = pose.d.slice(); st.v = [0, 0, 0]; st.dip = 0; st.out = pose.d.slice(); st.u = [0, 0, 0]; }
   if (dt > 0) {
     const n = Math.min(8, Math.ceil(dt * 240)), h = dt / n;
@@ -200,7 +200,7 @@ const F = V(), R = V(), U = new THREE.Vector3(0, 1, 0), O = V();
 const world = (v, k, out) => out.copy(O).addScaledVector(F, v[0] * k).addScaledVector(R, v[1] * k).addScaledVector(U, v[2] * k);
 const dir = (v, out) => out.set(0, 0, 0).addScaledVector(F, v[0]).addScaledVector(R, v[1]).addScaledVector(U, v[2]).normalize();
 // Lower the hips, step them along the floor and turn them about up, with both feet kept where they were.
-function plantHips(B, drop, step, yaw, fwd, w) {
+export function plantHips(B, drop, step, yaw, fwd, w) {
   if (!B.Hips || !B.LeftFoot || !B.RightFoot) return;
   const hips = B.Hips; hips.updateWorldMatrix(true, true);
   const feet = ['Left', 'Right'].map(s => ({ s, p: B[s + 'Foot'].getWorldPosition(V()), q: B[s + 'Foot'].getWorldQuaternion(new THREE.Quaternion()) }));

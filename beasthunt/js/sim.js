@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules, elemOfSave, elemMult, ELEM_FX, elemEffect, elemGrade, elemGain } from './data.js?v=20261214bh51';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemEffect, elemGrade, elemGain } from './data.js?v=20261214bh52';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -167,7 +167,7 @@ const PART_BAND = {
   quad: { head: [.55, 1.45], body: [.45, 1.55], legs: [0, .75], tail: [.25, 1.15], arms: [.3, 1.3] },
   biped: { head: [1.55, 2.1], body: [.95, 1.75], arms: [.85, 1.8], legs: [0, 1.05], tail: [.2, 1.1] },
 };
-export const SWING_BAND = { v: [0, 4.5], h: [.5, 2.3], h2: [.5, 2.3], spin: [.3, 2.2], other: [.4, 2.8], thrust: [.9, 2.4], thrust2: [.9, 2.4], thrustHi: [1.5, 4.8], dash: [.7, 2.5], heavy: [0, 4.4] };
+export const SWING_BAND = { v: [0, 4.5], up: [.2, 4.2], lift: [0, 4.6], h: [.5, 2.3], h2: [.5, 2.3], spin: [.3, 2.2], other: [.4, 2.8], thrust: [.9, 2.4], thrust2: [.9, 2.4], thrustHi: [1.5, 4.8], dash: [.7, 2.5], heavy: [0, 4.4] };
 const SWING_ANY = [.3, 3.0];
 // A downed monster lies low; a flinch bends it down a little.
 const POSE_LOW = { topple: .45, flinch: .85 };
@@ -362,7 +362,7 @@ export class Sim {
     this.clearCombo();if(comboIdx>=0)p.comboWeapon=this.wt;
     delete p.guardArm; delete p.guardRelease; delete p.bPending;
     if (this.network) p.attackTick = this.network.viewTick ?? this.tick;
-    delete p.counter; p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
+    delete p.counter; delete p.bite; p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
     p.mv = move.mv !== undefined ? move.mv : move.mv0 + (move.mv1 - move.mv0) * Math.pow(frac, 1.3); p.frac = frac;
     const dm = Math.hypot(m.x - p.x, m.z - p.z), toM = Math.atan2(m.x - p.x, m.z - p.z);
     if (this.lock && m.state !== 'dead' && (move.shot || dm < 10)) p.yaw = this.aimYawAt(p); else if (hasMv) p.yaw = myaw;
@@ -376,7 +376,7 @@ export class Sim {
     // this action. An edge arriving at/after its original 260ms deadline is not
     // admitted by step(), including while local hitstop pauses this updater.
     if(!recovery && !this.over && p.state==='atk' && p.combo>=0 && p.comboWeapon===this.wt && this.take('attack'))p.comboNext=true;
-    p.t += dt; p.inv = Math.max(0, p.inv - dt); p.stDelay -= dt;
+    if (p.bite > 0) { p.t += p.state === 'atk' ? dt * GS_BITE.rate : dt; p.bite = Math.max(0, p.bite - dt); } else p.t += dt; p.inv = Math.max(0, p.inv - dt); p.stDelay -= dt;
     // The dodged attack's remaining active frames cannot catch the roll's tail.
     if (p.dodgeSafe !== undefined) { p.dodgeSafe -= dt; if (p.dodgeSafe <= 1e-9) delete p.dodgeSafe; }
     if (p.snare !== undefined) { p.snare -= dt; if (p.snare <= 0) delete p.snare; }
@@ -544,6 +544,7 @@ export class Sim {
     if (!best) return false;
     const dx = best.x - p.x, dz = best.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - best.r * .7) / d;
     this.hitMonster(best.n, this.atk * p.mv * DMG_SCALE, p.x + dx * k, p.z + dz * k, p.mv, undefined, undefined, by);
+    if (this.wt === 'gs' && p.combo >= 0 && p.combo <= 2) p.bite = GS_BITE.dur;
     return true;
   }
   fireArrow() {

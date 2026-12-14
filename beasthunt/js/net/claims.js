@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf } from '../data.js?v=20261214bh51';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks } from '../data.js?v=20261214bh52';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -6,6 +6,8 @@ const interrupts=new Set(['roll','charge','guard','drink','hit','down','stun','d
 // 9 ticks normal grace + 6 ticks (100ms) view-tick/TCP-burst slack.
 // These are playback bounds, never an arrival-time cooldown.
 const CHAIN_GRACE=9, CHAIN_SLACK=6;
+// Melee claims chain hit to hit: a stage that lands later in its own swing than the
+// one before it (GS rising cut -> lift) may arrive up to that much later.
 const spacing=a=>Math.floor((a.multi>1?(a.h1-a.h0)/(a.multi-1):a.dur*.65)*60);
 // Contact-to-contact floor from one melee move to the next: the next may start at 65% of
 // the first, and each lands at its own h0. A combo that steps from a slow-landing move
@@ -46,7 +48,7 @@ export class HitClaims {
     if(node>0 && !(player.weapon==='gs'&&node===3)){
       const next=prev&&(W.combo?W.combo.next[prev.node]:[(prev.node+1)%W.light.length]);
       if(!prev||!next.includes(node)||delta<Math.floor(prev.move.dur*.65*60)||
-        delta>Math.ceil(prev.move.dur*60)+CHAIN_GRACE+CHAIN_SLACK)return false;
+        delta>Math.ceil(prev.move.dur*60)+biteTicks(player.weapon,prev.node)+CHAIN_GRACE+CHAIN_SLACK)return false;
     }
     if(tick<(this.floors.get(from)??-Infinity))return false;
     if(id==='heavy'||id==='bat')this.reset(from,tick);
@@ -141,7 +143,7 @@ export class HitClaims {
       const next=prev && (W.combo?W.combo.next[prev.node]:[(prev.node+1)%W.light.length]);
       const delta=prev?actionTick-prev.tick:Infinity;
       if(interrupts.has(player.state)||actionTick<(this.floors.get(from)??-Infinity)||!prev||!next.includes(node)||
-        delta<Math.floor(prev.move.dur*.65*60)||delta>Math.ceil(prev.move.dur*60)+CHAIN_GRACE+CHAIN_SLACK)return no('chain');
+        delta<Math.floor(prev.move.dur*.65*60)||delta>Math.ceil(Math.max(prev.move.dur,prev.move.dur-prev.move.h0+move.h0)*60)+biteTicks(player.weapon,prev.node)+CHAIN_GRACE+CHAIN_SLACK)return no('chain');
     }
     if(action)action.hits=(action.hits??0)+1;
     if(moveId==='heavy'||moveId==='bat')this.reset(from,actionTick);
