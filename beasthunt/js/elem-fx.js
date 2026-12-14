@@ -38,7 +38,7 @@ export class ElemFx {
     const def = this.h.def, d = def?.dims || {}, s = def?.scale || 1, m = this.h.m;
     const biped = !!def?.biped, h = (d.h || 2) * s, w = (d.bw || 1.3) * s, l = (d.hz || 2) * s;
     const fz = (d.headZ || 2) * s * .25, x = m.x + Math.sin(m.yaw) * fz, z = m.z + Math.cos(m.yaw) * fz;
-    return biped ? { x: m.x, z: m.z, y: h, rx: w * 1.4, ry: h * 1.15, rz: w * 1.4, yaw: m.yaw } : { x, z, y: h * .6, rx: w * 1.6, ry: h * .85, rz: l * 1.5, yaw: m.yaw };
+    return biped ? { x: m.x, z: m.z, y: h * 1.05, rx: w * 2.3, ry: h * 1.3, rz: w * 1.9, yaw: m.yaw } : { x, z, y: h * .6, rx: w * 1.6, ry: h * .85, rz: l * 1.5, yaw: m.yaw };
   }
   proc(e) {
     const H = this.h, b = this.body(), c = COL[e.elem] || 0xffffff;
