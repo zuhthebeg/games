@@ -1,18 +1,19 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh52';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh53';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261214bh52';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261214bh52';
-import { buildDualBlade } from './db-blade.js?v=20261214bh52';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261214bh52';
-import { syncHunterHammer } from './hammer-motion.js?v=20261214bh52';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261214bh52';
-import { attachArmorKit } from './armor-kit.js?v=20261214bh52';
-import { dressBow } from './bow-look.js?v=20261214bh52';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261214bh53';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261214bh53';
+import { buildDualBlade } from './db-blade.js?v=20261214bh53';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261214bh53';
+import { syncHunterHammer } from './hammer-motion.js?v=20261214bh53';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261214bh53';
+import { attachArmorKit } from './armor-kit.js?v=20261214bh53';
+import { attachScarf } from './dye.js?v=20261214bh53';
+import { dressBow } from './bow-look.js?v=20261214bh53';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -147,8 +148,9 @@ function hunterBowProp(dark,trim,steel,look){
  const obj=typeof look==='object'&&look;dressBow(g,obj?obj.elem:'raw',obj?obj.tier:look,steel,trim);
  g.userData.weaponColor=steel.color.getHex();return g;
 }
-export function buildHunter(wt,wTier,aTier) {
- return wt==='hm' ? buildHunterHammer(wTier,aTier) : wt==='ln' ? buildHunterLance(wTier,aTier) : wt==='gs' ? buildHunterGS(wTier,aTier) : wt==='bow' ? buildHunterBow(wTier,aTier) : wt==='db' ? buildHunterDb(wTier,aTier) : buildProceduralHunter(wt,wTier,aTier);
+// dye: the scarf colour id (dye.js), or 'none'; absent means the default colour.
+export function buildHunter(wt,wTier,aTier,dye) {
+ return wt==='hm' ? buildHunterHammer(wTier,aTier,dye) : wt==='ln' ? buildHunterLance(wTier,aTier) : wt==='gs' ? buildHunterGS(wTier,aTier,dye) : wt==='bow' ? buildHunterBow(wTier,aTier,dye) : wt==='db' ? buildHunterDb(wTier,aTier,dye) : buildProceduralHunter(wt,wTier,aTier);
 }
 // Cached textures belong to the page template; geometry/material/skeleton to actor.
 function releaseHunterTree(root) {
@@ -160,7 +162,7 @@ export function disposeHunterActors(scene) {
  const actors=[];scene.traverse(o=>{if(o.userData.disposeHunter)actors.push(o.userData.disposeHunter);});
  actors.forEach(dispose=>dispose());
 }
-export function buildHunterBow(wTier,aTier) {
+export function buildHunterBow(wTier,aTier,dye) {
  const H=buildProceduralHunter('bow',wTier,aTier);H.weaponColor=wcol(wTier);
  H.skin='procedural';H.skinState='loading';let disposed=false;
  H.dispose=()=>{if(disposed)return;disposed=true;H.skinState='disposed';
@@ -174,7 +176,7 @@ export function buildHunterBow(wTier,aTier) {
   const model=cloneSkeleton(asset.scene);
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>erika?source.clone():paladinMaterial(source,aTier));if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   model.updateMatrixWorld(true);
-  if(erika)attachArmorKit(model,aTier,'erika',ARMOR_COL[aTier-1]);
+  if(erika){attachArmorKit(model,aTier,'erika',ARMOR_COL[aTier-1]);attachScarf(model,'erika',dye);}
   const bow=hunterBowProp(M(0x283238),M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),M(wcol(wTier),{metalness:.6,roughness:.3}),wTier);
   const next=createBowMotion(model,asset.animations,bow,{erika});
   H.bow?.mixer.stopAllAction();if(H.bow)H.bow.mixer.uncacheRoot(H.bow.model);
@@ -194,7 +196,7 @@ export function buildHunterBow(wTier,aTier) {
  }
  return H;
 }
-export function buildHunterDb(wTier,aTier) {
+export function buildHunterDb(wTier,aTier,dye) {
  const H=buildProceduralHunter('db',wTier,aTier);H.weaponColor=wcol(wTier);
  H.skin='procedural';H.skinState='loading';let disposed=false;
  H.dispose=()=>{if(disposed)return;disposed=true;H.skinState='disposed';
@@ -208,7 +210,7 @@ export function buildHunterDb(wTier,aTier) {
   const model=cloneSkeleton(asset.scene);
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>arissa?source.clone():paladinMaterial(source,aTier));if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   model.updateMatrixWorld(true);
-  if(arissa)attachArmorKit(model,aTier,'arissa',ARMOR_COL[aTier-1]);
+  if(arissa){attachArmorKit(model,aTier,'arissa',ARMOR_COL[aTier-1]);attachScarf(model,'arissa',dye);}
   const db={};
   for(const side of ['Right','Left']){
    // Curved diamond-section blade with guard and pommel (tip along -Y).
@@ -233,14 +235,14 @@ export function buildHunterDb(wTier,aTier) {
  }
  return H;
 }
-export function buildHunterGS(wTier,aTier) {
+export function buildHunterGS(wTier,aTier,dye) {
  const H=buildProceduralHunter('gs',wTier,aTier);H.weaponColor=wcol(wTier);
  const upgrade=asset=>{
   if(!asset)return H;
   const model=cloneSkeleton(asset.scene);
   // Existing scene disposal owns its resources, never the cached template.
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>source.clone());if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
-  attachArmorKit(model,aTier,'maria',ARMOR_COL[aTier-1]);
+  attachArmorKit(model,aTier,'maria',ARMOR_COL[aTier-1]);attachScarf(model,'maria',dye);
   const sword=hunterBlade(G(),2.12,.23,M(0x283238),M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),M(wcol(wTier),{metalness:.6,roughness:.3}),true);
   sword.rotation.set(0,0,0);
   H.gs=createGSMotion(model,asset.animations,sword,{maria:true});
@@ -252,13 +254,13 @@ export function buildHunterGS(wTier,aTier) {
 }
 // Hammer hunter: Maria's two-handed clips with the code-built hammer in the
 // greatsword socket. The slam steers the head (not a blade tip) to the floor.
-export function buildHunterHammer(wTier,aTier) {
+export function buildHunterHammer(wTier,aTier,dye) {
  const H=buildProceduralHunter('hm',wTier,aTier);H.weaponColor=wcol(wTier);
  const upgrade=asset=>{
   if(!asset)return H;
   const model=cloneSkeleton(asset.scene);
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>source.clone());if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
-  attachArmorKit(model,aTier,'maria',ARMOR_COL[aTier-1]);
+  attachArmorKit(model,aTier,'maria',ARMOR_COL[aTier-1]);attachScarf(model,'maria',dye);
   const hammer=buildHammer(wcol(wTier),aTier>=5?0xe8c35a:0xc6a77b);
   H.gs=createGSMotion(model,asset.animations,hammer,{maria:true,slamLen:2.05,slamFloor:.42});
   for(const c of [...H.root.children]){H.root.remove(c);c.traverse(o=>{o.geometry?.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());});}

@@ -1,15 +1,16 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261214bh52';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261214bh53';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261214bh52';
+import { Coop } from './net/coop.js?v=20261214bh53';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261214bh52';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261214bh53';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261214bh52';
-import { attachHuntDebug } from './hunt-debug.js?v=20261214bh52';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261214bh52';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261214bh53';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261214bh53';
+import { attachHuntDebug } from './hunt-debug.js?v=20261214bh53';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261214bh53';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -80,7 +81,7 @@ function makePreview() {
   const rim = new THREE.DirectionalLight(0x88aaff, .9); rim.position.set(-10, 6, -10); scene.add(rim);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(9, 10, .6, 28), new THREE.MeshStandardMaterial({ color: B.g[0], flatShading: true, roughness: 1 })); disc.position.y = -.3; scene.add(disc);
   const G = buildMonster(q.mon); scene.add(G.root);
-  const H = buildHunter(save.weapon, weaponLook(save, save.weapon), save.armor); H.root.position.set(4.6, 0, 4.2); H.root.rotation.y = -2.2; H.armR.rotation.x = -.5; scene.add(H.root);
+  const H = buildHunter(save.weapon, weaponLook(save, save.weapon), save.armor, wornDye(save, medals())); H.root.position.set(4.6, 0, 4.2); H.root.rotation.y = -2.2; H.armR.rotation.x = -.5; scene.add(H.root);
   const amb = buildAmbience(scene, d.biome, B);
   const cam = new THREE.PerspectiveCamera(42, 1, .2, 200);
   preview = { scene, cam, G, H, d, amb, t: 0 }; resize();
@@ -215,6 +216,18 @@ function heroGoals(q) {
   const have = earned(save.clears[q.id]), bonus = Math.round(q.shards * .5);
   return questGoals(q, MONSTERS[q.mon]).map((g) => `<span class="hg ${have & g.bit ? 'on' : ''}"><i></i>${goalName(q, g)}${g.bit > 1 && !(have & g.bit) ? `<em>+${bonus}</em>` : ''}</span>`).join('');
 }
+// Scarf dye: four colours are free, the rest open with hunt medals.
+const medals = () => medalCount(save.clears, QUESTS, MONSTERS);
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+function dyeRow() {
+  const have = medals(), cur = wornDye(save, have), lance = save.weapon === 'ln';
+  const sw = DYES.map((d) => { const open = dyeOpen(d, have);
+    return `<button class="dyb ${cur === d.id ? 'on' : ''} ${d.aurora ? 'aur' : ''}" data-dye="${d.id}" ${open ? '' : 'disabled'} style="--c:${hex(d.col)}" title="${t('dye_' + d.id)}${open ? '' : ' · ' + t('dye_need').replace('{n}', d.need)}">${open ? '' : `<small>${d.need}</small>`}</button>`; }).join('')
+    + `<button class="dyb none ${cur === NO_SCARF ? 'on' : ''}" data-dye="${NO_SCARF}" title="${t('dye_none')}">∅</button>`;
+  const next = DYES.find((d) => d.need > have);
+  return `<div class="dye"><h5>${t('dye')}<em>${cur === NO_SCARF ? t('dye_none') : t('dye_' + cur)}</em></h5><div class="dys">${sw}</div>`
+    + `<p>${MEDAL}<span>${have}</span>${next ? ' · ' + t('dye_next').replace('{n}', next.need).replace('{c}', t('dye_' + next.id)) : ''}${lance ? '<br>' + t('dye_lance') : ''}</p></div>`;
+}
 function questInfo(q) {
   if (!q) return '';
   const d = MONSTERS[q.mon], rec = QUEST_REC[q.id] || 1;
@@ -326,7 +339,7 @@ function renderHub() {
   };
   const fk = forgeKind && (forgeKind === 'armor' || WTYPES[forgeKind]) ? forgeKind : save.weapon;
   $('forge').innerHTML = `<div class="fk">${[...Object.keys(WTYPES), 'armor'].map((k) => `<button class="fkb ${fk === k ? 'on' : ''}" data-fk="${k}" title="${k === 'armor' ? t('armor') : t('w_' + k)}">${ICON[k]}<b>${k === 'armor' ? t('armor') : t('w_' + k)}</b>${k === 'armor' ? `<span>${save.armor}</span>` : `<span>${EL_ICON[FORGE[save.we[k]].elem]}${save.w[k]}</span>`}</button>`).join('')}</div>`
-    + (fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`));
+    + (fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + dyeRow());
   const inv = Object.entries(save.mats).filter(([, n]) => n > 0);
   $('inv').innerHTML = `<h4>${t('mats')}</h4>` + (inv.length ? inv.map(([k, n]) => `<span class="mt">${matName(k)}: ${n}</span>`).join('') : `<span class="mt">${t('none')}</span>`);
   // controls
@@ -342,6 +355,7 @@ $('hub').addEventListener('click', (e) => {
   if (b.dataset.q) { sel = b.dataset.q; if (QUESTS.find((x) => x.id === sel)?.mon==='warrok') void loadWarrok(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; sfx('ui'); renderHub(); }
+  else if (b.dataset.dye) { const id = b.dataset.dye; if (id !== NO_SCARF && !dyeOpen(dyeById(id), medals())) return; save.dye = id; sfx('ui'); persist(); makePreview(); renderHub(); }
   else if (b.dataset.node) { forgeSel = b.dataset.node; sfx('ui'); renderHub(); }
   else if (b.dataset.equip || b.dataset.forge) {
     const k = forgeKind && WTYPES[forgeKind] ? forgeKind : save.weapon, id = b.dataset.equip || b.dataset.forge, n = FORGE[id];
@@ -509,7 +523,8 @@ function onHuntEnd(res) {
   { const met = goalsMet(q, MONSTERS[q.mon], res), fresh = goals?.fresh || 0, per = Math.round(q.shards * .5);
     $('resGoals').innerHTML = `<h4>${t('goals')}${goals?.bonus ? `<em>+${goals.bonus} ${t('currency')}</em>` : ''}</h4>`
       + questGoals(q, MONSTERS[q.mon]).map((g, i) => `<div class="rg ${met & g.bit ? 'on' : ''} ${fresh & g.bit ? 'new' : ''}" style="--d:${.25 + i * .22}s"><i></i><span>${goalName(q, g)}</span>${fresh & g.bit ? `<b>${t('g_new')}${g.bit > 1 ? ' +' + per : ''}</b>` : ''}</div>`).join('')
-      + (goals?.medal ? `<div class="rmedal">${MEDAL}<span>${t('medal_get').replace('{m}', t('mon_' + q.mon))}</span></div>` : '');
+      + (goals?.medal ? `<div class="rmedal">${MEDAL}<span>${t('medal_get').replace('{m}', t('mon_' + q.mon))}</span></div>` : '')
+      + (goals?.medal ? (() => { const n = medals(); return newlyOpen(n - 1, n).map((d) => `<div class="rdye" style="--c:${hex(d.col)}"><i></i><span>${t('dye_new').replace('{c}', t('dye_' + d.id))}</span></div>`).join(''); })() : '');
     if (fresh) [...Array(bits(fresh))].forEach((_, i) => setTimeout(() => sfx('goal'), 700 + i * 260));
     if (goals?.medal) setTimeout(() => sfx('medal'), 700 + bits(fresh) * 260 + 200); }
   $('resLoot').innerHTML = res.win && !trial ? `<h4>${t('loot')}</h4>` + Object.entries(res.loot).map(([k, n]) => `<span class="mt">${matName(k)}: ${n}</span>`).join('') : '';

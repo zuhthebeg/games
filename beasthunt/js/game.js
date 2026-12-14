@@ -1,26 +1,27 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh52';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh53';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261214bh52';
+import { VERSION } from './net/protocol.js?v=20261214bh53';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, elemGrade } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh52';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh53';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh52';
-import { hammerSwingAt } from './hammer-timing.js?v=20261214bh52';
-import { lanceTipPair } from './lance-motion.js?v=20261214bh52';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh53';
+import { hammerSwingAt } from './hammer-timing.js?v=20261214bh53';
+import { lanceTipPair } from './lance-motion.js?v=20261214bh53';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261214bh52';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh52';
-import { syncHunterGSCombo } from './gs-combo.js?v=20261214bh52';
+import { GSSoundView } from './gs-sound.js?v=20261214bh53';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh53';
+import { syncHunterGSCombo } from './gs-combo.js?v=20261214bh53';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh52';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh53';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261214bh52';
-import { pickWeather, applyWeather } from './weather.js?v=20261214bh52';
+import { ElemFx } from './elem-fx.js?v=20261214bh53';
+import { pickWeather, applyWeather } from './weather.js?v=20261214bh53';
+import { wornDye } from './dye.js?v=20261214bh53';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -67,7 +68,7 @@ export class Hunt {
       c.left = c.bottom = -28; c.right = c.top = 28; c.near = 1; c.far = 100; sun.shadow.bias = -.002;
     }
     this.cam = new THREE.PerspectiveCamera(58, 1, .2, 420);
-    this.H = buildHunter(this.wt, weaponLook(save, this.wt), save.armor); sc.add(this.H.root);
+    this.H = buildHunter(this.wt, weaponLook(save, this.wt), save.armor, wornDye(save)); sc.add(this.H.root);
     this.G = practice ? buildMonsterActor('practice',3.7) : buildMonster(quest.mon, sizeRules(this.sim.q.size).size); sc.add(this.G.root);
     if (d.biome === 'volcano') { const rim = new THREE.DirectionalLight(0x9ddcff, 2.4); rim.position.set(-12, 9, -8); sc.add(rim); }
     if (d.biome === 'crystal') { const rim = new THREE.DirectionalLight(0xc4a8ff, 2.2); rim.position.set(10, 8, -12); sc.add(rim); }

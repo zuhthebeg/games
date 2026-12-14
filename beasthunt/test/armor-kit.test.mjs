@@ -46,7 +46,7 @@ test('models.js dresses Maria (greatsword, hammer), Erika and Arissa',()=>{
  const src=fs.readFileSync(new URL('../js/models.js',import.meta.url),'utf8');
  assert.match(src,/import \{ attachArmorKit \} from '\.\/armor-kit\.js\?v=/);
  assert.equal((src.match(/attachArmorKit\(model,aTier,'maria'/g)||[]).length,2);
- assert.match(src,/if\(erika\)attachArmorKit\(model,aTier,'erika'/);assert.match(src,/if\(arissa\)attachArmorKit\(model,aTier,'arissa'/);
+ assert.match(src,/if\(erika\)\{?attachArmorKit\(model,aTier,'erika'/);assert.match(src,/if\(arissa\)\{?attachArmorKit\(model,aTier,'arissa'/);
 });
 test('forge names the next look in every language',async()=>{
  const src=fs.readFileSync(new URL('../js/i18n.js',import.meta.url),'utf8');

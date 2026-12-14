@@ -221,6 +221,13 @@ Object.assign(D.en, { map_forest: 'Forest Edge', map_snow: 'Snowfield', map_volc
   wx_clear: 'Clear', wx_rain: 'Rain', wx_storm: 'Thunderstorm', wx_dusk: 'Sunset', wx_night: 'Night', wx_snowfall: 'Heavy snow', wx_ash: 'Ashfall', wx_sandstorm: 'Sandstorm', wx_mist: 'Thick fog', wx_surge: 'Light surge' });
 Object.assign(D['zh-TW'], { map_forest: '森林邊緣', map_snow: '雪原', map_volcano: '火山', map_crystal: '水晶洞窟', map_swamp: '沼澤', map_cliff: '疾風高原', map_dune: '沙丘', map_shore: '岩岸', map_abyss: '本源深淵',
   wx_clear: '晴朗', wx_rain: '雨', wx_storm: '雷雨', wx_dusk: '黃昏', wx_night: '夜晚', wx_snowfall: '大雪', wx_ash: '火山灰', wx_sandstorm: '沙塵暴', wx_mist: '濃霧', wx_surge: '光之波動' });
+// Scarf dye (2026-12-14).
+Object.assign(D.ko, { dye: '스카프 염색', dye_none: '스카프 없음', dye_need: '훈장 {n}개 필요', dye_next: '훈장 {n}개면 {c}', dye_new: '새 스카프 색: {c}', dye_lance: '랜스 헌터는 아직 스카프를 두르지 않아요.',
+  dye_crimson: '진홍', dye_navy: '남색', dye_moss: '이끼', dye_sand: '모래', dye_snow: '설백', dye_gold: '금빛', dye_violet: '보라', dye_sky: '하늘', dye_ember: '불씨', dye_aurora: '오로라' });
+Object.assign(D.en, { dye: 'Scarf dye', dye_none: 'No scarf', dye_need: 'Needs {n} medals', dye_next: '{c} at {n} medals', dye_new: 'New scarf colour: {c}', dye_lance: 'The lance hunter does not wear a scarf yet.',
+  dye_crimson: 'Crimson', dye_navy: 'Navy', dye_moss: 'Moss', dye_sand: 'Sand', dye_snow: 'Snow', dye_gold: 'Gold', dye_violet: 'Violet', dye_sky: 'Sky', dye_ember: 'Ember', dye_aurora: 'Aurora' });
+Object.assign(D['zh-TW'], { dye: '圍巾染色', dye_none: '不戴圍巾', dye_need: '需要 {n} 枚勳章', dye_next: '{n} 枚勳章解鎖{c}', dye_new: '新的圍巾顏色：{c}', dye_lance: '騎槍獵人目前還沒有圍巾。',
+  dye_crimson: '緋紅', dye_navy: '深藍', dye_moss: '苔綠', dye_sand: '沙色', dye_snow: '雪白', dye_gold: '金色', dye_violet: '紫羅蘭', dye_sky: '天藍', dye_ember: '餘燼', dye_aurora: '極光' });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
 try {
