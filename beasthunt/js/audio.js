@@ -47,6 +47,8 @@ const S = {
   win() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, .32, .25, i * .14)); },
   fail() { [392, 330, 262].forEach((f, i) => tone('triangle', f, f * .97, .4, .25, i * .22)); },
   ui() { tone('triangle', 660, 880, .06, .12); },
+  // Weather: a distant rolling thunder after a lightning flash.
+  thunder() { noise(2.6, .5, 140, .5, 0, 'lowpass'); noise(.6, .3, 420, .7, .05); tone('sine', 55, 28, 1.8, .35, .05); },
   // Hunt challenges: a short rising chime per new goal, a fuller one for the medal.
   goal() { [784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .22, .18, i * .08)); },
   medal() { [523, 784, 1047, 1568].forEach((f, i) => tone('triangle', f, f, .45, .2, i * .1)); tone('sine', 2093, 2093, .6, .08, .42); },

@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261214bh44",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261214bh45",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
     "bh/gs-phase":"./js/gs-phase.js?v=20261117mt1",
- "bh/data":"./js/data.js?v=20261214bh44",
- "bh/models":"./js/models.js?v=20261214bh44",
- "bh/audio":"./js/audio.js?v=20261214bh44",
- "bh/input":"./js/input.js?v=20261214bh44",
- "bh/i18n":"./js/i18n.js?v=20261214bh44",
- "bh/game":"./js/game.js?v=20261214bh44"
+ "bh/data":"./js/data.js?v=20261214bh45",
+ "bh/models":"./js/models.js?v=20261214bh45",
+ "bh/audio":"./js/audio.js?v=20261214bh45",
+ "bh/input":"./js/input.js?v=20261214bh45",
+ "bh/i18n":"./js/i18n.js?v=20261214bh45",
+ "bh/game":"./js/game.js?v=20261214bh45"
 }}
 </script>
 <style>
@@ -304,6 +304,11 @@ html[lang=en] #tTag{letter-spacing:.24em}
 .row{display:flex;gap:12px;margin-top:6px;font-size:14px;text-shadow:0 1px 3px #000}.row b{color:var(--gold)}
 .mn{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(40vw,420px);text-align:center}
 .mname{font-family:"Black Han Sans",sans-serif;font-size:16px;letter-spacing:.12em;text-shadow:0 2px 3px #000;margin-bottom:3px}
+#wxTag{margin-left:8px;font-family:"Gowun Dodum",sans-serif;font-size:12px;letter-spacing:.04em;opacity:.85;padding:1px 7px;border-radius:9px;background:rgba(0,0,0,.35);vertical-align:2px}
+#wxBanner{position:absolute;left:0;right:0;top:15%;text-align:center;pointer-events:none;text-shadow:0 2px 0 #000,0 0 18px rgba(0,0,0,.8);animation:wxin 3.4s ease-out forwards}
+#wxBanner b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(24px,5vw,42px);letter-spacing:.2em;color:#f3ead2}
+#wxBanner i{display:inline-block;margin-top:6px;font-style:normal;font-size:clamp(14px,2.6vw,19px);letter-spacing:.12em;color:#cfe3f0;padding-top:6px;border-top:1px solid rgba(243,234,210,.45)}
+@keyframes wxin{0%{opacity:0;transform:translateY(8px)}14%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 #rage{color:var(--red);margin-left:8px;animation:pulse .5s infinite alternate}
 .bar.mon{height:9px}#monFill{background:linear-gradient(#f0745a,#b62f1f)}
 #elb{display:flex;align-items:center;gap:5px;margin:4px auto 0;width:46%}#elb[hidden]{display:none}#elIco{font-size:12px;line-height:1}.bar.elg{flex:1;height:4px}#elFill{background:var(--elc,#ffe25a);transition:width .12s}#elb.full #elFill{box-shadow:0 0 8px var(--elc)}
@@ -434,10 +439,10 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
       <div class="bar st"><i id="stFill"></i></div>
       <div class="row"><span>✚ <b id="potions"></b></span><span>♥ <b id="carts"></b></span><span>⏱ <b id="timer"></b></span></div>
     </div>
-    <div class="mn"><div class="mname"><span id="monName"></span><span id="rage" hidden></span></div><div class="bar mon"><i id="monFill"></i></div><div id="elb" hidden><b id="elIco"></b><div class="bar elg"><i id="elFill"></i></div></div></div>
+    <div class="mn"><div class="mname"><span id="monName"></span><span id="wxTag" hidden></span><span id="rage" hidden></span></div><div class="bar mon"><i id="monFill"></i></div><div id="elb" hidden><b id="elIco"></b><div class="bar elg"><i id="elFill"></i></div></div></div>
     <button id="lockBtn" aria-label="lock-on">◎</button><button id="pauseBtn" aria-label="pause">Ⅱ</button>
     <div id="charge" hidden><i id="chargeFill"></i></div>
-    <div id="dmg"></div><div id="toast"></div><div id="flash"></div>
+    <div id="dmg"></div><div id="toast"></div><div id="wxBanner" hidden><b></b><i></i></div><div id="flash"></div>
   </div>
 
   <div id="touch" hidden>
@@ -459,6 +464,6 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261214bh44&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261214bh45&ui=20261117roster1"></script>
 </body>
 </html>

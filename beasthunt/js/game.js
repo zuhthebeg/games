@@ -1,24 +1,25 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh44';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh45';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261214bh44';
+import { VERSION } from './net/protocol.js?v=20261214bh45';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh44';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh45';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh44';
-import { hammerSwingAt } from './hammer-timing.js?v=20261214bh44';
-import { lanceTipPair } from './lance-motion.js?v=20261214bh44';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh45';
+import { hammerSwingAt } from './hammer-timing.js?v=20261214bh45';
+import { lanceTipPair } from './lance-motion.js?v=20261214bh45';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261214bh44';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh44';
+import { GSSoundView } from './gs-sound.js?v=20261214bh45';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh45';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh44';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh45';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261214bh44';
+import { ElemFx } from './elem-fx.js?v=20261214bh45';
+import { pickWeather, applyWeather } from './weather.js?v=20261214bh45';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -58,7 +59,7 @@ export class Hunt {
     // The exercise is a visibly separate projection ring, never a story encounter.
     if(practice){const practiceArena=new THREE.Mesh(new THREE.RingGeometry(7.8,8,64),new THREE.MeshBasicMaterial({color:0x63dcff,side:THREE.DoubleSide}));practiceArena.rotation.x=-PI/2;practiceArena.position.y=.04;sc.add(practiceArena);}
     sc.background = new THREE.Color(practice ? 0x122539 : ar.B.sky); sc.fog = new THREE.Fog(ar.B.sky, ar.B.fog[0], ar.B.fog[1]);
-    sc.add(new THREE.HemisphereLight(ar.B.amb[0], ar.B.amb[1], 1.2));
+    const hemi = this.hemi = new THREE.HemisphereLight(ar.B.amb[0], ar.B.amb[1], 1.2); sc.add(hemi);
     const sun = this.sun = new THREE.DirectionalLight(ar.B.sun, 1.9); sc.add(sun); sc.add(sun.target);
     if (renderer.shadowMap.enabled) {
       sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const c = sun.shadow.camera;
@@ -71,6 +72,13 @@ export class Hunt {
     if (d.biome === 'crystal') { const rim = new THREE.DirectionalLight(0xc4a8ff, 2.2); rim.position.set(10, 8, -12); sc.add(rim); }
     const RIM = { swamp: [0xa6ff7a, 1.4], cliff: [0xffe0b0, 1.2], dune: [0xffc890, 1.2], shore: [0xb0f0ff, 1.4], abyss: [0x8fd0ff, 2.4] }[d.biome];
     if (RIM) { const rim = new THREE.DirectionalLight(RIM[0], RIM[1]); rim.position.set(-10, 8, -12); sc.add(rim); }
+    // Per-hunt weather and time of day (view only). The pick hashes the quest id and the
+    // rolled size, so co-op partners, who share the plan's size, get the same sky.
+    if (!practice) {
+      const force = /[?&]debug=1/.test(location.search) ? /[?&]wx=(\w+)/.exec(location.search)?.[1] : null;
+      const wx = pickWeather(d.biome, quest.id, this.sim.q.size, force);
+      this.weather = applyWeather(sc, { sun, hemi }, ar.B, wx, { low: /[?&]lowfx=1/.test(location.search), thunder: () => { if (this.weather) sfx('thunder'); } });
+    }
     this.contactShadows = new ContactShadows(sc,renderer.shadowMap.enabled);
     this.contactShadows.attach(this.G,this.m,this.def);
     this.hp0 = { headRx: 0, headZ: 0, jaw: 0, bodyY: 0, bodyRx: 0, bodyRz: 0, tailCurl: 0, tailLift: 0 };
@@ -78,7 +86,7 @@ export class Hunt {
     this.cy = 0; this.cp = .32; this.cd = input.isTouch ? 11 : 9.5; this.ct = new THREE.Vector3(0, 1.7, -30); this.shake = 0;
     this.paused = false; this.buildFx();
     this.syncModels(0); this.contactShadows.update(); this.updCam(0, true); this.updHud();
-    ui.setMon(quest.mon, quest.hr, practice ? null : this.sim.q.size);
+    ui.setMon(quest.mon, quest.hr, practice ? null : this.sim.q.size); ui.setWeather?.(practice ? null : d.biome, this.weather?.id);
   }
 
   buildFx() {
@@ -508,7 +516,7 @@ export class Hunt {
     { const kb = this.sim.m?.kb; if (kb && dt > 0 && Math.random() < .7) { const v = Math.hypot(kb.x, kb.z), w = (this.def?.dims?.bw || 1.2) * (this.def?.scale || 1); this.burst('dust', this.sim.m.x + (Math.random() - .5) * w, .15, this.sim.m.z + (Math.random() - .5) * w, 2, 2 + v * .2, .55); } }
     for (const b of this.debris || []) if (!b.rest) { b.vy -= 18 * dt; const o = b.m.position; o.x += b.vx * dt; o.y += b.vy * dt; o.z += b.vz * dt; b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt; if (o.y < .12) { o.y = .12; if (b.vy < -2.5) { b.vy *= -.28; b.vx *= .5; b.vz *= .5; b.rx *= .4; b.rz *= .4; } else b.rest = true; } }
     for (const q of this.parts) if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; const o = q.m.position; o.x += q.vx * dt; o.y += q.vy * dt; o.z += q.vz * dt; if (o.y < .05) { o.y = .05; q.vy *= -.3; } const k = q.life / q.max; q.m.scale.setScalar(Math.max(.01, k) * 1.2); q.m.rotation.x += dt * 9; if (q.life <= 0) q.m.visible = false; }
-    this.elemFx?.update(dt); this.arena.update(dt,this.clock); this.syncModels(dt);
+    this.elemFx?.update(dt); this.arena.update(dt,this.clock); this.weather?.update(dt, this.cam.position); this.syncModels(dt);
     const alpha = this.ticker.alpha;
     const p0 = this.previous.players.find(p => p.id === this.localId) || this.p;
     const p = interpolatePose(p0,this.p,alpha), m = interpolatePose(this.previous.m,this.m,alpha);
@@ -706,5 +714,5 @@ export class Hunt {
   }
   stopAudio() { this.weaponSound?.suspend(); stopAllGS(); }
   resize(w, h) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-  dispose() { this.contactShadows?.dispose(); disposeHunterActors(this.scene); this.debug?.dispose(); this.G.dispose?.(); this.detachAudio?.(); this.gsSound?.dispose(); this.weaponSound?.dispose(); stopAllGS(); this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => x.dispose()); } }); }
+  dispose() { this.weather = null; this.contactShadows?.dispose(); disposeHunterActors(this.scene); this.debug?.dispose(); this.G.dispose?.(); this.detachAudio?.(); this.gsSound?.dispose(); this.weaponSound?.dispose(); stopAllGS(); this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => x.dispose()); } }); }
 }

@@ -214,6 +214,13 @@ Object.assign(D['zh-TW'], { el_none: '無屬性', el_raw: '物理', el_poison: '
 Object.assign(D.ko, { goals: '도전 과제', g_win: '토벌', g_break: '{p} 파괴', g_clean: '기절 없이 토벌', g_new: '달성!', medal: '사냥 훈장', medal_get: '{m} 사냥 훈장 획득' });
 Object.assign(D.en, { goals: 'Challenges', g_win: 'Slay it', g_break: 'Break the {p}', g_clean: 'Slay without fainting', g_new: 'Done!', medal: 'Hunt medal', medal_get: '{m} hunt medal earned' });
 Object.assign(D['zh-TW'], { goals: '挑戰', g_win: '討伐', g_break: '破壞{p}', g_clean: '零昏厥討伐', g_new: '達成！', medal: '狩獵勳章', medal_get: '獲得{m}狩獵勳章' });
+// Arena names and per-hunt weather (2026-12-14).
+Object.assign(D.ko, { map_forest: '숲 가장자리', map_snow: '설원', map_volcano: '화산', map_crystal: '수정 동굴', map_swamp: '늪지', map_cliff: '바람 고원', map_dune: '모래 언덕', map_shore: '바위 해안', map_abyss: '근원의 심연',
+  wx_clear: '맑음', wx_rain: '비', wx_storm: '뇌우', wx_dusk: '노을', wx_night: '밤', wx_snowfall: '함박눈', wx_ash: '화산재', wx_sandstorm: '모래바람', wx_mist: '짙은 안개', wx_surge: '빛의 파동' });
+Object.assign(D.en, { map_forest: 'Forest Edge', map_snow: 'Snowfield', map_volcano: 'Volcano', map_crystal: 'Crystal Cave', map_swamp: 'Marsh', map_cliff: 'Windy Plateau', map_dune: 'Dunes', map_shore: 'Rocky Shore', map_abyss: 'Source Abyss',
+  wx_clear: 'Clear', wx_rain: 'Rain', wx_storm: 'Thunderstorm', wx_dusk: 'Sunset', wx_night: 'Night', wx_snowfall: 'Heavy snow', wx_ash: 'Ashfall', wx_sandstorm: 'Sandstorm', wx_mist: 'Thick fog', wx_surge: 'Light surge' });
+Object.assign(D['zh-TW'], { map_forest: '森林邊緣', map_snow: '雪原', map_volcano: '火山', map_crystal: '水晶洞窟', map_swamp: '沼澤', map_cliff: '疾風高原', map_dune: '沙丘', map_shore: '岩岸', map_abyss: '本源深淵',
+  wx_clear: '晴朗', wx_rain: '雨', wx_storm: '雷雨', wx_dusk: '黃昏', wx_night: '夜晚', wx_snowfall: '大雪', wx_ash: '火山灰', wx_sandstorm: '沙塵暴', wx_mist: '濃霧', wx_surge: '光之波動' });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
 try {

@@ -1,15 +1,15 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261214bh44';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261214bh45';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261214bh44';
+import { Coop } from './net/coop.js?v=20261214bh45';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261214bh44';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261214bh45';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261214bh44';
-import { attachHuntDebug } from './hunt-debug.js?v=20261214bh44';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261214bh44';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261214bh45';
+import { attachHuntDebug } from './hunt-debug.js?v=20261214bh45';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261214bh45';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -385,6 +385,16 @@ $('coop').onclick = () => { if (coop || practice) return; coop = new Coop({save,
 // ---------- hunt HUD ----------
 const ui = {
   el: { hp: $('hpFill'), hpHeal: $('hpHeal'), st: $('stFill'), mon: $('monFill'), timer: $('timer'), potions: $('potions'), carts: $('carts'), rage: $('rage'), elb: $('elb'), elIco: $('elIco'), elFill: $('elFill'), lock: $('lockBtn'), charge: $('charge'), chargeFill: $('chargeFill') },
+  // Arena name and this hunt's weather: a tag beside the monster name and a short banner.
+  setWeather(biome, wx) {
+    const tag = $('wxTag'), ban = $('wxBanner'); if (!tag || !ban) return;
+    if (!biome) { tag.hidden = ban.hidden = true; return; }
+    const show = !!wx && wx !== 'clear';
+    const icon = { rain: '🌧️', storm: '⛈️', dusk: '🌇', night: '🌙', snowfall: '🌨️', ash: '🌋', sandstorm: '🌪️', mist: '🌫️', surge: '✨' }[wx] || '';
+    tag.textContent = show ? icon + ' ' + t('wx_' + wx) : ''; tag.hidden = !show;
+    ban.querySelector('b').textContent = t('map_' + biome); ban.querySelector('i').textContent = show ? icon + ' ' + t('wx_' + wx) : '';
+    ban.querySelector('i').hidden = !show; ban.hidden = false; ban.style.animation = 'none'; void ban.offsetWidth; ban.style.animation = '';
+  },
   setMon(mon, hr, size) { $('monName').textContent = t('mon_' + mon) + (size ? ' · ' + sizeLabel(size) : ''); $('rage').textContent = t('rage'); },
   toast(key, kind, mon) { const e = $('toast'); e.textContent = mon ? tx(key + '_' + mon, key) : t(key); e.className = ''; void e.offsetWidth; e.className = 'show ' + (kind || ''); },
   dmg(ndc, n, cls) {
