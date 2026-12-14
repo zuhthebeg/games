@@ -1,25 +1,25 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh50';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh51';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261214bh50';
+import { VERSION } from './net/protocol.js?v=20261214bh51';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, elemGrade } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh50';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh51';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh50';
-import { hammerSwingAt } from './hammer-timing.js?v=20261214bh50';
-import { lanceTipPair } from './lance-motion.js?v=20261214bh50';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh51';
+import { hammerSwingAt } from './hammer-timing.js?v=20261214bh51';
+import { lanceTipPair } from './lance-motion.js?v=20261214bh51';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261214bh50';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh50';
+import { GSSoundView } from './gs-sound.js?v=20261214bh51';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh51';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh50';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh51';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261214bh50';
-import { pickWeather, applyWeather } from './weather.js?v=20261214bh50';
+import { ElemFx } from './elem-fx.js?v=20261214bh51';
+import { pickWeather, applyWeather } from './weather.js?v=20261214bh51';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -153,13 +153,13 @@ export class Hunt {
   burst(kind, x, y, z, n, sp, life, g = 9) {
     for (let i = 0; i < n; i++) {
       const p = this.parts[this.pi = (this.pi + 1) % this.parts.length], a = Math.random() * TAU, e = Math.random() * 1.2 - .2, s = sp * (.4 + Math.random() * .8);
-      p.m.material = this.pm[kind] || this.pm.spark; p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(.6 + Math.random() * .9);
+      p.m.material = this.pm[kind] || this.pm.spark; p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(.6 + Math.random() * .9); p.sz = 1;
       p.vx = Math.cos(a) * Math.cos(e) * s; p.vz = Math.sin(a) * Math.cos(e) * s; p.vy = Math.sin(e) * s + sp * .3; p.life = p.max = life * (.6 + Math.random() * .6); p.g = g;
     }
   }
   jet(kind, x, y, z, yaw, sp, life, spread = .35) {
     const p = this.parts[this.pi = (this.pi + 1) % this.parts.length], a = yaw + (Math.random() - .5) * spread;
-    p.m.material = this.pm[kind] || this.pm.spark; p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(1 + Math.random() * 1.6);
+    p.m.material = this.pm[kind] || this.pm.spark; p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(1 + Math.random() * 1.6); p.sz = 1;
     p.vx = Math.sin(a) * sp; p.vz = Math.cos(a) * sp; p.vy = (Math.random() - .6) * 2; p.life = p.max = life; p.g = 0;
   }
 
@@ -392,7 +392,7 @@ export class Hunt {
           const glow = mesh.children?.[0], hot = q.counter ? 1 : Math.max(q.frac || 0, ec ? .25 + lk.grade * .15 : 0);
           mesh.material.color.setHex(q.counter ? 0xffe08a : ec ?? 0xfff3c4);
           if (glow) { glow.visible = hot > .05; glow.material.color.setHex(q.counter ? FX_COL.counter : ec ?? FX_COL.bowCharged); glow.material.opacity = .25 + .45 * hot; const thin = (1 + .6 * hot) / (1 + q.frac * 1.5); glow.scale.set(thin, thin, (2.5 + 4 * hot) / (1 + q.frac * .6)); }
-          if (ec && this.pm[lk.elem] && !this.paused && Math.random() < .15 + lk.grade * .15) this.burst(lk.elem, mesh.position.x, mesh.position.y, mesh.position.z, lk.grade > 2 ? 2 : 1, .8 + lk.grade * .4, .22 + lk.grade * .06, 0);
+          if (ec && this.pm[lk.elem] && !this.paused && Math.random() < .15 + lk.grade * .15) { const n = lk.grade > 2 ? 2 : 1; this.burst(lk.elem, mesh.position.x, mesh.position.y, mesh.position.z, n, .8 + lk.grade * .4, .22 + lk.grade * .06, 0); for (let k = 0; k < n; k++) this.parts[(this.pi - k + this.parts.length) % this.parts.length].sz = .45; }
         }
         else {
           // Venom bubbles read as bubbles: see-through and wobbling; every other shot stays solid.
@@ -534,7 +534,7 @@ export class Hunt {
     // Hammer bat: the beast's feet plough dust while it slides.
     { const kb = this.sim.m?.kb; if (kb && dt > 0 && Math.random() < .7) { const v = Math.hypot(kb.x, kb.z), w = (this.def?.dims?.bw || 1.2) * (this.def?.scale || 1); this.burst('dust', this.sim.m.x + (Math.random() - .5) * w, .15, this.sim.m.z + (Math.random() - .5) * w, 2, 2 + v * .2, .55); } }
     for (const b of this.debris || []) if (!b.rest) { b.vy -= 18 * dt; const o = b.m.position; o.x += b.vx * dt; o.y += b.vy * dt; o.z += b.vz * dt; b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt; if (o.y < .12) { o.y = .12; if (b.vy < -2.5) { b.vy *= -.28; b.vx *= .5; b.vz *= .5; b.rx *= .4; b.rz *= .4; } else b.rest = true; } }
-    for (const q of this.parts) if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; const o = q.m.position; o.x += q.vx * dt; o.y += q.vy * dt; o.z += q.vz * dt; if (o.y < .05) { o.y = .05; q.vy *= -.3; } const k = q.life / q.max; q.m.scale.setScalar(Math.max(.01, k) * 1.2); q.m.rotation.x += dt * 9; if (q.life <= 0) q.m.visible = false; }
+    for (const q of this.parts) if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; const o = q.m.position; o.x += q.vx * dt; o.y += q.vy * dt; o.z += q.vz * dt; if (o.y < .05) { o.y = .05; q.vy *= -.3; } const k = q.life / q.max; q.m.scale.setScalar(Math.max(.01, k) * 1.2 * (q.sz || 1)); q.m.rotation.x += dt * 9; if (q.life <= 0) q.m.visible = false; }
     this.elemFx?.update(dt); this.arena.update(dt,this.clock); this.weather?.update(dt, this.cam.position); this.syncModels(dt);
     const alpha = this.ticker.alpha;
     const p0 = this.previous.players.find(p => p.id === this.localId) || this.p;
