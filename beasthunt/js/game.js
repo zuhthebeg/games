@@ -1,25 +1,25 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh49';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh50';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261214bh49';
-import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL } from 'bh/data';
+import { VERSION } from './net/protocol.js?v=20261214bh50';
+import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, elemGrade } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh49';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh50';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh49';
-import { hammerSwingAt } from './hammer-timing.js?v=20261214bh49';
-import { lanceTipPair } from './lance-motion.js?v=20261214bh49';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh50';
+import { hammerSwingAt } from './hammer-timing.js?v=20261214bh50';
+import { lanceTipPair } from './lance-motion.js?v=20261214bh50';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261214bh49';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh49';
+import { GSSoundView } from './gs-sound.js?v=20261214bh50';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh50';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh49';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh50';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261214bh49';
-import { pickWeather, applyWeather } from './weather.js?v=20261214bh49';
+import { ElemFx } from './elem-fx.js?v=20261214bh50';
+import { pickWeather, applyWeather } from './weather.js?v=20261214bh50';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -192,7 +192,7 @@ export class Hunt {
         case 'toast': this.ui.toast(e.key, e.kind, this.q?.mon); if (e.key === 'topple' || e.key === 'ko') this.stats.topples++; break;
         case 'ko': case 'batKO': this.koFx?.(e); break;
         case 'flash': this.ui.flash(); break;
-        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); { const el = / el-(\w+)/.exec(e.cls || '')?.[1]; if (el && this.pm[el]) this.burst(el, e.x, e.y - .4, e.z, 8, 5.5, .45); } if (e.playerId === this.localId && e.cls?.startsWith('proc')) this.stats.damage += e.damage; else if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls?.startsWith('weak')) this.stats.weak++; if (/ el( |$)/.test(e.cls || '')) this.stats.elem++; this.weaponHitFeel(e); } break;
+        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); { const el = / el-(\w+)/.exec(e.cls || '')?.[1]; if (el && this.pm[el]) this.burst(el, e.x, e.y - .4, e.z, 8, 5.5, .45); } this.arrowHitFx(e); if (e.playerId === this.localId && e.cls?.startsWith('proc')) this.stats.damage += e.damage; else if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls?.startsWith('weak')) this.stats.weak++; if (/ el( |$)/.test(e.cls || '')) this.stats.elem++; this.weaponHitFeel(e); } break;
         case 'shake': this.shake = Math.max(this.shake,e.amount); break;
         case 'burst': this.burst(...e.args); break;
         case 'chanceBurst': if (Math.random() < e.chance) this.burst(...e.args); break;
@@ -386,9 +386,13 @@ export class Hunt {
         mesh.visible = true; mesh.position.set(lerp(before.x,q.x,alpha),arrow ? lerp(before.y ?? 1.45,q.y ?? 1.45,alpha) : lerp(before.y || 1.1,q.y || 1.1,alpha),lerp(before.z,q.z,alpha));
         if (arrow) {
           const r = mesh.rotation; if (r.set) r.set(-Math.atan2(q.vy || 0, Math.hypot(q.vx, q.vz)), q.yaw, 0, 'YXZ'); else r.y = q.yaw; mesh.scale.set(1+q.frac*1.5,1+q.frac*1.5,1+q.frac*.6);
-          const glow = mesh.children?.[0], hot = q.counter ? 1 : q.frac || 0;
-          mesh.material.color.setHex(q.counter ? 0xffe08a : 0xfff3c4);
-          if (glow) { glow.visible = hot > .05; glow.material.color.setHex(q.counter ? FX_COL.counter : FX_COL.bowCharged); glow.material.opacity = .25 + .45 * hot; const thin = (1 + .6 * hot) / (1 + q.frac * 1.5); glow.scale.set(thin, thin, (2.5 + 4 * hot) / (1 + q.frac * .6)); }
+          // Element arrows (2026-12-14) fly in their element's colour with a streak that
+          // always shows, longer and brighter by grade, shedding element sparks behind.
+          const lk = this.arrowLook(q.owner), ec = !q.counter && lk ? ELEM_COL[lk.elem] : null;
+          const glow = mesh.children?.[0], hot = q.counter ? 1 : Math.max(q.frac || 0, ec ? .25 + lk.grade * .15 : 0);
+          mesh.material.color.setHex(q.counter ? 0xffe08a : ec ?? 0xfff3c4);
+          if (glow) { glow.visible = hot > .05; glow.material.color.setHex(q.counter ? FX_COL.counter : ec ?? FX_COL.bowCharged); glow.material.opacity = .25 + .45 * hot; const thin = (1 + .6 * hot) / (1 + q.frac * 1.5); glow.scale.set(thin, thin, (2.5 + 4 * hot) / (1 + q.frac * .6)); }
+          if (ec && this.pm[lk.elem] && !this.paused && Math.random() < .15 + lk.grade * .15) this.burst(lk.elem, mesh.position.x, mesh.position.y, mesh.position.z, lk.grade > 2 ? 2 : 1, .8 + lk.grade * .4, .22 + lk.grade * .06, 0);
         }
         else {
           // Venom bubbles read as bubbles: see-through and wobbling; every other shot stays solid.
@@ -399,6 +403,21 @@ export class Hunt {
       });
     }
     this.syncZones();
+  }
+  // Element and grade of a hunter's arrows, from the sim's player (view only).
+  arrowLook(id) {
+    const p = this.sim?.players?.find(x => x.id === id), e = p?.elem;
+    return e && ELEM_COL[e] ? { elem: e, grade: elemGrade(p.tier || 1) } : null;
+  }
+  // Element arrows burst in their colour on every hit, not only on a weakness.
+  arrowHitFx(e) {
+    if (!e || e.cls?.startsWith('proc')) return;
+    const p = this.sim?.players?.find(x => x.id === e.playerId); if (p?.weapon !== 'bow') return;
+    const lk = this.arrowLook(p.id); if (!lk) return;
+    const y = e.y - .5, g = lk.grade;
+    this.rings?.spawn(e.x, Math.max(.1, y), e.z, ELEM_COL[lk.elem], .9 + g * .45, .22 + g * .05);
+    if (this.pm[lk.elem]) this.burst(lk.elem, e.x, y, e.z, 3 + g * 3, 4 + g * 1.5, .35 + g * .08, 3);
+    if (g >= 3) this.slashes?.spawn(e.x, y, e.z, ELEM_COL[lk.elem], 1.6, Math.random() * Math.PI, .14);
   }
   syncZones() {
     if (!this.zonePool) return;

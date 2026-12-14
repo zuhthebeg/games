@@ -58,7 +58,7 @@ test('element factor: weak +30%, resisted -20%, raw +5%, iron unchanged',()=>{
  assert.equal(elemOfSave({weapon:'gs',w:{gs:4},we:{gs:'fire4'}}),'fire');
  assert.equal(elemOfSave({weapon:'gs',w:{gs:5},we:{gs:'fire4'}}),'none','a rank that does not match the id counts as none');
  assert.equal(elemOfSave({weapon:'gs',w:{gs:1}}),'none');
- assert.deepEqual(weaponLook({w:{gs:4},we:{gs:'fire4'}},'gs'),{tier:4,color:0xff7a3a});assert.equal(weaponLook({w:{gs:2},we:{gs:'raw2'}},'gs'),2);
+ assert.deepEqual(weaponLook({w:{gs:4},we:{gs:'fire4'}},'gs'),{tier:4,color:0xff7a3a,elem:'fire'});assert.equal(weaponLook({w:{gs:2},we:{gs:'raw2'}},'gs'),2);
 });
 
 function hitOnce(we){

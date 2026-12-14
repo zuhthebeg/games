@@ -608,7 +608,7 @@ export function elemOfSave(save) {
 // old per-tier steel.
 export function weaponLook(save, k) {
   const n = FORGE[save?.we?.[k]], tier = save?.w?.[k] || 1;
-  return n && ELEM_COL[n.elem] ? { tier, color: ELEM_COL[n.elem] } : tier;
+  return n && ELEM_COL[n.elem] ? { tier, color: ELEM_COL[n.elem], elem: n.elem } : tier;
 }
 
 // Material split (2026-12-13): Maw, Mutant and Pumpkinhulk dropped the beasts' b/f/e parts.

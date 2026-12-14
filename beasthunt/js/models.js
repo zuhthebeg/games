@@ -1,17 +1,18 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh49';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh50';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261214bh49';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261214bh49';
-import { buildDualBlade } from './db-blade.js?v=20261214bh49';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261214bh49';
-import { syncHunterHammer } from './hammer-motion.js?v=20261214bh49';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261214bh49';
-import { attachArmorKit } from './armor-kit.js?v=20261214bh49';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261214bh50';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261214bh50';
+import { buildDualBlade } from './db-blade.js?v=20261214bh50';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261214bh50';
+import { syncHunterHammer } from './hammer-motion.js?v=20261214bh50';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261214bh50';
+import { attachArmorKit } from './armor-kit.js?v=20261214bh50';
+import { dressBow } from './bow-look.js?v=20261214bh50';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -138,10 +139,12 @@ export function loadHunterDb() {
  return dbLoad;
 }
 // Bow prop in left-hand socket space: +Y limb, grip at origin, belly to -X.
-function hunterBowProp(dark,trim,steel){
+function hunterBowProp(dark,trim,steel,look){
  const g=G();
  horn(g,[[.22,-.62,.02],[.12,-.5,.01],[.02,-.28,0],[0,0,0],[.02,.28,0],[.12,.5,.01],[.22,.62,.02]],.05,steel);
  link(g,[0,-.08,-.02],[0,.08,-.02],.055,.055,dark);
+ // Element line and grade dress the bow (raw: per-tier steel fins from rank 2).
+ const obj=typeof look==='object'&&look;dressBow(g,obj?obj.elem:'raw',obj?obj.tier:look,steel,trim);
  g.userData.weaponColor=steel.color.getHex();return g;
 }
 export function buildHunter(wt,wTier,aTier) {
@@ -172,7 +175,7 @@ export function buildHunterBow(wTier,aTier) {
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>erika?source.clone():paladinMaterial(source,aTier));if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   model.updateMatrixWorld(true);
   if(erika)attachArmorKit(model,aTier,'erika',ARMOR_COL[aTier-1]);
-  const bow=hunterBowProp(M(0x283238),M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),M(wcol(wTier),{metalness:.6,roughness:.3}));
+  const bow=hunterBowProp(M(0x283238),M(aTier>=5?0xe8c35a:0xc6a77b,{metalness:.5}),M(wcol(wTier),{metalness:.6,roughness:.3}),wTier);
   const next=createBowMotion(model,asset.animations,bow,{erika});
   H.bow?.mixer.stopAllAction();if(H.bow)H.bow.mixer.uncacheRoot(H.bow.model);
   releaseHunterTree(H.root);H.root.clear();H.bow=next;H.root.add(model);

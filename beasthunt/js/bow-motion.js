@@ -2,7 +2,7 @@ import { createBowChargeWalk, restoreBowChargeWalk, applyBowChargeWalk } from '.
 import { normalRestart, restoreNormalPose, blendNormalPose } from './normal-pose.js?v=20261117mt1';
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { BowPose } from './bow-pose.js?v=20261214bh49';
+import { BowPose } from './bow-pose.js?v=20261214bh50';
 // Baked source markers (seconds), left-hand-local bow axes and right-hand
 // nock samples. Generated from tmp/beasthunt-mixamo-bow/clips.json.
 export const BOW_CLIPS = {"idle":{"duration":3.7666666666666666,"impact":null},"walkF":{"duration":1.2,"impact":null},"walkB":{"duration":1.4666666666666666,"impact":null},"walkL":{"duration":1.2,"impact":null},"walkR":{"duration":1.3,"impact":null},"shot":{"duration":1.0666666666666667,"impact":[0.4,0.4]},"charge":{"duration":3.066666666666667,"impact":null,"drawEnd":0.5},"release":{"duration":0.4666666666666667,"impact":[0.06666666666666667,0.1]},"roll":{"duration":1.6333333333333333,"impact":null},"drink":{"duration":3.033333333333333,"impact":null},"hit":{"duration":1.2,"impact":null},"stun":{"duration":1.6666666666666667,"impact":null},"down":{"duration":2.0,"impact":null},"dead":{"duration":2.6,"impact":null}};
@@ -68,6 +68,12 @@ function updateString(b, p) {
     b.string.top.name = 'bow-string-t'; b.string.bot.name = 'bow-string-b';
     b.nockArrow = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 1, 5), new THREE.MeshStandardMaterial({ color: 0xd8c9a8, roughness: .7 }));
     b.nockArrow.name = 'bow-nocked-arrow';
+    // Element bows nock a glowing head in their colour (bow-look.js).
+    const ac = g.userData.arrowCol, gr = g.userData.grade || 1;
+    if (ac != null && g.userData.elem !== 'raw') {
+      const head = new THREE.Mesh(new THREE.ConeGeometry(.022 + gr * .006, .09, 5), new THREE.MeshStandardMaterial({ color: ac, emissive: ac, emissiveIntensity: .6 + gr * .4, flatShading: true }));
+      head.name = 'bow-nocked-head'; head.position.y = .54; b.nockArrow.add(head);
+    }
     g.add(b.string.top, b.string.bot, b.nockArrow);
   }
   const sock = b.socket; sock.updateWorldMatrix(true, false);
@@ -157,6 +163,7 @@ export function syncHunterBow(p, H, dt, clock = 0) {
   const world = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
   b.socket.quaternion.copy(b.bones.LeftHand.getWorldQuaternion(Q()).invert().multiply(world));
   b.bow.visible = !UNARMED.includes(p.state);
+  if (b.bow.visible) b.bow.userData.tick?.(clock);
   if (b.bow.visible) updateString(b, p);
   return true;
 }
