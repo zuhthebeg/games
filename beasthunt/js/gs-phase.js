@@ -1,6 +1,14 @@
 // Presentation-only clocks. No combat constants or gameplay state are changed here.
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const GS_STATE_SECONDS = { charge: 1.5, roll: .62, drink: 1.25, hit: .42, stun: 1.25, down: 1.15, dead: 2.3 };
+// A heavy blade's clock (2026-12-14): it starts slowly and gathers speed into the
+// hit, carries through and comes to rest, then is heaved back. Same end points.
+export const GS_WEIGHT_CURVE = { lift: 1.7, carry: 1.6 };
+export const gsLift = u => clamp(u, 0, 1) ** GS_WEIGHT_CURVE.lift;
+export const gsCarry = u => 1 - (1 - clamp(u, 0, 1)) ** GS_WEIGHT_CURVE.carry;
+export const gsSettle = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+// When the blade's downswing starts: the last part of the wind-up.
+export const gsSwingAt = a => (a?.h0 || 0) * .62;
 export function gsClipName(p) {
   if(p.state==='guard') return 'guard';
   if (p.state === 'atk' && (p.combo === -1 || p.cur?.charge > 0 && !p.cur?.shot)) return 'heavy';
@@ -13,9 +21,9 @@ export function gsClipTime(p, clip) {
   if (p.state === 'idle') return ((p.moving ? (p.walk || 0) / 2.6 : (p.t || 0)) % end + end) % end;
   if (p.state === 'atk' && p.cur && clip.impact) {
     const a=p.cur, t=clamp(p.t,0,a.dur), [hit0,hit1]=clip.impact;
-    if(t<=a.h0) return hit0*(t/Math.max(a.h0,1e-8));
-    if(t<=a.h1 && a.h1>a.h0) return hit0+(hit1-hit0)*(t-a.h0)/(a.h1-a.h0);
-    return hit1+(end-hit1)*(t-a.h1)/Math.max(a.dur-a.h1,1e-8);
+    if(t<=a.h0) return hit0*gsLift(t/Math.max(a.h0,1e-8));
+    if(t<=a.h1 && a.h1>a.h0) return hit0+(hit1-hit0)*gsCarry((t-a.h0)/(a.h1-a.h0));
+    return hit1+(end-hit1)*gsSettle((t-a.h1)/Math.max(a.dur-a.h1,1e-8));
   }
   if(p.state==='charge' && clip.windup) return clip.windup[0]+(clip.windup[1]-clip.windup[0])*clamp((p.t||0)/1.5,0,1);
   if(p.state==='charge' && p.clv !== undefined) {

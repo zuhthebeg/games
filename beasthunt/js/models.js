@@ -1,17 +1,17 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh47';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh48';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261214bh47';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261214bh47';
-import { buildDualBlade } from './db-blade.js?v=20261214bh47';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261214bh47';
-import { syncHunterHammer } from './hammer-motion.js?v=20261214bh47';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261214bh47';
-import { attachArmorKit } from './armor-kit.js?v=20261214bh47';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261214bh48';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261214bh48';
+import { buildDualBlade } from './db-blade.js?v=20261214bh48';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261214bh48';
+import { syncHunterHammer } from './hammer-motion.js?v=20261214bh48';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261214bh48';
+import { attachArmorKit } from './armor-kit.js?v=20261214bh48';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -54,25 +54,31 @@ function buildProceduralHunter(wt,wTier,aTier){
  batch(root);return {root,hips,torso,head,armR:R.a,armL:L.a,legL,legR,elbows,knees};
 }
 function hunterBlade(h,len,w,dark,trim,steel,refined=false){if(refined)return greatswordBlade(h,len,w,dark,trim,steel);const g=G();g.rotation.x=-1.25;h.add(g);link(g,[0,.14,0],[0,-.25,0],.045,.045,dark);horn(g,[[-w*.9,-.25,0],[0,-.31,.03],[w*.9,-.25,0]],.065,trim);const b=mesh(loft([[0,0,w,.045],[len*.75,0,w*.65,.04],[len,0,.005,.005]],4),steel,0,-.31,0);b.name='hunter-blade';b.rotation.x=Math.PI/2;g.add(b);link(g,[0,-.32,.05],[0,-len*.85,.05],.022,.006,trim);return g;}
-// Same 98-triangle sword budget: 28 blade + 8 edges + 8 pommel replace
-// the previous 20 blade + 24 decorative spine. DB retains its original geometry.
+// Single-edged greatsword (2026-12-14): a thick flat spine on +x, one bevelled
+// cutting edge on -x (the side that leads most swings; gs-motion turns it
+// for the rest), a broad belly and a clipped point at the centre line (0,0,len).
+export const GS_BLADE_STATIONS = len => [
+ // [z, spine x, edge x, spine half-thickness, flat half-thickness]
+ [0, .17, -.21, .034, .026], [.2, .2, -.27, .036, .028], [len * .5, .2, -.3, .034, .026],
+ [len * .78, .19, -.29, .03, .022], [len * .92, .13, -.17, .024, .016], [len, .02, .02, 0, 0],
+];
 function greatswordBlade(h,len,w,dark,trim,steel){
  const g=G();g.rotation.x=-1.25;h.add(g);
  link(g,[0,.14,0],[0,-.25,0],.045,.045,dark);
- horn(g,[[-w*1.2,-.20,-.02],[0,-.29,.035],[w*1.2,-.20,-.02]],.065,trim);
+ // A heavier, squared guard that juts over the edge side.
+ horn(g,[[-w*1.45,-.19,-.02],[0,-.29,.035],[w*1.05,-.21,-.02]],.07,trim);
  const face=steel.clone();face.color.multiplyScalar(.48);face.roughness=.42;
- const b=mesh(loft([[0,0,w*.67,.022],[.20,0,w,.036],[len*.76,0,w*.56,.026],[len,0,0,0]],4),face,0,-.31,0);
+ const st=GS_BLADE_STATIONS(len),bevel=.075,ring=([z,xs,xe,ts,tb])=>{const xb=Math.min(xs,xe+bevel);return [[xs,ts,z],[xb,tb,z],[xe,0,z],[xb,-tb,z],[xs,-ts,z]];};
+ const body=[],edge=[],quad=(out,a,b,c,d)=>out.push(...a,...b,...c,...b,...d,...c);
+ for(let i=0;i<st.length-1;i++){const r0=ring(st[i]),r1=ring(st[i+1]);
+  for(let j=0;j<5;j++){const k=(j+1)%5,out=j===1||j===2?edge:body;quad(out,r0[j],r0[k],r1[j],r1[k]);}}
+ const r=ring(st[0]);body.push(...r[0],...r[2],...r[1],...r[0],...r[3],...r[2],...r[0],...r[4],...r[3]);
+ const geo=v=>{const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(v,3));e.computeVertexNormals();e.computeBoundingBox();return e;};
+ const b=mesh(geo(body),face,0,-.31,0);b.material.side=THREE.DoubleSide;
  b.name='hunter-blade';b.rotation.x=Math.PI/2;g.add(b);
- // Narrow bright bevels make edge and dark face unambiguous at game scale.
- const vertices=[];for(const side of [-1,1]){
-  const points=[[.2,w],[len*.76,w*.56],[len,0]];
-  for(let i=0;i<2;i++){const [z0,x0]=points[i],[z1,x1]=points[i+1];
-   const a=[side*x0,0,z0],bb=[side*Math.max(0,x0-.018),-.009,z0],c=[side*x1,0,z1],d=[side*Math.max(0,x1-.018),-.009,z1];
-   vertices.push(...a,...bb,...c,...bb,...d,...c);
-  }
- }
- const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));e.computeVertexNormals();
- const edge=mesh(e,steel.clone());edge.name='hunter-edge';edge.material.side=THREE.DoubleSide;b.add(edge);
+ const edgeMesh=mesh(geo(edge),steel.clone());edgeMesh.name='hunter-edge';edgeMesh.material.side=THREE.DoubleSide;b.add(edgeMesh);
+ // A raised rib along the spine reads as the blunt back at game scale.
+ const rib=link(b,[.2,0,.24],[.17,0,len*.86],.018,.014,trim,4);
  const pommel=mesh(new THREE.OctahedronGeometry(.065,0),trim,0,.17,0);pommel.scale.set(.8,1.3,.8);g.add(pommel);
  g.userData.weaponColor=steel.color.getHex();return g;
 }

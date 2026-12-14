@@ -3,7 +3,7 @@ import { prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaP
 import * as THREE from 'three';
 import { createChargeWalk, applyChargeWalk, resetChargeWalk } from './gs-charge-walk.js?v=20261117mt1';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { gsClipName, gsClipTime } from 'bh/gs-phase';
+import { gsClipName, gsClipTime, gsSwingAt } from 'bh/gs-phase';
 import { GS_EDGE, gsEdgeRoll } from './gs-edge.js?v=20261117mt1';
 // Baked source markers (seconds) and measured right-hand-local grip axes.
 export const GS_CLIPS = {
@@ -104,6 +104,35 @@ export function solveLeftArm(gs) {
  hand.quaternion.copy(hand.parent.getWorldQuaternion(Q()).invert().multiply(wrist));hand.updateWorldMatrix(false,true);
  gs.ikDistance=hand.getWorldPosition(V()).distanceTo(goal);gs.ikMax=Math.max(gs.ikMax,gs.ikDistance);
 }
+// A heavy blade (2026-12-14): it trails the hands through the swing on a
+// world-space spring, catches up exactly on the hit frame, and the trunk folds
+// over the blow just after contact. View only; no clip markers or sim change.
+export const gsEdgeTurn=name=>name==='v'?Math.PI:0;
+export const GS_WEIGHT={k:240,zeta:.62,lag:.42,lean:.2};
+export function gsBladeLag(st,want,dt,lock=0,hit=false){
+ const C=GS_WEIGHT,c=2*C.zeta*Math.sqrt(C.k);
+ if(!st.d){st.d=[...want];st.v=[0,0,0];}
+ if(dt>0){const n=Math.min(8,Math.ceil(dt*240)),h=dt/n;for(let s=0;s<n;s++)for(let i=0;i<3;i++){st.v[i]+=(C.k*(want[i]-st.d[i])-c*st.v[i])*h;st.d[i]+=st.v[i]*h;}}
+ let l=Math.hypot(...st.d)||1;for(let i=0;i<3;i++)st.d[i]/=l;
+ // The wrists only let the blade fall so far behind.
+ const ang=Math.acos(Math.max(-1,Math.min(1,st.d[0]*want[0]+st.d[1]*want[1]+st.d[2]*want[2])));
+ if(ang>C.lag){const cs=Math.cos(ang),o=st.d.map((x,i)=>x-want[i]*cs),ol=Math.hypot(...o)||1,f=1-C.lag/ang;for(let i=0;i<3;i++){st.d[i]=want[i]*Math.cos(C.lag)+o[i]/ol*Math.sin(C.lag);st.v[i]*=1-f;}}
+ // The downswing whips the blade through onto the hit.
+ if(lock>0)for(let i=0;i<3;i++)st.d[i]+=(want[i]-st.d[i])*Math.min(1,lock);
+ if(hit){for(let i=0;i<3;i++){st.d[i]=want[i];st.v[i]*=.15;}}
+ l=Math.hypot(...st.d)||1;return st.d.map(x=>x/l);
+}
+export function gsLean(p){
+ const a=p.state==='atk'?p.cur:null;if(!a)return 0;const s=(p.t||0)-a.h0;if(s<=0)return 0;
+ return GS_WEIGHT.lean*(1-Math.exp(-s/.035))*Math.exp(-s/.2);
+}
+function leanSpine(gs,p,angle){
+ const bone=gs.bones.Spine1||gs.bones.Spine;if(!bone)return;
+ gs.model.updateWorldMatrix(true,true);
+ const yaw=(p.yaw||0)+(p.spin||0),axis=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ const world=bone.getWorldQuaternion(Q()),parent=bone.parent.getWorldQuaternion(Q());
+ bone.quaternion.copy(parent.invert().multiply(Q().setFromAxisAngle(axis,angle).multiply(world)));bone.updateWorldMatrix(false,true);
+}
 export function syncHunterGS(p,H,dt,clock=0) {
  const gs=H.gs;if(!gs)return false;
  restoreNormalPose(gs);
@@ -143,6 +172,8 @@ export function syncHunterGS(p,H,dt,clock=0) {
  if(gs.maria)saveMariaPose(gs);else groundRecovery(gs,p);
  if(gs.maria)blendMariaRelease(gs,p,time);
  applyChargeWalk(gs,p,dt,chargeRestart?null:previous);
+ const weighty=(!p.weapon||p.weapon==='gs')&&(p.state==='atk'||p.state==='idle');
+ if(weighty){const lean=gsLean(p);if(lean>1e-4)leanSpine(gs,p,lean);}
  const axis=new THREE.Vector3(...meta.gripAxis);
  // The jump slam rotates the grip relative to the wrist; its mean axis cannot
  // represent both the overhead hold and ground contact. Other clips stay intact.
@@ -173,6 +204,13 @@ export function syncHunterGS(p,H,dt,clock=0) {
   }
   if(gs.mariaReleaseAxis&&gs.mariaRelease){const u=THREE.MathUtils.clamp(time/.1,0,1);axis.copy(gs.mariaReleaseAxis.clone().lerp(axis,u*u*(3-2*u)).normalize());}
  }
+ if(weighty){
+  const wt=gs.wt||={},handW=gs.socket.parent.getWorldQuaternion(Q()),want=axis.clone().normalize().applyQuaternion(handW);
+  const a=p.state==='atk'?p.cur:null,t=p.t||0,sw=a?gsSwingAt(a):0,hit=!!a&&t>=a.h0&&wt.hitCur!==a;
+  if(hit)wt.hitCur=a;if(!a||t<a.h0)wt.hitCur=null;
+  const lock=a&&t>sw&&t<a.h0?((t-sw)/Math.max(.01,a.h0-sw))**2:0;
+  axis.fromArray(gsBladeLag(wt,[want.x,want.y,want.z],dt,lock,hit)).applyQuaternion(handW.invert());
+ }else if(gs.wt)gs.wt.d=null;
  gs.socket.quaternion.setFromUnitVectors(Y,axis.normalize());
  blendNormalSocket(gs,gs.socket);
  gs.sword.visible=!['roll','drink','dead','down'].includes(p.state);
@@ -208,7 +246,11 @@ export function syncHunterGS(p,H,dt,clock=0) {
  // Roll around the longitudinal handle axis only, after final heavy contact IK.
  // The offhand target lies on this axis: neither hand nor tip moves.
  const phase=meta.impact?(time-meta.impact[0])/(meta.impact[1]-meta.impact[0]):0;
- gs.edgeRoll=p.state==='charge'?0:gs.maria?mariaRoll(name,time):gsEdgeRoll(name,phase);gs.socket.rotateY(gs.edgeRoll+vibration);
+ gs.edgeRoll=p.state==='charge'?0:gs.maria?mariaRoll(name,time):gsEdgeRoll(name,phase);
+ // The single edge sits on the blade's -x side, which leads every swing but the
+ // vertical cut; turn the sword over for that one during its wind-up.
+ if(!p.weapon||p.weapon==='gs'){const want=gsEdgeTurn(name);gs.edgeTurn=dt>0&&gs.edgeTurn!=null?want+(gs.edgeTurn-want)*Math.exp(-dt/.06):want;}else gs.edgeTurn=0;
+ gs.socket.rotateY(gs.edgeRoll+vibration+(gs.edgeTurn||0));
  if(gs.maria){gs.model.updateWorldMatrix(true,true);endMariaFrame(gs,p,axis);}
  return true;
 }
