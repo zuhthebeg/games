@@ -1,26 +1,26 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh59';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh60';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261214bh59';
-import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, elemGrade } from 'bh/data';
+import { VERSION } from './net/protocol.js?v=20261214bh60';
+import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, elemGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh59';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh60';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh59';
-import { hammerSwingAt } from './hammer-timing.js?v=20261214bh59';
-import { lanceTipPair } from './lance-motion.js?v=20261214bh59';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh60';
+import { hammerSwingAt } from './hammer-timing.js?v=20261214bh60';
+import { lanceTipPair } from './lance-motion.js?v=20261214bh60';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261214bh59';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh59';
+import { GSSoundView } from './gs-sound.js?v=20261214bh60';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh60';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh59';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh60';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261214bh59';
-import { pickWeather, applyWeather } from './weather.js?v=20261214bh59';
-import { wornDye } from './dye.js?v=20261214bh59';
+import { ElemFx } from './elem-fx.js?v=20261214bh60';
+import { pickWeather, applyWeather } from './weather.js?v=20261214bh60';
+import { wornDye } from './dye.js?v=20261214bh60';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -33,6 +33,22 @@ const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d <
 const turn = (a, b, max) => { const d = angDiff(b, a); return a + clamp(d, -max, max); };
 const ease = (k) => k * k * (3 - 2 * k);
 
+// Elite hunts (2026-12-14), view only: a gold ring that breathes at the monster's feet, a red
+// ring that keeps rolling outward, a warm light over it and sparks drifting off its body.
+function eliteAura(sc) {
+  const mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const geo = new THREE.RingGeometry(.8, 1, 64); geo.rotateX(-Math.PI / 2);
+  const ring = new THREE.Mesh(geo, mat(0xffc04d, .6)), wave = new THREE.Mesh(geo, mat(0xff4a2a, .5)), light = new THREE.PointLight(0xff8a3d, 2.2, 16, 1.6);
+  ring.renderOrder = wave.renderOrder = 2; const g = new THREE.Group(); g.name = 'elite-aura'; g.add(ring, wave, light); sc.add(g);
+  let t = 0;
+  return { group: g, update(dt, m, def, hunt) {
+    t += dt; const s = def.scale || 1, dm = def.dims || {}, r = Math.max(2.2, (dm.sweepR || (dm.hz || 1.2) * 2.6) * .75) * s, f = (t * .55) % 1;
+    g.visible = m.state !== 'dead'; g.position.set(m.x, .07, m.z);
+    ring.scale.setScalar(r * (1 + .05 * Math.sin(t * 3))); wave.scale.setScalar(r * (.7 + .6 * f)); wave.material.opacity = .55 * (1 - f);
+    light.position.set(0, (dm.h || 2) * s * 1.3, 0); light.intensity = 1.8 + .7 * Math.sin(t * 4);
+    if (g.visible && dt > 0 && Math.random() < (m.enr ? .5 : .25)) { const a = Math.random() * Math.PI * 2, k = Math.random() * (dm.bw || 1) * s; hunt.burst('spark', m.x + Math.sin(a) * k, (dm.h || 2) * s * (.5 + Math.random() * .7), m.z + Math.cos(a) * k, 1, 1.4, .7, -2.5); }
+  } };
+}
 const PCOL = { spark: 0xffe27a, weak: 0xff9a2a, dust: 0xb9a888, fire: 0xff7a1e, ice: 0x9fe8ff, heal: 0x7dffa0, blood: 0xd8433a,
   web: 0xe9f2dc, poison: 0x7dff3a, sand: 0xd8b878, feather: 0xc4e4ff, prism: 0xfff0a0, water: 0x8fd8ff, just: 0x9fe8ff, counter: 0xffc43a, thunder: 0xffe25a, crystal: 0xc79bff, bubble: 0x9bff5a };
 // Projectile and zone colours by sim kind (fire/ice predate the later monsters).
@@ -69,6 +85,7 @@ export class Hunt {
     this.cam = new THREE.PerspectiveCamera(58, 1, .2, 420);
     this.H = buildHunter(this.wt, weaponLook(save, this.wt), save.armor, wornDye(save)); sc.add(this.H.root);
     this.G = practice ? buildMonsterActor('practice',3.7) : buildMonster(quest.mon, sizeRules(this.sim.q.size).size); sc.add(this.G.root);
+    if (!practice && quest.elite) this.eliteAura = eliteAura(sc);
     if (d.biome === 'volcano') { const rim = new THREE.DirectionalLight(0x9ddcff, 2.4); rim.position.set(-12, 9, -8); sc.add(rim); }
     if (d.biome === 'crystal') { const rim = new THREE.DirectionalLight(0xc4a8ff, 2.2); rim.position.set(10, 8, -12); sc.add(rim); }
     const RIM = { swamp: [0xa6ff7a, 1.4], cliff: [0xffe0b0, 1.2], dune: [0xffc890, 1.2], shore: [0xb0f0ff, 1.4], abyss: [0x8fd0ff, 2.4] }[d.biome];
@@ -87,7 +104,7 @@ export class Hunt {
     this.cy = 0; this.cp = .32; this.cd = input.isTouch ? 11 : 9.5; this.ct = new THREE.Vector3(0, 1.7, -30); this.shake = 0;
     this.paused = false; this.buildFx();
     this.syncModels(0); this.contactShadows.update(); this.updCam(0, true); this.updHud();
-    ui.setMon(quest.mon, quest.hr, practice ? null : this.sim.q.size); ui.setWeather?.(practice ? null : d.biome, this.weather?.id);
+    ui.setMon(quest.mon, quest.elite ? 'elite' : quest.hr, practice ? null : this.sim.q.size); ui.setWeather?.(practice ? null : d.biome, this.weather?.id);
   }
 
   buildFx() {
@@ -536,7 +553,7 @@ export class Hunt {
     { const kb = this.sim.m?.kb; if (kb && dt > 0 && Math.random() < .7) { const v = Math.hypot(kb.x, kb.z), w = (this.def?.dims?.bw || 1.2) * (this.def?.scale || 1); this.burst('dust', this.sim.m.x + (Math.random() - .5) * w, .15, this.sim.m.z + (Math.random() - .5) * w, 2, 2 + v * .2, .55); } }
     for (const b of this.debris || []) if (!b.rest) { b.vy -= 18 * dt; const o = b.m.position; o.x += b.vx * dt; o.y += b.vy * dt; o.z += b.vz * dt; b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt; if (o.y < .12) { o.y = .12; if (b.vy < -2.5) { b.vy *= -.28; b.vx *= .5; b.vz *= .5; b.rx *= .4; b.rz *= .4; } else b.rest = true; } }
     for (const q of this.parts) if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; const o = q.m.position; o.x += q.vx * dt; o.y += q.vy * dt; o.z += q.vz * dt; if (o.y < .05) { o.y = .05; q.vy *= -.3; } const k = q.life / q.max; q.m.scale.setScalar(Math.max(.01, k) * 1.2 * (q.sz || 1)); q.m.rotation.x += dt * 9; if (q.life <= 0) q.m.visible = false; }
-    this.elemFx?.update(dt); this.arena.update(dt,this.clock); this.weather?.update(dt, this.cam.position); this.syncModels(dt);
+    this.elemFx?.update(dt); this.arena.update(dt,this.clock); this.weather?.update(dt, this.cam.position); this.syncModels(dt); this.eliteAura?.update(dt, this.m, this.def, this);
     const alpha = this.ticker.alpha;
     const p0 = this.previous.players.find(p => p.id === this.localId) || this.p;
     const p = interpolatePose(p0,this.p,alpha), m = interpolatePose(this.previous.m,this.m,alpha);
@@ -576,7 +593,7 @@ export class Hunt {
       if (m.enr && dt > 0 && Math.random() < .3) { const [x, z] = this.mPt(0, d.headZ + .8); this.burst(this.def.proj === 'ice' ? 'ice' : 'fire', x, d.h * this.def.scale, z, 1, 1.2, .5, -3); }
       return;
     }
-    const T = Object.assign({}, this.hp0), A = m.atk, er = m.enr ? .85 : 1; let legAmp = m.moving ? .55 : 0, legF = 1.7, flail = 0, tailWag = .12;
+    const T = Object.assign({}, this.hp0), A = m.atk, er = (m.enr ? .85 : 1) * (this.sim.q.elite ? ELITE.pace : 1); let legAmp = m.moving ? .55 : 0, legF = 1.7, flail = 0, tailWag = .12;
     if (m.state === 'idle') { T.headRx = .32 + Math.sin(t * 1.3) * .08; }
     else if (m.state === 'roar') { const k = m.t > .35 && m.t < 1.45; T.bodyRx = -.22; T.headRx = k ? -.75 : -.2; T.jaw = k ? .9 : .1; T.tailLift = .3; }
     else if (m.state === 'flinch') { T.headRx = -.45 + Math.sin(t * 26) * .12; T.bodyRz = Math.sin(t * 22) * .08; T.jaw = .4; }

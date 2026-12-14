@@ -1,0 +1,81 @@
+// Endgame (2026-12-14): +1..+10 plus upgrades for top gear, and elite hunts that pay the
+// enhancement stones those upgrades need.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {QUESTS,ATK,ARMOR,MONSTERS,FORGE,ELITE,ELITE_QUESTS,ELITE_OPEN,STONE,PLUS,PLUS_MAX,PLUS_RATE,plusCost,plusChance,weaponPlus,armorPlus,plusAtk,questById,eliteOpen,eliteUnlocked,eliteStones,rollLoot,lootTable,SIZE} from '../js/data.js';
+import {Sim} from '../js/sim.js';
+
+const W={gs:15,db:1,bow:1,hm:1,ln:1};
+const top=(extra={})=>({weapon:'gs',w:{...W},we:{gs:'fire15'},armor:ARMOR.length,...extra});
+
+test('every story quest has one elite version, pitched at endgame strength',()=>{
+ assert.equal(ELITE_QUESTS.length,QUESTS.length);
+ for(const e of ELITE_QUESTS){
+  const q=questById(e.base),d=MONSTERS[e.mon];
+  assert.equal(e.id,q.id+'e');assert.equal(e.mon,q.mon);assert.equal(e.elite,true);assert.equal(questById(e.id),e);
+  assert.ok(e.scale.hp*d.hp>=ELITE.hp-1e-6&&e.scale.hp*d.hp>=q.scale.hp*d.hp,e.id);
+  assert.ok(e.scale.dmg*d.dmg>=ELITE.dmg-1e-6&&e.scale.dmg>=q.scale.dmg,e.id);
+  assert.ok(e.scale.spd>q.scale.spd,e.id);assert.ok(e.shards>=ELITE.shards&&e.shards>=q.shards,e.id);
+  // Heart crystals only where the story quest pays one (the old b/f/e gems would migrate away).
+  assert.equal(!!e.gem,!!q.gem,e.id);
+ }
+ assert.equal(questById('nope'),null);
+});
+
+test('elites open after the last story quest, for monsters already cleared',()=>{
+ const e=questById('q9e');
+ assert.equal(eliteUnlocked({}),false);assert.equal(eliteOpen(e,{q9:{n:3}}),false);
+ assert.equal(eliteOpen(e,{q9:{n:3},[ELITE_OPEN]:{n:1}}),true);
+ assert.equal(eliteOpen(questById('q13e'),{q9:{n:3},[ELITE_OPEN]:{n:1}}),false,'q13 not cleared');
+ assert.equal(eliteOpen(questById('q9'),{q9:{n:3},[ELITE_OPEN]:{n:1}}),false,'story quests are not elites');
+});
+
+test('only elites drop stones: two, plus one per broken part and one for a king',()=>{
+ for(const q of QUESTS)assert.equal(rollLoot(q,{head:true,arms:true,tail:true},()=>.3)[STONE],undefined,q.id);
+ assert.equal(eliteStones({},1),2);assert.equal(eliteStones({head:true,tail:true},1),4);assert.equal(eliteStones({head:true,arms:true,tail:true},SIZE.king),6);
+ const g=questById('q22e');assert.equal(rollLoot({...g,size:1},{head:true},()=>.3)[STONE],3);
+ assert.equal(rollLoot({...questById('q9e'),size:1},{},()=>.3).b_gem,undefined,'no legacy gem');
+ for(const e of ELITE_QUESTS)assert.equal(lootTable(e)[0].k,STONE);
+});
+
+test('plus costs climb, and a failure only raises the next chance',()=>{
+ let shards=0,stones=0;
+ for(let n=0;n<PLUS_MAX;n++){const c=plusCost(n,'x');assert.ok(c.stones>=1&&c.shards>shards);shards=c.shards;stones+=c.stones;assert.deepEqual(Object.keys(c.mats),['x_hide','x_fang']);}
+ assert.equal(plusCost(PLUS_MAX,'x'),null);assert.ok(stones>=25&&stones<=40,'about ten elite hunts per item: '+stones);
+ for(let n=0;n<PLUS_MAX;n++){assert.equal(plusChance(n),PLUS_RATE[n]);assert.ok(PLUS_RATE[n]===1||plusChance(n,1)>plusChance(n));assert.equal(plusChance(n,2),1,'third try at worst');}
+});
+
+test('plus only counts on the equipped rank-15 weapon and top armor',()=>{
+ assert.equal(weaponPlus(top({wp:{gs:{fire15:4}}})),4);
+ assert.equal(weaponPlus(top({wp:{gs:{ice15:4}}})),0,'another node');
+ assert.equal(weaponPlus({...top({wp:{gs:{fire15:4}}}),w:{...W,gs:14},we:{gs:'fire14'}}),0,'rank 14');
+ assert.equal(weaponPlus(top({wp:{gs:{fire15:99}}})),PLUS_MAX,'clamped');
+ assert.equal(armorPlus(top({ap:3})),3);assert.equal(armorPlus({...top({ap:3}),armor:ARMOR.length-1}),0);
+ assert.equal(plusAtk(15,0),ATK[14]);assert.equal(plusAtk(15,10),Math.round(ATK[14]*(1+PLUS.atk*10)));
+});
+
+test('the sim reads plus into attack, defense, HP and element build-up',()=>{
+ const q=questById('q22'),base=new Sim(q,top(),3),plus=new Sim(q,top({wp:{gs:{fire15:5}},ap:4}),3);
+ assert.equal(base.p.plus,undefined);assert.equal(base.p.aplus,undefined,'plain saves keep their snapshots');
+ assert.equal(plus.atk,plusAtk(15,5));assert.ok(plus.atk>base.atk);
+ assert.equal(plus.arm.def,base.arm.def+PLUS.def*4);assert.equal(plus.p.maxHp,base.p.maxHp+PLUS.hp*4);
+ // Same hits build more fire on the plussed weapon.
+ for(const s of [base,plus])for(let i=0;i<5;i++)s.elemBuild(s.p,100);
+ assert.ok(plus.m.eb.fire>base.m.eb.fire*1.15);
+ // A co-op partner joins with their own plus.
+ const w=new Sim(q,top(),3,{role:'world',partySize:2});const o=w.addPlayer('b',top({wp:{gs:{fire15:2}}}));assert.equal(o.plus,2);
+});
+
+test('an elite sim is tougher, faster and pays stones on a win',()=>{
+ const e=new Sim({...questById('q9e'),size:1},top(),7),n=new Sim({...questById('q9'),size:1},top(),7);
+ assert.ok(e.m.maxHp>=ELITE.hp&&e.m.maxHp>n.m.maxHp*10);assert.ok(e.hr.spd>n.hr.spd);
+ e.win=true;e.m.broke.head=true;assert.equal(e.result().loot[STONE],3);
+});
+
+test('co-op: elite quests resolve from the plan, partners send their plus, and the version moved',()=>{
+ const coop=fs.readFileSync(new URL('../js/net/coop.js',import.meta.url),'utf8'),proto=fs.readFileSync(new URL('../js/net/protocol.js',import.meta.url),'utf8');
+ assert.ok(!coop.includes('QUESTS.find(q=>q.id===plan.quest)'));assert.ok(coop.includes('questById(plan.quest)'));
+ assert.ok(coop.includes('wp:')&&coop.includes('ap:'));assert.match(proto,/VERSION = 29;/);
+ const claims=fs.readFileSync(new URL('../js/net/claims.js',import.meta.url),'utf8');assert.ok(claims.includes('plusAtk(player.tier,player.plus)'));
+});

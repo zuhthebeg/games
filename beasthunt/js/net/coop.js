@@ -1,14 +1,14 @@
 import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
-import {QUESTS,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
+import {QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261214bh59';
+import {wornDye} from '../dye.js?v=20261214bh60';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261214bh59';
-import {SpectatorSession} from './spectator.js?v=20261214bh59';
-import {WorkerHost} from './worker-host.js?v=20261214bh59';
+import {GuestSession} from './guest.js?v=20261214bh60';
+import {SpectatorSession} from './spectator.js?v=20261214bh60';
+import {WorkerHost} from './worker-host.js?v=20261214bh60';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261214bh59';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261214bh60';
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
@@ -29,7 +29,7 @@ export class Coop {
       onGameEvent:(type,e)=>{if(type==='event')this.event(e);}}));
     this.timer=setInterval(()=>this.service(),200);
   }
-  profile(){return {v:VERSION,watch:this.watch,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye}};}
+  profile(){return {v:VERSION,watch:this.watch,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0}};}
   status(key){this.lobby._setStatus(t(key));}
   // Room members who will hunt; spectate-only members never join a roster.
   hunters(){return this.roster.players.filter(p=>!this.profiles.get(p.user)?.watch);}
@@ -92,7 +92,7 @@ export class Coop {
     // Quest selection is visible only to the host; guests may join any quest.
     let pick=card.querySelector('#bh-quest');
     if(!pick){pick=document.createElement('select');pick.id='bh-quest';pick.setAttribute('aria-label',t('tab_quest'));
-      for(const q of QUESTS){if(!questOpen(q,this.save.clears))continue;const o=document.createElement('option');o.value=q.id;o.textContent=t('mon_'+q.mon)+' · '+t('ch'+q.ch);pick.append(o);}pick.value=this.quest();this.selectedQuest=pick.value;pick.onchange=()=>{this.selectedQuest=pick.value;};card.querySelector('.mpl-room').after(pick);}
+      for(const q of [...QUESTS,...ELITE_QUESTS]){if(q.elite?!eliteOpen(q,this.save.clears):!questOpen(q,this.save.clears))continue;const o=document.createElement('option');o.value=q.id;o.textContent=(q.elite?t('elite_pre'):'')+t('mon_'+q.mon)+' · '+t('ch'+q.ch);pick.append(o);}pick.value=this.quest();this.selectedQuest=pick.value;pick.onchange=()=>{this.selectedQuest=pick.value;};card.querySelector('.mpl-room').after(pick);}
     pick.hidden=this.roster.hostUser!==this.uid;
     const compatible=this.roster.players.every(p=>this.profiles.get(p.user)?.v===VERSION);
     const hunters=this.hunters(),watchers=this.roster.players.length-hunters.length;
@@ -128,7 +128,7 @@ export class Coop {
     if(plan.host!==this.roster.hostUser || this.plan?.id===plan.id)return;
     // Not in this hunt's roster (spectate only, or arrived after it began): watch it.
     if(!Object.hasOwn(plan.roster,this.uid)){this.spectate(plan);return;}
-    let quest=QUESTS.find(q=>q.id===plan.quest);if(!quest)return;
+    let quest=questById(plan.quest);if(!quest)return;
     // Every hunter's sim and view take the plan's one monster size.
     quest={...quest,size:sizeRules(plan.size).size};
     this.stop();this.plan=plan;this.waitSince=performance.now();this.actions.clear();this.frames=[];
@@ -148,7 +148,7 @@ export class Coop {
     this.send(envelope('resync',plan.id,0,{}),'state');
   }
   spectate(plan){
-    let quest=QUESTS.find(q=>q.id===plan.quest);if(!quest)return;
+    let quest=questById(plan.quest);if(!quest)return;
     quest={...quest,size:sizeRules(plan.size).size};
     this.stop();this.plan=plan;this.locked=false;this.actions.clear();this.frames=[];
     this.owner=new SpectatorSession({quest,save:this.save,hunt:plan.id,host:plan.host,uid:this.uid,

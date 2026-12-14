@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks } from '../data.js?v=20261214bh59';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk } from '../data.js?v=20261214bh60';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -108,7 +108,7 @@ export class HitClaims {
     const move=moveOf(W,moveId);
     if(!move || !Number.isInteger(player.tier) || !ATK[player.tier-1])return no('move');
     const maxMv=move.mv??move.mv1;
-    if(c.raw>ATK[player.tier-1]*maxMv*DMG_SCALE+.001)return no('raw');
+    if(c.raw>plusAtk(player.tier,player.plus)*maxMv*DMG_SCALE+.001)return no('raw');
     let frame=null;for(const h of this.history)if(h.tick<=c.hostTick)frame=h;else break;
     if(!frame)return no('history');
     // A lance dash outruns the interpolated host view: allow its travel lag.

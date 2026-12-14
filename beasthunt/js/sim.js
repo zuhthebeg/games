@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemEffect, elemGrade, elemGain } from './data.js?v=20261214bh59';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemEffect, elemGrade, elemGain, PLUS, ELITE, weaponPlus, armorPlus, plusAtk } from './data.js?v=20261214bh60';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -181,12 +181,14 @@ export class Sim {
     // Opt-in only: solo snapshots and execution remain byte-identical to R3.
     if (network) this.network = { ...network };
     this.q = { ...quest }; this.applyRules();
-    const d = this.def, maxHp = 100 + ARMOR[save.armor - 1].hp;
+    const d = this.def, aplus = armorPlus(save), maxHp = 100 + ARMOR[save.armor - 1].hp + aplus * PLUS.hp;
     const player = { x: 0, z: -30, yaw: 0, hp: maxHp, maxHp, st: 100, stDelay: 0, state: 'idle', t: 0, inv: 0, walk: 0, moving: 0, potions: POTIONS, cur: null, hits: 0, combo: 0, mv: 1, kbx: 0, kbz: 0, clv: 0, healLeft: 0, spin: 0 };
     Object.assign(player, { id: 'p1', weapon: save.weapon, tier: save.w[save.weapon], armor: save.armor, lock: true, input: neutralInput(), buffer: {}, lastDamageTick: -100000, contribution: 0 });
     // Weapon element (tree, 2026-12-13): only stored when the hunter carries one, so iron
     // hunts keep their snapshots byte-identical.
     { const elem = elemOfSave(save); if (elem !== 'none') player.elem = elem; }
+    // Plus upgrades (2026-12-14): stored only when present, like the element.
+    { const wp = weaponPlus(save); if (wp) player.plus = wp; if (aplus) player.aplus = aplus; }
     this.players = [player]; this.activeId = player.id;
     const mhp = Math.round(d.hp * this.hr.hp);
     const brkParts = { head: 0, legs: 0 };
@@ -217,8 +219,8 @@ export class Sim {
   get p() { return this.players.find(p => p.id === this.activeId); }
   get wt() { return this.p.weapon; }
   get W() { return WTYPES[this.wt]; }
-  get atk() { return ATK[this.p.tier - 1]; }
-  get arm() { return ARMOR[this.p.armor - 1]; }
+  get atk() { return plusAtk(this.p.tier, this.p.plus); }
+  get arm() { const a = ARMOR[this.p.armor - 1]; return this.p.aplus ? { ...a, def: a.def + PLUS.def * this.p.aplus } : a; }
   get lock() { return this.p.lock; }
   set lock(value) { this.p.lock = value; }
   addPlayer(id, save) {
@@ -683,7 +685,7 @@ export class Sim {
     const m = this.m, fx = elemEffect(e, p.tier); if (!fx || m.state === 'dead') return;
     const g = elemGrade(p.tier); m.eb ??= {}; m.et ??= {};
     const thr = m.et[e] ?? Math.round(m.maxHp * ELEM_FX.thr);
-    m.eb[e] = (m.eb[e] || 0) + dmg * elemGain(this.q.mon, e) * ELEM_FX.gain[g - 1];
+    m.eb[e] = (m.eb[e] || 0) + dmg * elemGain(this.q.mon, e) * ELEM_FX.gain[g - 1] * (p.plus ? 1 + PLUS.elem * p.plus : 1);
     if (m.eb[e] < thr) return;
     m.eb[e] = 0; m.et[e] = Math.round(thr * ELEM_FX.grow);
     this.elemProc(p, e, g, fx);
@@ -844,7 +846,7 @@ export class Sim {
     this.clampArena(m, R_ARENA - 2);
   }
   updMonAtk(dt, dist, toP, ad, spd) {
-    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || this.p, A = m.atk, k = m.ak, dm = d.dims, er = m.enr ? .85 : 1, W = A.w * er;
+    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || this.p, A = m.atk, k = m.ak, dm = d.dims, er = (m.enr ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
     const coop = this.network?.role === 'world' || this.network?.role === 'owner';
     const fwd = (v) => { m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; };
     const wind = m.t < W, act = !wind && m.t < W + A.a, wk = m.t / W, tA = m.t - W;
@@ -908,7 +910,7 @@ export class Sim {
       if (NEW_ATK.has(k)) this.newEnd(k);
     }
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
-    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; delete m.fs; delete m.fp; delete m.fh; delete m.op; delete m.oh; } }
+    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1) * (this.q.elite ? ELITE.think : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; delete m.fs; delete m.fp; delete m.fh; delete m.op; delete m.oh; } }
   }
   spawnProj(x, z, yaw, sp, rad, dmg, heavy, kind, o) {
     if (this.projs.length >= 8) return; const fire = this.def.proj === 'fire';

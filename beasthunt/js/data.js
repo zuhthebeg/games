@@ -421,6 +421,7 @@ export const POTIONS = 5;
 export function rollLoot(q, broke, rnd = Math.random) {
   const p = PREFIX[q.mon], out = {};
   const add = (k, n = 1) => { out[k] = (out[k] || 0) + n; };
+  if (q.elite) add(STONE, eliteStones(broke, q.size));
   if (MONSTERS[q.mon].loot === 'parts') return partLoot(q, broke, rnd, p, out, add);
   const rich = q.gem || q.hr;
   for (let i = 0; i < 3 + (rich ? 1 : 0); i++) add(rnd() < .55 ? p + '_hide' : p + '_fang');
@@ -459,6 +460,7 @@ export function questStars(q) {
 // Possible drops mirroring rollLoot: cond is the i18n key of the condition, null when guaranteed.
 export function lootTable(q) {
   const d = MONSTERS[q.mon], p = PREFIX[q.mon], actor = !!d.actor, out = [];
+  if (q.elite) out.push({ k: STONE, cond: null }, { k: STONE, cond: 'stone_more' });
   out.push({ k: p + '_hide', cond: null }, { k: p + '_fang', cond: null });
   if (d.loot === 'parts') {
     out.push({ k: p + '_horn', cond: null }, { k: p + '_horn', cond: 'brk_head' }, { k: p + '_blade', cond: 'brk_arms' }, { k: p + '_tail', cond: 'brk_tail' });
@@ -633,4 +635,53 @@ export function migrateMats(mats) {
     move(old + '_hide', now + '_hide', 3 * gems); move(old + '_fang', now + '_fang', 2 * gems); move(old + '_horn', now + '_horn', 2 * gems);
   }
   return mats;
+}
+
+// ---------- endgame (2026-12-14) ----------
+// Plus upgrades: a rank-15 weapon (per weapon type and node) and top-tier armor climb
+// +1..+10 with Luma, enhancement stones (only from elite hunts) and spare materials of
+// the gear's own monster. A failed try costs the materials but never the gear or its
+// plus; it raises the next try's chance, so +n is at worst three tries away.
+export const PLUS_MAX = 10;
+// Per plus: weapon attack +3% and element build-up +4%; armor defense +6 and HP +8.
+export const PLUS = Object.freeze({ atk: .03, elem: .04, def: 6, hp: 8 });
+export const STONE = 'up_stone';
+export const PLUS_RATE = Object.freeze([1, 1, .9, .8, .7, .6, .5, .45, .4, .35]);
+// Cost of going from +n to +n+1. src: the material prefix the gear is made from.
+export function plusCost(n, src) {
+  if (!(n >= 0 && n < PLUS_MAX)) return null;
+  const extra = Math.floor(n / 3);
+  return { shards: 6000 + 2000 * n, stones: [1, 1, 2, 2, 3, 3, 4, 4, 5, 6][n], mats: { [src + '_hide']: 2 + extra, [src + '_fang']: 1 + extra } };
+}
+// Chance of the next try after `fails` failed tries at this step.
+export function plusChance(n, fails = 0) { const r = PLUS_RATE[n] ?? 0; return Math.min(1, r + (fails | 0) * (1 - r) / 2); }
+const clampPlus = (v) => (Number.isInteger(v) ? Math.max(0, Math.min(PLUS_MAX, v)) : 0);
+// Plus of the weapon a save carries for type k (only rank-15 nodes can carry one).
+export function weaponPlus(save, k = save?.weapon) {
+  const id = save?.we?.[k], n = FORGE[id];
+  return n && n.rank === ATK.length && save?.w?.[k] === n.rank ? clampPlus(save?.wp?.[k]?.[id]) : 0;
+}
+export const armorPlus = (save) => (save?.armor === ARMOR.length ? clampPlus(save?.ap) : 0);
+export const plusAtk = (tier, plus) => (plus ? Math.round(ATK[tier - 1] * (1 + PLUS.atk * plus)) : ATK[tier - 1]);
+export const ARMOR_PLUS_SRC = 'o';
+
+// Elite hunts: every monster has an elite version that opens once the story's last quest
+// (ELITE_OPEN) and that monster's own quest are cleared. Elites are pitched at endgame gear,
+// whatever their story place: at least ELITE.hp HP and ELITE.dmg damage, a faster stride,
+// (heart crystals only where the story quest pays one: old b/f/e gems migrate away on load)
+// shorter wind-ups and less time between attacks. Only elites drop enhancement stones.
+export const ELITE = Object.freeze({ hp: 30000, hpMul: 1.3, dmg: 4.0, dmgMul: 1.12, spd: 1.12, spdMin: 1.15, pace: .85, think: .7, shards: 16000, reward: 1.4 });
+export const ELITE_OPEN = 'q22';
+export const ELITE_QUESTS = Object.freeze(QUESTS.map((q) => {
+  const d = MONSTERS[q.mon], hp = Math.max(ELITE.hp, q.scale.hp * d.hp * ELITE.hpMul), dmg = Math.max(ELITE.dmg, q.scale.dmg * d.dmg * ELITE.dmgMul);
+  return Object.freeze({ id: q.id + 'e', base: q.id, mon: q.mon, ch: 6, stars: 5, elite: true, gem: q.gem,
+    shards: Math.max(ELITE.shards, Math.round(q.shards * ELITE.reward / 100) * 100), gold: q.gold * 2,
+    scale: Object.freeze({ hp: hp / d.hp, dmg: dmg / d.dmg, spd: Math.max(ELITE.spdMin, q.scale.spd) * ELITE.spd }) });
+}));
+export const questById = (id) => QUESTS.find((q) => q.id === id) || ELITE_QUESTS.find((q) => q.id === id) || null;
+export const eliteUnlocked = (clears = {}) => clears?.[ELITE_OPEN]?.n > 0;
+export const eliteOpen = (q, clears = {}) => !!q?.elite && eliteUnlocked(clears) && clears?.[q.base]?.n > 0;
+// Stones an elite pays: two, one more per broken part, one more for a king.
+export function eliteStones(broke, size) {
+  return 2 + ['head', 'arms', 'tail'].filter((k) => broke?.[k]).length + (Number.isFinite(size) && size >= SIZE.king ? 1 : 0);
 }

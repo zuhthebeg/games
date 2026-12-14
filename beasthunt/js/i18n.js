@@ -370,3 +370,25 @@ Object.assign(D['zh-TW'], { t_golem: '水晶巨像', look_15: '第三盞燈與�
 export const matName = (id) => { const [m, p] = id.split('_'), n = t('n_' + id); return n !== 'n_' + id ? n : t('m_' + m) + ' ' + t('p_' + p); };
 export const partName = (mon, k) => tx('part_' + k + '_' + mon, 'part_' + k);
 export const LANG_LABEL = { ko: '한국어', en: 'English', 'zh-TW': '繁體中文' };
+// Endgame (2026-12-14): elite hunts and plus upgrades.
+Object.assign(D.ko, { ch6: '강화 사냥', elite_pre: '강화 ', elite_tag: '강화', elite_lock: '5장 수정 거상을 쓰러뜨리면, 한 번 잡은 몬스터를 더 강해진 모습으로 다시 사냥할 수 있어요. 강화석은 강화 사냥에서만 나와요.',
+  qs_elite: '빛을 너무 많이 머금고 다시 나타난 {m}. 몸이 단단해졌고, 숨 돌릴 틈 없이 더 빠르게 몰아친다. 쓰러뜨리면 장비를 한계 너머로 벼리는 강화석을 얻는다. 부위를 많이 부술수록, 클수록 더 많이 나온다.',
+  n_up_stone: '강화석', stone_more: '부위 파괴·킹 사이즈마다 +1',
+  plus_title: '수치 강화', plus_elem: '속성 쌓임', plus_try: '+{n} 강화', plus_rate: '성공 {p}%', plus_ok: '+{n} 강화 성공!', plus_fail: '강화 실패. 장비와 단계는 그대로이고, 다음 성공 확률이 {p}%로 올랐어요.',
+  plus_safe: '실패해도 장비가 깨지거나 단계가 내려가지 않아요. 실패할수록 다음 확률이 올라요.', plus_pity: '실패 {n}번 누적: 다음 확률이 올라가 있어요.',
+  plus_where: '강화석은 강화 사냥에서 나와요.', plus_where_locked: '강화석은 5장 수정 거상을 쓰러뜨리면 열리는 강화 사냥에서 나와요.',
+  plus_maxed: '+10 최대', plus_ready: '+{n} 강화 가능' });
+Object.assign(D.en, { ch6: 'Elite Hunts', elite_pre: 'Elite ', elite_tag: 'Elite', elite_lock: 'Bring down the Prism Colossus (Ch.5) to hunt every monster again in a stronger elite form. Only elite hunts drop enhancement stones.',
+  qs_elite: 'A {m} swollen with too much light has returned. Its hide is harder and it presses on faster, with barely a pause between attacks. Bring it down for enhancement stones that push your gear past its limit; more broken parts and a larger body pay more.',
+  n_up_stone: 'Enhancement Stone', stone_more: '+1 per part broken and for a king',
+  plus_title: 'Enhancement', plus_elem: 'Element build-up', plus_try: 'Enhance to +{n}', plus_rate: '{p}% success', plus_ok: 'Enhanced to +{n}!', plus_fail: 'The enhancement failed. Your gear and its level are unchanged, and the next try now has a {p}% chance.',
+  plus_safe: 'A failure never breaks the gear or lowers its level, and each one raises the next chance.', plus_pity: '{n} failed tries: the next chance is raised.',
+  plus_where: 'Enhancement stones come from elite hunts.', plus_where_locked: 'Enhancement stones come from elite hunts, which open after the Prism Colossus (Ch.5).',
+  plus_maxed: '+10, the maximum', plus_ready: 'Ready to enhance to +{n}' });
+Object.assign(D['zh-TW'], { ch6: '強化狩獵', elite_pre: '強化', elite_tag: '強化', elite_lock: '打倒第五章的水晶巨像後，就能以更強的強化型態再次狩獵狩過的魔物。強化石只會在強化狩獵中掉落。',
+  qs_elite: '吸收了過多光芒的{m}再次現身。身體更加堅硬，攻擊更快更密。打倒牠能得到讓裝備突破極限的強化石，破壞越多部位、體型越大，掉落越多。',
+  n_up_stone: '強化石', stone_more: '每破壞一個部位、王者尺寸 +1',
+  plus_title: '數值強化', plus_elem: '屬性累積', plus_try: '強化至 +{n}', plus_rate: '成功率 {p}%', plus_ok: '強化至 +{n} 成功！', plus_fail: '強化失敗。裝備與等級不變，下次成功率提升至 {p}%。',
+  plus_safe: '失敗也不會損壞裝備或降低等級，每次失敗都會提高下次成功率。', plus_pity: '已失敗 {n} 次：下次成功率已提升。',
+  plus_where: '強化石來自強化狩獵。', plus_where_locked: '強化石來自打倒第五章水晶巨像後開放的強化狩獵。',
+  plus_maxed: '+10 已達上限', plus_ready: '可強化至 +{n}' });
