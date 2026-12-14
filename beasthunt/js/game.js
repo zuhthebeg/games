@@ -1,27 +1,26 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh54';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh55';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261214bh54';
+import { VERSION } from './net/protocol.js?v=20261214bh55';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, elemGrade } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh54';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh55';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh54';
-import { hammerSwingAt } from './hammer-timing.js?v=20261214bh54';
-import { lanceTipPair } from './lance-motion.js?v=20261214bh54';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh55';
+import { hammerSwingAt } from './hammer-timing.js?v=20261214bh55';
+import { lanceTipPair } from './lance-motion.js?v=20261214bh55';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261214bh54';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh54';
-import { syncHunterGSCombo } from './gs-combo.js?v=20261214bh54';
+import { GSSoundView } from './gs-sound.js?v=20261214bh55';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh55';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh54';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh55';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261214bh54';
-import { pickWeather, applyWeather } from './weather.js?v=20261214bh54';
-import { wornDye } from './dye.js?v=20261214bh54';
+import { ElemFx } from './elem-fx.js?v=20261214bh55';
+import { pickWeather, applyWeather } from './weather.js?v=20261214bh55';
+import { wornDye } from './dye.js?v=20261214bh55';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -343,7 +342,7 @@ export class Hunt {
     this.fovPunch = Math.max(this.fovPunch || 0, .7 + mv * .6);
     if (big && p.combo !== -1 && this.gsImpacts) this.gsImpacts.spawn({ ...p, frac: .4 }, { x: e.x, z: e.z });
     // A heavy steel streak across the hit (a white core inside), longer the heavier the swing.
-    const roll = (p.cur?.sw === 'v' || p.cur?.sw === 'lift' ? Math.PI / 2 : p.cur?.sw === 'up' ? -Math.PI / 4 : 0) + (Math.random() - .5) * .5;
+    const roll = (p.cur?.sw === 'v' || p.cur?.sw === 'up' ? Math.PI / 2 : 0) + (Math.random() - .5) * .5;
     this.slashes?.spawn(e.x, y, e.z, big ? 0xffc46a : 0xfff0d0, 2.2 + mv * .6, roll, .22); this.slashes?.spawn(e.x, y, e.z, 0xffffff, 1.4 + mv * .4, roll, .14);
     // Cleave: a ring and dust on every blow, bigger and stopping harder on the heavy ones.
     this.rings?.spawn(e.x, Math.max(.1, y), e.z, big ? 0xffc46a : 0xfff0d0, big ? 2.4 : 1.4, big ? .34 : .22);
@@ -607,7 +606,7 @@ export class Hunt {
     this.contactShadows?.attach(H,p);
     if (p.snare > 0 && dt > 0 && Math.random() < .5) this.burst('web', p.x + (Math.random() - .5) * .8, .3 + Math.random() * 1.2, p.z + (Math.random() - .5) * .8, 1, .6, .5, -1);
     if(!this.over && !this.paused && !document.hidden){this.gsSound?.update(p,this.p,p.id!==this.localId);this.weaponSound?.update(p,this.p,p.id!==this.localId);}
-    const skinned=p.weapon==='hm' ? !!(H.gs && syncHunterHammer(p,H,dt,this.clock,WTYPES.hm)) : p.weapon==='ln' ? !!(H.ln && syncHunterLance(p,H,dt,this.clock,WTYPES.ln.heavy.charge)) : p.weapon==='gs' ? !!(H.gs && syncHunterGSCombo(p,H,dt,this.clock)) : p.weapon==='bow' ? !!(H.bow && syncHunterBow(p,H,dt,this.clock)) : p.weapon==='db' ? !!(H.db && syncHunterDb(p,H,dt,this.clock)) : false;
+    const skinned=p.weapon==='hm' ? !!(H.gs && syncHunterHammer(p,H,dt,this.clock,WTYPES.hm)) : p.weapon==='ln' ? !!(H.ln && syncHunterLance(p,H,dt,this.clock,WTYPES.ln.heavy.charge)) : p.weapon==='gs' ? !!(H.gs && syncHunterGS(p,H,dt,this.clock)) : p.weapon==='bow' ? !!(H.bow && syncHunterBow(p,H,dt,this.clock)) : p.weapon==='db' ? !!(H.db && syncHunterDb(p,H,dt,this.clock)) : false;
     if (p.state==='charge') H.chargeLevel=Math.min(2,Math.floor(p.clv||0));
     if (crossedImpact(p,H)) {
       const visual=p.id===this.localId?p:{...p,frac:((H.chargeLevel||0)+.1)/3};

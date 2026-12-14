@@ -48,7 +48,7 @@ export const UPG = [null,
   { shards: 25000, a: { o_hide: 4, o_fang: 1, o_tail: 1, x_tail: 1 } },
 ];
 
-// Greatsword chain blows that land bite in (2026-12-14): the hunter's swing runs at
+// Greatsword normal blows that land bite in (2026-12-14): the hunter's swing runs at
 // `rate` for `dur` s, so the blow lasts up to biteTicks longer than its dur.
 export const GS_BITE = { dur: .14, rate: .3 };
 export const biteTicks = (weapon, node) => weapon === 'gs' && node >= 0 && node <= 2 ? Math.ceil(GS_BITE.dur * (1 - GS_BITE.rate) * 60) : 0;
@@ -56,19 +56,16 @@ export const WTYPES = {
   gs: {
     speed: 5.4, rollCost: 24,
     light: [
-      // 2026-12-14: a heavy chain. An overhead chop down to the floor, a rising cut
-      // back up out of it, then a full-body lift that scoops the blade over the head.
-      // Each blow is heaved up longer before it lands; a blow that bites slows the
-      // swing for a moment (sim BITE), so a hit feels like the blade met weight.
-      { dur: .98, h0: .42, h1: .56, mv: 1.15, reach: 3.7, arc: 1.3, lunge: 2.2, sw: 'v' },
-      { dur: .96, h0: .38, h1: .54, mv: 1.35, reach: 3.7, arc: 1.7, lunge: 1.8, sw: 'up' },
-      { dur: 1.30, h0: .58, h1: .74, mv: 2.0, reach: 4.0, arc: 1.4, lunge: 2.6, sw: 'lift' },
+      { dur: .78, h0: .30, h1: .46, mv: 1.0, reach: 3.7, arc: 1.3, lunge: 2.2, sw: 'v' },
+      { dur: .80, h0: .30, h1: .48, mv: 1.25, reach: 3.7, arc: 1.7, lunge: 1.8, sw: 'h' },
+      { dur: 1.10, h0: .48, h1: .66, mv: 1.8, reach: 4.0, arc: 1.3, lunge: 2.6, sw: 'v' },
     ],
     // Numeric A nodes preserve legacy combo snapshots; B nodes use 3/4.
     combo: {
       next: [[1,3],[2,4],[0,4],[1,4],[0,3]],
       moves: [null,null,null,
-        { dur:.70,h0:.24,h1:.36,mv:1.15,reach:3.9,arc:1.2,lunge:2.4,sw:'other' },
+        // A short heavy press: a rising cut from low up over the head (2026-12-14).
+        { dur:.70,h0:.24,h1:.36,mv:1.15,reach:3.9,arc:1.2,lunge:2.4,sw:'up' },
         { dur:1.20,h0:.40,h1:.90,mv:1.55,reach:4,arc:Math.PI*2,lunge:1.4,sw:'spin' }],
     },
     heavy: { charge: 1.5, mv0: 1.3, mv1: 3.8, dur: .95, h0: .28, h1: .46, reach: 4.1, arc: 1.3, lunge: 3, sw: 'v' },

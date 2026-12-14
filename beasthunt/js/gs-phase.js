@@ -7,12 +7,15 @@ export const GS_WEIGHT_CURVE = { lift: 1.7, carry: 1.6 };
 export const gsLift = u => clamp(u, 0, 1) ** GS_WEIGHT_CURVE.lift;
 export const gsCarry = u => 1 - (1 - clamp(u, 0, 1)) ** GS_WEIGHT_CURVE.carry;
 export const gsSettle = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+// Rising cut: points on the overhead chop clip (seconds), played from low to high.
+export const GS_UP = { low: .82, hit: .62, top: .32, gather: .5 };
 // When the blade's downswing starts: the last part of the wind-up.
 export const gsSwingAt = a => (a?.h0 || 0) * .62;
 export function gsClipName(p) {
   if(p.state==='guard') return 'guard';
   if (p.state === 'atk' && (p.combo === -1 || p.cur?.charge > 0 && !p.cur?.shot)) return 'heavy';
-  if (p.state === 'atk') return ['v','h','h2','spin'].includes(p.cur?.sw) ? p.cur.sw : 'other';
+  // The rising cut plays the overhead chop backwards (2026-12-14).
+  if (p.state === 'atk') return p.cur?.sw === 'up' ? 'v' : ['v','h','h2','spin'].includes(p.cur?.sw) ? p.cur.sw : 'other';
   return p.state === 'idle' ? (p.moving ? 'walk' : 'idle') : Object.hasOwn(GS_STATE_SECONDS, p.state) ? p.state : 'idle';
 }
 export function gsClipTime(p, clip) {
@@ -21,6 +24,14 @@ export function gsClipTime(p, clip) {
   if (p.state === 'idle') return ((p.moving ? (p.walk || 0) / 2.6 : (p.t || 0)) % end + end) % end;
   if (p.state === 'atk' && p.cur && clip.impact) {
     const a=p.cur, t=clamp(p.t,0,a.dur), [hit0,hit1]=clip.impact;
+    if(a.sw==='up'){
+      // Gathered low (the chop's end), rising fast through the hit, over the head, then down to ready.
+      const U=GS_UP,g=a.h0*U.gather;
+      if(t<=g) return U.low;
+      if(t<=a.h0) return U.low+(U.hit-U.low)*((t-g)/Math.max(a.h0-g,1e-8))**2;
+      if(t<=a.h1) return U.hit+(U.top-U.hit)*gsCarry((t-a.h0)/Math.max(a.h1-a.h0,1e-8));
+      return U.top*(1-gsSettle((t-a.h1)/Math.max(a.dur-a.h1,1e-8)));
+    }
     if(t<=a.h0) return hit0*gsLift(t/Math.max(a.h0,1e-8));
     if(t<=a.h1 && a.h1>a.h0) return hit0+(hit1-hit0)*gsCarry((t-a.h0)/(a.h1-a.h0));
     return hit1+(end-hit1)*gsSettle((t-a.h1)/Math.max(a.dur-a.h1,1e-8));

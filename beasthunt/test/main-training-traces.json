@@ -1,20 +1,20 @@
 {
-  "reason": "Mixamo biped actors break head/arms and topple from leg damage like Warrok (2026-12-13); regional stats, weapon rules and seed/input schedule unchanged. Combat digests re-recorded 2026-12-13 when swings and arrows began reaching parts by height band and camera aim (arrows draw spread from the seeded RNG). Greatsword combat digests re-recorded 2026-12-14 when its normal chain became a heavier chop, rising cut and lift with a short bite on contact.",
+  "reason": "Mixamo biped actors break head/arms and topple from leg damage like Warrok (2026-12-13); regional stats, weapon rules and seed/input schedule unchanged. Combat digests re-recorded 2026-12-13 when swings and arrows began reaching parts by height band and camera aim (arrows draw spread from the seeded RNG). Greatsword digests re-recorded 2026-12-14 when a landed normal blow began to slow the swing for a moment.",
   "combat": {
     "gs:1": {
-      "sha256": "ee57c70f533495971eed88ca85327868ccce6db1c3ceda6fd1d47252484048fb",
+      "sha256": "01faade5747ad1ac7017294c4e88e8f41c2d9873f4cb9792f1e8d75623c2cd90",
       "hp": 0,
-      "monsterHP": 1593
+      "monsterHP": 1622
     },
     "gs:42": {
-      "sha256": "7487e5ddd434c8862434fcc9cf4a32eb2d2f9d1eaad54793d7ef75625876cfe9",
+      "sha256": "a87f790896c990b5e127840bd7c9a120bb8b1143c65aef3422843d91072f3539",
       "hp": 24,
-      "monsterHP": 1454
+      "monsterHP": 1498
     },
     "gs:999": {
-      "sha256": "8d0326ec0370791f1643da742d73222b5bcac49853a5654a37df8520c310231a",
+      "sha256": "19bcac68d431ae1da11cde5e0637c7fe9864171c71b4d96a3094e4b465f6236f",
       "hp": 24,
-      "monsterHP": 1431
+      "monsterHP": 1455
     },
     "db:1": {
       "sha256": "c1160aa1b7cb6af7e7de20e879a8fdc8592205b5f70f80e2e021219635f31fa2",

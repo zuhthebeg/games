@@ -17,7 +17,7 @@ for(const [weapon,values] of Object.entries({gs:[1,1.25,1.8],db:[.35,.42,.5,.85]
    for(let n=0;n<90&&s.p.hits===0;n++){s.stop=s.slow=0;s.updPlayer(FIXED_DT);if(weapon==='bow')s.updProjs(FIXED_DT);}
    if(weapon==='bow')for(let n=0;n<12&&s.m.hp===before;n++)s.updProjs(FIXED_DT);
    // Bow values moved once arrow spread began drawing from the seeded RNG; the damage roll stays within its 95-105% band.
-   assert.equal(before-s.m.hp,({gs:[34,40,60],db:[10,12,15,26],bow:[11,12,14]})[weapon][node],weapon+' node '+node);
+   assert.equal(before-s.m.hp,({gs:[29,37,54],db:[10,12,15,26],bow:[11,12,14]})[weapon][node],weapon+' node '+node);
    s.p.x=s.p.z=0;
   }
  });
@@ -109,7 +109,7 @@ for(const weapon of ['gs','db','bow'])test(weapon+' owner stage claims apply exa
  const parts=()=>[{n:'body',x:0,z:1,r:.5}];host.sim.mParts=parts;owner.mParts=parts;
  Object.assign(host.sim.p,{x:0,z:0});Object.assign(owner.p,{x:0,z:0});
  for(const s of [host.sim,owner])Object.assign(s.m,{state:'flinch',dur:10000});
- let seq=1;const expected={gs:[34,40,60],db:[10,12,15,26],bow:[10,12,15]}[weapon];
+ let seq=1;const expected={gs:[29,37,54],db:[10,12,15,26],bow:[10,12,15]}[weapon];
  for(let node=0;node<expected.length;node++){
   Object.assign(owner.p,{x:0,z:0});owner.network.viewTick=host.sim.tick;
   owner.startAtk(WTYPES[weapon].light[node],0,node,0,false);

@@ -15,13 +15,15 @@ export function restoreNormalPose(b){
 export function blendNormalPose(b,p,restart){
  let s=b.normalPose;
  if(!s){const bones=Object.values(b.bones);s=b.normalPose={last:bones.map(row),base:bones.map(row),from:null,applied:false,wasNormal:false};}
- if(restart){s.from=normal(p)&&s.wasNormal?s.last.map(v=>({...v,p:v.p.clone(),q:v.q.clone()})):null;s.fromSocket=s.from?s.lastSocket?.clone():null;}
+ // The rising cut starts low: it bridges from any pose, a little longer (2026-12-14).
+ const up=p.cur?.sw==='up',span=up?.14:.08;
+ if(restart){s.from=normal(p)&&(s.wasNormal||up)?s.last.map(v=>({...v,p:v.p.clone(),q:v.q.clone()})):null;s.fromSocket=s.from?s.lastSocket?.clone():null;}
  if(!normal(p)){s.from=null;s.fromSocket=null;}
  // Authoritative act elapsed, not time since this remote first became visible.
- const u=Math.max(0,Math.min(1,(p.t||0)/.08));s.weight=u*u*(3-2*u);
+ const u=Math.max(0,Math.min(1,(p.t||0)/span));s.weight=u*u*(3-2*u);
  capture(s.base);
  if(s.from&&u<1){for(const v of s.from){v.bone.position.lerpVectors(v.p,v.bone.position,s.weight);v.bone.quaternion.slerpQuaternions(v.q,v.bone.quaternion,s.weight);}s.applied=true;}
- capture(s.last);s.wasNormal=normal(p);b.normalIdentity=identity(p);b.normalBlendSeconds=s.from&&u<1?.08:0;
+ capture(s.last);s.wasNormal=normal(p);b.normalIdentity=identity(p);b.normalBlendSeconds=s.from&&u<1?span:0;
 }
 export function blendNormalSocket(b,socket){
  const s=b.normalPose;if(!s)return;

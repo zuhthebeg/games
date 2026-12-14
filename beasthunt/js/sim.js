@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemEffect, elemGrade, elemGain } from './data.js?v=20261214bh54';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemEffect, elemGrade, elemGain } from './data.js?v=20261214bh55';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -167,7 +167,7 @@ const PART_BAND = {
   quad: { head: [.55, 1.45], body: [.45, 1.55], legs: [0, .75], tail: [.25, 1.15], arms: [.3, 1.3] },
   biped: { head: [1.55, 2.1], body: [.95, 1.75], arms: [.85, 1.8], legs: [0, 1.05], tail: [.2, 1.1] },
 };
-export const SWING_BAND = { v: [0, 4.5], up: [.2, 4.2], lift: [0, 4.6], h: [.5, 2.3], h2: [.5, 2.3], spin: [.3, 2.2], other: [.4, 2.8], thrust: [.9, 2.4], thrust2: [.9, 2.4], thrustHi: [1.5, 4.8], dash: [.7, 2.5], heavy: [0, 4.4] };
+export const SWING_BAND = { v: [0, 4.5], up: [0, 4.2], h: [.5, 2.3], h2: [.5, 2.3], spin: [.3, 2.2], other: [.4, 2.8], thrust: [.9, 2.4], thrust2: [.9, 2.4], thrustHi: [1.5, 4.8], dash: [.7, 2.5], heavy: [0, 4.4] };
 const SWING_ANY = [.3, 3.0];
 // A downed monster lies low; a flinch bends it down a little.
 const POSE_LOW = { topple: .45, flinch: .85 };

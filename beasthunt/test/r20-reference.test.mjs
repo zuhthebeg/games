@@ -22,7 +22,7 @@ for(const weapon of ['gs','db','bow'])test(weapon+' exact legacy-to-R20 actual n
   after.push(contact(Sim,weapon,WTYPES[weapon].light[i],i).damage);
  }
  assert.deepEqual(before,{gs:[29,34,53],db:[12,12,12,22],bow:[12,12,12]}[weapon]);
- assert.deepEqual(after,{gs:[34,39,58],db:[10,12,15,25],bow:[10,12,15]}[weapon]);
+ assert.deepEqual(after,{gs:[29,37,53],db:[10,12,15,25],bow:[10,12,15]}[weapon]);
  console.log('R20 actual isolated body contact '+weapon+' '+JSON.stringify(before)+' -> '+JSON.stringify(after));
 });
 for(const weapon of ['gs','db','bow'])for(const frac of [0,.5,1])test(weapon+' heavy actual damage/contact/stamina/events exactly unchanged at charge '+frac,()=>{

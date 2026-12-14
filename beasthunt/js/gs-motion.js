@@ -1,4 +1,4 @@
-import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261117mt1';
+import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261214bh55';
 import { prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261117mt1';
 import * as THREE from 'three';
 import { createChargeWalk, applyChargeWalk, resetChargeWalk } from './gs-charge-walk.js?v=20261117mt1';
@@ -133,6 +133,47 @@ function leanSpine(gs,p,angle){
  const world=bone.getWorldQuaternion(Q()),parent=bone.parent.getWorldQuaternion(Q());
  bone.quaternion.copy(parent.invert().multiply(Q().setFromAxisAngle(axis,angle).multiply(world)));bone.updateWorldMatrix(false,true);
 }
+// Full-charge slam blade path (2026-12-14). The baked Maria slam replays its own
+// wind-up inside the first .28 s and its grip flips sideways and backwards around
+// the hit, so the blade is posed here instead: from the charge hold it is heaved
+// over the head (tip hanging behind), brought down over the top in the body's
+// vertical plane onto the floor ahead, held in the ground, then lifted back up.
+// The single edge always faces the way the downswing travels. View only.
+export const GS_SLAM_PATH={hold:95,back:210,top:.2,rest:85,from:.08,fade:.15};
+const SLAM_RAD=Math.PI/180;
+function bladeAxes(gs){
+ const b=gs.sword.getObjectByName('hunter-blade');if(!b)return null;
+ if(gs.bladeAxes?.blade===b)return gs.bladeAxes;
+ gs.socket.updateWorldMatrix(true,true);
+ const m=gs.socket.matrixWorld.clone().invert().multiply(b.matrixWorld);
+ const tip=new THREE.Vector3(0,0,1).transformDirection(m),edge=new THREE.Vector3(-1,0,0).transformDirection(m);
+ edge.addScaledVector(tip,-edge.dot(tip)).normalize();
+ return(gs.bladeAxes={blade:b,basisT:new THREE.Matrix4().makeBasis(tip,edge,tip.clone().cross(edge)).transpose()});
+}
+const smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
+// Angle of the tip in the body's vertical plane: 0 straight ahead, 90 up, 180 behind.
+export function gsSlamAngle(a,t,impact){
+ const C=GS_SLAM_PATH,top=Math.min(C.top,a.h0*.75);
+ if(t<=top)return C.hold+(C.back-C.hold)*smooth(t/top);
+ if(t<=a.h0){const u=(t-top)/Math.max(1e-6,a.h0-top);return C.back+(impact-C.back)*u*u;}
+ if(t<=a.h1)return impact;
+ return impact+(C.rest-impact)*smooth((t-a.h1)/Math.max(1e-6,a.dur-a.h1-C.fade));
+}
+function slamBlade(gs,H,p){
+ const a=p.cur,axes=bladeAxes(gs);if(!a||!axes)return false;
+ const t=Math.max(0,p.t||0),yaw=p.yaw||0,F=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ const sock=gs.socket.getWorldPosition(V()),len=gs.slamLen??2.43,floor=gs.slamFloor??.04;
+ const down=Math.max(-.95,Math.min(-.05,(floor-sock.y)/len)),th=gsSlamAngle(a,t,Math.asin(down)/SLAM_RAD)*SLAM_RAD;
+ const D=F.clone().multiplyScalar(Math.cos(th)).addScaledVector(Y,Math.sin(th)).normalize();
+ const S=F.clone().multiplyScalar(Math.sin(th)).addScaledVector(Y,-Math.cos(th)).normalize();
+ let want=Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(D,S,D.clone().cross(S)).multiply(axes.basisT));
+ const cur=gs.socket.getWorldQuaternion(Q());
+ if(gs.slamFromQ&&t<GS_SLAM_PATH.from)want=gs.slamFromQ.clone().slerp(want,smooth(t/GS_SLAM_PATH.from));
+ const end=a.dur-GS_SLAM_PATH.fade;if(t>end)want=want.slerp(cur,smooth((t-end)/GS_SLAM_PATH.fade));
+ gs.socket.quaternion.copy(gs.socket.parent.getWorldQuaternion(Q()).invert().multiply(want));
+ gs.socket.updateWorldMatrix(false,true);
+ return true;
+}
 export function syncHunterGS(p,H,dt,clock=0) {
  const gs=H.gs;if(!gs)return false;
  restoreNormalPose(gs);
@@ -226,10 +267,12 @@ export function syncHunterGS(p,H,dt,clock=0) {
  for(const m of gs.chargeMats){m.userData.gsCharge.value=gs.low?0:ratio*(.18+pulse*.65);m.userData.gsChargeColor.value.setHex(tierColor);}
  // Micro vibration about the handle axis, not a tip/grip displacement.
  const vibration=stage===3&&!gs.low&&!gs.reduced?Math.sin(clock*55)*.009:0;
+ const slam=gs.maria&&name==='heavy'&&p.state==='atk'&&slamBlade(gs,H,p);
  if(gs.ikEnabled){if(gs.maria)mariaContact(gs);else solveLeftArm(gs);}else gs.ikDistance=0;
  // Bilateral contact can lower the right palm; re-evaluate the slam direction
  // against that final palm height, retaining the original h0 floor marker.
- if(gs.maria && name==='heavy' && meta.impact && gs.ikEnabled){
+ if(slam){}
+ else if(gs.maria && name==='heavy' && meta.impact && gs.ikEnabled){
   const w=Math.exp(-Math.pow((time-meta.impact[0])/(time>meta.impact[0]?.07:.18),2));
   // The contact solve can move the sword hand; re-aim against the final hand.
   if(w>1e-4){gs.socket.quaternion.setFromUnitVectors(Y,mariaSlamAxis(gs,p,mariaAxis(gs,name,time),w));mariaContact(gs);}
@@ -246,11 +289,14 @@ export function syncHunterGS(p,H,dt,clock=0) {
  // Roll around the longitudinal handle axis only, after final heavy contact IK.
  // The offhand target lies on this axis: neither hand nor tip moves.
  const phase=meta.impact?(time-meta.impact[0])/(meta.impact[1]-meta.impact[0]):0;
- gs.edgeRoll=p.state==='charge'?0:gs.maria?mariaRoll(name,time):gsEdgeRoll(name,phase);
+ gs.edgeRoll=p.state==='charge'||slam?0:gs.maria?mariaRoll(name,time):gsEdgeRoll(name,phase);
  // The single edge sits on the blade's -x side, which leads every swing but the
  // vertical cut; turn the sword over for that one during its wind-up.
- if(!p.weapon||p.weapon==='gs'){const want=gsEdgeTurn(name);gs.edgeTurn=dt>0&&gs.edgeTurn!=null?want+(gs.edgeTurn-want)*Math.exp(-dt/.06):want;}else gs.edgeTurn=0;
+ if(slam)gs.edgeTurn=0;
+ else if(!p.weapon||p.weapon==='gs'){const want=p.cur?.sw==='up'?0:gsEdgeTurn(name);gs.edgeTurn=dt>0&&gs.edgeTurn!=null?want+(gs.edgeTurn-want)*Math.exp(-dt/.06):want;}else gs.edgeTurn=0;
  gs.socket.rotateY(gs.edgeRoll+vibration+(gs.edgeTurn||0));
  if(gs.maria){gs.model.updateWorldMatrix(true,true);endMariaFrame(gs,p,axis);}
+ // The slam path starts from where the charge held the blade.
+ if(p.state==='charge')gs.slamFromQ=gs.socket.getWorldQuaternion(gs.slamFromQ||Q());else if(p.state!=='atk')gs.slamFromQ=null;
  return true;
 }
