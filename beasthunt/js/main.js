@@ -1,16 +1,17 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261214bh58';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261214bh59';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261214bh58';
+import { Coop } from './net/coop.js?v=20261214bh59';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261214bh58';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261214bh59';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261214bh58';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261214bh58';
-import { attachHuntDebug } from './hunt-debug.js?v=20261214bh58';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261214bh58';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261214bh59';
+import { tradeQuote, buyQuote } from './trade.js?v=20261214bh59';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261214bh59';
+import { attachHuntDebug } from './hunt-debug.js?v=20261214bh59';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261214bh59';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -151,6 +152,15 @@ function shortOf(n) {
   if (save.shards < n.shards) l.push(`${t('currency')} ${(n.shards - save.shards).toLocaleString()}`);
   return l;
 }
+// Trade offer under a cost the hunter can't pay yet: buy the missing materials, then forge.
+function tradeOffer(mats, shards, attr, key = 'tr_btn') {
+  if (shards == null) return '';
+  const q = tradeQuote(mats, save.mats, save.clears); if (!q.items.length && !q.locked.length) return '';
+  if (!q.ok) return `<div class="trd lk">${t('tr_lock').replace('{m}', q.locked.map(matName).join(', '))}</div>`;
+  const all = q.total + shards, can = save.shards >= all;
+  return `<div class="trd"><button ${attr} ${can ? '' : 'disabled'} title="${q.items.map((x) => `${matName(x.k)} ×${x.n}: ${x.price}`).join(' · ')}">${t(key).replace('{n}', q.total.toLocaleString())}</button>`
+    + `<small>${q.items.map((x) => `${matName(x.k)} ${x.n}`).join(', ')}${can ? '' : ' · ' + t('tr_short').replace('{n}', (all - save.shards).toLocaleString())}</small></div>`;
+}
 let forgeKind = null, forgeSel = null;
 function forgeTree(k) {
   const own = save.wo[k], eq = save.we[k], sel = FORGE[forgeSel] ? forgeSel : eq;
@@ -179,8 +189,9 @@ function nodeDetail(k, id) {
   const cost = owned ? '' : need(n.mats).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}">${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= n.shards ? 'ok' : 'no'}">${n.shards} ${t('currency')}</span>`;
   const act = eq ? `<span class="mx">${t('equipped')}</span>` : owned ? `<button class="up" data-equip="${id}">${t('equip')}</button>`
     : canForgeFrom(own, id) ? `<button class="up" data-forge="${id}" ${payable(n) ? '' : 'disabled'}>${t('f_forge')}</button>` : `<span class="mx lk">${t('f_need_prev').replace('{n}', n.rank - 1)}</span>`;
+  const trade = !owned && canForgeFrom(own, id) && !payable(n) ? tradeOffer(n.mats, n.shards, `data-tradenode="${id}"`) : '';
   return `<div class="fr nd-d"><div class="fh"><b>${EL_ICON[n.elem]} ${nodeName(id, k)}</b><span class="tier">${rankN(n.rank)} · ${elName(n.elem)}</span></div>
-    <div class="fs">${t('atk')} ${ATK[n.rank - 1]}${eq ? '' : ` (${t('f_now')} ${ATK[save.w[k] - 1]})`}<br>${t('f_strong')}: ${vs}${fxLine(n)}</div><div class="fc">${cost}</div>${act}</div>`;
+    <div class="fs">${t('atk')} ${ATK[n.rank - 1]}${eq ? '' : ` (${t('f_now')} ${ATK[save.w[k] - 1]})`}<br>${t('f_strong')}: ${vs}${fxLine(n)}</div><div class="fc">${cost}</div>${trade}${act}</div>`;
 }
 function nextWeapon(k) {
   const own = save.wo[k], top = topRank(k), name = t('w_' + k);
@@ -188,7 +199,8 @@ function nextWeapon(k) {
   const opts = nodesAt(top + 1).filter((n) => canForgeFrom(own, n.id)), ready = opts.filter(payable);
   if (ready.length) return { name, ready: true, text: t('r_ready') + ' → ' + ready.map((n) => EL_ICON[n.elem] + ' ' + nodeName(n.id, k)).join(', ') };
   const gap = (n) => need(n.mats).reduce((a, x) => a + Math.max(0, x.n - x.have), 0) + Math.max(0, n.shards - save.shards) / 1000;
-  const best = opts.sort((a, b) => gap(a) - gap(b))[0];
+  const best = opts.sort((a, b) => gap(a) - gap(b))[0], tq = tradeQuote(best.mats, save.mats, save.clears);
+  if (tq.ok && save.shards >= tq.total + best.shards) return { name, ready: true, text: `${EL_ICON[best.elem]} ${nodeName(best.id, k)}: ${t('tr_ready').replace('{n}', tq.total.toLocaleString())}` };
   return { name, ready: false, text: `${EL_ICON[best.elem]} ${nodeName(best.id, k)}: ${shortOf(best).join(', ')} ${t('r_short')}` };
 }
 // Pre-hunt brief: difficulty, weak/breakable parts, main attacks, drops and recommended gear.
@@ -334,7 +346,7 @@ function renderHub() {
   const row = (key, name, tier, kind, stat) => {
     const u = UPG[tier], costHtml = u ? need(u[kind]).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}">${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= u.shards ? 'ok' : 'no'}">${u.shards} ${t('currency')}</span>` : '';
     return `<div class="fr"><div class="fh"><b>${name}</b><span class="tier t${tier}">${t(TIERS[tier - 1])}${u ? ' → ' + t(TIERS[tier]) : ''}</span></div>
-      <div class="fs">${stat}</div><div class="fc">${costHtml}</div>
+      <div class="fs">${stat}</div><div class="fc">${costHtml}</div>${u && kind === 'a' && !canPay(u, kind) ? tradeOffer(u[kind], u.shards, `data-tradeup="${key}"`, 'tr_btn_up') : ''}
       ${u ? `<button class="up" data-up="${key}" ${canPay(u, kind) ? '' : 'disabled'}>${t('upgrade')}</button>` : `<span class="mx">${t('max')}</span>`}</div>`;
   };
   const fk = forgeKind && (forgeKind === 'armor' || WTYPES[forgeKind]) ? forgeKind : save.weapon;
@@ -357,10 +369,11 @@ $('hub').addEventListener('click', (e) => {
   else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; sfx('ui'); renderHub(); }
   else if (b.dataset.dye) { const id = b.dataset.dye; if (id !== NO_SCARF && !dyeOpen(dyeById(id), medals())) return; save.dye = id; sfx('ui'); persist(); makePreview(); renderHub(); }
   else if (b.dataset.node) { forgeSel = b.dataset.node; sfx('ui'); renderHub(); }
-  else if (b.dataset.equip || b.dataset.forge) {
-    const k = forgeKind && WTYPES[forgeKind] ? forgeKind : save.weapon, id = b.dataset.equip || b.dataset.forge, n = FORGE[id];
+  else if (b.dataset.equip || b.dataset.forge || b.dataset.tradenode) {
+    const k = forgeKind && WTYPES[forgeKind] ? forgeKind : save.weapon, id = b.dataset.equip || b.dataset.forge || b.dataset.tradenode, n = FORGE[id];
     if (!n || !WTYPES[k]) return;
-    if (b.dataset.forge) {
+    if (b.dataset.tradenode) { if (!canForgeFrom(save.wo[k], id) || !buyQuote(save, tradeQuote(n.mats, save.mats, save.clears), n.shards)) return; sfx('ui'); }
+    if (b.dataset.forge || b.dataset.tradenode) {
       if (!canForgeFrom(save.wo[k], id) || !payable(n)) return;
       save.shards -= n.shards; for (const [m, c] of Object.entries(n.mats)) save.mats[m] -= c;
       save.wo[k].push(id); sfx('forge');
@@ -368,8 +381,9 @@ $('hub').addEventListener('click', (e) => {
     save.we[k] = id; save.w[k] = n.rank; forgeSel = id;
     persist(); if (k === save.weapon) makePreview(); renderHub();
   }
-  else if (b.dataset.up) {
-    const key = b.dataset.up, isA = key === 'armor', tier = isA ? save.armor : save.w[key], u = UPG[tier], kind = isA ? 'a' : 'w';
+  else if (b.dataset.up || b.dataset.tradeup) {
+    const key = b.dataset.up || b.dataset.tradeup, isA = key === 'armor', tier = isA ? save.armor : save.w[key], u = UPG[tier], kind = isA ? 'a' : 'w';
+    if (b.dataset.tradeup && (!isA || !u || !buyQuote(save, tradeQuote(u[kind], save.mats, save.clears), u.shards))) return;
     if (!isA || !u || !canPay(u, kind)) return; // weapons forge on the tree (data-forge)
     save.shards -= u.shards; for (const [k, n] of Object.entries(u[kind])) save.mats[k] -= n;
     if (isA) save.armor++; else save.w[key]++;

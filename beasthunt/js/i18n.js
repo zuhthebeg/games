@@ -228,6 +228,10 @@ Object.assign(D.en, { dye: 'Scarf dye', dye_none: 'No scarf', dye_need: 'Needs {
   dye_crimson: 'Crimson', dye_navy: 'Navy', dye_moss: 'Moss', dye_sand: 'Sand', dye_snow: 'Snow', dye_gold: 'Gold', dye_violet: 'Violet', dye_sky: 'Sky', dye_ember: 'Ember', dye_aurora: 'Aurora' });
 Object.assign(D['zh-TW'], { dye: '圍巾染色', dye_none: '不戴圍巾', dye_need: '需要 {n} 枚勳章', dye_next: '{n} 枚勳章解鎖{c}', dye_new: '新的圍巾顏色：{c}', dye_lance: '騎槍獵人目前還沒有圍巾。',
   dye_crimson: '緋紅', dye_navy: '深藍', dye_moss: '苔綠', dye_sand: '沙色', dye_snow: '雪白', dye_gold: '金色', dye_violet: '紫羅蘭', dye_sky: '天藍', dye_ember: '餘燼', dye_aurora: '極光' });
+// Material trade (2026-12-14).
+Object.assign(D.ko, { tr_btn: '모자란 재료 교환하고 만들기 ({n} 휘석)', tr_btn_up: '모자란 재료 교환하고 강화 ({n} 휘석)', tr_short: '휘석 {n} 부족', tr_lock: '{m}: 한 번 사냥한 몬스터의 재료만 교환할 수 있어요', tr_ready: '재료 교환하면 지금 가능 ({n} 휘석)' });
+Object.assign(D.en, { tr_btn: 'Trade for the missing materials and forge ({n} Luma)', tr_btn_up: 'Trade for the missing materials and upgrade ({n} Luma)', tr_short: '{n} Luma short', tr_lock: '{m}: only materials of monsters you have hunted can be traded', tr_ready: 'Ready now with a material trade ({n} Luma)' });
+Object.assign(D['zh-TW'], { tr_btn: '交換缺少的素材並鍛造（{n} 輝石）', tr_btn_up: '交換缺少的素材並強化（{n} 輝石）', tr_short: '輝石不足 {n}', tr_lock: '{m}：只能交換狩獵過的魔物素材', tr_ready: '交換素材後即可強化（{n} 輝石）' });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
 try {
