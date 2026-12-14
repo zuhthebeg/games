@@ -398,7 +398,9 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 .q.elite{border-color:#7a3a22;background:linear-gradient(160deg,rgba(255,110,50,.16),rgba(0,0,0,.2))}
 .q.elite::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 14px rgba(255,120,50,.28)}
 .q.elite .qr i{color:#ff9a55}.q.elite .qn{color:#ffd9b0}.q.elite.sel{border-color:#ffb347;box-shadow:0 0 0 1px #ffb347 inset,0 0 18px rgba(255,140,60,.35)}
-.elk{font-size:12px;line-height:1.45;color:#a99d88;padding:6px 4px 2px;max-width:30em}
+/* The elite lock is a card in the narrow horizontal strip, not a shrinkable text column. */
+.elk{flex:none;width:220px;font-size:12px;line-height:1.45;color:#a99d88;padding:6px 4px 2px;max-width:30em}
+@media (min-width:761px) and (min-aspect-ratio:23/20){.elk{width:auto}}
 #hero.elite #heroName{color:#ffcf8a;text-shadow:0 0 18px rgba(255,120,50,.55)}
 .fr.plus{border:1px solid #6b4a26;border-radius:9px;background:linear-gradient(160deg,rgba(255,170,70,.1),rgba(0,0,0,.12));padding:9px 8px;margin-top:6px}
 .fr.plus .fh em{font-style:normal;color:#ffc56b}.pps{display:inline-flex;gap:3px;margin-left:auto}.pps i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #8a6a3a}.pps i.on{background:#ffb347;border-color:#ffb347;box-shadow:0 0 5px rgba(255,170,70,.8)}
