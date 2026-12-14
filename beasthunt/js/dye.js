@@ -4,7 +4,7 @@
 // flutter back while running and drift in the wind when still (view only: no sim data;
 // co-op partners see each other's colour through the lobby profile).
 import * as THREE from 'three';
-import { earned, goalsMask } from './challenges.js?v=20261214bh53';
+import { earned, goalsMask } from './challenges.js?v=20261214bh54';
 
 export const DYES = [
   { id: 'crimson', col: 0xb3262b, need: 0 },
@@ -50,7 +50,7 @@ function neckFrame(model, bone) {
   bone.add(g); return g;
 }
 
-const SEG = 5, SEG_L = .062;
+const SEG = 6, SEG_L = .088;
 export function attachScarf(model, skin, dyeId) {
   if (dyeId === NO_SCARF) return null;
   const r = SCARF_FIT[skin], d = dyeById(dyeId) || dyeById(DEFAULT_DYE), b = bonesOf(model), neck = b.Neck;
@@ -61,16 +61,16 @@ export function attachScarf(model, skin, dyeId) {
     emissive: d.glow ? d.col : 0x000000, emissiveIntensity: d.glow ? .45 : 0 });
   const mk = (geo) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.name = 'scarf-piece'; return m; };
   // Wrap: a flattened loop sitting low on the neck, wider than the gorget.
-  const wrap = mk(new THREE.TorusGeometry(r * 1.42, r * .34, 6, 20)); wrap.rotation.x = Math.PI / 2 + .2; wrap.scale.set(1, 1, .7); wrap.position.set(0, -.035, -.004); g.add(wrap);
+  const wrap = mk(new THREE.TorusGeometry(r * 1.38, r * .3, 6, 20)); wrap.rotation.x = Math.PI / 2 + .18; wrap.scale.set(1, 1.05, .8); wrap.position.set(0, -.02, .004); g.add(wrap);
   const knot = mk(new THREE.IcosahedronGeometry(r * .42, 0)); knot.scale.set(1.25, .9, .8); knot.position.set(.02, -.045, -r * 1.42); g.add(knot);
   // Two tails hanging from the knot, each a chain of hinged cloth strips.
   const tails = [];
-  for (const [side, len, w] of [[1, SEG, .052], [-1, SEG - 1, .046]]) {
-    const root = new THREE.Group(); root.position.set(.02 + side * .018, -.05, -r * 1.5); root.rotation.z = side * .14; g.add(root);
+  for (const [side, len, w] of [[1, SEG, .07], [-1, SEG - 1, .062]]) {
+    const root = new THREE.Group(); root.position.set(.02 + side * .02, -.05, -r * 1.62); root.rotation.z = side * .12; g.add(root);
     let parent = root; const joints = [];
     for (let i = 0; i < len; i++) {
       const j = new THREE.Group(); if (i) j.position.y = -SEG_L; parent.add(j);
-      const s = mk(new THREE.BoxGeometry(w * (1 - i * .08), SEG_L * 1.08, .012)); s.position.y = -SEG_L / 2; j.add(s);
+      const s = mk(new THREE.BoxGeometry(w * (1 - i * .06), SEG_L * 1.08, .014)); s.position.y = -SEG_L / 2; j.add(s);
       joints.push(j); parent = j;
     }
     // A notched end, like a swallow tail.
@@ -94,7 +94,7 @@ export function attachScarf(model, skin, dyeId) {
       const n = tl.joints.length;
       tl.joints.forEach((j, i) => {
         const wave = Math.sin(t * (3 + speed * .9) - i * .9 + tl.side) * (.05 + tl.lift * .16);
-        j.rotation.x = tl.lift / n * (i ? 1 : 1.6) + wave;
+        j.rotation.x = (i ? tl.lift / n : .22 + tl.lift / n * 1.6) + wave;
         j.rotation.z = tl.sway * .18 + Math.sin(t * 1.3 + i * .6 + tl.side * 2) * .04;
       });
     }

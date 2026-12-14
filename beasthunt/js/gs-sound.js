@@ -1,6 +1,6 @@
 // Presentation-only: never writes player/simulation/wire state.
 // Hammer and lance reuse the greatsword's heavy steel samples (2026-12-13).
-import {hammerSwingAt} from './hammer-timing.js?v=20261214bh53';
+import {hammerSwingAt} from './hammer-timing.js?v=20261214bh54';
 // Greatsword chain blows whoosh as their downswing starts (gs-combo GS_COMBO_PHASE.swing).
 const GS_CHAIN={v:1,up:1,lift:1},gsChain=p=>p?.weapon==='gs'&&p.state==='atk'&&p.combo>=0&&p.combo<=2&&GS_CHAIN[p.cur?.sw],gsChainSwingAt=a=>(a?.h0||0)*.7;
 const HEAVY=['gs','hm','ln'];

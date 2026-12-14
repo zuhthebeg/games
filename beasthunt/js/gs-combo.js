@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261214bh53';
-import { mix, mix2, plantHips, hammerWeight } from './hammer-motion.js?v=20261214bh53';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261214bh54';
+import { mix, mix2, plantHips, hammerWeight } from './hammer-motion.js?v=20261214bh54';
 // Greatsword normal chain (2026-12-14), view only. The three normal blows are
 // posed here on top of Maria's stance, the way the hammer's are, so they flow
 // into each other: a two-handed overhead chop that ends with the tip on the
