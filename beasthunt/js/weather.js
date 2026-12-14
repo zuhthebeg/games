@@ -26,8 +26,8 @@ export const WEATHER_LOOK = {
   clear: { icon: '' },
   rain: { icon: '🌧️', sky: 0x56636e, k: .7, fog: .62, sun: .42, amb: .72, sunCol: 0xc8d6e6, fall: 'rain', bolt: [14, 26] },
   storm: { icon: '⛈️', sky: 0x3e4752, k: .8, fog: .55, sun: .32, amb: .62, sunCol: 0xb8c6d8, fall: 'rain', heavy: true, bolt: [5, 11] },
-  dusk: { icon: '🌇', sky: 0xe88456, k: .55, fog: .9, sun: .85, amb: .78, sunCol: 0xff9a58, fall: null },
-  night: { icon: '🌙', sky: 0x0c1322, k: .88, fog: .58, sun: .38, amb: .5, sunCol: 0x8fb0ff, fall: 'fireflies' },
+  dusk: { icon: '🌇', sky: 0xe88456, k: .55, fog: .9, sun: .85, amb: .62, tint: .5, sunCol: 0xff9a58, fall: null },
+  night: { icon: '🌙', sky: 0x0c1322, k: .9, fog: .58, sun: .3, amb: .26, tint: .8, sunCol: 0x8fb0ff, fall: 'fireflies' },
   snowfall: { icon: '🌨️', sky: 0xdfe7ee, k: .6, fog: .42, sun: .6, amb: .9, sunCol: 0xeef4ff, fall: 'snow' },
   ash: { icon: '🌋', sky: 0x241312, k: .6, fog: .66, sun: .72, amb: .8, sunCol: 0xff8a4a, fall: 'ash' },
   sandstorm: { icon: '🌪️', sky: 0xcf9c5c, k: .75, fog: .38, sun: .62, amb: .85, sunCol: 0xffc888, fall: 'sand' },
@@ -56,7 +56,7 @@ export function applyWeather(scene, lights, base, id, { low = false, thunder = n
   scene.background = sky.clone(); scene.fog.color.copy(sky);
   scene.fog.near = base.fog[0] * L.fog; scene.fog.far = base.fog[1] * L.fog;
   lights.sun.intensity *= L.sun; lights.sun.color.lerp(new THREE.Color(L.sunCol), .7);
-  lights.hemi.intensity *= L.amb; lights.hemi.color.lerp(sky, .35);
+  lights.hemi.intensity *= L.amb; lights.hemi.color.lerp(sky, L.tint ?? .35); lights.hemi.groundColor.lerp(sky, (L.tint ?? .35) * .6);
   const sun0 = lights.sun.intensity, hemi0 = lights.hemi.intensity;
 
   // Falling particles live in a box that follows the camera.
@@ -79,7 +79,7 @@ export function applyWeather(scene, lights, base, id, { low = false, thunder = n
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const col = { snow: 0xffffff, ash: 0x8a8480, fireflies: 0xd8ff6a, sparks: 0xc8a8ff }[kind];
     const glow = kind === 'fireflies' || kind === 'sparks';
-    const m = new THREE.PointsMaterial({ color: col, size: { snow: .2, ash: .16, fireflies: .32, sparks: .2 }[kind], transparent: true, opacity: glow ? .95 : .9, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !glow });
+    const m = new THREE.PointsMaterial({ color: col, size: { snow: .2, ash: .16, fireflies: .4, sparks: .2 }[kind], transparent: true, opacity: glow ? .95 : .9, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !glow });
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', 'gl_PointSize = min(gl_PointSize, 10.0);\n#include <fog_vertex>');
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\nfloat wxR = length(gl_PointCoord * 2. - 1.); if (wxR > 1.) discard; diffuseColor.a *= 1. - wxR * wxR;');
