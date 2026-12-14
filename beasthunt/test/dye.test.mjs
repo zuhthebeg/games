@@ -26,11 +26,11 @@ test('medals count quests with every challenge done; the worn colour falls back 
   assert.equal(D.wornDye({ dye: 'gold' }, 1), 'crimson'); assert.equal(D.wornDye({ dye: 'gold' }, 2), 'gold'); assert.equal(D.wornDye({ dye: 'bogus' }), 'crimson');
 });
 
-const rig = () => { const model = new T.Group(), hips = new T.Bone(), neck = new T.Bone(); hips.name = 'mixamorig:Hips'; neck.name = 'mixamorig:Neck'; neck.position.y = 1.5; hips.add(neck); model.add(hips); model.scale.setScalar(.01); return { model, neck }; };
+const rig = () => { const model = new T.Group(), hips = new T.Bone(), chest = new T.Bone(), neck = new T.Bone(); hips.name = 'mixamorig:Hips'; chest.name = 'mixamorig:Spine2'; neck.name = 'mixamorig:Neck'; chest.position.y = 1.2; neck.position.y = .3; hips.add(chest); chest.add(neck); model.add(hips); model.scale.setScalar(.01); return { model, chest, neck }; };
 
 test('the scarf hangs from the neck with two tails and lifts back while running', () => {
-  const { model, neck } = rig(), s = D.attachScarf(model, 'erika', 'violet');
-  assert.ok(s && s.group.parent === neck); assert.equal(s.tails.length, 2); assert.equal(s.material.color.getHex(), 0x7446d4);
+  const { model, chest, neck } = rig(), s = D.attachScarf(model, 'erika', 'violet');
+  assert.ok(s && s.group.parent === chest); assert.ok(s.group.getWorldPosition(new T.Vector3()).distanceTo(neck.getWorldPosition(new T.Vector3())) < 1e-6); assert.equal(s.tails.length, 2); assert.equal(s.material.color.getHex(), 0x7446d4);
   const wrap = s.group.children[0], tail = s.tails[0];
   const now = performance.now; let clock = 1000; performance.now = () => clock;
   try { wrap.onBeforeRender(); for (let i = 0; i < 40; i++) { clock += 16; model.position.z += .12; model.updateMatrixWorld(true); wrap.onBeforeRender(); } } finally { performance.now = now; }

@@ -4,7 +4,7 @@
 // flutter back while running and drift in the wind when still (view only: no sim data;
 // co-op partners see each other's colour through the lobby profile).
 import * as THREE from 'three';
-import { earned, goalsMask } from './challenges.js?v=20261214bh55';
+import { earned, goalsMask } from './challenges.js?v=20261214bh56';
 
 export const DYES = [
   { id: 'crimson', col: 0xb3262b, need: 0 },
@@ -56,7 +56,10 @@ export function attachScarf(model, skin, dyeId) {
   const r = SCARF_FIT[skin], d = dyeById(dyeId) || dyeById(DEFAULT_DYE), b = bonesOf(model), neck = b.Neck;
   if (!r || !neck) return null;
   model.updateMatrixWorld(true);
-  const g = neckFrame(model, neck);
+  // Ride the upper chest, not the neck: an archer's head turns to the target while the
+  // body stands side-on, and the tails should hang down the back, not over a shoulder.
+  const chest = b.Spine2 || b.Spine1 || neck, g = neckFrame(model, chest);
+  if (chest !== neck) g.position.copy(chest.worldToLocal(neck.getWorldPosition(new THREE.Vector3())));
   const mat = new THREE.MeshStandardMaterial({ color: d.col, roughness: d.metal ? .38 : .85, metalness: d.metal ? .55 : 0, flatShading: true, side: THREE.DoubleSide,
     emissive: d.glow ? d.col : 0x000000, emissiveIntensity: d.glow ? .45 : 0 });
   const mk = (geo) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.name = 'scarf-piece'; return m; };
