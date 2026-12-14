@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261213bh42';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261213bh42';
-import { hammerPhase } from './hammer-timing.js?v=20261213bh42';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261214bh43';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261214bh43';
+import { hammerPhase } from './hammer-timing.js?v=20261214bh43';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the

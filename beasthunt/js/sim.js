@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules, elemOfSave, elemMult } from './data.js?v=20261213bh42';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, sizeRules, elemOfSave, elemMult, ELEM_FX, elemEffect, elemGrade, elemGain } from './data.js?v=20261214bh43';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -673,6 +673,69 @@ export class Sim {
   // Damage-number class for an element hit: el-<elem> when it bites, el-res when resisted.
   elemCls(p, em) { const e = p?.elem; return !e || e === 'none' || e === 'raw' ? '' : em > 1 ? ' el el-' + e : em < 1 ? ' el-res' : ''; }
 
+  // ---------- element status (2026-12-14) ----------
+  // Part-break boost while crystal resonance is on the monster.
+  cryBoost() { const c = this.m.cry; return c && c.end > this.clock ? c.f : 1; }
+  // Every element hit builds that element; past the threshold the effect goes off.
+  elemBuild(p, dmg) {
+    const e = p?.elem; if (!e || e === 'none' || e === 'raw') return;
+    const m = this.m, fx = elemEffect(e, p.tier); if (!fx || m.state === 'dead') return;
+    const g = elemGrade(p.tier); m.eb ??= {}; m.et ??= {};
+    const thr = m.et[e] ?? Math.round(m.maxHp * ELEM_FX.thr);
+    m.eb[e] = (m.eb[e] || 0) + dmg * elemGain(this.q.mon, e) * ELEM_FX.gain[g - 1];
+    if (m.eb[e] < thr) return;
+    m.eb[e] = 0; m.et[e] = Math.round(thr * ELEM_FX.grow);
+    this.elemProc(p, e, g, fx);
+  }
+  // Monster body point for effects.
+  elemY() { return (this.def.dims.h || 2) * (this.def.scale || 1) * .6; }
+  elemDmg(n, pid, e) {
+    const m = this.m; n = Math.max(1, Math.round(n)); m.hp -= n; this.dmgDealt += n;
+    const who = this.players.find((h) => h.id === pid); if (who) who.contribution += n;
+    this.emit('hit', { x: m.x, y: this.elemY() + .8, z: m.z, damage: n, cls: 'proc el-' + e, playerId: pid });
+  }
+  // Holding effects (paralysis, freeze) stop the monster where it stands; a monster already
+  // down stays down.
+  elemHold(dur, kind) { const m = this.m; if (m.state === 'dead' || m.state === 'topple') return; if (m.hold && m.dur - m.t > dur) return; m.stag = 0; this.setMon('flinch', dur, null, kind); }
+  elemProc(p, e, g, fx) {
+    const m = this.m, H = m.maxHp, y = this.elemY(), at = (s) => { (m.pend ??= []).push({ at: this.clock + s, e, g, pid: p.id }); };
+    let dur = 0, delay = 0;
+    if (e === 'thunder') { dur = fx.para; this.elemHold(fx.para, 'para'); if (fx.bolt) { delay = .35; at(delay); } }
+    else if (e === 'poison') { dur = fx.dur; m.psn = { dps: fx.dps * H, end: this.clock + fx.dur, pid: p.id, acc: 0, tk: 0 }; }
+    else if (e === 'fire') { if (fx.blast) this.elemDmg(fx.blast * H, p.id, e); if (fx.meteor) { delay = .7; at(delay); } }
+    else if (e === 'ice') { dur = fx.dur; m.slw = { f: fx.slow, end: this.clock + fx.dur }; if (fx.freeze) { dur = fx.freeze; this.elemHold(fx.freeze, 'freeze'); } }
+    else if (e === 'crystal') { dur = fx.dur; m.cry = { f: fx.brk, end: this.clock + fx.dur }; if (fx.spikes) { delay = .3; at(delay); } }
+    this.emit('proc', { elem: e, grade: g, x: m.x, y, z: m.z, delay, dur, playerId: p.id });
+    this.toast('st_' + e + (g === 3 ? '3' : ''), 'good'); this.sound(g === 3 ? 'hitBig' : 'weak'); this.emit('shake', { amount: g === 3 ? .7 : .3 });
+  }
+  // Timed parts of element effects: poison ticks, delayed strikes, expiry. True when the
+  // monster died here.
+  elemTick(dt) {
+    const m = this.m, H = m.maxHp;
+    if (m.psn) {
+      const P = m.psn; P.acc += P.dps * dt; P.tk += dt;
+      if (P.tk >= 1 || this.clock >= P.end) { P.tk = 0; const n = Math.floor(P.acc); if (n > 0) { P.acc -= n; this.elemDmg(n, P.pid, 'poison'); } }
+      if (this.clock >= P.end) delete m.psn;
+    }
+    if (m.pend) {
+      for (const s of m.pend.filter((s) => s.at <= this.clock)) {
+        const fx = elemEffect(s.e, s.g === 3 ? 11 : s.g === 2 ? 6 : 1);
+        if (s.e === 'thunder') this.elemDmg(fx.bolt * H, s.pid, s.e);
+        else if (s.e === 'fire') { this.elemDmg(fx.meteor * H, s.pid, s.e); if (!m.hold && m.state !== 'topple' && m.hp > 0) this.setMon('flinch', 1.1); }
+        else if (s.e === 'crystal') {
+          this.elemDmg(fx.spikes * H, s.pid, s.e);
+          for (const k in m.brk) if (k !== 'legs' && !m.broke[k] && this.def.brk[k] != null) { m.brk[k] += fx.spikes * H * 1.5; if (m.brk[k] >= this.def.brk[k] * this.hr.hp * (this.network?.role === 'world' ? COOP_HP_SCALE[(this.network.partySize ?? 1)-1] : 1) && m.hp > 0) this.breakPart(k); }
+        }
+        this.emit('shake', { amount: .8 }); this.sound('hitBig');
+      }
+      m.pend = m.pend.filter((s) => s.at > this.clock); if (!m.pend.length) delete m.pend;
+    }
+    if (m.slw && m.slw.end <= this.clock) delete m.slw;
+    if (m.cry && m.cry.end <= this.clock) delete m.cry;
+    if (m.hp <= 0 && m.state !== 'dead') { this.monDie(); return true; }
+    return false;
+  }
+
   // ---------- monster ----------
   // Hit height for effects: the middle of the part's band, unless the blow says.
   hitY(part) { const [y0, y1] = this.partBand(part); return (y0 + Math.min(y1, y0 + 2.4)) / 2; }
@@ -686,10 +749,11 @@ export class Sim {
     this.sound(mv > 1.4 ? 'hitBig' : 'hit'); if (weak) this.sound('weak');
     this.stop = Math.max(this.stop, mv > 1.4 ? .11 : mv > .6 ? .06 : .025); this.emit('shake', { amount: mv > 1.4 ? .45 : .12 });
     if (m.state === 'idle') this.monRoar(false);
+    this.elemBuild(this.p, dmg);
     const hrk = this.hr.hp * (this.network?.role === 'world' ? COOP_HP_SCALE[(this.network.partySize ?? 1)-1] : 1); let newlyBroken = false;
     if (part !== 'legs' && d.brk[part] != null) {
-      if (!m.broke[part]) { m.brk[part] += dmg; if (m.brk[part] >= d.brk[part] * hrk) { this.breakPart(part); newlyBroken = true; } }
-    } else if (part === 'legs' && d.brk.legs != null && m.hp > 0) { m.brk.legs += dmg; if (m.brk.legs >= m.legTh && m.state !== 'topple') { m.brk.legs = 0; m.legTh *= 1.35; return this.setMon('topple', 4.6, 'topple'); } }
+      if (!m.broke[part]) { m.brk[part] += dmg * this.cryBoost(); if (m.brk[part] >= d.brk[part] * hrk) { this.breakPart(part); newlyBroken = true; } }
+    } else if (part === 'legs' && d.brk.legs != null && m.hp > 0) { m.brk.legs += dmg * this.cryBoost(); if (m.brk.legs >= m.legTh && m.state !== 'topple') { m.brk.legs = 0; m.legTh *= 1.35; return this.setMon('topple', 4.6, 'topple'); } }
     if (m.hp <= 0) return this.monDie();
     if (d.atks2 && !m.phase && m.hp / m.maxHp < .5) { m.phase = 2; m.rageQ = true; }
     // Hammer bat (released spin): the blow sends the beast sliding away to the swing's
@@ -708,15 +772,15 @@ export class Sim {
       if (m.ko >= m.koTh) { m.ko = 0; m.koTh *= KO_GROW; m.stag = 0; this.emit('ko', { playerId: this.p.id }); return this.setMon('topple', KO_TIME, 'ko'); }
     }
     if (newlyBroken) return;
-    if (!m.guard && m.stag >= m.maxHp * .13 && m.state !== 'topple' && m.state !== 'roar') { m.stag = 0; this.setMon('flinch', .95); }
+    if (!m.guard && !m.hold && m.stag >= m.maxHp * .13 && m.state !== 'topple' && m.state !== 'roar') { m.stag = 0; this.setMon('flinch', .95); }
     const st = [.7, .35][m.enrStage]; if (st && m.hp / m.maxHp < st) { m.enrStage++; m.rageQ = true; }
   }
   breakPart(part) {
     this.m.broke[part] = true; this.sound('break'); this.emit('shake', { amount: .6 }); this.stop = .14;
     this.emit('break', { part });
-    this.toast('brk_' + part, 'good'); this.setMon('flinch', 1.5);
+    this.toast('brk_' + part, 'good'); if (!(this.m.hold && this.m.dur - this.m.t > 1.5)) this.setMon('flinch', 1.5);
   }
-  setMon(state, dur, toast) { const m = this.m; m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; this.hideTele(); if (toast) { this.toast(toast, 'good'); this.sound('stomp'); } this.emitMonsterState(); }
+  setMon(state, dur, toast, hold) { const m = this.m; m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); this.sound('stomp'); } this.emitMonsterState(); }
   monRoar(rage) { this.emit('roar', { rage }); const m = this.m; this.setMon('roar', 1.75); m.roared = false; if (rage) { m.enr = true; m.enrT = 40; m.rageQ = false; this.toast('enrage', 'bad'); } this.emitMonsterState(); }
   monDie() { this.emit('death'); const m = this.m; m.hp = 0; this.setMon('dead', 0); this.slow = 1.3; this.toast('slain', 'good'); this.sound('hitBig'); this.projs.length = 0; delete m.zones; this.finish(true, 4.2); }
   hideTele() { this.emit('hideTele'); }
@@ -750,8 +814,9 @@ export class Sim {
       if (target && this.players.length > 1) { if (target.id !== this.m.targetId) this.m.tgtLock = this.tick + FOCUS_HOLD * 60; for (const h of this.players) if (h === target || h.seenTick === undefined) h.seenTick = this.tick; }
       this.activeId = target?.id ?? this.activeId; this.m.targetId = this.activeId; }
     const m = this.m, d = this.def, p = this.p, s = d.scale; if (m.state === 'dead') { m.t += dt; return; }
-    const spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1), dx = p.x - m.x, dz = p.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
+    const slw = m.slw && m.slw.end > this.clock ? m.slw.f : 1, spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1) * slw, dx = p.x - m.x, dz = p.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
     m.t += dt; m.moving = 0; if (m.enr) { m.enrT -= dt; if (m.enrT <= 0) m.enr = false; }
+    if ((m.psn || m.pend || m.slw || m.cry) && this.network?.role !== 'owner' && this.elemTick(dt)) return;
     const alive = p.state !== 'dead';
     switch (m.state) {
       case 'idle': if (this.network?.role !== 'owner' && dist < 24) this.monRoar(false); break;
@@ -761,7 +826,7 @@ export class Sim {
       case 'chase': {
         if (this.network?.role === 'owner') break;
         if (m.rageQ) { this.monRoar(true); break; }
-        m.yaw = turn(m.yaw, toP, d.turn * (m.enr ? 1.25 : 1) * dt);
+        m.yaw = turn(m.yaw, toP, d.turn * (m.enr ? 1.25 : 1) * slw * dt);
         if (dist > 4.6 * s && Math.abs(ad) < 1.1) { const v = spd * dt; m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; m.walk += v; m.moving = 1; }
         m.think -= dt; if (alive && m.think <= 0) { if (!this.pickAttack(dist, ad)) m.think = .25; }
         break;
@@ -771,7 +836,7 @@ export class Sim {
         const yaw = target ? Math.atan2(target.x-m.x,target.z-m.z) : toP;
         this.updMonAtk(dt, target ? Math.hypot(target.x-m.x,target.z-m.z) : dist, yaw, target ? angDiff(yaw,m.yaw) : ad, spd); break;
       }
-      case 'flinch': case 'topple': if (m.t > m.dur) { m.think = m.state === 'topple' ? .5 : .3; m.state = 'chase'; } break;
+      case 'flinch': case 'topple': if (m.t > m.dur) { delete m.hold; m.think = m.state === 'topple' ? .5 : .3; m.state = 'chase'; } break;
     }
     if (m.kb) { m.x += m.kb.x * dt; m.z += m.kb.z * dt; const k = Math.exp(-BAT.decay * dt); m.kb.x *= k; m.kb.z *= k; if (Math.hypot(m.kb.x, m.kb.z) < .4) delete m.kb; }
     if (m.zones) this.updZones(dt);

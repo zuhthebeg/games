@@ -1,0 +1,129 @@
+// Element status effects (view only, 2026-12-14). The sim decides when an element goes off
+// and emits 'proc'; this draws it: thunder crackle and the top-grade sky bolt, fire blast and
+// the top-grade meteor, poison bubbles and venom cloud, ice frost and the frozen shell,
+// crystal glints and the spikes. Auras follow the monster for the effect's duration.
+import * as THREE from 'three';
+
+const TAU = Math.PI * 2;
+const COL = { thunder: 0xffe25a, fire: 0xff7a3a, poison: 0x8dff4a, ice: 0x9fe8ff, crystal: 0xc79bff };
+const add = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
+
+export class ElemFx {
+  constructor(scene, hunt) {
+    this.h = hunt; this.sc = scene; this.auras = []; this.jobs = [];
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    // Sky bolt: jagged segments, a white core over a yellow glow.
+    this.bolt = Array.from({ length: 14 }, (_, i) => { const o = new THREE.Mesh(box, add(i % 2 ? 0xffffff : 0xffe25a, .95)); o.visible = false; o.renderOrder = 5; scene.add(o); return o; });
+    this.boltLife = 0;
+    // Meteor: a burning rock with a glow, then a fireball where it lands.
+    this.rock = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 0), new THREE.MeshStandardMaterial({ color: 0x5a2a14, emissive: 0xff5a10, emissiveIntensity: 1.4, roughness: .8, flatShading: true }));
+    this.rockGlow = new THREE.Mesh(new THREE.SphereGeometry(2.3, 14, 10), add(0xff8a2a, .55)); this.rock.add(this.rockGlow);
+    this.rock.visible = false; scene.add(this.rock);
+    const sphere = new THREE.SphereGeometry(1, 20, 14);
+    this.balls = Array.from({ length: 3 }, () => { const o = new THREE.Mesh(sphere, add(0xff8a2a, .8)); o.visible = false; o.renderOrder = 5; scene.add(o); return { o, life: 0, max: 1, r: 1 }; });
+    // Frozen shell and venom cloud.
+    this.shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xc8f2ff, emissive: 0x2a7fb0, emissiveIntensity: .6, roughness: .05, metalness: .1, transparent: true, opacity: .45, flatShading: true, depthWrite: false }));
+    this.shell.visible = false; this.shell.renderOrder = 4; scene.add(this.shell);
+    const disc = new THREE.CircleGeometry(1, 40); disc.rotateX(-Math.PI / 2);
+    this.cloud = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ color: 0x5cff2a, transparent: true, opacity: 0, depthWrite: false }));
+    this.cloud.position.y = .07; this.cloud.visible = false; this.cloud.renderOrder = 2; scene.add(this.cloud);
+    // Crystal spikes ring.
+    const cone = new THREE.ConeGeometry(.6, 1, 5); cone.translate(0, .5, 0);
+    const cm = new THREE.MeshStandardMaterial({ color: 0xe2ccff, emissive: 0x7a3ed0, emissiveIntensity: .9, roughness: .15, flatShading: true });
+    this.spikes = Array.from({ length: 12 }, () => { const o = new THREE.Mesh(cone, cm); o.visible = false; scene.add(o); return o; });
+    this.spikeLife = 0;
+  }
+  // Monster body size (world units) for auras, the shell and the strikes.
+  body() {
+    const def = this.h.def, d = def?.dims || {}, s = def?.scale || 1, m = this.h.m;
+    const biped = !!def?.biped, h = (d.h || 2) * s, w = (d.bw || 1.3) * s, l = (d.hz || 2) * s;
+    const fz = (d.headZ || 2) * s * .25, x = m.x + Math.sin(m.yaw) * fz, z = m.z + Math.cos(m.yaw) * fz;
+    return biped ? { x: m.x, z: m.z, y: h, rx: w * 1.4, ry: h * 1.15, rz: w * 1.4, yaw: m.yaw } : { x, z, y: h * .6, rx: w * 1.6, ry: h * .85, rz: l * 1.5, yaw: m.yaw };
+  }
+  proc(e) {
+    const H = this.h, b = this.body(), c = COL[e.elem] || 0xffffff;
+    if (e.dur > 0) this.auras.push({ elem: e.elem, grade: e.grade, left: e.dur, max: e.dur });
+    H.rings?.spawn(b.x, .12, b.z, c, Math.max(b.rx, b.rz) * 1.6, .55);
+    H.burst(e.elem, b.x, b.y, b.z, e.grade === 3 ? 26 : 16, 7, .7, 3);
+    if (e.elem === 'thunder' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.skyBolt() });
+    if (e.elem === 'fire') { if (e.grade === 3) this.meteor(e.delay); else this.ball(b.x, b.y, b.z, Math.max(b.rx, b.rz) * (e.grade === 2 ? 1.5 : 1.2), .45); }
+    if (e.elem === 'crystal' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.spikeRing() });
+    if (e.elem === 'ice' && e.grade === 3) { this.shellLeft = e.dur; }
+    if (e.elem === 'poison' && e.grade === 3) { this.cloudLeft = e.dur; this.cloudMax = e.dur; }
+    H.shake = Math.max(H.shake || 0, e.grade === 3 ? .6 : .25);
+  }
+  ball(x, y, z, r, life) { const s = this.balls.find((q) => q.life <= 0) || this.balls[0]; s.o.position.set(x, y, z); s.r = r; s.life = s.max = life; s.o.visible = true; }
+  skyBolt() {
+    const H = this.h, b = this.body(); let px = b.x, py = 46, pz = b.z;
+    const n = this.bolt.length / 2;
+    for (let i = 0; i < n; i++) {
+      const k = (i + 1) / n, y = i === n - 1 ? b.y : 46 * (1 - k) + b.y * k, x = b.x + (i === n - 1 ? 0 : (Math.random() - .5) * 3.2), z = b.z + (i === n - 1 ? 0 : (Math.random() - .5) * 3.2);
+      for (let j = 0; j < 2; j++) { const o = this.bolt[i * 2 + j], w = j ? .28 : .9; o.position.set((px + x) / 2, (py + y) / 2, (pz + z) / 2); o.lookAt(x, y, z); o.scale.set(w, w, Math.hypot(x - px, y - py, z - pz) + .3); o.visible = true; }
+      px = x; py = y; pz = z;
+    }
+    this.boltLife = .38; H.ui?.flash?.();
+    H.rings?.spawn(b.x, .12, b.z, 0xffffff, 7, .5); H.rings?.spawn(b.x, .12, b.z, COL.thunder, 10, .7);
+    H.burst('thunder', b.x, b.y, b.z, 30, 10, .8, 4); H.burst('spark', b.x, .3, b.z, 20, 8, .5);
+    H.shake = Math.max(H.shake || 0, 1); H.fovPunch = Math.max(H.fovPunch || 0, 2.4);
+  }
+  meteor(delay) {
+    const b = this.body(); this.met = { t: 0, d: Math.max(.2, delay), from: new THREE.Vector3(b.x + 14, 40, b.z - 10), to: new THREE.Vector3(b.x, b.y * .6, b.z) };
+    this.rock.position.copy(this.met.from); this.rock.visible = true;
+  }
+  spikeRing() {
+    const H = this.h, b = this.body(), R = Math.max(b.rx, b.rz) * 1.05, n = this.spikes.length;
+    this.spikes.forEach((o, i) => { const a = i / n * TAU; o.position.set(b.x + Math.sin(a) * R, 0, b.z + Math.cos(a) * R); o.rotation.set(Math.cos(a) * -.45, 0, Math.sin(a) * .45); o.userData.h = b.ry * (1.4 + (i % 3) * .35); o.visible = true; });
+    this.spikeLife = 1.4; H.burst('crystal', b.x, .5, b.z, 30, 9, .8, 6); H.rings?.spawn(b.x, .12, b.z, COL.crystal, R * 1.6, .6);
+    H.shake = Math.max(H.shake || 0, .8);
+  }
+  update(dt) {
+    const H = this.h; if (!H.m) return;
+    for (const j of this.jobs) { j.at -= dt; if (j.at <= 0) j.run(); }
+    this.jobs = this.jobs.filter((j) => j.at > 0);
+    const b = this.body();
+    // Auras: particles around the body while the effect lasts.
+    for (const a of this.auras) {
+      a.left -= dt; if (dt <= 0) continue;
+      const r = () => (Math.random() - .5) * 2, x = b.x + r() * b.rx, y = Math.max(.3, b.y + r() * b.ry * .8), z = b.z + r() * b.rz;
+      if (a.elem === 'thunder' && Math.random() < .55) H.burst('thunder', x, y, z, 2, 6, .18, 0);
+      else if (a.elem === 'poison' && Math.random() < .35) H.burst('poison', x, y, z, 1, 1.2, .9, -2.5);
+      else if (a.elem === 'ice' && Math.random() < .3) H.burst('ice', x, y + b.ry * .5, z, 1, .8, 1, 3);
+      else if (a.elem === 'crystal' && Math.random() < .25) H.burst('crystal', x, y, z, 1, 1, .6, -1);
+    }
+    this.auras = this.auras.filter((a) => a.left > 0);
+    // Sky bolt flicker.
+    if (this.boltLife > 0) { this.boltLife -= dt; const on = this.boltLife > 0 && (this.boltLife > .26 || Math.floor(this.boltLife * 40) % 2 === 0); for (const o of this.bolt) o.visible = on; }
+    // Meteor fall, then the impact.
+    if (this.met) {
+      const M = this.met; M.t += dt; const k = Math.min(1, M.t / M.d);
+      this.rock.position.lerpVectors(M.from, M.to, k * k); this.rock.rotation.x += dt * 6; this.rock.rotation.z += dt * 4;
+      if (dt > 0) H.burst('fire', this.rock.position.x, this.rock.position.y + 1, this.rock.position.z, 3, 2, .6, -2);
+      if (k >= 1) {
+        this.rock.visible = false; this.met = null;
+        const R = Math.max(b.rx, b.rz) * 2.2; this.ball(b.x, b.y * .5, b.z, R, .7); this.ball(b.x, b.y * .5, b.z, R * .55, .45);
+        H.rings?.spawn(b.x, .12, b.z, COL.fire, R * 1.8, .8); H.rings?.spawn(b.x, .12, b.z, 0xffffff, R, .4);
+        H.burst('fire', b.x, b.y, b.z, 40, 14, 1, 6); H.burst('dust', b.x, .3, b.z, 24, 9, .9);
+        H.ui?.flash?.(); H.shake = Math.max(H.shake || 0, 1.1); H.fovPunch = Math.max(H.fovPunch || 0, 2.6);
+      }
+    }
+    for (const s of this.balls) if (s.life > 0) { s.life -= dt; const k = Math.max(0, s.life / s.max); s.o.scale.setScalar(s.r * (1.15 - k * .75)); s.o.material.opacity = .85 * k; if (s.life <= 0) s.o.visible = false; }
+    // Frozen shell: grows in, holds, then shatters.
+    if (this.shellLeft > 0) {
+      this.shellLeft -= dt; const sh = this.shell; sh.visible = true; sh.position.set(b.x, b.y, b.z); sh.rotation.y = b.yaw;
+      const g = Math.min(1, (sh.userData.t = (sh.userData.t || 0) + dt) / .25); sh.scale.set(b.rx * g, b.ry * g, b.rz * g);
+      if (this.shellLeft <= 0) { sh.visible = false; sh.userData.t = 0; H.burst('ice', b.x, b.y, b.z, 34, 10, .9, 9); H.rings?.spawn(b.x, .12, b.z, COL.ice, Math.max(b.rx, b.rz) * 1.5, .5); }
+    }
+    if (H.m.state === 'dead' && this.shellLeft > 0) this.shellLeft = Math.min(this.shellLeft, .01);
+    // Venom cloud on the ground around the beast.
+    if (this.cloudLeft > 0) {
+      this.cloudLeft -= dt; const c = this.cloud, k = Math.min(1, (this.cloudMax - this.cloudLeft) / .4) * Math.min(1, this.cloudLeft / .8);
+      c.visible = this.cloudLeft > 0; c.position.x = b.x; c.position.z = b.z; c.scale.setScalar(Math.max(b.rx, b.rz) * 1.9); c.material.opacity = .32 * k;
+      if (dt > 0 && Math.random() < .5) { const a = Math.random() * TAU, rr = Math.random() * Math.max(b.rx, b.rz) * 1.8; H.burst('poison', b.x + Math.sin(a) * rr, .4, b.z + Math.cos(a) * rr, 1, 1.5, 1.2, -1.5); }
+    }
+    // Crystal spikes burst out, hold, then sink.
+    if (this.spikeLife > 0) {
+      this.spikeLife -= dt; const t = 1.4 - this.spikeLife, up = Math.min(1, t / .12), down = Math.min(1, this.spikeLife / .35);
+      for (const o of this.spikes) { o.scale.set(1, Math.max(.01, o.userData.h * up * down), 1); if (this.spikeLife <= 0) o.visible = false; }
+    }
+  }
+}

@@ -192,15 +192,24 @@ Object.assign(D['zh-TW'], { look_next: '下一階外觀', look_2: '肩甲', look
 Object.assign(D.ko, { el_none: '속성 없음', el_raw: '무속성', el_poison: '독', el_ice: '얼음', el_thunder: '번개', el_fire: '불', el_crystal: '수정',
   rank_n: '{n}단계', f_now: '지금', f_forge: '만들기', f_strong: '효과 좋은 상대', f_raw_all: '모든 몬스터에 피해 +5%', f_iron: '속성 없는 기본 무기', f_need_prev: '{n}단계 무기가 먼저 필요해요',
   f_tree_hint: '한 단계 아래 무기만 있으면 어느 속성 갈래로든 만들 수 있어요. 만든 무기는 그대로 남아서 사냥감에 맞게 바꿔 낄 수 있어요. 약점 속성은 피해 +30%, 내성 속성은 −20%.',
-  qi_elem: '약점 속성', qi_resist: '내성 속성', qi_el_good: '속성 유리', qi_el_bad: '속성 불리', qi_rec_up: '이상', r_elem: '속성 적중' });
+  qi_elem: '약점 속성', qi_resist: '내성 속성', qi_el_good: '속성 유리', qi_el_bad: '속성 불리', qi_rec_up: '이상', r_elem: '속성 적중',
+  st_thunder: '마비!', st_thunder3: '낙뢰! 하늘에서 벼락', st_poison: '독!', st_poison3: '맹독 구름!', st_fire: '폭발!', st_fire3: '메테오!', st_ice: '둔화!', st_ice3: '완전 빙결!', st_crystal: '수정 공명! 부위 파괴 쉬워짐', st_crystal3: '수정 가시 폭발!',
+  g_1: '하급', g_2: '상급', g_3: '최고급', fx: '속성 효과', fx_top: '최고급(11단계~)', r_procs: '속성 발동',
+  fx_thunder: '쌓이면 몬스터가 마비돼요', fx3_thunder: '마비 + 하늘에서 벼락이 떨어져요', fx_poison: '쌓이면 독으로 계속 피해를 줘요', fx3_poison: '맹독 구름으로 더 큰 지속 피해', fx_fire: '쌓이면 폭발해요', fx3_fire: '폭발 + 하늘에서 메테오가 떨어져요', fx_ice: '쌓이면 몬스터가 느려져요', fx3_ice: '몬스터를 통째로 얼려 멈춰요', fx_crystal: '쌓이면 부위 파괴가 쉬워져요', fx3_crystal: '땅에서 수정 가시가 솟아 부위를 부숴요', fx_up: '상급은 효과가 더 강하고 더 빨리 쌓여요' });
 Object.assign(D.en, { el_none: 'No element', el_raw: 'Raw', el_poison: 'Poison', el_ice: 'Ice', el_thunder: 'Thunder', el_fire: 'Fire', el_crystal: 'Crystal',
   rank_n: 'Rank {n}', f_now: 'now', f_forge: 'Forge', f_strong: 'Strong against', f_raw_all: '+5% damage against every monster', f_iron: 'The plain starting weapon', f_need_prev: 'Needs a rank {n} weapon first',
   f_tree_hint: 'Any weapon one rank lower can be forged into any element line. Forged weapons stay, so you can switch to suit the hunt. A weak element deals +30%, a resisted one -20%.',
-  qi_elem: 'Weak to', qi_resist: 'Resists', qi_el_good: 'Element fits', qi_el_bad: 'Element resisted', qi_rec_up: 'or higher', r_elem: 'Element hits' });
+  qi_elem: 'Weak to', qi_resist: 'Resists', qi_el_good: 'Element fits', qi_el_bad: 'Element resisted', qi_rec_up: 'or higher', r_elem: 'Element hits',
+  st_thunder: 'Paralyzed!', st_thunder3: 'Skyfall bolt!', st_poison: 'Poisoned!', st_poison3: 'Venom cloud!', st_fire: 'Blast!', st_fire3: 'Meteor!', st_ice: 'Slowed!', st_ice3: 'Frozen solid!', st_crystal: 'Crystal resonance! Parts break easier', st_crystal3: 'Crystal spikes!',
+  g_1: 'Low', g_2: 'High', g_3: 'Top', fx: 'Element effect', fx_top: 'Top grade (rank 11+)', r_procs: 'Element procs',
+  fx_thunder: 'Builds up to paralyze the monster', fx3_thunder: 'Paralysis + a bolt from the sky', fx_poison: 'Builds up to poison it over time', fx3_poison: 'A venom cloud for heavier poison', fx_fire: 'Builds up to explode', fx3_fire: 'Blast + a meteor from the sky', fx_ice: 'Builds up to slow the monster', fx3_ice: 'Freezes the monster solid', fx_crystal: 'Builds up to make parts break easier', fx3_crystal: 'Crystal spikes burst up and break parts', fx_up: 'High grade is stronger and builds up faster' });
 Object.assign(D['zh-TW'], { el_none: '無屬性', el_raw: '物理', el_poison: '毒', el_ice: '冰', el_thunder: '雷', el_fire: '火', el_crystal: '晶',
   rank_n: '{n}階', f_now: '目前', f_forge: '鍛造', f_strong: '有效對象', f_raw_all: '對所有魔物傷害 +5%', f_iron: '無屬性的基本武器', f_need_prev: '需要先有{n}階武器',
   f_tree_hint: '只要有低一階的武器，就能鍛造任何屬性分支。打造過的武器會保留，可依獵物隨時更換。弱點屬性傷害 +30%，抗性屬性 -20%。',
-  qi_elem: '弱點屬性', qi_resist: '抗性屬性', qi_el_good: '屬性有利', qi_el_bad: '屬性不利', qi_rec_up: '以上', r_elem: '屬性命中' });
+  qi_elem: '弱點屬性', qi_resist: '抗性屬性', qi_el_good: '屬性有利', qi_el_bad: '屬性不利', qi_rec_up: '以上', r_elem: '屬性命中',
+  st_thunder: '麻痺！', st_thunder3: '天降落雷！', st_poison: '中毒！', st_poison3: '劇毒雲！', st_fire: '爆炸！', st_fire3: '隕石！', st_ice: '減速！', st_ice3: '完全冰凍！', st_crystal: '水晶共鳴！部位更易破壞', st_crystal3: '水晶尖刺爆發！',
+  g_1: '下級', g_2: '上級', g_3: '最上級', fx: '屬性效果', fx_top: '最上級（11階起）', r_procs: '屬性發動',
+  fx_thunder: '累積後使怪物麻痺', fx3_thunder: '麻痺 + 天降落雷', fx_poison: '累積後持續造成毒傷', fx3_poison: '劇毒雲帶來更強的持續傷害', fx_fire: '累積後爆炸', fx3_fire: '爆炸 + 天降隕石', fx_ice: '累積後使怪物減速', fx3_ice: '將怪物整個冰凍', fx_crystal: '累積後部位更容易破壞', fx3_crystal: '地面竄出水晶尖刺破壞部位', fx_up: '上級效果更強、累積更快' });
 // Hunt challenges (2026-12-13).
 Object.assign(D.ko, { goals: '도전 과제', g_win: '토벌', g_break: '{p} 파괴', g_clean: '기절 없이 토벌', g_new: '달성!', medal: '사냥 훈장', medal_get: '{m} 사냥 훈장 획득' });
 Object.assign(D.en, { goals: 'Challenges', g_win: 'Slay it', g_break: 'Break the {p}', g_clean: 'Slay without fainting', g_new: 'Done!', medal: 'Hunt medal', medal_get: '{m} hunt medal earned' });

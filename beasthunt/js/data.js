@@ -506,6 +506,23 @@ export function elemMult(mon, elem) {
   if (elem === 'raw') return RAW_BONUS;
   return ELEM_WEAK[mon]?.[elem] ?? 1;
 }
+// Element status (2026-12-14). Every hit of an element weapon builds that element on the
+// monster; when the build-up passes its threshold the effect goes off and the next threshold
+// grows. The weapon's rank sets the grade: low (1-5), high (6-10), top (11+). A monster weak to
+// the element builds it faster, a resisting one slower. Amounts are shares of the monster's
+// max HP so they scale with every monster and party size.
+export const ELEM_FX = Object.freeze({ thr: .14, grow: 1.4, gain: [1, 1.15, 1.3] });
+export const ELEM_EFFECT = Object.freeze({
+  thunder: [{ para: 2.2 }, { para: 2.8 }, { para: 3.2, bolt: .045 }],
+  poison: [{ dps: .003, dur: 12 }, { dps: .004, dur: 14 }, { dps: .0055, dur: 15, cloud: 1 }],
+  fire: [{ blast: .025 }, { blast: .04 }, { blast: .02, meteor: .07 }],
+  ice: [{ slow: .55, dur: 8 }, { slow: .45, dur: 10 }, { slow: .45, dur: 10, freeze: 3.4 }],
+  crystal: [{ brk: 1.5, dur: 10 }, { brk: 1.8, dur: 12 }, { brk: 1.8, dur: 12, spikes: .04 }],
+});
+export function elemGrade(rank) { return rank >= 11 ? 3 : rank >= 6 ? 2 : 1; }
+export function elemEffect(elem, rank) { return ELEM_EFFECT[elem]?.[elemGrade(rank) - 1] || null; }
+// Build-up factor from the monster's attitude to the element.
+export function elemGain(mon, elem) { const v = ELEM_WEAK[mon]?.[elem] ?? 1; return v >= 1.3 ? 1.35 : v > 1 ? 1.15 : v < 1 ? .6 : 1; }
 // The element the monster is most weak to (for the quest brief), and what it resists.
 export function monsterElems(mon) {
   const e = Object.entries(ELEM_WEAK[mon] || {});

@@ -1,15 +1,15 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261213bh42';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261214bh43';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261213bh42';
+import { Coop } from './net/coop.js?v=20261214bh43';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261213bh42';
+import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade } from 'bh/data';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261214bh43';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261213bh42';
-import { attachHuntDebug } from './hunt-debug.js?v=20261213bh42';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261213bh42';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261214bh43';
+import { attachHuntDebug } from './hunt-debug.js?v=20261214bh43';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261214bh43';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -161,10 +161,16 @@ function forgeTree(k) {
       if (!n) return '<span class="nd none"></span>';
       const st = own.includes(id) ? 'own' : canForgeFrom(own, id) ? (payable(n) ? 'can' : 'next') : 'lock';
       const cn = FORGE[e === 'raw' && r === 2 ? 'iron1' : e + (r - 1)] ? ' cn' : '';
-      return `<button class="nd e-${n.elem} ${st}${id === eq ? ' eq' : ''}${id === sel ? ' sel' : ''}${cn}" data-node="${id}" title="${nodeName(id, k)} · ${rankN(r)}">${EL_ICON[n.elem]}</button>`;
+      return `<button class="nd e-${n.elem} ${st} g${elemGrade(r)}${id === eq ? ' eq' : ''}${id === sel ? ' sel' : ''}${cn}" data-node="${id}" title="${nodeName(id, k)} · ${rankN(r)}">${EL_ICON[n.elem]}</button>`;
     }).join('') + '</div>';
   }
   return `<div class="tree">${head}${rows}</div>` + nodeDetail(k, sel) + `<p class="fhint">${t('f_tree_hint')}</p>`;
+}
+// Element effect of a node and its grade; top grade names its sky strike.
+function fxLine(n) {
+  if (!ELEM_EFFECT[n.elem]) return '';
+  const g = elemGrade(n.rank), top = `<br><small class="fx3">${t('fx_top')}: ${t('fx3_' + n.elem)}</small>`;
+  return `<br><span class="fxl g${g}">${t('fx')} · ${t('g_' + g)}: ${t((g === 3 ? 'fx3_' : 'fx_') + n.elem)}</span>` + (g === 3 ? '' : (g === 2 ? '' : `<br><small>${t('fx_up')}</small>`) + top);
 }
 function nodeDetail(k, id) {
   const n = FORGE[id], own = save.wo[k], owned = own.includes(id), eq = save.we[k] === id;
@@ -173,7 +179,7 @@ function nodeDetail(k, id) {
   const act = eq ? `<span class="mx">${t('equipped')}</span>` : owned ? `<button class="up" data-equip="${id}">${t('equip')}</button>`
     : canForgeFrom(own, id) ? `<button class="up" data-forge="${id}" ${payable(n) ? '' : 'disabled'}>${t('f_forge')}</button>` : `<span class="mx lk">${t('f_need_prev').replace('{n}', n.rank - 1)}</span>`;
   return `<div class="fr nd-d"><div class="fh"><b>${EL_ICON[n.elem]} ${nodeName(id, k)}</b><span class="tier">${rankN(n.rank)} · ${elName(n.elem)}</span></div>
-    <div class="fs">${t('atk')} ${ATK[n.rank - 1]}${eq ? '' : ` (${t('f_now')} ${ATK[save.w[k] - 1]})`}<br>${t('f_strong')}: ${vs}</div><div class="fc">${cost}</div>${act}</div>`;
+    <div class="fs">${t('atk')} ${ATK[n.rank - 1]}${eq ? '' : ` (${t('f_now')} ${ATK[save.w[k] - 1]})`}<br>${t('f_strong')}: ${vs}${fxLine(n)}</div><div class="fc">${cost}</div>${act}</div>`;
 }
 function nextWeapon(k) {
   const own = save.wo[k], top = topRank(k), name = t('w_' + k);
@@ -378,7 +384,7 @@ $('coop').onclick = () => { if (coop || practice) return; coop = new Coop({save,
 
 // ---------- hunt HUD ----------
 const ui = {
-  el: { hp: $('hpFill'), hpHeal: $('hpHeal'), st: $('stFill'), mon: $('monFill'), timer: $('timer'), potions: $('potions'), carts: $('carts'), rage: $('rage'), lock: $('lockBtn'), charge: $('charge'), chargeFill: $('chargeFill') },
+  el: { hp: $('hpFill'), hpHeal: $('hpHeal'), st: $('stFill'), mon: $('monFill'), timer: $('timer'), potions: $('potions'), carts: $('carts'), rage: $('rage'), elb: $('elb'), elIco: $('elIco'), elFill: $('elFill'), lock: $('lockBtn'), charge: $('charge'), chargeFill: $('chargeFill') },
   setMon(mon, hr, size) { $('monName').textContent = t('mon_' + mon) + (size ? ' · ' + sizeLabel(size) : ''); $('rage').textContent = t('rage'); },
   toast(key, kind, mon) { const e = $('toast'); e.textContent = mon ? tx(key + '_' + mon, key) : t(key); e.className = ''; void e.offsetWidth; e.className = 'show ' + (kind || ''); },
   dmg(ndc, n, cls) {
@@ -486,6 +492,7 @@ function onHuntEnd(res) {
     [t('r_breaks'), broken.length ? broken.map((k) => partName(q.mon, k)).join(', ') : t('none')], [t('r_topples'), st.topples],
     [t('r_damage'), st.damage.toLocaleString() + (st.hits ? ' · ' + t('r_weak') + ' ' + Math.round(st.weak / st.hits * 100) + '%' : '')]];
   if (st.elem) rows.push([t('r_elem'), st.elem + ' · ' + Math.round(st.elem / Math.max(1, st.hits) * 100) + '%']);
+  if (st.procs) rows.push([t('r_procs'), st.procs]);
   if (Number.isFinite(q.size)) rows.push([t('r_size'), sizeLabel(q.size) + (sizeRec ? ' · ' + t(sizeRec) : '')]);
   if (res.win && !trial) { rows.push([t('reward'), q.shards + ' ' + t('currency')], [t('gold'), '+' + q.gold]); }
   $('resRows').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');

@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261213bh42';
-import {moveIdOf} from '../data.js?v=20261213bh42';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261213bh42';
+import {Sim,FIXED_DT} from '../sim.js?v=20261214bh43';
+import {moveIdOf} from '../data.js?v=20261214bh43';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261214bh43';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261213bh42';
+import {GuestReplication} from './replication.js?v=20261214bh43';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -31,12 +31,13 @@ export class GuestSession {
       }
       return accepted;
     }
-    if(!['resumeAnchor','full','carts','monster','break','end'].includes(p.type) || from!==this.host || p.seq<=this.hostSeq)return false;
+    if(!['resumeAnchor','full','carts','monster','break','proc','end'].includes(p.type) || from!==this.host || p.seq<=this.hostSeq)return false;
     const s=this.sim,v=p.payload;
     if(p.type==='monster' && (!Number.isFinite(v.startTick) || !v.monster ||
       !Number.isFinite(v.monster.x) || !Number.isFinite(v.monster.z) ||
       (v.monster.state==='atk' && !v.monster.atk)))return false;
-    if(['break','end'].includes(p.type) && !Number.isFinite(v.startTick))return false;
+    if(['break','proc','end'].includes(p.type) && !Number.isFinite(v.startTick))return false;
+    if(p.type==='proc' && (!['poison','ice','thunder','fire','crystal'].includes(v.elem) || ![1,2,3].includes(v.grade) || ![v.x,v.y,v.z,v.delay,v.dur].every(Number.isFinite)))return false;
     if(p.type==='carts' && (!Number.isInteger(v.carts) || v.carts<0 || v.carts>3))return false;
     if(p.type==='resumeAnchor')return this.anchor(v,p,nowMs);
     if(p.type==='full' && v.hard)return this.hardFull(v,p,nowMs);
@@ -61,7 +62,7 @@ export class GuestSession {
     if(p.type==='carts') {this.authorityCarts=Math.max(this.authorityCarts,v.carts);s.carts=this.authorityCarts;return true;}
     if(p.type==='end' && this.recovery){this.terminal(v);return true;}
     if(this.recovery?.phase!=='buffer' && this.recovery && p.type==='monster'){this.recoveryMetrics.discardedEvents++;return true;}
-    if(['monster','end','break'].includes(p.type)) {
+    if(['monster','end','break','proc'].includes(p.type)) {
       this.pending.push(p);return true;
     }
     return false;
@@ -204,6 +205,7 @@ export class GuestSession {
       const packet=this.pending.shift(),e=packet.payload;
       if(packet.type==='monster')s.receiveMonsterEvent(e,viewTick);
       else if(packet.type==='break')this.presentation.push({type:'break',part:e.part});
+      else if(packet.type==='proc')this.presentation.push({type:'proc',elem:e.elem,grade:e.grade,x:e.x,y:e.y,z:e.z,delay:Math.min(2,Math.max(0,e.delay)),dur:Math.min(20,Math.max(0,e.dur)),playerId:e.playerId});
       else if(packet.type==='end' && !s.over) {
         s.time=e.time;this.authorityCarts=Math.max(this.authorityCarts,e.carts);s.carts=this.authorityCarts;s.m.broke={...e.broke};
         if(e.win){s.m.hp=0;s.m.state='dead';s.projs.length=0;}

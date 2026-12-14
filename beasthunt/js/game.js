@@ -1,22 +1,24 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261213bh42';
+import {buildMonsterActor} from './monster-actor.js?v=20261214bh43';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261213bh42';
-import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook } from 'bh/data';
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261213bh42';
+import { VERSION } from './net/protocol.js?v=20261214bh43';
+import { WTYPES, TIME_LIMIT, MAX_CARTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL } from 'bh/data';
+const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh43';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261213bh42';
-import { hammerSwingAt } from './hammer-timing.js?v=20261213bh42';
-import { lanceTipPair } from './lance-motion.js?v=20261213bh42';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh43';
+import { hammerSwingAt } from './hammer-timing.js?v=20261214bh43';
+import { lanceTipPair } from './lance-motion.js?v=20261214bh43';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261213bh42';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261213bh42';
+import { GSSoundView } from './gs-sound.js?v=20261214bh43';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh43';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261213bh42';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh43';
 import { t as tr } from 'bh/i18n';
+import { ElemFx } from './elem-fx.js?v=20261214bh43';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -39,7 +41,7 @@ export class Hunt {
   constructor(renderer, quest, save, ui, input, onEnd, session = null, practice = null) {
     this.r = renderer; this.q = quest; this.save = save; this.ui = ui; this.in = input; this.onEnd = onEnd;
     // Local presentation tally for the result card; never enters sim state or the wire.
-    this.stats = { damage: 0, hits: 0, weak: 0, topples: 0, elem: 0 };
+    this.stats = { damage: 0, hits: 0, weak: 0, topples: 0, elem: 0, procs: 0 };
     this.practice = practice; this.session = session;
     // quest.size is this hunt's monster size (main.js rolls one per solo hunt; coop brings the plan's); ?debug=1&size= forces one.
     const forced = /[?&]debug=1/.test(location.search) ? Number(/[?&]size=([\d.]+)/.exec(location.search)?.[1]) : NaN;
@@ -102,7 +104,7 @@ export class Hunt {
       const m = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xfff3c4 })), glow = new THREE.Mesh(sg2, new THREE.MeshBasicMaterial({ color: 0xffe39a, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending }));
       glow.name = 'arrow-streak'; m.add(glow); m.visible = false; sc.add(m); this.arrowPool.push(m);
     }
-    this.slashes = new SlashMarks(sc); this.rings = new ShockRings(sc); ensureFxStyle();
+    this.slashes = new SlashMarks(sc); this.rings = new ShockRings(sc); ensureFxStyle(); this.elemFx = new ElemFx(sc, this);
     // Zones of the later monsters: ground discs, expanding rings and falling globs.
     const zm = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
     const disc = flat(new THREE.CircleGeometry(1, 40)), ring = flat(new THREE.RingGeometry(.86, 1, 64)), edge = flat(new THREE.RingGeometry(.93, 1, 48));
@@ -182,7 +184,7 @@ export class Hunt {
         case 'toast': this.ui.toast(e.key, e.kind, this.q?.mon); if (e.key === 'topple' || e.key === 'ko') this.stats.topples++; break;
         case 'ko': case 'batKO': this.koFx?.(e); break;
         case 'flash': this.ui.flash(); break;
-        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); { const el = / el-(\w+)/.exec(e.cls || '')?.[1]; if (el && this.pm[el]) this.burst(el, e.x, e.y - .4, e.z, 8, 5.5, .45); } if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls?.startsWith('weak')) this.stats.weak++; if (/ el( |$)/.test(e.cls || '')) this.stats.elem++; this.weaponHitFeel(e); } break;
+        case 'hit': this.ui.dmg(new THREE.Vector3(e.x,e.y,e.z).project(this.cam),e.damage,e.cls); { const el = / el-(\w+)/.exec(e.cls || '')?.[1]; if (el && this.pm[el]) this.burst(el, e.x, e.y - .4, e.z, 8, 5.5, .45); } if (e.playerId === this.localId && e.cls?.startsWith('proc')) this.stats.damage += e.damage; else if (e.playerId === this.localId) { this.stats.damage += e.damage; this.stats.hits++; if (e.cls?.startsWith('weak')) this.stats.weak++; if (/ el( |$)/.test(e.cls || '')) this.stats.elem++; this.weaponHitFeel(e); } break;
         case 'shake': this.shake = Math.max(this.shake,e.amount); break;
         case 'burst': this.burst(...e.args); break;
         case 'chanceBurst': if (Math.random() < e.chance) this.burst(...e.args); break;
@@ -192,6 +194,7 @@ export class Hunt {
         case 'respawn': if (e.playerId === this.localId) this.cy = 0; break;
         case 'just': if (e.playerId === this.localId) this.justFx(e); break;
         case 'counter': if (e.playerId === this.localId) this.counterFx(e); break;
+        case 'proc': this.elemFx?.proc(e); if (e.playerId === this.localId) this.stats.procs++; break;
         case 'break': this.breakVisual(e.part); if(this.session)this.gsSound.event({type:'sound',name:'break'},this.p,this.p); break;
         case 'result': sfx(e.result.win ? 'win' : 'fail'); this.onEnd(e.result); break;
       }
@@ -505,7 +508,7 @@ export class Hunt {
     { const kb = this.sim.m?.kb; if (kb && dt > 0 && Math.random() < .7) { const v = Math.hypot(kb.x, kb.z), w = (this.def?.dims?.bw || 1.2) * (this.def?.scale || 1); this.burst('dust', this.sim.m.x + (Math.random() - .5) * w, .15, this.sim.m.z + (Math.random() - .5) * w, 2, 2 + v * .2, .55); } }
     for (const b of this.debris || []) if (!b.rest) { b.vy -= 18 * dt; const o = b.m.position; o.x += b.vx * dt; o.y += b.vy * dt; o.z += b.vz * dt; b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt; if (o.y < .12) { o.y = .12; if (b.vy < -2.5) { b.vy *= -.28; b.vx *= .5; b.vz *= .5; b.rx *= .4; b.rz *= .4; } else b.rest = true; } }
     for (const q of this.parts) if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; const o = q.m.position; o.x += q.vx * dt; o.y += q.vy * dt; o.z += q.vz * dt; if (o.y < .05) { o.y = .05; q.vy *= -.3; } const k = q.life / q.max; q.m.scale.setScalar(Math.max(.01, k) * 1.2); q.m.rotation.x += dt * 9; if (q.life <= 0) q.m.visible = false; }
-    this.arena.update(dt,this.clock); this.syncModels(dt);
+    this.elemFx?.update(dt); this.arena.update(dt,this.clock); this.syncModels(dt);
     const alpha = this.ticker.alpha;
     const p0 = this.previous.players.find(p => p.id === this.localId) || this.p;
     const p = interpolatePose(p0,this.p,alpha), m = interpolatePose(this.previous.m,this.m,alpha);
@@ -695,6 +698,10 @@ export class Hunt {
     e.timer.textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
     e.potions.textContent = p.potions; e.carts.textContent = (MAX_CARTS - this.carts);
     e.rage.hidden = !m.enr; e.lock.classList.toggle('on', this.lock);
+    // Element build-up toward the next proc (the guest's copy of the monster has none).
+    if (e.elb) { const el = p.elem, on = !!ELEM_EFFECT[el] && this.sim.network?.role !== 'owner' && m.state !== 'dead';
+      e.elb.hidden = !on; if (on) { const thr = m.et?.[el] ?? m.maxHp * ELEM_FX.thr, k = clamp((m.eb?.[el] || 0) / thr, 0, 1);
+        e.elFill.style.width = (k * 100) + '%'; if (e.elb.dataset.el !== el) { e.elb.dataset.el = el; e.elIco.textContent = EL_GLYPH[el]; e.elb.style.setProperty('--elc', '#' + ELEM_COL[el].toString(16).padStart(6, '0')); } e.elb.classList.toggle('full', k > .85); } }
     const ch = p.state === 'charge'; e.charge.hidden = !ch; if (ch) { const sa = this.W.heavy.spinAt, spinning = sa && p.t >= sa, fr = spinning ? clamp((p.t - sa) / this.W.bat.spinFull, 0, 1) : clamp(p.t / this.W.heavy.charge, 0, 1); e.chargeFill.style.width = fr * 100 + '%'; e.chargeFill.className = spinning ? 'lv3' : 'lv' + Math.floor(fr * 3 + .001); }
   }
   stopAudio() { this.weaponSound?.suspend(); stopAllGS(); }

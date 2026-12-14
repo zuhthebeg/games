@@ -1,8 +1,8 @@
-import {Sim} from '../sim.js?v=20261213bh42';
-import {MAX_CARTS} from '../data.js?v=20261213bh42';
-import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261213bh42';
-import {HostReplication,GuestReplication} from './replication.js?v=20261213bh42';
-import {HitClaims} from './claims.js?v=20261213bh42';
+import {Sim} from '../sim.js?v=20261214bh43';
+import {MAX_CARTS} from '../data.js?v=20261214bh43';
+import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261214bh43';
+import {HostReplication,GuestReplication} from './replication.js?v=20261214bh43';
+import {HitClaims} from './claims.js?v=20261214bh43';
 // Renderer-free world authority. Even the host's own hunter is an owner peer.
 export class HostSession {
   constructor({quest,roster,seed=1,hunt,host,transport}) {
@@ -108,6 +108,7 @@ export class HostSession {
     for(const e of s.drainEvents()) {
       if(e.type==='monsterState')this.event('monster',e);
       else if(e.type==='break')this.event('break',{part:e.part,startTick:s.tick});
+      else if(e.type==='proc')this.event('proc',{elem:e.elem,grade:e.grade,x:e.x,y:e.y,z:e.z,delay:e.delay,dur:e.dur,playerId:e.playerId,startTick:s.tick});
     }
     if(s.over && !this.ended) {
       this.ended=true;this.event('end',{win:s.win,broke:{...s.m.broke},time:s.time,carts:s.carts,delay:s.endT,startTick:s.tick});
