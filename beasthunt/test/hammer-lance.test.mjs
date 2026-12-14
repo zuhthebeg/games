@@ -200,3 +200,31 @@ test('hammer whoosh plays as the downswing starts, not as the wind-up begins', a
   v.update(p, p); p.t = hammerSwingAt(cur) - .02; v.update(p, p); assert.equal(played.length, 0);
   p.t = hammerSwingAt(cur) + .01; v.update(p, p); assert.equal(played.length, 1); p.t += .05; v.update(p, p); assert.equal(played.length, 1);
 });
+
+test('hammer head has weight: it trails the hands, meets the hit, kicks back and the knees take it (2026-12-14)', async () => {
+  const { hammerPose, hammerWeight, HM_WEIGHT } = await import('../js/hammer-motion.js');
+  const { hammerSwingAt } = await import('../js/hammer-timing.js');
+  const { WTYPES } = await import('../js/data.js');
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const cur = WTYPES.hm.heavy, sw = hammerSwingAt(cur), st = {};
+  hammerWeight(st, hammerPose({ state: 'atk', cur, combo: -1, t: 0 }), 0);
+  let maxLag = 0, lagMid = 0, atHit = null, after = null;
+  for (let i = 1; i / 60 <= cur.dur; i++) {
+    const t = i / 60, pose = hammerPose({ state: 'atk', cur, combo: -1, t });
+    const hit = t >= cur.h0 && !st.hitDone; if (hit) st.hitDone = 1;
+    const lock = t > sw && t < cur.h0 ? ((t - sw) / (cur.h0 - sw)) ** 2 : 0;
+    const w = hammerWeight(st, pose, 1 / 60, hit, lock), gap = dist(w.d, pose.d);
+    maxLag = Math.max(maxLag, gap);
+    if (Math.abs(t - .15) < .01) lagMid = gap;
+    if (hit) atHit = { gap, crouch: w.crouch - pose.crouch, v: Math.hypot(...st.v) };
+    if (Math.abs(t - cur.h0 - .1) < .01) after = { gap, crouch: w.crouch - pose.crouch };
+    // hips go the other way from the head so the hunter braces against it
+    if (Math.abs(w.d[0]) > .3) assert.ok(Math.sign(w.shift[0] - (pose.shift?.[0] || 0)) === -Math.sign(w.d[0]));
+  }
+  assert.ok(lagMid > .1, 'head trails during the lift');
+  assert.ok(maxLag <= HM_WEIGHT.lag + 1e-9, 'arms keep the head within reach');
+  assert.ok(atHit && atHit.gap < 1e-9 && atHit.v > 0, 'head lands on the hit and kicks back');
+  assert.ok(atHit.crouch > HM_WEIGHT.dip * .9, 'knees dip on contact');
+  assert.ok(after.gap > .01 && after.gap < HM_WEIGHT.lag, 'small rebound, settling');
+  assert.ok(after.crouch < atHit.crouch, 'dip eases off');
+});

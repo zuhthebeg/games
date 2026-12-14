@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261214bh46';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261214bh46';
-import { hammerPhase } from './hammer-timing.js?v=20261214bh46';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261214bh47';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261214bh47';
+import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261214bh47';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
@@ -110,6 +110,43 @@ export function hammerPose(p, spinAt = 1.7) {
   return REST;
 }
 
+// Weight layer (view only). The hammer head is a heavy mass on a spring behind the
+// posed direction: it lags the body on the way up and through the swing, stops
+// dead on what it hits and rebounds a little, and the body carries its weight —
+// hips shift away from it, knees bend under it, the trunk is dragged by its
+// momentum and the knees soak up each impact. Timing (the sim) is untouched.
+export const HM_WEIGHT = { k: 230, zeta: .58, bounce: .22, lag: .32, counter: .07, sink: .05, drag: .05, dip: .09 };
+// lock (0..1) pulls the head onto the pose so it catches up exactly at the moment of contact.
+export function hammerWeight(st, pose, dt, hit = false, lock = 0) {
+  const C = HM_WEIGHT, c = 2 * C.zeta * Math.sqrt(C.k);
+  if (!st.d) { st.d = pose.d.slice(); st.v = [0, 0, 0]; st.dip = 0; st.out = pose.d.slice(); st.u = [0, 0, 0]; }
+  if (dt > 0) {
+    const n = Math.min(8, Math.ceil(dt * 240)), h = dt / n;
+    for (let s = 0; s < n; s++) for (let i = 0; i < 3; i++) { st.v[i] += (C.k * (pose.d[i] - st.d[i]) - c * st.v[i]) * h; st.d[i] += st.v[i] * h; }
+    st.dip *= Math.exp(-7 * dt);
+  }
+  // The arms can only let the head trail so far behind where the hands are taking it.
+  const gap = Math.hypot(st.d[0] - pose.d[0], st.d[1] - pose.d[1], st.d[2] - pose.d[2]);
+  if (gap > C.lag) { const f = 1 - C.lag / gap; for (let i = 0; i < 3; i++) { st.d[i] += (pose.d[i] - st.d[i]) * f; st.v[i] *= 1 - f; } }
+  // The swing whips the head through: it catches the pose up by the contact frame.
+  if (lock > 0) for (let i = 0; i < 3; i++) st.d[i] = lerp(st.d[i], pose.d[i], lock);
+  if (hit) {
+    // Contact: the head stops where it struck and kicks back off it; the knees take the shock.
+    for (let i = 0; i < 3; i++) { st.v[i] = clamp(-st.u[i] * C.bounce, -4, 4); st.d[i] = pose.d[i]; }
+    st.dip = C.dip;
+  }
+  if (dt > 0) for (let i = 0; i < 3; i++) st.u[i] = (st.d[i] - st.out[i]) / dt;
+  st.out = st.d.slice();
+  const d = st.d, o = { ...pose, d: d.slice(), shift: [...(pose.shift || [0, 0])] }, reach = Math.hypot(d[0], d[1]);
+  // Counterweight: hips move away from where the head hangs, and sit lower the further out it is.
+  o.shift[0] -= C.counter * d[0]; o.shift[1] -= C.counter * d[1];
+  o.crouch += C.sink * reach + st.dip;
+  // Momentum: the head's sideways travel drags the trunk round with it.
+  const yawRate = d[0] * st.v[1] - d[1] * st.v[0];
+  o.twist += clamp(-C.drag * yawRate, -.3, .3);
+  return o;
+}
+
 export function syncHunterHammer(p, H, dt, clock = 0, W = null) {
   const gs = H.gs; if (!gs) return false;
   const spinAt = W?.heavy?.spinAt ?? 1.7, spinFull = W?.bat?.spinFull ?? 1.2;
@@ -145,7 +182,12 @@ export function syncHunterHammer(p, H, dt, clock = 0, W = null) {
   hm.pose = pose;
   const target = armed ? 1 : 0;
   hm.w = dt > 0 ? hm.w + (target - hm.w) * (1 - Math.exp(-20 * dt)) : target;
-  if (hm.w > .002) applyHammerPose(gs, H, hm, pose, hm.w, p, clock);
+  // Contact: once per blow, as the sim's hit time is crossed.
+  const a = p.state === 'atk' ? p.cur : null, hit = !!a && (p.t || 0) >= a.h0 && hm.hitCur !== a;
+  if (hit) hm.hitCur = a; if (!a || (p.t || 0) < a.h0) hm.hitCur = null;
+  const sw = a ? hammerSwingAt(a) : 0, lock = a && (p.t || 0) > sw && (p.t || 0) < a.h0 ? ((p.t - sw) / Math.max(.01, a.h0 - sw)) ** 2 : 0;
+  const weighted = hammerWeight(hm.wt ||= {}, pose, dt, hit, lock);
+  if (hm.w > .002) applyHammerPose(gs, H, hm, weighted, hm.w, p, clock);
   if (p.state === 'charge') gs.mariaLastState = 'charge';
   const strong = p.state === 'atk' && p.t < (p.cur?.h1 ?? 0);
   const level = p.state === 'charge' ? ((p.t || 0) >= spinAt ? 2 : Math.min(2, Math.floor(p.clv || 0))) : strong && p.combo === -2 ? 2 : strong && p.combo === -1 ? Math.min(2, Math.floor((p.frac || 0) * 3)) : -1;
