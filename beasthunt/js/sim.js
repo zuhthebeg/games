@@ -1,6 +1,7 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh63';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261215bh63';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261215bh64';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh64';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261215bh64';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -301,10 +302,12 @@ export class Sim {
     const out = {};
     for (const key of ['q','players','activeId','m','rng','tick','nextEntity','time','carts','over','win','endT','ended','stop','slow','clock','dmgDealt','projs','arrows','cachedResult','pets','petOwn']) out[key] = this[key];
     if (this.network) out.network = this.network;
+    if (this.pd) out.pd = this.pd;
     return JSON.parse(JSON.stringify(out));
   }
   restore(snapshot) {
     if (!Object.hasOwn(snapshot,'network')) delete this.network;
+    if (!Object.hasOwn(snapshot,'pd')) delete this.pd;
     Object.assign(this, JSON.parse(JSON.stringify(snapshot))); this.applyRules(); this.events = [];
     // The queue is owner-local snapshot state, never a count or a second input
     // lifetime. Reject malformed/stale fields instead of replaying a command.
@@ -509,6 +512,7 @@ export class Sim {
       if (c.n === 'legs' || c.n === 'tail') continue; const dx = p.x - c.x, dz = p.z - c.z, dd = Math.hypot(dx, dz), rr = c.r * .82 + .35;
       if (dd < rr && dd > .001) { p.x = c.x + dx / dd * rr; p.z = c.z + dz / dd * rr; }
     }
+    pushOut(p, pillarSpots(this.q), this.pd, .6);
     this.clampArena(p, R_ARENA);
   }
   advance(v) { const p = this.p; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; }
@@ -963,6 +967,14 @@ export class Sim {
     this.emit('break', { part });
     this.toast('brk_' + part, 'good'); if (!(this.m.hold && this.m.dur - this.m.t > 1.5)) this.setMon('flinch', 1.5);
   }
+  // A charge into a standing pillar: it shatters, the monster takes a knock and goes down.
+  slamPillar(i) {
+    const m = this.m, sp = pillarSpots(this.q)[i]; this.pd = (this.pd | 0) | (1 << i);
+    this.burst('dust', sp.x, 2, sp.z, 34, 11, 1.1); this.burst('dust', m.x, 1, m.z, 18, 7, .8);
+    this.sound('stomp'); this.emit('shake', { amount: 1.2 });
+    if (m.hp > 1) m.hp = Math.max(1, m.hp - Math.round(m.maxHp * PILLAR.dmg));
+    this.setMon('topple', PILLAR.down, 'wall_slam');
+  }
   setMon(state, dur, toast, hold) { const m = this.m; delete m.petAt; m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); this.sound('stomp'); } this.emitMonsterState(); }
   monRoar(rage) { this.emit('roar', { rage }); const m = this.m; this.setMon('roar', 1.75); m.roared = false; if (rage) { m.enr = true; m.enrT = 40; m.rageQ = false; this.toast('enrage', 'bad'); } this.emitMonsterState(); }
   monDie() { this.emit('death'); const m = this.m; m.hp = 0; this.setMon('dead', 0); this.slow = 1.3; this.toast('slain', 'good'); this.sound('hitBig'); this.projs.length = 0; delete m.zones; this.finish(true, 4.2); }
@@ -1031,6 +1043,7 @@ export class Sim {
     }
     if (m.kb) { m.x += m.kb.x * dt; m.z += m.kb.z * dt; const k = Math.exp(-BAT.decay * dt); m.kb.x *= k; m.kb.z *= k; if (Math.hypot(m.kb.x, m.kb.z) < .4) delete m.kb; }
     if (m.zones) this.updZones(dt);
+    if (!m.air && !m.under && m.y < 1.5) pushOut(m, pillarSpots(this.q), this.pd, this.def.dims.bw * this.def.scale * .55);
     this.clampArena(m, R_ARENA - 2);
   }
   updMonAtk(dt, dist, toP, ad, spd) {
@@ -1079,6 +1092,7 @@ export class Sim {
         m.yaw = turn(m.yaw, toP, .55 * dt); const v = 23 * (m.enr ? 1.15 : 1) * dt; fwd(v); m.walk += v * 1.5; m.moving = 2;
         this.hurtPlayers(p => this.mParts().some(c => c.n !== 'tail' && c.n !== 'legs' && Math.hypot(p.x-c.x,p.z-c.z) < c.r+.7),A.dmg,m.x,m.z,true,true);
         this.emit('chanceBurst', { chance: .5, args: ['dust', m.x, .2, m.z, 1, 3, .5, 0] });
+        { const sp = pillarSpots(this.q), [hx2, hz2] = this.mPt(0, dm.headZ * .5), pi = pillarAt(sp, this.pd, hx2, hz2, dm.bw * s * .6); if (pi >= 0) return this.slamPillar(pi); }
         if (Math.hypot(m.x, m.z) > R_ARENA - 2.4) { this.burst('dust', m.x, 1, m.z, 22, 8, .8); this.sound('stomp'); this.emit('shake', { amount: .7 }); this.setMon('flinch', 1.7); return; }
       } else if (k === 'leap') {
         m.x = lerp(m.fx, m.tx, ak); m.z = lerp(m.fz, m.tz, ak); m.y = Math.sin(ak * PI) * 6.5; this.showTele('circle', m.tx, m.tz, 0, 4.8 * s, 4.8 * s, .6 + ak * .4);
@@ -1263,6 +1277,7 @@ export class Sim {
         if (li > 0) { const a = m.aims, n = a && a.length ? a.length / 2 : 0, j = n ? li % n : 0, tx = n ? a[j * 2] : p.x, tz = n ? a[j * 2 + 1] : p.z; m.ryaw = Math.atan2(tx - m.x, tz - m.z); this.burst('thunder', m.x, .6, m.z, 12, 6, .5); this.sound('stomp'); }
       }
       fwd(ROLL.v * dt, m.ryaw); m.yaw = m.ryaw; m.moving = 2; m.walk += ROLL.v * dt;
+      if (m.y < 1) { const pi = pillarAt(pillarSpots(this.q), this.pd, m.x, m.z, dm.bw * 1.15 * s); if (pi >= 0) { delete m.leg; delete m.ryaw; delete m.aims; return this.slamPillar(pi); } }
       const r = Math.hypot(m.x, m.z), R = R_ARENA - 3;
       if (r > R) { const nx = m.x / r, nz = m.z / r, vx = Math.sin(m.ryaw), vz = Math.cos(m.ryaw), dot = vx * nx + vz * nz; m.x = nx * R; m.z = nz * R;
         if (dot > 0) { m.ryaw = Math.atan2(vx - 2 * dot * nx, vz - 2 * dot * nz); m.yaw = m.ryaw; this.burst('dust', m.x, .5, m.z, 14, 7, .5); this.sound('stomp'); this.emit('shake', { amount: .4 }); } }

@@ -1,7 +1,7 @@
 // Compact wire-only schema. This module never mutates simulation objects.
 // R20 graded normal move indices/damage and bounded owner combo semantics.
-import { PET_STATES } from '../pets.js?v=20261215bh63';
-export const VERSION = 31;
+import { PET_STATES } from '../pets.js?v=20261215bh64';
+export const VERSION = 32;
 export const SNAPSHOT_TICKS = 4;
 const q = (n, scale = 100) => Math.round(n * scale);
 export function envelope(type, hunt, seq, payload) {
@@ -26,6 +26,8 @@ export function encodeMonster(sim, seq, hunt) {
     c: sim.carts, tm: q(sim.time, 1000), over: sim.over, win: sim.win,
     // Venom doom countdown (seconds left), only while one runs.
     ...(m.doom != null ? { dm: q(Math.max(0, m.doom - sim.clock), 10) } : {}),
+    // Arena pillars broken so far (bit mask), only once one has fallen.
+    ...(sim.pd ? { pd: sim.pd } : {}),
     // Pets (2026-12-15), only when someone brought one.
     ...(sim.pets?.length ? { pt: sim.pets.map(o => [o.id, o.k, o.lv, q(o.x ?? 0), q(o.z ?? 0), q(o.yaw, 1000),
       Math.max(0, PET_STATES.indexOf(o.st)), q(o.t, 100), o.mv ?? null, o.x == null ? 0 : 1]) } : {})
@@ -44,6 +46,7 @@ export function decodeMonster(packet) {
       dmg: a[7], heavy: !!a[8], kind: a[9] })),
     carts: p.c, time: p.tm/1000, over: p.over, win: p.win,
     doom: Number.isFinite(p.dm) ? p.dm/10 : null,
+    pd: Number.isInteger(p.pd) ? p.pd & 7 : 0,
     pets: Array.isArray(p.pt) ? p.pt.filter(a => Array.isArray(a) && a[9]).map(a => ({ id: a[0], k: a[1], lv: a[2], x: a[3]/100, z: a[4]/100,
       yaw: a[5]/1000, st: PET_STATES[a[6]] ?? 'idle', t: a[7]/100, mv: a[8] })) : []
   };

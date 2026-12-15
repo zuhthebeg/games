@@ -232,6 +232,10 @@ Object.assign(D['zh-TW'], { dye: '圍巾染色', dye_none: '不戴圍巾', dye_n
 Object.assign(D.ko, { tr_btn: '모자란 재료 교환하고 만들기 ({n} 휘석)', tr_btn_up: '모자란 재료 교환하고 강화 ({n} 휘석)', tr_short: '휘석 {n} 부족', tr_lock: '{m}: 한 번 사냥한 몬스터의 재료만 교환할 수 있어요', tr_ready: '재료 교환하면 지금 가능 ({n} 휘석)' });
 Object.assign(D.en, { tr_btn: 'Trade for the missing materials and forge ({n} Luma)', tr_btn_up: 'Trade for the missing materials and upgrade ({n} Luma)', tr_short: '{n} Luma short', tr_lock: '{m}: only materials of monsters you have hunted can be traded', tr_ready: 'Ready now with a material trade ({n} Luma)' });
 Object.assign(D['zh-TW'], { tr_btn: '交換缺少的素材並鍛造（{n} 輝石）', tr_btn_up: '交換缺少的素材並強化（{n} 輝石）', tr_short: '輝石不足 {n}', tr_lock: '{m}：只能交換狩獵過的魔物素材', tr_ready: '交換素材後即可強化（{n} 輝石）' });
+// Arena pillars (2026-12-15).
+Object.assign(D.ko, { wall_slam: '기둥에 돌진! 넘어뜨림', pillar_hint: '돌진을 기둥으로 유도하면 넘어뜨릴 수 있어요' });
+Object.assign(D.en, { wall_slam: 'Pillar slam! Toppled', pillar_hint: 'Lure a charge into a pillar to topple it' });
+Object.assign(D['zh-TW'], { wall_slam: '撞上石柱！倒地', pillar_hint: '引誘衝撞撞上石柱即可使其倒地' });
 const ORDER = ['ko', 'en', 'zh-TW'];
 let lang = 'ko';
 try {

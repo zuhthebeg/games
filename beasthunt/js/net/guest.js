@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261215bh63';
-import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261215bh63';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261215bh63';
+import {Sim,FIXED_DT} from '../sim.js?v=20261215bh64';
+import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261215bh64';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261215bh64';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261215bh63';
+import {GuestReplication} from './replication.js?v=20261215bh64';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -221,7 +221,7 @@ export class GuestSession {
       if(!['atk','roar'].includes(s.m.state) && !['atk','roar'].includes(m.state)) {
         for(const k of ['x','y','z','yaw','spin','state','t'])s.m[k]=m[k];
       }
-      s.m.hp=s.over&&s.win?0:this.rep.world.m.hp;s.m.maxHp=this.rep.world.m.maxHp;s.m.doomLeft=this.rep.world.doom??null;
+      s.m.hp=s.over&&s.win?0:this.rep.world.m.hp;s.m.maxHp=this.rep.world.m.maxHp;s.m.doomLeft=this.rep.world.doom??null;if(this.rep.world.pd)s.pd=this.rep.world.pd;
       this.displayHp=s.over&&s.win?0:frame.hp;
       this.authorityCarts=Math.max(this.authorityCarts,frame.carts);s.carts=this.authorityCarts;if(!s.over)s.time=frame.time;
       if(frame.disconnected && !s.over){this.suspend(nowMs);this.hardResync(nowMs);return this.drainEvents();}
