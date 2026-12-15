@@ -1,18 +1,19 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh67';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh68';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261215bh67';
+import { Coop } from './net/coop.js?v=20261215bh68';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh67';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh68';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh67';
-import { tradeQuote, buyQuote } from './trade.js?v=20261215bh67';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh67';
-import { attachHuntDebug } from './hunt-debug.js?v=20261215bh67';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh67';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh67';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh68';
+import { tradeQuote, buyQuote } from './trade.js?v=20261215bh68';
+import { BOUNTY, dayKey, dailyBounties, paidMask, payBounties } from './bounty.js?v=20261215bh68';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh68';
+import { attachHuntDebug } from './hunt-debug.js?v=20261215bh68';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh68';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh68';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -53,6 +54,8 @@ function load() {
       // only appear once a pet was first taken along.
       if ('pet' in migrated && !PETS[migrated.pet]) delete migrated.pet;
       if ('pets' in migrated && (!migrated.pets || typeof migrated.pets !== 'object')) delete migrated.pets;
+      // Daily bounties (2026-12-15): bty = { d: day, m: paid mask }, added on the first payout.
+      if ('bty' in migrated && (!migrated.bty || typeof migrated.bty.d !== 'string' || !Number.isInteger(migrated.bty.m))) delete migrated.bty;
       localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
       return migrated;
     }
@@ -243,6 +246,23 @@ function heroGoals(q) {
   const have = earned(save.clears[q.id]), bonus = Math.round(q.shards * .5);
   return questGoals(q, MONSTERS[q.mon]).map((g) => `<span class="hg ${have & g.bit ? 'on' : ''}"><i></i>${goalName(q, g)}${g.bit > 1 && !(have & g.bit) ? `<em>+${bonus}</em>` : ''}</span>`).join('');
 }
+// Daily bounties: three story hunts a day, each with a twist, for a bonus.
+const bounties = () => dailyBounties(dayKey(), QUESTS.filter((q) => questOpen(q, save.clears, save.open)));
+const fmtMin = (s) => Math.round(s / 60);
+const btyName = (b) => b.kind === 'fast' ? t('bty_fast').replace('{n}', fmtMin(BOUNTY.fast)) : b.kind === 'topple' ? t('bty_topple').replace('{n}', BOUNTY.topples)
+  : b.kind === 'weapon' ? t('bty_weapon').replace('{w}', t('w_' + b.w)) : t('bty_parts').replace('{n}', BOUNTY.parts);
+const btyPay = (b) => `+${b.shards} ${t('currency')} · ${matName(b.mat.k)} ×${b.mat.n}`;
+function bountyCards() {
+  const list = bounties(), m = paidMask(save, dayKey()); if (!list.length) return '';
+  const left = list.filter((b) => !(m >> b.i & 1)).length;
+  return `<div class="chh bth">📜 ${t('bty')}<span class="chm">${list.length - left}/${list.length}</span></div>` + list.map((b) => { const done = m >> b.i & 1;
+    return `<button class="q bq ${done ? 'done' : ''} b-${MONSTERS[b.q.mon].biome}" data-q="${b.q.id}"><span class="qr"><i>📜</i><span class="qch">${done ? '✓ ' + t('bty_done') : t('bty')}</span></span>`
+      + `<span class="qn">${t('mon_' + b.q.mon)}</span><span class="qb">${btyName(b)}</span><span class="qm">${done ? t('bty_done') : btyPay(b)}</span></button>`; }).join('');
+}
+function heroBounties(q) {
+  const m = paidMask(save, dayKey());
+  return bounties().filter((b) => b.q.id === q.id).map((b) => `<span class="hg bty ${m >> b.i & 1 ? 'on' : ''}"><i></i>📜 ${btyName(b)}${m >> b.i & 1 ? '' : `<em>+${b.shards}</em>`}</span>`).join('');
+}
 // Scarf dye: four colours are free, the rest open with hunt medals.
 const medals = () => medalCount(save.clears, QUESTS, MONSTERS);
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
@@ -418,7 +438,7 @@ function renderHub() {
   $('qinfo').innerHTML = questInfo(cur);
   $('heroCh').textContent = t('ch' + cur.ch); $('heroName').textContent = (cur.elite ? t('elite_pre') : '') + t('mon_' + cur.mon); $('hero').classList.toggle('elite', !!cur.elite);
   $('heroStars').innerHTML = '★'.repeat(curStars) + '<i>' + '★'.repeat(5 - curStars) + '</i>'; $('heroStars').title = t('qi_diff');
-  $('heroStory').textContent = cur.elite ? t('qs_elite').replace('{m}', t('mon_' + cur.mon)) : t('qs_' + cur.id); $('heroGoals').innerHTML = heroGoals(cur);
+  $('heroStory').textContent = cur.elite ? t('qs_elite').replace('{m}', t('mon_' + cur.mon)) : t('qs_' + cur.id); $('heroGoals').innerHTML = heroGoals(cur) + (cur.elite ? '' : heroBounties(cur));
   $('helpBtn').textContent = t('controls'); $('setBtn').textContent = t('settings'); $('menuBtn').title = t('sys_menu'); shell?.hints(); $('helpTitle').textContent = t('controls'); $('helpClose').textContent = t('close');
   // quests
   $('quests').innerHTML = QUESTS.map((q, i) => {
@@ -428,7 +448,7 @@ function renderHub() {
       <span class="qn">${open ? '' : '🔒 '}${t('mon_' + q.mon)}</span>
       <span class="qm">${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}</span>${open ? goalPips(q) : ''}</button>`;
   }).join('');
-  $('quests').insertAdjacentHTML('beforeend', eliteList());
+  $('quests').insertAdjacentHTML('beforeend', eliteList()); $('quests').insertAdjacentHTML('afterbegin', bountyCards());
   $('hero').style.setProperty('--biome', getComputedStyle($('quests').querySelector('.q.sel') || document.body).getPropertyValue('--b').trim() || 'rgba(233,196,106,.35)');
   // Keep the picked quest in view: the newest unlock sits low in a long list.
   // Measured a frame later, once the info panel and fonts have settled.
@@ -632,7 +652,7 @@ function onHuntEnd(res) {
     all[q.mon] = { min: Math.min(r?.min ?? q.size, q.size), max: Math.max(r?.max ?? q.size, q.size) };
     if (!r) sizeRec = '';
   }
-  let goals = null;
+  let goals = null, bty = [];
   if (res.win && !duplicate) {
     save.shards += q.shards; for (const [k, n] of Object.entries(res.loot)) save.mats[k] = (save.mats[k] || 0) + n;
     const c = save.clears[q.id] || (save.clears[q.id] = { n: 0, best: 1e9 }); goals = recordGoals(c, q, MONSTERS[q.mon], res); save.shards += goals.bonus;
@@ -646,6 +666,8 @@ function onHuntEnd(res) {
     } } catch (_) { /* wallet optional */ }
   }
   if (!duplicate && window.gtag) window.gtag('event', 'bh_quest_end', { quest: q.id, win: res.win ? 1 : 0, time: Math.round(res.time) });
+  // Daily bounties this hunt met (story quests only; a debug trial or a replayed result pays nothing).
+  if (res.win && !duplicate && !q.elite) { bty = payBounties(save, dayKey(), bounties(), res, { weapon: save.weapon, topples: hunt?.stats?.topples | 0 }); if (bty.length) persist(); }
   // The pet taken along grows with every hunt (wins more, strengthened beasts double).
   let petUp = null;
   { const p = petOf(save); if (p && !duplicate) { const all = (save.pets ||= {}), g = petGain(res.win, !!q.elite); all[p.kind] = (all[p.kind] | 0) + g; const L = petLevel(all[p.kind]); petUp = { kind: p.kind, g, lv: L.lv, up: L.lv > p.lv }; persist(); } }
@@ -658,6 +680,7 @@ function onHuntEnd(res) {
   if (st.procs) rows.push([t('r_procs'), st.procs]);
   if (Number.isFinite(q.size)) rows.push([t('r_size'), sizeLabel(q.size) + (sizeRec ? ' · ' + t(sizeRec) : '')]);
   if (res.win && !trial) { rows.push([t('reward'), q.shards + ' ' + t('currency')], [t('gold'), '+' + q.gold]); }
+  for (const b of bty) rows.push(['📜 ' + t('bty_paid'), `${btyName(b)} · ${btyPay(b)}`]);
   if (petUp) rows.push([t('pet'), `${t('pet_' + petUp.kind)} +${petUp.g} XP` + (petUp.up ? ' · ' + t('pet_lvup').replace('{n}', petUp.lv) : '')]);
   $('resRows').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   { const met = goalsMet(q, MONSTERS[q.mon], res), fresh = goals?.fresh || 0, per = Math.round(q.shards * .5);
@@ -666,6 +689,7 @@ function onHuntEnd(res) {
       + (goals?.medal ? `<div class="rmedal">${MEDAL}<span>${t('medal_get').replace('{m}', t('mon_' + q.mon))}</span></div>` : '')
       + (goals?.medal && !q.elite ? (() => { const n = medals(); return newlyOpen(n - 1, n).map((d) => `<div class="rdye" style="--c:${hex(d.col)}"><i></i><span>${t('dye_new').replace('{c}', t('dye_' + d.id))}</span></div>`).join(''); })() : '');
     if (fresh) [...Array(bits(fresh))].forEach((_, i) => setTimeout(() => sfx('goal'), 700 + i * 260));
+    if (bty.length) setTimeout(() => sfx('medal'), 500);
     if (goals?.medal) setTimeout(() => sfx('medal'), 700 + bits(fresh) * 260 + 200); }
   $('resLoot').innerHTML = res.win && !trial ? `<h4>${t('loot')}</h4>` + (res.doom ? `<p class="rdoom">${t('r_doom')}</p>` : '') + Object.entries(res.loot).map(([k, n]) => `<span class="mt${k === STONE ? ' stone' : ''}">${k === STONE ? '✦ ' : ''}${matName(k)}: ${n}</span>`).join('') : '';
   const next = res.win && !trial ? nextUpgrades() : [];

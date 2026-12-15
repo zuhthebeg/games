@@ -1,4 +1,4 @@
-import { POTIONS } from './data.js?v=20261215bh67';
+import { POTIONS } from './data.js?v=20261215bh68';
 // Ephemeral SOLO test controls. Never installed on a session-owned simulation.
 export function attachHuntDebug(hunt, {search = '', mount = null, restart = null, initial = null} = {}) {
  if (hunt.session || new URLSearchParams(search).get('debug') !== '1') return null;

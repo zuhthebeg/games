@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261215bh67",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261215bh68",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261215bh67",
- "bh/data":"./js/data.js?v=20261215bh67",
- "bh/models":"./js/models.js?v=20261215bh67",
- "bh/audio":"./js/audio.js?v=20261215bh67",
- "bh/input":"./js/input.js?v=20261215bh67",
- "bh/i18n":"./js/i18n.js?v=20261215bh67",
- "bh/game":"./js/game.js?v=20261215bh67"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261215bh68",
+ "bh/data":"./js/data.js?v=20261215bh68",
+ "bh/models":"./js/models.js?v=20261215bh68",
+ "bh/audio":"./js/audio.js?v=20261215bh68",
+ "bh/input":"./js/input.js?v=20261215bh68",
+ "bh/i18n":"./js/i18n.js?v=20261215bh68",
+ "bh/game":"./js/game.js?v=20261215bh68"
 }}
 </script>
 <style>
@@ -403,6 +403,11 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 @keyframes mpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:none}}@keyframes gfade{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @media (max-height:700px) and (max-aspect-ratio:23/20){#heroGoals{margin-top:4px;gap:4px}.hg{font-size:11px;padding:2px 8px 2px 6px}.hg em{display:none}}
 /* Endgame (2026-12-14): elite hunts and plus upgrades */
+.q.bq{border-color:#6b5428;background:linear-gradient(160deg,rgba(233,196,106,.16),rgba(0,0,0,.22))}
+.q.bq .qr i{font-style:normal;color:var(--gold)}.q.bq .qch{color:var(--gold)}
+.qb{font-size:11.5px;color:#f0dfb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q.bq.done{opacity:.55}.q.bq.done .qch{color:#9fd88a}.q.bq.sel{border-color:var(--gold)}
+.hg.bty{border-color:rgba(233,196,106,.45)}
 .q.elite{border-color:#7a3a22;background:linear-gradient(160deg,rgba(255,110,50,.16),rgba(0,0,0,.2))}
 .q.elite::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 14px rgba(255,120,50,.28)}
 .q.elite .qr i{color:#ff9a55}.q.elite .qn{color:#ffd9b0}.q.elite.sel{border-color:#ffb347;box-shadow:0 0 0 1px #ffb347 inset,0 0 18px rgba(255,140,60,.35)}
@@ -515,6 +520,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261215bh67&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261215bh68&ui=20261117roster1"></script>
 </body>
 </html>
