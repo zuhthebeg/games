@@ -1,8 +1,8 @@
-import {Sim} from '../sim.js?v=20261215bh61';
-import {COOP_FAINTS} from '../data.js?v=20261215bh61';
-import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261215bh61';
-import {HostReplication,GuestReplication} from './replication.js?v=20261215bh61';
-import {HitClaims} from './claims.js?v=20261215bh61';
+import {Sim} from '../sim.js?v=20261215bh62';
+import {COOP_FAINTS} from '../data.js?v=20261215bh62';
+import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261215bh62';
+import {HostReplication,GuestReplication} from './replication.js?v=20261215bh62';
+import {HitClaims} from './claims.js?v=20261215bh62';
 // Renderer-free world authority. Even the host's own hunter is an owner peer.
 export class HostSession {
   constructor({quest,roster,seed=1,hunt,host,transport}) {
@@ -10,7 +10,7 @@ export class HostSession {
     const ids=Object.keys(roster);
     if(ids.length<2 || ids.length>4)throw new Error('Coop requires 2..4 hunters');
     const s=this.sim=new Sim(quest,roster[ids[0]].save,seed,{role:'world',partySize:ids.length});
-    s.players[0].id=ids[0];s.activeId=ids[0];
+    s.players[0].id=ids[0];s.activeId=ids[0];if(s.pets)s.pets[0].id=ids[0];
     for(const id of ids.slice(1))s.addPlayer(id,roster[id].save);
     s.players.forEach((p,i)=>{p.x=(i-(ids.length-1)/2)*2;});
     this.rep=new HostReplication({hunt,transport});

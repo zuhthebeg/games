@@ -1,17 +1,18 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh61';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh62';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261215bh61';
+import { Coop } from './net/coop.js?v=20261215bh62';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh61';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh62';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh61';
-import { tradeQuote, buyQuote } from './trade.js?v=20261215bh61';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh61';
-import { attachHuntDebug } from './hunt-debug.js?v=20261215bh61';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh61';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh62';
+import { tradeQuote, buyQuote } from './trade.js?v=20261215bh62';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh62';
+import { attachHuntDebug } from './hunt-debug.js?v=20261215bh62';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh62';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh62';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -48,6 +49,10 @@ function load() {
       // Added on first use only, so saves that never touch them keep their exact bytes.
       for (const k of ['wp', 'pf']) if (k in migrated && (!migrated[k] || typeof migrated[k] !== 'object')) delete migrated[k];
       if ('ap' in migrated && !Number.isInteger(migrated.ap)) delete migrated.ap;
+      // Pets (2026-12-15): pet is the one taken along, pets the experience per kind; both
+      // only appear once a pet was first taken along.
+      if ('pet' in migrated && !PETS[migrated.pet]) delete migrated.pet;
+      if ('pets' in migrated && (!migrated.pets || typeof migrated.pets !== 'object')) delete migrated.pets;
       localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
       return migrated;
     }
@@ -137,6 +142,7 @@ const ICON = {
   hm: '<svg viewBox="0 0 24 24"><path d="M14.5 9.5 4 20"/><path d="m11 4.5 8.5 8.5 2-2L13 2.5z"/><path d="M15.2 8.8l-2 2"/></svg>',
   ln: '<svg viewBox="0 0 24 24"><path d="M21 3 9 15"/><path d="M21 3l-5.5 1.5L19.5 8.5z"/><path d="M7 11a6 6 0 0 0 6 6l-4 4-6-6z"/></svg>',
   armor: '<svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z"/><path d="M12 7v10M8.5 10.5h7"/></svg>',
+  pet: '<svg viewBox="0 0 24 24"><circle cx="12" cy="15.5" r="4.2"/><circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><circle cx="18.5" cy="10" r="2"/></svg>',
 };
 let moreOpen = false;
 
@@ -366,6 +372,25 @@ $('setForm').addEventListener('change', (e) => {
 });
 let pendingReload = null;
 
+// ---------- pets (2026-12-15) ----------
+// Skill text with this pet's numbers at its level.
+function petSkillText(id, lv) {
+  const v = { atk_s0: [Math.round((PET.atk.mv0 + PET.atk.mvLv * (lv - 1)) * 100)], atk_s5: [PET.atk.combo.every], atk_s10: [PET.atk.burst.every],
+    ctl_s0: [ctlPara(Math.min(lv, 9)), ctlEvery(lv)], ctl_s5: [PET.ctl.topple.dur], ctl_s10: [],
+    heal_s0: [Math.round(healAmt(lv) * 100), healEvery(lv)], heal_s5: [Math.round(PET.heal.guard.cut * 100)], heal_s10: [Math.round(PET.heal.revive.hp * 100)] }[id] || [];
+  return v.reduce((s, x, i) => s.replace('{' + i + '}', x), t('pet_' + id));
+}
+function petPanel() {
+  return `<div class="pets">` + PET_KINDS.map((k) => {
+    const d = PETS[k], open = petUnlocked(k, save.clears), L = petLevel(save.pets?.[k]), on = open && save.pet === k;
+    const head = `<div class="ph"><b>${t('pet_' + k)}</b><span class="prole r-${d.role}">${t('pet_r_' + d.role)}</span>${open ? `<span class="plv">Lv ${L.lv}</span>` : ''}</div>`;
+    if (!open) return `<div class="pc lock">${head}<p>${t('pet_lock').replace('{m}', t('mon_' + d.mon))}</p></div>`;
+    return `<div class="pc ${on ? 'on' : ''}" style="--c:${hex(d.col)}">${head}`
+      + `<div class="pxp"><i style="width:${L.need ? Math.round(L.xp / L.need * 100) : 100}%"></i></div><small>${L.need ? `${L.xp}/${L.need} XP` : t('max')}</small>`
+      + `<ul>${petSkills(k, L.lv).map((s) => `<li class="${s.on ? 'on' : ''}"><em>Lv${s.lv}</em>${petSkillText(s.id, L.lv)}</li>`).join('')}</ul>`
+      + `<button class="up" data-pet="${on ? 'none' : k}">${t(on ? 'pet_off' : 'pet_on')}</button></div>`;
+  }).join('') + `<p class="pnote">${t('pet_note')}</p></div>`;
+}
 function renderHub() {
   document.documentElement.lang = getLang() === 'zh-TW' ? 'zh-Hant' : getLang();
   $('sub').textContent = t('sub') + (DEBUG ? ' · DEBUG' : ''); $('shards').textContent = save.shards.toLocaleString() + ' ' + t('currency');
@@ -403,7 +428,8 @@ function renderHub() {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(reveal)); else reveal(); }
   // loadout
   $('loadout').innerHTML = Object.keys(WTYPES).map((k) => { const n = FORGE[save.we[k]]; return `<button class="wp ${save.weapon === k ? 'sel' : ''}" data-w="${k}" title="${nodeName(n.id, k)} · ${rankN(n.rank)} · ${elName(n.elem)} · ${t('atk')} ${plusAtk(save.w[k], weaponPlus(save, k))}">${ICON[k] || ''}<b>${t('w_' + k)}</b><span>${EL_ICON[n.elem]}${n.rank}${plusTag(weaponPlus(save, k))} · ${plusAtk(save.w[k], weaponPlus(save, k))}</span></button>`; }).join('')
-    + `<div class="wp ar" title="${t(TIERS[save.armor - 1])}${plusTag(armorPlus(save))} · ${t('def')} ${ARMOR[save.armor - 1].def + PLUS.def * armorPlus(save)}">${ICON.armor}<b>${t('armor')}</b><span>${t(TIERS[save.armor - 1])}${plusTag(armorPlus(save))} · ${ARMOR[save.armor - 1].def + PLUS.def * armorPlus(save)}</span></div>`;
+    + `<div class="wp ar" title="${t(TIERS[save.armor - 1])}${plusTag(armorPlus(save))} · ${t('def')} ${ARMOR[save.armor - 1].def + PLUS.def * armorPlus(save)}">${ICON.armor}<b>${t('armor')}</b><span>${t(TIERS[save.armor - 1])}${plusTag(armorPlus(save))} · ${ARMOR[save.armor - 1].def + PLUS.def * armorPlus(save)}</span></div>`
+    + (() => { const p = petOf(save); return p ? `<div class="wp ar pt" title="${t('pet_' + p.kind)} · ${t('pet_r_' + PETS[p.kind].role)}">${ICON.pet}<b>${t('pet')}</b><span>${t('pet_' + p.kind)} · Lv${p.lv}</span></div>` : ''; })();
   // forge
   const row = (key, name, tier, kind, stat) => {
     const u = UPG[tier], costHtml = u ? need(u[kind]).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}">${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= u.shards ? 'ok' : 'no'}">${u.shards} ${t('currency')}</span>` : '';
@@ -411,9 +437,9 @@ function renderHub() {
       <div class="fs">${stat}</div><div class="fc">${costHtml}</div>${u && kind === 'a' && !canPay(u, kind) ? tradeOffer(u[kind], u.shards, `data-tradeup="${key}"`, 'tr_btn_up') : ''}
       ${u ? `<button class="up" data-up="${key}" ${canPay(u, kind) ? '' : 'disabled'}>${t('upgrade')}</button>` : `<span class="mx">${t('max')}</span>`}</div>`;
   };
-  const fk = forgeKind && (forgeKind === 'armor' || WTYPES[forgeKind]) ? forgeKind : save.weapon;
-  $('forge').innerHTML = `<div class="fk">${[...Object.keys(WTYPES), 'armor'].map((k) => `<button class="fkb ${fk === k ? 'on' : ''}" data-fk="${k}" title="${k === 'armor' ? t('armor') : t('w_' + k)}">${ICON[k]}<b>${k === 'armor' ? t('armor') : t('w_' + k)}</b>${k === 'armor' ? `<span>${save.armor}</span>` : `<span>${EL_ICON[FORGE[save.we[k]].elem]}${save.w[k]}</span>`}</button>`).join('')}</div>`
-    + (fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + (save.armor === ARMOR.length ? plusPanel('armor', null) : '') + dyeRow());
+  const fk = forgeKind && (forgeKind === 'armor' || forgeKind === 'pet' || WTYPES[forgeKind]) ? forgeKind : save.weapon;
+  $('forge').innerHTML = `<div class="fk">${[...Object.keys(WTYPES), 'armor', 'pet'].map((k) => `<button class="fkb ${fk === k ? 'on' : ''}" data-fk="${k}" title="${k === 'armor' || k === 'pet' ? t(k) : t('w_' + k)}">${ICON[k]}<b>${k === 'armor' || k === 'pet' ? t(k) : t('w_' + k)}</b>${k === 'armor' ? `<span>${save.armor}</span>` : k === 'pet' ? `<span>${PET_KINDS.filter((p) => petUnlocked(p, save.clears)).length}/${PET_KINDS.length}</span>` : `<span>${EL_ICON[FORGE[save.we[k]].elem]}${save.w[k]}</span>`}</button>`).join('')}</div>`
+    + (fk === 'pet' ? petPanel() : fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + (save.armor === ARMOR.length ? plusPanel('armor', null) : '') + dyeRow());
   const inv = Object.entries(save.mats).filter(([, n]) => n > 0);
   $('inv').innerHTML = `<h4>${t('mats')}</h4>` + (inv.length ? inv.map(([k, n]) => `<span class="mt">${matName(k)}: ${n}</span>`).join('') : `<span class="mt">${t('none')}</span>`);
   // controls
@@ -428,6 +454,7 @@ $('hub').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; initAudio();
   if (b.dataset.q) { sel = b.dataset.q; if (questById(sel)?.mon==='warrok') void loadWarrok(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
+  else if (b.dataset.pet) { const k = b.dataset.pet; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; } sfx('ui'); persist(); renderHub(); }
   else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
   else if (b.dataset.dye) { const id = b.dataset.dye; if (id !== NO_SCARF && !dyeOpen(dyeById(id), medals())) return; save.dye = id; sfx('ui'); persist(); makePreview(); renderHub(); }
   else if (b.dataset.node) { forgeSel = b.dataset.node; plusMsg = null; sfx('ui'); renderHub(); }
@@ -603,6 +630,9 @@ function onHuntEnd(res) {
     } } catch (_) { /* wallet optional */ }
   }
   if (!duplicate && window.gtag) window.gtag('event', 'bh_quest_end', { quest: q.id, win: res.win ? 1 : 0, time: Math.round(res.time) });
+  // The pet taken along grows with every hunt (wins more, strengthened beasts double).
+  let petUp = null;
+  { const p = petOf(save); if (p && !duplicate) { const all = (save.pets ||= {}), g = petGain(res.win, !!q.elite); all[p.kind] = (all[p.kind] | 0) + g; const L = petLevel(all[p.kind]); petUp = { kind: p.kind, g, lv: L.lv, up: L.lv > p.lv }; persist(); } }
   $('resTitle').textContent = (watched ? t('watch_end') + ' · ' : '') + t(res.win ? 'res_win' : 'res_fail'); $('result').className = 'overlay ' + (res.win ? 'win' : 'fail');
   const st = hunt?.stats || { damage: 0, hits: 0, weak: 0, topples: 0 }, broken = Object.keys(res.broke || {}).filter((k) => res.broke[k]);
   const rows = [[t('time'), fmtT(res.time) + (rec ? ' · ' + t('record') : '') + (trial && !watched ? ' · DEBUG' : '')], [t('faints'), res.carts],
@@ -612,6 +642,7 @@ function onHuntEnd(res) {
   if (st.procs) rows.push([t('r_procs'), st.procs]);
   if (Number.isFinite(q.size)) rows.push([t('r_size'), sizeLabel(q.size) + (sizeRec ? ' · ' + t(sizeRec) : '')]);
   if (res.win && !trial) { rows.push([t('reward'), q.shards + ' ' + t('currency')], [t('gold'), '+' + q.gold]); }
+  if (petUp) rows.push([t('pet'), `${t('pet_' + petUp.kind)} +${petUp.g} XP` + (petUp.up ? ' · ' + t('pet_lvup').replace('{n}', petUp.lv) : '')]);
   $('resRows').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   { const met = goalsMet(q, MONSTERS[q.mon], res), fresh = goals?.fresh || 0, per = Math.round(q.shards * .5);
     $('resGoals').innerHTML = `<h4>${t('goals')}${goals?.bonus ? `<em>+${goals.bonus} ${t('currency')}</em>` : ''}</h4>`

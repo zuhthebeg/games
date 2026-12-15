@@ -1,9 +1,9 @@
 // Ephemeral solo owner. No storage, wallet, room, analytics or real-save references.
-import {Sim} from './sim.js?v=20261215bh61';
+import {Sim} from './sim.js?v=20261215bh62';
 import {MONSTERS} from 'bh/data';
 export class Training {
  constructor(realSave){
-  this.save=JSON.parse(JSON.stringify(realSave));this.stage='move';this.elapsed=0;this.distance=0;this.dodged=false;this.light=false;this.heavy=false;this.done=false;
+  this.save=JSON.parse(JSON.stringify(realSave));delete this.save.pet;this.stage='move';this.elapsed=0;this.distance=0;this.dodged=false;this.light=false;this.heavy=false;this.done=false;
   this.quest={id:'practice',mon:'boar',hr:0,shards:0,gold:0};
   const sim=this.sim=new Sim(this.quest,this.save,0x33129);
   sim.def=JSON.parse(JSON.stringify(MONSTERS.boar));sim.def.brk={};sim.def.hp=360;sim.def.dmg=.35;sim.def.speed=3;

@@ -2,13 +2,14 @@ import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
 import {QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261215bh61';
+import {wornDye} from '../dye.js?v=20261215bh62';
+import {petOf} from '../pets.js?v=20261215bh62';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261215bh61';
-import {SpectatorSession} from './spectator.js?v=20261215bh61';
-import {WorkerHost} from './worker-host.js?v=20261215bh61';
+import {GuestSession} from './guest.js?v=20261215bh62';
+import {SpectatorSession} from './spectator.js?v=20261215bh62';
+import {WorkerHost} from './worker-host.js?v=20261215bh62';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261215bh61';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261215bh62';
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
@@ -29,7 +30,9 @@ export class Coop {
       onGameEvent:(type,e)=>{if(type==='event')this.event(e);}}));
     this.timer=setInterval(()=>this.service(),200);
   }
-  profile(){return {v:VERSION,watch:this.watch,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0}};}
+  profile(){return {v:VERSION,watch:this.watch,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0,...this.petLoadout()}};}
+  // The equipped pet goes along (2026-12-15); only an unlocked one, with its experience.
+  petLoadout(){const p=petOf(this.save);return p?{pet:p.kind,pets:{[p.kind]:this.save.pets?.[p.kind]|0}}:{};}
   status(key){this.lobby._setStatus(t(key));}
   // Room members who will hunt; spectate-only members never join a roster.
   hunters(){return this.roster.players.filter(p=>!this.profiles.get(p.user)?.watch);}

@@ -1,5 +1,6 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261215bh61';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh62';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261215bh62';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -39,6 +40,7 @@ export function selectTarget(players, monster, tick) {
 }
 export const R_ARENA = 42;
 const PI = Math.PI, TAU = PI * 2;
+const newPet = (id, pet) => ({ id, k: pet.kind, lv: pet.lv, x: null, z: null, yaw: 0, st: 'idle', t: 0, cd: 1, sk: 8, sk2: 30, n: 0, hc: 4, hit: 0 });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
@@ -190,6 +192,13 @@ export class Sim {
     // Plus upgrades (2026-12-14): stored only when present, like the element.
     { const wp = weaponPlus(save); if (wp) player.plus = wp; if (aplus) player.aplus = aplus; }
     this.players = [player]; this.activeId = player.id;
+    // Hunting companion (2026-12-15), only when the save brings one, so pet-less hunts keep
+    // their snapshots byte-identical. A co-op owner keeps just its own pet's support state
+    // (healing field, revive); the world moves every pet and lands their blows.
+    { const pet = petOf(save); if (pet) {
+      if (this.network?.role === 'owner') this.petOwn = { k: pet.kind, lv: pet.lv, hc: 4 };
+      else this.pets = [newPet(player.id, pet)];
+    } }
     const mhp = Math.round(d.hp * this.hr.hp);
     const brkParts = { head: 0, legs: 0 };
     if (d.brk.tail != null) brkParts.tail = 0;
@@ -225,8 +234,10 @@ export class Sim {
   set lock(value) { this.p.lock = value; }
   addPlayer(id, save) {
     if (this.players.some(p => p.id === id)) throw new Error('Duplicate player id');
-    const other = new Sim(this.q, save, this.rng).players[0]; other.id = id;
-    this.players.push(other); return other;
+    const sim = new Sim(this.q, save, this.rng), other = sim.players[0]; other.id = id;
+    this.players.push(other);
+    if (sim.pets) (this.pets ||= []).push({ ...sim.pets[0], id });
+    return other;
   }
   random() { this.rng = (Math.imul(this.rng, 1664525) + 1013904223) >>> 0; return this.rng / 4294967296; }
   emit(type, data = {}) { this.events.push({ type, ...data }); }
@@ -274,6 +285,8 @@ export class Sim {
         if (this.network && (this.network.role === 'world' || p.id !== this.network.localId)) continue;
         this.activeId = p.id; this.updPlayer(dt);
       }
+      if (this.pets && this.network?.role !== 'owner') this.updPets(dt);
+      if (this.petOwn && this.network?.role === 'owner') { const lp = this.players.find(h => h.id === this.network.localId); if (lp) this.petHeal(lp, this.petOwn, dt); }
       if (this.network?.role !== 'owner') { this.updMon(dt); this.updProjs(dt); }
     }
     // Local hitstop never pauses the network monster timeline. The host does not
@@ -286,7 +299,7 @@ export class Sim {
   // Restore at a tick boundary; previously delivered effects are not re-emitted.
   snapshot() {
     const out = {};
-    for (const key of ['q','players','activeId','m','rng','tick','nextEntity','time','carts','over','win','endT','ended','stop','slow','clock','dmgDealt','projs','arrows','cachedResult']) out[key] = this[key];
+    for (const key of ['q','players','activeId','m','rng','tick','nextEntity','time','carts','over','win','endT','ended','stop','slow','clock','dmgDealt','projs','arrows','cachedResult','pets','petOwn']) out[key] = this[key];
     if (this.network) out.network = this.network;
     return JSON.parse(JSON.stringify(out));
   }
@@ -570,6 +583,8 @@ export class Sim {
       if (this.hurt(dmg,sx,sz,heavy,chip) && once) { hits[player.id] = true; this.m.hitP = true; }
     }
     this.activeId = active;
+    // A pet is hit only by a blow the beast aimed at it.
+    if (this.pets && this.m.petFocus && this.network?.role !== 'owner') { const q = this.pets.find(q => q.id === this.m.petFocus); if (q && q.st !== 'down' && !(q.inv > 0) && predicate(q)) this.petDown(q, sx, sz); }
   }
   // chip (a particle kind): lingering damage such as venom; no stagger, guard or knockback.
   hurt(dmg, sx, sz, heavy, chip) {
@@ -581,9 +596,11 @@ export class Sim {
     const keepBreak=this.wt==='gs' && p.state==='stun' && p.guardBroken, breakT=p.t;
     dmg = Math.max(1, Math.round(dmg * this.def.dmg * this.hr.dmg * (this.m.enr ? 1.2 : 1) * 80 / (80 + this.arm.def)));
     if(rolling)dmg=Math.max(1,Math.round(dmg*ROLL_HIT_MULT));
+    if (p.petGuard > this.clock) dmg = Math.max(1, Math.round(dmg * (1 - PET.heal.guard.cut)));
     let guarded=false,broken=false;
     if(chip){
       p.hp -= dmg; this.burst(chip, p.x, 1.1, p.z, 5, 2, .45, -1); this.emit('flash', { playerId: p.id });
+      if (p.hp <= 0 && this.petRevive(p)) return true;
       if (p.hp <= 0) { delete p.guardBroken; p.hp = 0; p.state = 'dead'; p.t = 0; this.carts++; this.emit('cart', { playerId: p.id, carts: this.carts }); this.sound('faint'); this.toast('faint', 'bad');
         if (this.carts >= MAX_CARTS && this.network?.role !== 'owner') this.finish(false, 2.2); }
       return true;
@@ -598,6 +615,7 @@ export class Sim {
     p.hp -= dmg; p.healLeft = 0; p.drank = false; p.spin = 0; this.emit('shake', { amount: guarded ? .12 : heavy ? .7 : .4 }); this.sound('hurt');
     let dx = p.x - sx, dz = p.z - sz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
     this.burst('blood', p.x, 1.2, p.z, 6, 3, .4); this.emit('flash', { playerId: p.id });
+    if (p.hp <= 0 && this.petRevive(p)) return true;
     if (p.hp <= 0) {
       delete p.guardBroken; p.hp = 0; p.state = 'dead'; p.t = 0; this.carts++; this.emit('cart', { playerId: p.id, carts: this.carts }); this.sound('faint'); this.toast('faint', 'bad');
       if (this.carts >= MAX_CARTS && this.network?.role !== 'owner') this.finish(false, 2.2);
@@ -631,6 +649,7 @@ export class Sim {
     const chip = Math.max(1, Math.round(dmg * (broken ? .6 : G.chip))); p.hp -= chip; p.healLeft = 0;
     this.emit('guard', { playerId: p.id, broken, damage: chip, cost }); this.emit('shake', { amount: broken ? .5 : heavy ? .3 : .15 }); this.sound('hurt');
     this.burst('spark', p.x + Math.sin(p.yaw) * .9, 1.3, p.z + Math.cos(p.yaw) * .9, 8, 4, .3);
+    if (p.hp <= 0 && this.petRevive(p)) return true;
     if (p.hp <= 0) { p.hp = 0; p.state = 'dead'; p.t = 0; this.carts++; this.emit('cart', { playerId: p.id, carts: this.carts }); this.sound('faint'); this.toast('faint', 'bad');
       if (this.carts >= MAX_CARTS && this.network?.role !== 'owner') this.finish(false, 2.2); return true; }
     if (broken) { p.state = 'stun'; p.t = 0; p.spin = 0; p.inv = .25; p.kbx = dx * 4; p.kbz = dz * 4; return true; }
@@ -751,6 +770,155 @@ export class Sim {
     return false;
   }
 
+  // ---------- pets (2026-12-15) ----------
+  // A baby of a beaten monster hunts beside its owner. Attack and disrupt pets go for the
+  // beast; the heal pet stays close and lays a healing field when the owner runs low.
+  updPets(dt) { for (const q of this.pets) { const o = this.players.find((h) => h.id === q.id); if (o) this.petStep(q, o, dt); } }
+  petSet(q, st, mv) { q.st = st; q.t = 0; if (mv) q.mv = mv; else delete q.mv; q.hit = 0; }
+  // Nearest edge of the beast's body, and the part it belongs to.
+  petAim(q) {
+    let best = null, bd = 1e9;
+    for (const c of this.mParts()) { const ex = q.x - c.x, ez = q.z - c.z, e = Math.hypot(ex, ez) || 1, d = e - c.r; if (d < bd) { bd = d; best = { n: c.n, cx: c.x, cz: c.z, x: c.x + ex / e * (c.r + .6), z: c.z + ez / e * (c.r + .6) }; } }
+    return best;
+  }
+  petStep(q, o, dt) {
+    const m = this.m, role = PETS[q.k].role;
+    if (q.x == null) { const a = o.yaw + PI * .75; q.x = o.x + Math.sin(a) * PET.follow; q.z = o.z + Math.cos(a) * PET.follow; q.yaw = o.yaw; }
+    q.cd -= dt; q.sk -= dt; q.sk2 -= dt; if (q.inv > 0) q.inv = Math.max(0, q.inv - dt);
+    if (role === 'heal') this.petHeal(o, q, dt, this.network?.role !== 'world');
+    q.t += dt;
+    if (q.st === 'down') { if (q.t >= PET.down) { this.petSet(q, 'idle'); q.inv = PET.inv; } return; }
+    if (q.st === 'atk' || q.st === 'cast') { this.petAct(q, o); return; }
+    const fight = role !== 'heal' && m.state !== 'dead' && m.state !== 'idle' && !m.air && !m.under && o.state !== 'dead' && Math.hypot(o.x - m.x, o.z - m.z) < PET.leash;
+    let tx, tz, reach = .5, aim = null;
+    if (fight) { aim = this.petAim(q); tx = aim.x; tz = aim.z; reach = role === 'ctl' ? PET.ctl.reach : PET.reach; }
+    else { const a = o.yaw + PI * .75; tx = o.x + Math.sin(a) * PET.follow; tz = o.z + Math.cos(a) * PET.follow; }
+    const dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz);
+    if (aim && d <= reach + .3) {
+      if (q.st !== 'idle') this.petSet(q, 'idle');
+      q.yaw = turn(q.yaw, Math.atan2(aim.cx - q.x, aim.cz - q.z), 10 * dt);
+      this.petStart(q, aim);
+    } else if (d > reach) {
+      const v = Math.min(d - reach, PET.speed * (d > 8 ? 1.5 : 1) * dt); q.x += dx / d * v; q.z += dz / d * v;
+      q.yaw = turn(q.yaw, Math.atan2(dx, dz), 10 * dt); if (q.st !== 'move') this.petSet(q, 'move');
+    } else if (q.st !== 'idle') this.petSet(q, 'idle');
+    if (m.state !== 'dead' && m.y < 1.2 && !m.under) for (const c of this.mParts()) { const ex = q.x - c.x, ez = q.z - c.z, e = Math.hypot(ex, ez), r = c.r + .45; if (e < r && e > 1e-6) { q.x = c.x + ex / e * r; q.z = c.z + ez / e * r; } }
+    this.clampArena(q, R_ARENA);
+  }
+  petStart(q, aim) {
+    const role = PETS[q.k].role, A = PET[role];
+    q.part = aim.n;
+    if (role === 'atk') {
+      if (q.lv >= A.burst.lv && q.sk2 <= 0) { q.sk2 = A.burst.every; return this.petSet(q, 'cast', 'burst'); }
+      if (q.cd > 0) return;
+      if (q.lv >= A.combo.lv && q.sk <= 0) { q.sk = A.combo.every; q.cd = A.every; return this.petSet(q, 'atk', 'combo'); }
+      q.cd = A.every; return this.petSet(q, 'atk', 'bite');
+    }
+    if (role === 'ctl') {
+      if (q.sk <= 0) { q.sk = ctlEvery(q.lv); return this.petSet(q, 'cast', 'skill'); }
+      if (q.cd <= 0) { q.cd = A.every; this.petSet(q, 'atk', 'zap'); }
+    }
+  }
+  petAct(q, o) {
+    const m = this.m, alive = m.state !== 'dead', mv = q.mv, A = PET[PETS[q.k].role];
+    const once = (at) => { if (q.hit < 1 && q.t >= at) { q.hit = 1; return alive; } return false; };
+    let dur = .6;
+    if (mv === 'bite') { dur = A.dur; if (once(A.hit)) this.petHit(q, o, petMv('atk', q.lv)); }
+    else if (mv === 'combo') { dur = A.combo.dur; const k = Math.floor((q.t - .2) / ((dur - .3) / A.combo.hits)) + 1; while (alive && q.t >= .2 && q.hit < Math.min(k, A.combo.hits)) { q.hit++; this.petHit(q, o, A.combo.mv + petMv('atk', q.lv) - A.mv0); } }
+    else if (mv === 'burst') {
+      dur = 1.1;
+      if (once(.55)) { const P = { id: q.id, plus: 0 }; this.elemProc(P, 'crystal', 3, { brk: 1.8, dur: 12 }); (m.pend ??= []).push({ at: this.clock + .3, e: 'crystal', g: 3, pid: q.id, k: A.burst.k }); this.emit('petSkill', { playerId: q.id, kind: q.k, x: q.x, z: q.z }); }
+    }
+    else if (mv === 'zap') { dur = A.dur; if (once(A.hit)) this.petHit(q, o, petMv('ctl', q.lv)); }
+    else if (mv === 'skill') {
+      dur = A.skill.dur;
+      if (once(A.skill.hit)) {
+        q.n = (q.n | 0) + 1; const P = { id: q.id, plus: 0 };
+        if (q.lv >= A.topple.lv && q.n % 2 === 0 && m.state !== 'topple' && !m.air && !m.under) this.setMon('topple', A.topple.dur, 'topple');
+        else this.elemProc(P, 'thunder', 1, { para: ctlPara(q.lv) });
+        if (q.lv >= A.chain.lv) (m.pend ??= []).push({ at: this.clock + .35, e: 'thunder', g: 3, pid: q.id, k: A.chain.k });
+        this.emit('petSkill', { playerId: q.id, kind: q.k, x: q.x, z: q.z });
+      }
+    }
+    else if (mv === 'heal') dur = PET.heal.dur;
+    if (q.t >= dur) this.petSet(q, 'idle');
+  }
+  // A pet's blow: the part multiplier and the pet's element, without any weapon tricks.
+  petHit(q, o, mv) {
+    const m = this.m, d = this.def; if (m.state === 'dead') return;
+    const part = q.part && d.parts[q.part] != null ? q.part : 'body', e = PETS[q.k].elem;
+    const c = this.mParts().find((c) => c.n === part) || { x: m.x, z: m.z, r: 1 };
+    const mult = d.parts[part] * (m.state === 'topple' ? 1.1 : 1) * (m.guard ? (m.broke.tail ? .6 : .2) : 1), em = elemMult(this.q.mon, e);
+    const dmg = Math.max(1, Math.round(plusAtk(o.tier, o.plus) * mv * DMG_SCALE * mult * em * (.95 + this.random() * .1)));
+    m.hp -= dmg; this.dmgDealt += dmg; o.contribution += dmg; m.stag += dmg;
+    const y = this.hitY(part), x = (q.x + c.x) / 2, z = (q.z + c.z) / 2;
+    this.emit('hit', { x, y: y + .6, z, damage: dmg, cls: 'pet' + (em > 1 ? ' el el-' + e : em < 1 ? ' el-res' : ''), playerId: o.id, pet: 1 });
+    this.burst('spark', x, y, z, 4, 3.5, .3); this.sound('hit');
+    if (m.state === 'idle') this.monRoar(false);
+    this.petElem(q, e, dmg);
+    const hrk = this.hr.hp * (this.network?.role === 'world' ? COOP_HP_SCALE[(this.network.partySize ?? 1) - 1] : 1);
+    if (part !== 'legs' && d.brk[part] != null) { if (!m.broke[part]) { m.brk[part] += dmg * this.cryBoost(); if (m.brk[part] >= d.brk[part] * hrk) { this.breakPart(part); if (m.hp <= 0) this.monDie(); return; } } }
+    else if (part === 'legs' && d.brk.legs != null && m.hp > 0) { m.brk.legs += dmg * this.cryBoost(); if (m.brk.legs >= m.legTh && m.state !== 'topple') { m.brk.legs = 0; m.legTh *= 1.35; return this.setMon('topple', 4.6, 'topple'); } }
+    if (m.hp <= 0) return this.monDie();
+    if (d.atks2 && !m.phase && m.hp / m.maxHp < .5) { m.phase = 2; m.rageQ = true; }
+    if (!m.guard && !m.hold && m.stag >= m.maxHp * .13 && m.state !== 'topple' && m.state !== 'roar' && m.state !== 'atk') { m.stag = 0; this.setMon('flinch', .95); }
+    const st = [.7, .35][m.enrStage]; if (st && m.hp / m.maxHp < st) { m.enrStage++; m.rageQ = true; }
+  }
+  // Pet blows build their element like a weapon's; the grade grows at level 5.
+  petElem(q, e, dmg) {
+    const m = this.m; if (!e || !ELEM_EFFECT[e] || m.state === 'dead') return;
+    const g = q.lv >= 5 ? 2 : 1, gain = PETS[q.k].role === 'atk' ? 2 : 1;
+    m.eb ??= {}; m.et ??= {};
+    const thr = m.et[e] ?? Math.round(m.maxHp * ELEM_FX.thr);
+    m.eb[e] = (m.eb[e] || 0) + dmg * elemGain(this.q.mon, e) * ELEM_FX.gain[g - 1] * gain;
+    if (m.eb[e] < thr) return;
+    m.eb[e] = 0; m.et[e] = Math.round(thr * ELEM_FX.grow);
+    this.elemProc({ id: q.id, plus: 0 }, e, g, ELEM_EFFECT[e][g - 1]);
+  }
+  // Now and then (one roll every few seconds) the beast picks a pet near it instead.
+  petAggro() {
+    const m = this.m; if (m.petNext > this.clock) return null; m.petNext = this.clock + PET.aggroEvery;
+    const near = this.pets.filter((q) => q.x != null && q.st !== 'down' && !(q.inv > 0) && Math.hypot(q.x - m.x, q.z - m.z) < PET.aggroR);
+    if (!near.length || this.random() >= PET.aggro) return null;
+    const q = near[Math.floor(this.random() * near.length)]; m.petFocus = q.id; m.petFocusT = this.clock + 6; return q;
+  }
+  petDown(q, sx, sz) {
+    const dx = q.x - sx, dz = q.z - sz, d = Math.hypot(dx, dz) || 1; q.x += dx / d * 2.5; q.z += dz / d * 2.5; this.clampArena(q, R_ARENA);
+    this.petSet(q, 'down'); const m = this.m; delete m.petFocus; delete m.petFocusT;
+    this.burst('dust', q.x, .3, q.z, 10, 4, .5); this.toast('pet_down', 'bad'); this.emit('petDown', { playerId: q.id });
+  }
+  // Heal pet support. h is the pet (solo/world) or petOwn (co-op owner). apply=false is the
+  // world's copy: it only times the pet's casting pose.
+  petHeal(o, h, dt, apply = true) {
+    const H = PET.heal, down = h.st ? h.st === 'down' : h.down;
+    h.hc -= dt;
+    if (h.hz) {
+      h.hz.t -= dt;
+      if (apply && o.state !== 'dead' && Math.hypot(o.x - h.hz.x, o.z - h.hz.z) < H.r) o.hp = Math.min(o.maxHp, o.hp + h.hz.rate * dt);
+      if (h.hz.t <= 0) delete h.hz;
+      return;
+    }
+    if (h.hc > 0 || down || o.state === 'dead' || this.over || o.hp >= o.maxHp * H.below) return;
+    const amt = healAmt(h.lv) * o.maxHp; h.hz = { x: o.x, z: o.z, t: H.time, rate: amt / H.time }; h.hc = healEvery(h.lv);
+    if (h.st && h.st !== 'atk') this.petSet(h, 'cast', 'heal');
+    if (!apply) return;
+    if (h.lv >= H.guard.lv) o.petGuard = this.clock + H.guard.time;
+    this.emit('petHeal', { playerId: o.id, x: o.x, z: o.z, r: H.r, time: H.time, guard: h.lv >= H.guard.lv ? H.guard.time : 0 });
+    this.toast('pet_heal', 'good'); this.sound('potion');
+  }
+  healPet(p) {
+    if (this.network?.role === 'owner') { const h = this.petOwn; return h && p.id === this.network.localId && PETS[h.k]?.role === 'heal' ? h : null; }
+    return this.pets?.find((q) => q.id === p.id && PETS[q.k].role === 'heal') || null;
+  }
+  // Heal pet level 10: picks its owner up once per hunt instead of a faint.
+  petRevive(p) {
+    const h = this.healPet(p), R = PET.heal.revive;
+    if (!h || h.lv < R.lv || h.rv || (h.st ? h.st === 'down' : h.down)) return false;
+    h.rv = 1; p.hp = Math.round(p.maxHp * R.hp); p.inv = Math.max(p.inv, R.inv);
+    this.emit('petRevive', { playerId: p.id, x: p.x, z: p.z }); this.toast('pet_revive', 'good'); this.sound('potion'); this.emit('flash', { playerId: p.id });
+    return true;
+  }
+
   // ---------- monster ----------
   // Hit height for effects: the middle of the part's band, unless the blow says.
   hitY(part) { const [y0, y1] = this.partBand(part); return (y0 + Math.min(y1, y0 + 2.4)) / 2; }
@@ -795,7 +963,7 @@ export class Sim {
     this.emit('break', { part });
     this.toast('brk_' + part, 'good'); if (!(this.m.hold && this.m.dur - this.m.t > 1.5)) this.setMon('flinch', 1.5);
   }
-  setMon(state, dur, toast, hold) { const m = this.m; m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); this.sound('stomp'); } this.emitMonsterState(); }
+  setMon(state, dur, toast, hold) { const m = this.m; delete m.petAt; m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); this.sound('stomp'); } this.emitMonsterState(); }
   monRoar(rage) { this.emit('roar', { rage }); const m = this.m; this.setMon('roar', 1.75); m.roared = false; if (rage) { m.enr = true; m.enrT = 40; m.rageQ = false; this.toast('enrage', 'bad'); } this.emitMonsterState(); }
   monDie() { this.emit('death'); const m = this.m; m.hp = 0; this.setMon('dead', 0); this.slow = 1.3; this.toast('slain', 'good'); this.sound('hitBig'); this.projs.length = 0; delete m.zones; this.finish(true, 4.2); }
   hideTele() { this.emit('hideTele'); }
@@ -814,7 +982,9 @@ export class Sim {
     this.startMonAtk(c[0][0]); return true;
   }
   startMonAtk(k) { const m = this.m; m.state = 'atk'; m.t = 0; m.ak = k; m.atk = MA[k]; m.last = k; m.flag = 0; m.hitP = false; m.hitPlayers = {}; m.fired = 0; m.tick = 0; m.spin = 0;
-    if (this.network?.role === 'world') m.netTarget = { x: this.p.x, z: this.p.z };
+    const pf = m.petFocus && this.pets?.find(q => q.id === m.petFocus && q.st !== 'down');
+    if (pf) m.petAt = { x: pf.x, z: pf.z };
+    if (this.network?.role === 'world') m.netTarget = pf ? { x: pf.x, z: pf.z } : { x: this.p.x, z: this.p.z };
     // Later patterns draw their random choices from a seed carried in the monster state,
     // so every co-op screen sweeps the same way and drops the same bombs.
     if (NEW_ATK.has(k)) m.seed = Math.floor(this.random() * 4294967296);
@@ -829,10 +999,14 @@ export class Sim {
       if (target && this.players.length > 1) { if (target.id !== this.m.targetId) this.m.tgtLock = this.tick + FOCUS_HOLD * 60; for (const h of this.players) if (h === target || h.seenTick === undefined) h.seenTick = this.tick; }
       this.activeId = target?.id ?? this.activeId; this.m.targetId = this.activeId; }
     const m = this.m, d = this.def, p = this.p, s = d.scale; if (m.state === 'dead') { m.t += dt; return; }
-    const slw = m.slw && m.slw.end > this.clock ? m.slw.f : 1, spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1) * slw, dx = p.x - m.x, dz = p.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
+    // Now and then the beast turns on a pet (pets only): it chases and strikes that one.
+    let pf = null;
+    if (m.petFocus) { pf = this.pets?.find(q => q.id === m.petFocus && q.st !== 'down') || null; if (m.state !== 'atk' && (!pf || this.clock > m.petFocusT)) { delete m.petFocus; delete m.petFocusT; pf = null; } }
+    const T = pf || p;
+    const slw = m.slw && m.slw.end > this.clock ? m.slw.f : 1, spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1) * slw, dx = T.x - m.x, dz = T.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
     m.t += dt; m.moving = 0; if (m.enr) { m.enrT -= dt; if (m.enrT <= 0) m.enr = false; }
     if ((m.psn || m.pend || m.slw || m.cry || m.doom) && this.network?.role !== 'owner' && this.elemTick(dt)) return;
-    const alive = p.state !== 'dead';
+    const alive = pf ? true : p.state !== 'dead';
     switch (m.state) {
       case 'idle': if (this.network?.role !== 'owner' && dist < 24) this.monRoar(false); break;
       case 'roar':
@@ -843,11 +1017,13 @@ export class Sim {
         if (m.rageQ) { this.monRoar(true); break; }
         m.yaw = turn(m.yaw, toP, d.turn * (m.enr ? 1.25 : 1) * slw * dt);
         if (dist > 4.6 * s && Math.abs(ad) < 1.1) { const v = spd * dt; m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; m.walk += v; m.moving = 1; }
-        m.think -= dt; if (alive && m.think <= 0) { if (!this.pickAttack(dist, ad)) m.think = .25; }
+        m.think -= dt; if (alive && m.think <= 0) {
+          if (this.pets && !m.petFocus && this.network?.role !== 'owner') { const q = this.petAggro(); if (q) { const qx = q.x - m.x, qz = q.z - m.z, qa = Math.atan2(qx, qz); if (!this.pickAttack(Math.hypot(qx, qz), angDiff(qa, m.yaw))) m.think = .25; break; } }
+          if (!this.pickAttack(dist, ad)) m.think = .25; }
         break;
       }
       case 'atk': {
-        const target = this.network && m.netTarget;
+        const target = (this.network && m.netTarget) || m.petAt;
         const yaw = target ? Math.atan2(target.x-m.x,target.z-m.z) : toP;
         this.updMonAtk(dt, target ? Math.hypot(target.x-m.x,target.z-m.z) : dist, yaw, target ? angDiff(yaw,m.yaw) : ad, spd); break;
       }
@@ -858,7 +1034,7 @@ export class Sim {
     this.clampArena(m, R_ARENA - 2);
   }
   updMonAtk(dt, dist, toP, ad, spd) {
-    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || this.p, A = m.atk, k = m.ak, dm = d.dims, er = (m.enr ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
+    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = (m.enr ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
     const coop = this.network?.role === 'world' || this.network?.role === 'owner';
     const fwd = (v) => { m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; };
     const wind = m.t < W, act = !wind && m.t < W + A.a, wk = m.t / W, tA = m.t - W;
@@ -922,7 +1098,7 @@ export class Sim {
       if (NEW_ATK.has(k)) this.newEnd(k);
     }
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
-    if (m.t >= W + A.a + A.r * er) { m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1) * (this.q.elite ? ELITE.think : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; delete m.fs; delete m.fp; delete m.fh; delete m.op; delete m.oh; } }
+    if (m.t >= W + A.a + A.r * er) { if (m.petFocus) { delete m.petFocus; delete m.petFocusT; delete m.petAt; } m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1) * (this.q.elite ? ELITE.think : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; delete m.fs; delete m.fp; delete m.fh; delete m.op; delete m.oh; } }
   }
   spawnProj(x, z, yaw, sp, rad, dmg, heavy, kind, o) {
     if (this.projs.length >= 8) return; const fire = this.def.proj === 'fire';
