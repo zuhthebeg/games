@@ -12,3 +12,16 @@
 Serve the repository root; open `/beasthunt/sfx-test.html`. Click **샘플 준비**, set volume, then compare each variant. Loop buttons play continuously until another loop variant or **모두 정지**. The page is deliberately not linked from game/portal.
 
 **청취 판정은 cocy 필요.** No claim of perceived heaviness, absence of artifacts or good musical/tonal fit is made.
+
+# 배경음악(BGM) 규칙
+
+- 파일 위치: `assets/audio/bgm/`. 이름은 `hunt*.ogg`(사냥곡) 또는 `rage*.ogg`(분노곡).
+  - 공용곡: `hunt.ogg`, `hunt-2.ogg`, `hunt-3.ogg` … / `rage.ogg`, `rage-2.ogg` …
+  - 몬스터 전용곡: `hunt-<몬스터 한글 이름>.ogg`, `rage-<몬스터 한글 이름>.ogg` (예: `hunt-수정낫.ogg`, `rage-삼두 용암뱀.ogg`).
+- 고르는 순서(`js/audio.js` `pickBgm`):
+  1. 그 몬스터 전용곡이 있으면 그 곡.
+  2. 없으면 공용곡을 사냥마다 돌아가며 사용(직전 사냥과 같은 곡이 연속으로 나오지 않음, `localStorage.beasthunt_bgm_last`).
+  3. 분노곡이 하나도 없으면 사냥곡을 계속 틂.
+- 몬스터 한글 이름: 가시엄니, 서리갈기, 잿불뿔, 수정낫, 독그물, 폭풍날개, 모우, 뮤턴트, 펌킨헐크, 워록, 모래굴뱀, 성채게, 근원등불, 수렁두꺼비, 번개비늘, 서리상아, 삼두 용암뱀, 수정 거상.
+- 파일을 넣은 뒤 `python3 beasthunt/tools/audio/bgm_manifest.py` 를 실행하면 `bgm/manifest.json`(루프 구간·시작 지점·음량 보정)이 갱신되고, 코드 수정 없이 게임에 반영됩니다. 이름 규칙에 안 맞는 파일은 건너뛰고 알려 줍니다. 루프 구간은 자동 계산값이라 들어 보고 어색하면 manifest에서 a/b를 고치면 됩니다.
+- manifest를 바꿨으면 `js/audio.js`의 `BGM_STAMP` 값도 올려 캐시를 넘깁니다.

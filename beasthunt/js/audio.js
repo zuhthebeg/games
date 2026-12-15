@@ -156,14 +156,18 @@ export function sfx(name, options = {}) {
   return 'fallback';
 }
 
+// Korean names are the ones used for audio file and folder names.
+export const MON_KO = Object.freeze({ bramble: '가시엄니', legacy_frost: '서리갈기', legacy_ember: '잿불뿔', reaper: '수정낫', weaver: '독그물', gale: '폭풍날개',
+  boar: '모우', frost: '뮤턴트', ember: '펌킨헐크', warrok: '워록', wyrm: '모래굴뱀', crab: '성채게', lantern: '근원등불',
+  toad: '수렁두꺼비', pangolin: '번개비늘', mammoth: '서리상아', hydra: '삼두 용암뱀', golem: '수정 거상' });
+
 // ---------- monster voices (user-made recordings, 2026-12-15) ----------
 // Folder names are the Korean monster names the files were delivered under; a monster
 // without a folder (or a kind without a file) keeps its synthesized sound.
-const MON_DIR = { wyrm: '모래굴뱀', toad: '수렁두꺼비', pangolin: '번개비늘', hydra: '삼두 용암뱀' };
 export const MONSTER_SAMPLES = Object.freeze(Object.fromEntries(Object.entries({
   wyrm: { roar: [1, 2] }, toad: { roar: [1] }, pangolin: { roar: [1] }, hydra: { roar: [1] },
 }).map(([mon, kinds]) => [mon, Object.freeze(Object.fromEntries(Object.entries(kinds).map(([kind, ids]) =>
-  [kind, Object.freeze(ids.map(i => new URL('../assets/audio/monsters/' + MON_DIR[mon] + '/' + kind + '-' + i + '.ogg?v=20261215m1', import.meta.url).href))]))) ])));
+  [kind, Object.freeze(ids.map(i => new URL('../assets/audio/monsters/' + MON_KO[mon] + '/' + kind + '-' + i + '.ogg?v=20261215m1', import.meta.url).href))]))) ])));
 const monVoices = new Set();
 // Hunt start / quest pick only. Serial low-priority fetches, like the weapon packs.
 export async function preloadMonster(mon) {
@@ -190,15 +194,45 @@ export function monsterSfx(mon, kind, options = {}) {
 export function stopMonsterSfx() { for (const v of monVoices) v.stop(); monVoices.clear(); }
 
 // ---------- hunt music ----------
-// The delivered 25 s clips end with a short fade, so each loops between two points whose
-// next second sounds alike (measured offline: band-energy similarity >= .98) and crossfades there.
+// Tracks come from assets/audio/bgm/manifest.json (tools/audio/bgm_manifest.py writes it from the
+// files in that folder; rules in assets/audio/README.md). The 25 s clips end with a short fade, so
+// each loops between two measured points whose next second sounds alike and crossfades there.
 // a = loop start, b = loop end (s), lead = where the very first play starts, gain evens loudness.
-const bgmUrl = name => new URL('../assets/audio/bgm/' + name + '.ogg?v=20261215m1', import.meta.url).href;
-export const BGM = Object.freeze({
-  hunt: Object.freeze({ url: bgmUrl('hunt'), a: 2.009, b: 16.498, lead: .2, gain: .81 }),
-  'hunt-2': Object.freeze({ url: bgmUrl('hunt-2'), a: 1.312, b: 20.434, lead: 0, gain: 1 }),
-  rage: Object.freeze({ url: bgmUrl('rage'), a: 3.68, b: 18.379, lead: .25, gain: 1 }),
-});
+const BGM_DIR = new URL('../assets/audio/bgm/', import.meta.url).href, BGM_STAMP = '?v=20261215m2';
+export const BGM = {};
+let manifest = null;
+export function loadBgmManifest(fetcher = (u) => fetch(u, { priority: 'low' })) {
+  return manifest ||= (async () => {
+    try {
+      const r = await fetcher(BGM_DIR + 'manifest.json' + BGM_STAMP); if (!r.ok) throw Error('bgm manifest ' + r.status);
+      const j = await r.json();
+      for (const t of j.tracks || []) {
+        const id = t.file.replace(/\.ogg$/, '');
+        if (!/^(hunt|rage)/.test(id) || !(t.b > t.a)) continue;
+        BGM[id] = Object.freeze({ url: BGM_DIR + t.file + BGM_STAMP, kind: t.kind, mon: t.mon || null, a: +t.a, b: +t.b, lead: +t.lead || 0, gain: +t.gain || 1 });
+      }
+    } catch { /* no music this session; effects are unaffected */ }
+    return BGM;
+  })();
+}
+// One pick per hunt: the monster's own track if it has one, otherwise the next shared
+// track in turn (never the one the last hunt played). Same for the rage track.
+const BGM_LAST = 'beasthunt_bgm_last';
+export function pickBgm(mon, storage = globalThis.localStorage) {
+  let last = {}; try { last = JSON.parse(storage?.getItem(BGM_LAST) || '{}') || {}; } catch {}
+  const choose = (kind) => {
+    const ids = Object.keys(BGM).filter(id => BGM[id].kind === kind);
+    const own = ids.filter(id => BGM[id].mon === mon); if (own.length) return own[Math.floor(Math.random() * own.length)];
+    const pool = ids.filter(id => !BGM[id].mon).sort(); if (!pool.length) return null;
+    const i = pool.indexOf(last[kind]); const id = pool[(i + 1) % pool.length];
+    last[kind] = id; return id;
+  };
+  const pick = { hunt: choose('hunt'), rage: choose('rage') };
+  pick.rage ||= pick.hunt;
+  try { storage?.setItem(BGM_LAST, JSON.stringify(last)); } catch {}
+  return pick;
+}
+export async function bgmFor(mon) { await loadBgmManifest(); return pickBgm(mon); }
 const XF = .6, SWITCH = 1.5, LEAD = 3;
 let bgmWant = null, bgmName = null;
 const bgmVoices = new Set();
@@ -238,7 +272,7 @@ function syncBgm() {
   if (!ready.get(t.url)) { void request(t.url).then(() => syncBgm()); return; } // keep the old track until the new one is in
   fadeAllBgm(from ? SWITCH : .15); bgmName = want;
   // A fresh hunt plays the intro; a switch (hunt <-> rage) drops in at the loop start.
-  bgmVoice(want, ctx.currentTime + .03, from ? (want === 'rage' ? t.lead : t.a) : t.lead, from ? SWITCH : .4);
+  bgmVoice(want, ctx.currentTime + .03, from ? (t.kind === 'rage' ? t.lead : t.a) : t.lead, from ? SWITCH : .4);
 }
 // Call freely (every frame): null stops, a BGM key plays/crossfades. Loads lazily on first want.
 export function setBgm(name) {

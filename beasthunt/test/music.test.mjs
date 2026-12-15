@@ -26,7 +26,8 @@ let id = 0;
 async function fresh() {
   const st = stub(), urls = [];
   globalThis.window = {AudioContext: st.AC};
-  globalThis.fetch = async (url) => { urls.push(String(url)); return {ok: true, arrayBuffer: async () => new ArrayBuffer(4)}; };
+  const manifest = JSON.parse(fs.readFileSync(new URL('../assets/audio/bgm/manifest.json', import.meta.url), 'utf8'));
+  globalThis.fetch = async (url) => { urls.push(String(url)); return {ok: true, json: async () => manifest, arrayBuffer: async () => new ArrayBuffer(4)}; };
   const a = await import('../js/audio.js?music=' + id++);
   return {a, st, urls};
 }
@@ -50,7 +51,8 @@ test('monster voice files: every listed file exists and plays only after it load
 
 test('hunt music: lazy load, rage crossfade, loop hand-over, stop and switches', async () => {
   const {a, st, urls} = await fresh();
-  a.initAudio();
+  a.initAudio(); await a.loadBgmManifest();
+  assert.deepEqual(Object.keys(a.BGM).sort(), ['hunt', 'hunt-2', 'rage']);
   for (const t of Object.values(a.BGM)) { assert.ok(fs.existsSync(fileURLToPath(new URL(t.url)))); assert.ok(t.b - t.a > 12 && t.b < 24.7 && t.a >= 0); }
   a.setBgm('hunt'); assert.equal(a.bgmDebug().playing, null, 'waits for the file');
   await settle();
@@ -79,5 +81,21 @@ test('settings: effects and music each keep their own switch and level', () => {
   const main = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), game = fs.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   for (const id of ['sAll', 'sSfxOn', 'sVol', 'sMusOn', 'sMus']) assert.ok(main.includes(`id="${id}"`), id);
   assert.ok(game.includes("monsterSfx(this.q?.mon,'roar')"));
-  assert.ok(game.includes("this.m?.enr ? 'rage' : this.bgmBase")); assert.ok(main.includes('hunt.musicCue?.()'));
+  assert.ok(game.includes("this.m?.enr ? this.bgm.rage : this.bgm.hunt")); assert.ok(main.includes('hunt.musicCue?.()'));
+});
+
+test('music pick: own track first, otherwise shared tracks take turns per hunt', async () => {
+  const {a} = await fresh(); await a.loadBgmManifest();
+  const mem = new Map(), storage = {getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v)};
+  const seq = [1, 2, 3, 4].map(() => a.pickBgm('boar', storage).hunt);
+  assert.deepEqual(seq, ['hunt', 'hunt-2', 'hunt', 'hunt-2'], 'no hunt repeats the previous one');
+  assert.equal(a.pickBgm('boar', storage).rage, 'rage');
+  a.BGM['hunt-수정낫'] = {kind: 'hunt', mon: 'reaper', a: 1, b: 20, lead: 0, gain: 1, url: 'x'};
+  a.BGM['rage-수정낫'] = {kind: 'rage', mon: 'reaper', a: 1, b: 20, lead: 0, gain: 1, url: 'y'};
+  assert.deepEqual(a.pickBgm('reaper', storage), {hunt: 'hunt-수정낫', rage: 'rage-수정낫'});
+  assert.ok(!['hunt-수정낫'].includes(a.pickBgm('boar', storage).hunt), 'own tracks stay out of the shared turn');
+  // Every Korean name used for audio files matches the game's own monster names.
+  const src = fs.readFileSync(new URL('../js/i18n.js', import.meta.url), 'utf8'), ko = {};
+  for (const [, k, n] of src.matchAll(/mon_([a-z_]+): *'([^']+)'/g)) if (/[가-힣]/.test(n) && !ko[k]) ko[k] = n;
+  assert.deepEqual({...a.MON_KO}, ko);
 });
