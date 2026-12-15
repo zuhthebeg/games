@@ -1,6 +1,7 @@
 // Beast Hunt — local player settings (camera, sound, graphics, vibration).
+// Sound: muted = every sound off (hub speaker button); volume/sfxOn = effects; music/musicOn = hunt music.
 export const SETTINGS_KEY = 'beasthunt_settings_v1';
-export const DEFAULTS = Object.freeze({ sens: 1, invertY: false, shake: 1, volume: .5, muted: false, quality: 'auto', vibrate: true });
+export const DEFAULTS = Object.freeze({ sens: 1, invertY: false, shake: 1, volume: .5, muted: false, sfxOn: true, music: .6, musicOn: true, quality: 'auto', vibrate: true });
 const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 export function sanitize(s) {
   const o = s && typeof s === 'object' ? s : {};
@@ -10,6 +11,10 @@ export function sanitize(s) {
     shake: [0, .5, 1].includes(o.shake) ? o.shake : DEFAULTS.shake,
     volume: Math.round(num(o.volume, 0, 1, DEFAULTS.volume) * 100) / 100,
     muted: o.muted === true,
+    // Effects (volume above) and music each have their own switch and level.
+    sfxOn: o.sfxOn !== false,
+    music: Math.round(num(o.music, 0, 1, DEFAULTS.music) * 100) / 100,
+    musicOn: o.musicOn !== false,
     quality: o.quality === 'low' ? 'low' : 'auto',
     vibrate: o.vibrate !== false,
   };

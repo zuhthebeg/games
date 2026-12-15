@@ -1,29 +1,31 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261215bh68';
+import {buildMonsterActor} from './monster-actor.js?v=20261215bh69';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261215bh68';
+import { VERSION } from './net/protocol.js?v=20261215bh69';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261215bh68';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261215bh69';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261215bh68';
-import { hammerSwingAt } from './hammer-timing.js?v=20261215bh68';
-import { lanceTipPair } from './lance-motion.js?v=20261215bh68';
-import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261215bh68';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261215bh68';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261215bh69';
+import { hammerSwingAt } from './hammer-timing.js?v=20261215bh69';
+import { lanceTipPair } from './lance-motion.js?v=20261215bh69';
+import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm } from 'bh/audio';
+// Storm monsters hunt to the alternate storm track; everyone else to the default hunt track.
+const STORM_HUNT = new Set(['gale', 'pangolin']);
+import { GSSoundView } from './gs-sound.js?v=20261215bh69';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261215bh69';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261215bh68';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261215bh69';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261215bh68';
-import { pickWeather, applyWeather } from './weather.js?v=20261215bh68';
-import { wornDye } from './dye.js?v=20261215bh68';
-import { PetView } from './pet-view.js?v=20261215bh68';
-import { PillarView } from './pillar-view.js?v=20261215bh68';
-import { pillarSpots } from './pillars.js?v=20261215bh68';
+import { ElemFx } from './elem-fx.js?v=20261215bh69';
+import { pickWeather, applyWeather } from './weather.js?v=20261215bh69';
+import { wornDye } from './dye.js?v=20261215bh69';
+import { PetView } from './pet-view.js?v=20261215bh69';
+import { PillarView } from './pillar-view.js?v=20261215bh69';
+import { pillarSpots } from './pillars.js?v=20261215bh69';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -69,6 +71,7 @@ export class Hunt {
     this.sim = practice?.sim || session?.sim || new Sim(forced > 0 ? { ...quest, size: forced } : quest, save, crypto.getRandomValues(new Uint32Array(1))[0]);
     this.localId = this.sim.players[0].id;
     this.gsSound = new GSSoundView(sfx,stopSfx); this.weaponSound = new WeaponSoundView(sfx); if(['gs','hm','ln'].includes(this.p.weapon))void preloadGS(); else void preloadWeapon(this.p.weapon);
+    void preloadMonster(quest.mon); this.bgmBase = STORM_HUNT.has(quest.mon) ? 'hunt-2' : 'hunt'; if (!practice) void preloadBgm([this.bgmBase, 'rage']);
     // Compatibility aliases for the HUD and existing __bh debug consumers.
     for (const key of ['q','def','hr','m','time','carts','over','win','endT','ended','stop','slow','clock','dmgDealt','projs','arrows'])
       Object.defineProperty(this, key, { get: () => this.sim[key], set: value => { this.sim[key] = value; } });
@@ -205,6 +208,8 @@ export class Hunt {
     for (const e of events) {
       switch (e.type) {
         case 'sound': {
+          // Monsters with recorded voices roar with the file; the rest keep the synthesized roar.
+          if(e.name==='roar'&&monsterSfx(this.q?.mon,'roar')==='sample')break;
           if(this.weaponSound?.event(e,this.sim.players,this.p,this.sim.tick,this.sim.arrows,!this.paused&&!this.over&&!document.hidden))break;
           // Monster swings have no hunter identity; only remap while hunter is attacking.
           const source=this.sim.players.find(p=>p.id===e.playerId)||this.p;
@@ -229,7 +234,7 @@ export class Hunt {
         case 'petRevive': this.burst('heal', e.x, 1.2, e.z, 18, 4, .8, -2); break;
         case 'proc': this.elemFx?.proc(e); if (e.playerId === this.localId) this.stats.procs++; break;
         case 'break': this.breakVisual(e.part); if(this.session)this.gsSound.event({type:'sound',name:'break'},this.p,this.p); break;
-        case 'result': sfx(e.result.win ? 'win' : 'fail'); this.onEnd(e.result); break;
+        case 'result': setBgm(null); sfx(e.result.win ? 'win' : 'fail'); this.onEnd(e.result); break;
       }
     }
   }
@@ -524,6 +529,8 @@ export class Hunt {
   showTele(kind, x, z, yaw, sx, sz, k) { const t = this.tele[kind]; t.visible = true; t.position.x = x; t.position.z = z; t.rotation.y = yaw; t.scale.set(sx, 1, sz); t.material.opacity = .12 + .38 * clamp(k, 0, 1); }
 
 
+  // Hunt music: default/storm track while hunting, rage track while enraged, silence once over.
+  musicCue() { if (this.practice || (this.G.status && this.G.status !== 'ready')) return; const over = this.over || this.ended || this.m?.state === 'dead'; setBgm(over ? null : this.m?.enr ? 'rage' : this.bgmBase); setBgmDuck(!!this.paused && !over); }
   frame(rdt) {
     if(this.G.status && this.G.status!=='ready'){this.in.clear();this.sim.clearInputs();this.ticker.reset();if(!this.skipRender)this.r.render(this.scene,this.cam);return;}
     if (this.paused && !this.session) { this.ticker.reset(); if (!this.skipRender) this.r.render(this.scene,this.cam); return; }
@@ -763,5 +770,5 @@ export class Hunt {
   }
   stopAudio() { this.weaponSound?.suspend(); stopAllGS(); }
   resize(w, h) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-  dispose() { this.weather = null; this.petView?.dispose(); this.contactShadows?.dispose(); disposeHunterActors(this.scene); this.debug?.dispose(); this.G.dispose?.(); this.detachAudio?.(); this.gsSound?.dispose(); this.weaponSound?.dispose(); stopAllGS(); this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => x.dispose()); } }); }
+  dispose() { this.weather = null; this.petView?.dispose(); this.contactShadows?.dispose(); disposeHunterActors(this.scene); this.debug?.dispose(); this.G.dispose?.(); this.detachAudio?.(); this.gsSound?.dispose(); this.weaponSound?.dispose(); stopAllGS(); stopMonsterSfx(); setBgm(null); setBgmDuck(false); this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((x) => x.dispose()); } }); }
 }

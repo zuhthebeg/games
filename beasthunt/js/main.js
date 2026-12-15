@@ -1,23 +1,23 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh68';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh69';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261215bh68';
+import { Coop } from './net/coop.js?v=20261215bh69';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh68';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh69';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh68';
-import { tradeQuote, buyQuote } from './trade.js?v=20261215bh68';
-import { BOUNTY, dayKey, dailyBounties, paidMask, payBounties } from './bounty.js?v=20261215bh68';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh68';
-import { attachHuntDebug } from './hunt-debug.js?v=20261215bh68';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh68';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh68';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh69';
+import { tradeQuote, buyQuote } from './trade.js?v=20261215bh69';
+import { BOUNTY, dayKey, dailyBounties, paidMask, payBounties } from './bounty.js?v=20261215bh69';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh69';
+import { attachHuntDebug } from './hunt-debug.js?v=20261215bh69';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh69';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh69';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
-import { initAudio, sfx, setMuted, isMuted, setVolume, preloadGS, preloadWeapon } from 'bh/audio';
+import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug } from 'bh/audio';
 import { t, tx, getLang, nextLang, matName, partName, LANG_LABEL } from 'bh/i18n';
 
 const $ = (id) => document.getElementById(id);
@@ -68,7 +68,7 @@ const save = load();
 const persist = () => { recordOpen(save); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) { /* ignore */ } };
 const fmtT = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
-let settings = loadSettings(), huntView = viewOf(settings); setVolume(settings.volume); setMuted(settings.muted);
+let settings = loadSettings(), huntView = viewOf(settings); setVolume(settings.volume); setSfxOn(settings.sfxOn); setMusic(settings.musicOn, settings.music); setMuted(settings.muted);
 const LOWFX = /[?&]lowfx=1/.test(location.search);
 
 const canvas = $('cv'), stage = $('stage');
@@ -364,25 +364,31 @@ function openSettings() {
   f.innerHTML = `<label>${t('set_sens')}<input type="range" id="sSens" min="0.4" max="2" step="0.1" value="${s.sens}"><output id="sSensV">${s.sens.toFixed(1)}×</output></label>
     <label>${t('set_invert')}<input type="checkbox" id="sInv" ${s.invertY ? 'checked' : ''}></label>
     <label>${t('set_shake')}<select id="sShake">${[[0, 'shake_0'], [.5, 'shake_half'], [1, 'shake_full']].map(([v, k]) => `<option value="${v}" ${s.shake === v ? 'selected' : ''}>${t(k)}</option>`).join('')}</select></label>
-    <label>${t('set_volume')}<input type="range" id="sVol" min="0" max="100" step="5" value="${Math.round(s.volume * 100)}"><output id="sVolV">${Math.round(s.volume * 100)}</output></label>
+    <label>${t('set_sound')}<input type="checkbox" id="sAll" ${s.muted ? '' : 'checked'}></label>
+    <label>${t('set_sfx')}<span class="mix"><input type="checkbox" id="sSfxOn" ${s.sfxOn ? 'checked' : ''} aria-label="${t('set_sfx')}"><input type="range" id="sVol" min="0" max="100" step="5" value="${Math.round(s.volume * 100)}" ${s.sfxOn ? '' : 'disabled'}><output id="sVolV">${Math.round(s.volume * 100)}</output></span></label>
+    <label>${t('set_music')}<span class="mix"><input type="checkbox" id="sMusOn" ${s.musicOn ? 'checked' : ''} aria-label="${t('set_music')}"><input type="range" id="sMus" min="0" max="100" step="5" value="${Math.round(s.music * 100)}" ${s.musicOn ? '' : 'disabled'}><output id="sMusV">${Math.round(s.music * 100)}</output></span></label>
     <label>${t('set_quality')}<select id="sQ"><option value="auto" ${s.quality !== 'low' ? 'selected' : ''}>${t('q_auto')}</option><option value="low" ${s.quality === 'low' ? 'selected' : ''}>${t('q_low')}</option></select></label>
     ${vib ? `<label>${t('set_vibrate')}<input type="checkbox" id="sVib" ${s.vibrate ? 'checked' : ''}></label>` : ''}`;
   $('settings').hidden = false;
 }
 function applySettings(next) {
-  settings = saveSettings(next); setVolume(settings.volume);
+  settings = saveSettings(next); setVolume(settings.volume); setSfxOn(settings.sfxOn); setMusic(settings.musicOn, settings.music); setMuted(settings.muted);
   huntView = viewOf(settings);
 }
 $('setForm').addEventListener('input', (e) => {
   const id = e.target.id, v = e.target.value;
   if (id === 'sSens') { applySettings({ ...settings, sens: Number(v) }); $('sSensV').textContent = settings.sens.toFixed(1) + '×'; }
   else if (id === 'sVol') { applySettings({ ...settings, volume: Number(v) / 100 }); $('sVolV').textContent = Math.round(settings.volume * 100); }
+  else if (id === 'sMus') { applySettings({ ...settings, music: Number(v) / 100 }); $('sMusV').textContent = Math.round(settings.music * 100); }
 });
 $('setForm').addEventListener('change', (e) => {
   const id = e.target.id;
   if (id === 'sInv') applySettings({ ...settings, invertY: e.target.checked });
   else if (id === 'sShake') applySettings({ ...settings, shake: Number(e.target.value) });
   else if (id === 'sVib') applySettings({ ...settings, vibrate: e.target.checked });
+  else if (id === 'sAll') { initAudio(); applySettings({ ...settings, muted: !e.target.checked }); sfx('ui'); $('muteBtn').textContent = isMuted() ? '🔇' : '🔊'; }
+  else if (id === 'sSfxOn') { initAudio(); applySettings({ ...settings, sfxOn: e.target.checked }); $('sVol').disabled = !settings.sfxOn; sfx('ui'); }
+  else if (id === 'sMusOn') { initAudio(); applySettings({ ...settings, musicOn: e.target.checked }); $('sMus').disabled = !settings.musicOn; sfx('ui'); }
   else if (id === 'sVol') sfx('ui');
   else if (id === 'sQ') {
     applySettings({ ...settings, quality: e.target.value });
@@ -486,7 +492,7 @@ function renderHub() {
 }
 $('hub').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; initAudio();
-  if (b.dataset.q) { sel = b.dataset.q; if (questById(sel)?.mon==='warrok') void loadWarrok(); sfx('ui'); makePreview(); renderHub(); }
+  if (b.dataset.q) { sel = b.dataset.q; void preloadMonster(questById(sel)?.mon); if (questById(sel)?.mon==='warrok') void loadWarrok(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.pet) { const k = b.dataset.pet; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; } sfx('ui'); persist(); renderHub(); }
   else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
@@ -528,7 +534,7 @@ $('hub').addEventListener('click', (e) => {
 $('tabQuest').onclick = () => { tab = 'quest'; sfx('ui'); renderHub(); };
 for (const [k, id] of HUB_TABS) if (k !== 'quest') $('tab' + id).onclick = () => { tab = k; sfx('ui'); renderHub(); };
 $('langBtn').onclick = () => { nextLang(); renderHub(); };
-$('muteBtn').onclick = () => { setMuted(!isMuted()); settings = saveSettings({ ...settings, muted: isMuted() }); renderHub(); };
+$('muteBtn').onclick = () => { setMuted(!isMuted()); settings = saveSettings({ ...settings, muted: isMuted() }); if ($('sAll')) $('sAll').checked = !settings.muted; renderHub(); };
 $('setBtn').onclick = () => { initAudio(); sfx('ui'); openSettings(); };
 $('pauseSet').onclick = () => openSettings();
 $('setClose').onclick = () => { $('settings').hidden = true; sfx('ui'); };
@@ -734,7 +740,7 @@ function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   // A graphics change made mid-hunt reloads once the player is back in the solo hub.
   if (pendingReload && !hunt && !coop) { const href = pendingReload; pendingReload = null; location.replace(href); }
-  try { if (hunt) {hunt.view = huntView; hunt.frame(dt);updatePractice();} else if (preview) { shell?.update(dt, now); framePreview(dt); } } catch (err) { console.error('[beasthunt]', err); }
+  try { if (hunt) {hunt.view = huntView; hunt.frame(dt); hunt.musicCue?.(); updatePractice();} else if (preview) { shell?.update(dt, now); framePreview(dt); } } catch (err) { console.error('[beasthunt]', err); }
   requestAnimationFrame(loop);
 }
 // Hub shell: title, system menu, key / pad navigation, fades. It drives the hub through its own buttons.
@@ -749,6 +755,6 @@ shell = attachHubShell({ t, sfx, initAudio, renderHub,
   depart() { if (tab !== 'quest') $('tabQuest').click(); else $('depart').click(); },
 });
 renderHub(); requestAnimationFrame(loop);
-window.__bh = { get hunt() { return hunt; }, save, start: startHunt, end: endHunt, input, get coop() { return coop; }, step(dt, n = 1) { if (!hunt) return; hunt.skipRender = true; for (let i = 0; i < n; i++) hunt.frame(dt); hunt.skipRender = false; } };
+window.__bh = { get hunt() { return hunt; }, get music() { return bgmDebug(); }, save, start: startHunt, end: endHunt, input, get coop() { return coop; }, step(dt, n = 1) { if (!hunt) return; hunt.skipRender = true; for (let i = 0; i < n; i++) hunt.frame(dt); hunt.skipRender = false; } };
 
 if (new URLSearchParams(location.search).has("room") || sessionStorage.getItem("bh_room")) $("coop").click();

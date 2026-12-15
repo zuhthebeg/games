@@ -1,15 +1,28 @@
-// Synthesized defaults plus lazy weapon samples. No network at module evaluation.
-let ctx = null, master = null, muted = false;
+// Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
+// Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
+let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
+let musicOn = true, musicVolume = .6;
 let pitch = 1, gain = 1, capture = null;
 export function initAudio() {
   if (ctx) { if (ctx.state === 'suspended') void ctx.resume().catch(()=>{}); return; }
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.gain.value = muted ? 0 : masterVolume; master.connect(ctx.destination);
+    out = ctx.createGain(); out.gain.value = muted ? 0 : 1; out.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = sfxGain(); master.connect(out);
+    duck = ctx.createGain(); duck.gain.value = 1; duck.connect(out);
+    music = ctx.createGain(); music.gain.value = musicGain(); music.connect(duck);
   } catch (_) { ctx = null; }
 }
-export function setMuted(m) { muted = !!m; if (master) master.gain.value = muted ? 0 : masterVolume; if (muted) stopAllGS(); }
+const sfxGain = () => sfxOn ? masterVolume : 0;
+// Music sits under effects: full slider is about 40% of the effects level.
+const MUSIC_BASE = .4, musicGain = () => musicOn ? musicVolume * MUSIC_BASE : 0;
+export function setMuted(m) { muted = !!m; if (out) out.gain.value = muted ? 0 : 1; if (muted) { stopAllGS(); stopMonsterSfx(); } syncBgm(); }
 export function isMuted() { return muted; }
+export function setSfxOn(on) { sfxOn = on !== false; if (master) master.gain.value = sfxGain(); if (!sfxOn) { stopAllGS(); stopMonsterSfx(); } }
+export function setMusic(on, volume = musicVolume) {
+  musicOn = on !== false; musicVolume = Math.max(0, Math.min(1, Number(volume) || 0));
+  if (music) music.gain.value = musicGain(); syncBgm();
+}
 function tone(type, f0, f1, dur, vol, delay = 0) {
   f0 *= pitch; f1 *= pitch; vol *= gain;
   const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
@@ -63,14 +76,14 @@ const S = {
   forge() { tone('square', 900, 400, .07, .25); noise(.12, .4, 3000, 3); tone('triangle', 1320, 1320, .35, .15, .1); },
 };
 function synth(name, options = {}) {
-  if (!ctx || muted || !S[name]) return;
+  if (!ctx || muted || !sfxOn || !S[name]) return;
   pitch = options.pitch ?? 1; gain = options.volume ?? 1;
   try { S[name](); } catch (_) { /* ignore */ } finally { pitch = gain = 1; }
 }
 
 const masterDefault = .5;
 let masterVolume = masterDefault;
-export function setVolume(v) { masterVolume = Math.max(0, Math.min(1, Number(v) || 0)); if (master) master.gain.value = muted ? 0 : masterVolume; }
+export function setVolume(v) { masterVolume = Math.max(0, Math.min(1, Number(v) || 0)); if (master) master.gain.value = sfxGain(); }
 export const GS_SAMPLES = Object.freeze(Object.fromEntries([
   'gs_swing_light','gs_swing_b','gs_swing_spin','gs_hit','gs_hit_part','gs_hit_weak',
   'gs_charge_1','gs_charge_2','gs_charge_3','gs_charge_loop','gs_charge_release',
@@ -130,7 +143,7 @@ function playSample(name,url,options) {
 }
 export function sfx(name, options = {}) {
   if (!samples[name]) { synth(name,options); return 'synth'; }
-  if (!ctx || muted || (options.volume??1)<=0 || (WEAPON_SAMPLES[name]&&masterVolume<=0)) return 'inactive';
+  if (!ctx || muted || !sfxOn || (options.volume??1)<=0 || (WEAPON_SAMPLES[name]&&masterVolume<=0)) return 'inactive';
   if(options.loop && options.key && loops.has(options.key)){loops.get(options.key).g.gain.value=(options.volume??1)*.71*.12;return 'looping';}
   if (!admit())return 'limited';
   const url=choose(name,options);void request(url);
@@ -142,3 +155,98 @@ export function sfx(name, options = {}) {
   // A bounded synthesized pulse until loaded; caller refreshes only while charging.
   return 'fallback';
 }
+
+// ---------- monster voices (user-made recordings, 2026-12-15) ----------
+// Folder names are the Korean monster names the files were delivered under; a monster
+// without a folder (or a kind without a file) keeps its synthesized sound.
+const MON_DIR = { wyrm: '모래굴뱀', toad: '수렁두꺼비', pangolin: '번개비늘', hydra: '삼두 용암뱀' };
+export const MONSTER_SAMPLES = Object.freeze(Object.fromEntries(Object.entries({
+  wyrm: { roar: [1, 2] }, toad: { roar: [1] }, pangolin: { roar: [1] }, hydra: { roar: [1] },
+}).map(([mon, kinds]) => [mon, Object.freeze(Object.fromEntries(Object.entries(kinds).map(([kind, ids]) =>
+  [kind, Object.freeze(ids.map(i => new URL('../assets/audio/monsters/' + MON_DIR[mon] + '/' + kind + '-' + i + '.ogg?v=20261215m1', import.meta.url).href))]))) ])));
+const monVoices = new Set();
+// Hunt start / quest pick only. Serial low-priority fetches, like the weapon packs.
+export async function preloadMonster(mon) {
+  if (!ctx || !MONSTER_SAMPLES[mon]) return;
+  for (const pool of Object.values(MONSTER_SAMPLES[mon])) for (const url of pool) await request(url);
+}
+// 'sample' when a recording played; otherwise the caller plays the synthesized sound.
+export function monsterSfx(mon, kind, options = {}) {
+  const pool = MONSTER_SAMPLES[mon]?.[kind]; if (!pool) return 'none';
+  if (!ctx || muted || !sfxOn || masterVolume <= 0 || (options.volume ?? 1) <= 0) return 'inactive';
+  const key = mon + ':' + kind; let i = Math.floor(Math.random() * pool.length);
+  if (pool.length > 1 && i === last.get(key)) i = (i + 1) % pool.length;
+  const url = pool[i], b = ready.get(url); void request(url);
+  if (!b) return 'none';
+  last.set(key, i);
+  if (monVoices.size >= 2) { const v = monVoices.values().next().value; v.stop(); monVoices.delete(v); }
+  const source = ctx.createBufferSource(), g = ctx.createGain(); source.buffer = b;
+  source.playbackRate.value = (options.pitch ?? 1) * (1 + (Math.random() * 2 - 1) * .03);
+  g.gain.value = (options.volume ?? 1) * .85; source.connect(g); g.connect(master);
+  const v = { stop() { try { source.stop(); } catch {} source.disconnect(); g.disconnect(); } };
+  monVoices.add(v); source.onended = () => { monVoices.delete(v); source.disconnect(); g.disconnect(); };
+  source.start(); return 'sample';
+}
+export function stopMonsterSfx() { for (const v of monVoices) v.stop(); monVoices.clear(); }
+
+// ---------- hunt music ----------
+// The delivered 25 s clips end with a short fade, so each loops between two points whose
+// next second sounds alike (measured offline: band-energy similarity >= .98) and crossfades there.
+// a = loop start, b = loop end (s), lead = where the very first play starts, gain evens loudness.
+const bgmUrl = name => new URL('../assets/audio/bgm/' + name + '.ogg?v=20261215m1', import.meta.url).href;
+export const BGM = Object.freeze({
+  hunt: Object.freeze({ url: bgmUrl('hunt'), a: 2.009, b: 16.498, lead: .2, gain: .81 }),
+  'hunt-2': Object.freeze({ url: bgmUrl('hunt-2'), a: 1.312, b: 20.434, lead: 0, gain: 1 }),
+  rage: Object.freeze({ url: bgmUrl('rage'), a: 3.68, b: 18.379, lead: .25, gain: 1 }),
+});
+const XF = .6, SWITCH = 1.5, LEAD = 3;
+let bgmWant = null, bgmName = null;
+const bgmVoices = new Set();
+const bgmActive = () => !!ctx && !muted && musicOn && musicVolume > 0;
+function bgmVoice(name, at, offset, fadeIn) {
+  const t = BGM[name], b = ready.get(t.url); if (!b) return null;
+  const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = 0; src.connect(g); g.connect(music);
+  g.gain.setValueAtTime(fadeIn ? 0 : t.gain, at); if (fadeIn) g.gain.linearRampToValueAtTime(t.gain, at + fadeIn);
+  src.start(at, offset);
+  const end = at + (t.b - offset); // this copy hands over to the next one here
+  const v = { name, src, g, timer: 0, stop(when = ctx.currentTime) { clearTimeout(v.timer); try { src.stop(when); } catch {} } };
+  src.onended = () => { bgmVoices.delete(v); clearTimeout(v.timer); src.disconnect(); g.disconnect(); };
+  g.gain.setValueAtTime(t.gain, end); g.gain.linearRampToValueAtTime(0, end + XF); src.stop(end + XF + .05);
+  // Queue the follow-up a few seconds early; a late timer (background tab) starts it at once.
+  v.timer = setTimeout(() => {
+    if (!bgmVoices.has(v) || bgmName !== name) return;
+    const now = ctx.currentTime;
+    bgmVoice(name, Math.max(end, now + .02), t.a, XF);
+  }, Math.max(0, (end - ctx.currentTime - LEAD) * 1000));
+  bgmVoices.add(v); return v;
+}
+function fadeAllBgm(dur) {
+  const now = ctx.currentTime;
+  for (const v of bgmVoices) {
+    clearTimeout(v.timer); const value = v.g.gain.value;
+    v.g.gain.cancelScheduledValues(now); v.g.gain.setValueAtTime(value, now); v.g.gain.linearRampToValueAtTime(0, now + dur);
+    try { v.src.stop(now + dur + .05); } catch {}
+  }
+}
+function syncBgm() {
+  if (!ctx) return;
+  const want = bgmActive() ? bgmWant : null;
+  if (want === bgmName) return;
+  const from = bgmName;
+  if (!want) { fadeAllBgm(muted || !musicOn ? .15 : 1.2); bgmName = null; return; }
+  const t = BGM[want];
+  if (!ready.get(t.url)) { void request(t.url).then(() => syncBgm()); return; } // keep the old track until the new one is in
+  fadeAllBgm(from ? SWITCH : .15); bgmName = want;
+  // A fresh hunt plays the intro; a switch (hunt <-> rage) drops in at the loop start.
+  bgmVoice(want, ctx.currentTime + .03, from ? (want === 'rage' ? t.lead : t.a) : t.lead, from ? SWITCH : .4);
+}
+// Call freely (every frame): null stops, a BGM key plays/crossfades. Loads lazily on first want.
+export function setBgm(name) {
+  name = BGM[name] ? name : null;
+  if (name === bgmWant) return;
+  bgmWant = name; syncBgm();
+}
+export async function preloadBgm(names) { if (!ctx || !musicOn || musicVolume <= 0) return; for (const n of names) if (BGM[n]) await request(BGM[n].url); }
+// Pause menu: music steps back without stopping.
+export function setBgmDuck(on) { if (duck) { const now = ctx.currentTime; duck.gain.cancelScheduledValues(now); duck.gain.setTargetAtTime(on ? .35 : 1, now, .12); } }
+export const bgmDebug = () => ({ want: bgmWant, playing: bgmName, voices: bgmVoices.size, musicOn, musicVolume, muted });
