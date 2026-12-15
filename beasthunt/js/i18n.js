@@ -371,6 +371,10 @@ Object.assign(D['zh-TW'], { t_golem: '水晶巨像', look_15: '第三盞燈與�
   a_bite_backhand: '反手揮擊', a_stomp_fists: '雙拳重擊', a_sweep_arms: '雙臂旋轉', a_cage: '水晶牢籠', a_fist: '火箭拳', a_orbit: '水晶環繞',
   n_o_hide: '巨像水晶岩', n_o_fang: '巨像心晶碎片', n_o_horn: '巨像冠晶', n_o_blade: '巨像水晶拳', n_o_tail: '巨像背晶',
   part_head_golem: '冠晶', part_arms_golem: '水晶拳', part_tail_golem: '背晶', brk_head_golem: '冠晶破壞', brk_arms_golem: '水晶拳破壞', brk_tail_golem: '背晶破壞' });
+// Hub tabs and bag (2026-12-15)
+Object.assign(D.ko, { tab_pet: '펫', tab_bag: '가방', bag_other: '기타', bag_empty: '아직 모은 소재가 없어요. 사냥에서 이기면 소재를 얻어요.', bag_note: '소재는 대장간에서 무기·방어구를 만들고 강화하는 데 써요.', pr_tab: '탭 전환' });
+Object.assign(D.en, { tab_pet: 'Pets', tab_bag: 'Bag', bag_other: 'Other', bag_empty: 'No materials yet. Win a hunt to collect some.', bag_note: 'Materials are spent at the forge to craft and upgrade gear.', pr_tab: 'Tabs' });
+Object.assign(D['zh-TW'], { tab_pet: '寵物', tab_bag: '背包', bag_other: '其他', bag_empty: '還沒有素材。贏得狩獵即可獲得。', bag_note: '素材在鍛造中用來打造與強化裝備。', pr_tab: '切換分頁' });
 export const matName = (id) => { const [m, p] = id.split('_'), n = t('n_' + id); return n !== 'n_' + id ? n : t('m_' + m) + ' ' + t('p_' + p); };
 export const partName = (mon, k) => tx('part_' + k + '_' + mon, 'part_' + k);
 export const LANG_LABEL = { ko: '한국어', en: 'English', 'zh-TW': '繁體中文' };

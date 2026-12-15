@@ -195,7 +195,7 @@ export function attachHubShell(h) {
     if (coarse && !pad) { el.hidden = true; $('depart').dataset.hint = ''; return; }
     const k = pad ? { sel: '✚', w: 'LB RB', tab: 'Y', go: 'A', menu: '☰' } : { sel: '← →', w: 'Q E', tab: 'Tab', go: 'Enter', menu: 'Esc' };
     el.hidden = false;
-    el.innerHTML = [[k.sel, 'pr_quest'], [k.w, 'pr_weapon'], [k.tab, 'pr_forge'], [k.menu, 'pr_menu']].map(([key, label]) => `<span><kbd>${key}</kbd>${h.t(label)}</span>`).join('');
+    el.innerHTML = [[k.sel, 'pr_quest'], [k.w, 'pr_weapon'], [k.tab, 'pr_tab'], [k.menu, 'pr_menu']].map(([key, label]) => `<span><kbd>${key}</kbd>${h.t(label)}</span>`).join('');
     $('depart').dataset.hint = k.go;
   }
 

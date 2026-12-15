@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261215bh64",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261215bh65",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261215bh64",
- "bh/data":"./js/data.js?v=20261215bh64",
- "bh/models":"./js/models.js?v=20261215bh64",
- "bh/audio":"./js/audio.js?v=20261215bh64",
- "bh/input":"./js/input.js?v=20261215bh64",
- "bh/i18n":"./js/i18n.js?v=20261215bh64",
- "bh/game":"./js/game.js?v=20261215bh64"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261215bh65",
+ "bh/data":"./js/data.js?v=20261215bh65",
+ "bh/models":"./js/models.js?v=20261215bh65",
+ "bh/audio":"./js/audio.js?v=20261215bh65",
+ "bh/input":"./js/input.js?v=20261215bh65",
+ "bh/i18n":"./js/i18n.js?v=20261215bh65",
+ "bh/game":"./js/game.js?v=20261215bh65"
 }}
 </script>
 <style>
@@ -93,7 +93,7 @@ h1 .claw{position:absolute;left:-.12em;top:-.18em;width:1.9em;height:1em;z-index
 .tab.on{background:var(--panel);color:var(--gold)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:8px;overflow:auto;min-height:0;backdrop-filter:blur(6px)}
 .panel,.card{scrollbar-width:thin;scrollbar-color:#6b5a40 transparent}.panel::-webkit-scrollbar,.card::-webkit-scrollbar{width:8px;height:6px}.panel::-webkit-scrollbar-thumb,.card::-webkit-scrollbar-thumb{background:#6b5a40;border-radius:4px}.panel::-webkit-scrollbar-track,.card::-webkit-scrollbar-track{background:transparent}
-#panelForge{max-height:42vh}
+.panel.sub{max-height:42vh}
 /* narrow: one horizontal strip of quest cards */
 #quests{display:flex;gap:6px}
 #panelQuest{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;padding:6px}#panelQuest::-webkit-scrollbar{display:none}
@@ -204,7 +204,7 @@ h4{margin:10px 0 6px;font-size:14px;color:var(--gold);letter-spacing:.1em}
   h1{font-size:clamp(40px,4.2vw,68px)}
   #side{grid-column:1;grid-row:2}
   #side .panel{flex:1}
-  #panelForge{max-height:none}
+  .panel.sub{max-height:none}
   #panelQuest{overflow-x:hidden;overflow-y:auto;scroll-snap-type:none}
   #quests{display:flex;flex-direction:column;gap:5px}
   .chh{display:flex;align-items:center;gap:8px;margin:8px 2px 2px;font-size:12px;letter-spacing:.14em;color:var(--gold);font-family:"Black Han Sans","Gowun Dodum",sans-serif}
@@ -419,6 +419,17 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 .fr.plus.pop{animation:plpop .6s cubic-bezier(.2,1.6,.4,1)}.fr.plus.shake{animation:plshk .4s}
 @keyframes plpop{0%{transform:scale(.96);box-shadow:0 0 0 rgba(255,180,70,0)}50%{transform:scale(1.02);box-shadow:0 0 26px rgba(255,180,70,.7)}100%{transform:none;box-shadow:none}}
 @keyframes plshk{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* Hub tabs and bag (2026-12-15): four tabs share the side column; materials grouped by monster. */
+.tabs .tab{flex:1 1 0;min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+@media (min-width:761px) and (min-aspect-ratio:23/20) and (max-height:560px){.tabs .tab{padding-left:4px;padding-right:4px;font-size:13px}}
+.bag{display:grid;gap:8px;padding:4px 2px}
+.btop{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bc{display:flex;flex-direction:column;gap:2px;padding:7px 10px;border:1px solid #3a3025;background:rgba(255,255,255,.04)}.bc em{font-style:normal;font-size:11px;color:#9d8f78}.bc b{font-size:18px;color:var(--gold);font-weight:400;font-family:"Black Han Sans","Gowun Dodum",sans-serif}.bc.stone b{color:#ffc56b}
+.bg{--b:#6b5a40;border-left:3px solid var(--b);padding:2px 0 2px 9px}
+.bg h5{margin:0 0 5px;font-size:13px;font-weight:400;color:#e8dcc4;font-family:"Black Han Sans","Gowun Dodum",sans-serif;letter-spacing:.03em}
+.bis{display:flex;flex-wrap:wrap;gap:5px}
+.bi{display:inline-flex;align-items:baseline;gap:6px;padding:4px 9px;background:rgba(255,255,255,.06);border:1px solid #3a3025;font-size:12px;color:#cdbfa6}.bi i{font-style:normal}.bi b{color:var(--bone);font-weight:700}
+html[lang=zh-Hant] .bg h5{font-weight:800}
 </style>
 </head>
 <body>
@@ -435,9 +446,11 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
       </div>
     </div>
     <div id="side">
-      <div class="tabs"><button class="tab" id="tabQuest"></button><button class="tab" id="tabForge"></button></div>
+      <div class="tabs"><button class="tab" id="tabQuest"></button><button class="tab" id="tabForge"></button><button class="tab" id="tabPet"></button><button class="tab" id="tabBag"></button></div>
       <div class="panel" id="panelQuest"><div id="quests"></div></div>
-      <div class="panel" id="panelForge" hidden><div id="forge"></div><div id="inv"></div></div>
+      <div class="panel sub" id="panelForge" hidden><div id="forge"></div></div>
+      <div class="panel sub" id="panelPet" hidden><div id="pets"></div></div>
+      <div class="panel sub" id="panelBag" hidden><div id="bag"></div></div>
     </div>
     <div id="hero"><div id="heroCh"></div><div id="heroName"></div><div id="heroStars"></div><div id="heroGoals"></div><p id="heroStory"></p><div id="prompts" hidden></div></div>
     <div id="hunt">
@@ -499,6 +512,6 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261215bh64&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261215bh65&ui=20261117roster1"></script>
 </body>
 </html>

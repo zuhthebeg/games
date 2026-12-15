@@ -1,18 +1,18 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh64';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh65';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261215bh64';
+import { Coop } from './net/coop.js?v=20261215bh65';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh64';
+import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh65';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh64';
-import { tradeQuote, buyQuote } from './trade.js?v=20261215bh64';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh64';
-import { attachHuntDebug } from './hunt-debug.js?v=20261215bh64';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh64';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh64';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh65';
+import { tradeQuote, buyQuote } from './trade.js?v=20261215bh65';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh65';
+import { attachHuntDebug } from './hunt-debug.js?v=20261215bh65';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh65';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh65';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -77,6 +77,8 @@ const input = new Input(canvas, $('touch'));
 
 let coop = null, practice = null, loadGeneration = 0;
 let hunt = null, sel = QUESTS[0].id, tab = 'quest', preview = null;
+// Hub tabs (2026-12-15): pets and the material bag moved out of the forge into their own tabs.
+const HUB_TABS = [['quest', 'Quest'], ['forge', 'Forge'], ['pet', 'Pet'], ['bag', 'Bag']];
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const unlocked = (q) => DEBUG || (q.elite ? eliteOpen(q, save.clears) : questOpen(q, save.clears, save.open));
 const ALLQ = [...QUESTS, ...ELITE_QUESTS];
@@ -391,13 +393,25 @@ function petPanel() {
       + `<button class="up" data-pet="${on ? 'none' : k}">${t(on ? 'pet_off' : 'pet_on')}</button></div>`;
   }).join('') + `<p class="pnote">${t('pet_note')}</p></div>`;
 }
+// ---------- bag (2026-12-15): materials grouped by the monster they come from ----------
+const BAG_ORDER = [...new Set(QUESTS.map((q) => q.mon))];
+function bagPanel() {
+  const have = Object.entries(save.mats).filter(([k, n]) => n > 0 && k !== STONE), byP = {};
+  for (const [k, n] of have) (byP[k.split('_')[0]] ||= []).push([k, n]);
+  const mons = BAG_ORDER.filter((m) => byP[PREFIX[m]]), known = new Set(mons.map((m) => PREFIX[m]));
+  const chips = (list, mon) => list.map(([k, n]) => { const full = matName(k), head = mon ? t('mon_' + mon) + ' ' : '', name = head && full.startsWith(head) ? full.slice(head.length) : full; return `<span class="bi" title="${full}"><i>${name}</i><b>${n}</b></span>`; }).join('');
+  const groups = mons.map((m) => `<div class="bg b-${MONSTERS[m].biome}"><h5>${t('mon_' + m)}</h5><div class="bis">${chips(byP[PREFIX[m]], m)}</div></div>`)
+    .concat(Object.keys(byP).filter((p) => !known.has(p)).map((p) => `<div class="bg"><h5>${t('bag_other')}</h5><div class="bis">${chips(byP[p], null)}</div></div>`));
+  const st = save.mats[STONE] || 0;
+  return `<div class="bag"><div class="btop"><span class="bc"><em>${t('currency')}</em><b>${save.shards.toLocaleString()}</b></span><span class="bc stone"><em>✦ ${matName(STONE)}</em><b>${st}</b></span></div>`
+    + (groups.length ? groups.join('') : `<p class="pnote">${t('bag_empty')}</p>`) + `<p class="pnote">${t('bag_note')}</p></div>`;
+}
 function renderHub() {
   document.documentElement.lang = getLang() === 'zh-TW' ? 'zh-Hant' : getLang();
   $('sub').textContent = t('sub') + (DEBUG ? ' · DEBUG' : ''); $('shards').textContent = save.shards.toLocaleString() + ' ' + t('currency');
   $('langBtn').textContent = t('language') + ' · ' + LANG_LABEL[getLang()]; $('langBtn').dataset.short = { ko: 'KO', en: 'EN', 'zh-TW': '繁' }[getLang()] || ''; $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
-  $('tabQuest').textContent = t('tab_quest'); $('tabForge').textContent = t('tab_forge');
-  $('tabQuest').classList.toggle('on', tab === 'quest'); $('tabForge').classList.toggle('on', tab === 'forge');
-  $('hub').classList.toggle('forge', tab === 'forge'); focus = null; $('panelQuest').hidden = tab !== 'quest'; $('panelForge').hidden = tab !== 'forge';
+  for (const [k, id] of HUB_TABS) { $('tab' + id).textContent = t('tab_' + k); $('tab' + id).classList.toggle('on', tab === k); $('panel' + id).hidden = tab !== k; }
+  $('hub').classList.toggle('forge', tab !== 'quest'); focus = null;
   $('practiceEntry').textContent=t('practice_entry'); $('practiceSkip').textContent=t('practice_skip');$('practiceRetry').textContent=t('practice_retry');$('loadRetry').textContent=t('practice_retry');$('loadLeave').textContent=t('back');
   $('depart').textContent = t('depart'); $('coop').textContent = t('coop'); $('setBtn').title = t('settings'); $('pauseSet').textContent = t('settings');
   const cur = questById(sel), curStars = questStars(cur);
@@ -437,11 +451,11 @@ function renderHub() {
       <div class="fs">${stat}</div><div class="fc">${costHtml}</div>${u && kind === 'a' && !canPay(u, kind) ? tradeOffer(u[kind], u.shards, `data-tradeup="${key}"`, 'tr_btn_up') : ''}
       ${u ? `<button class="up" data-up="${key}" ${canPay(u, kind) ? '' : 'disabled'}>${t('upgrade')}</button>` : `<span class="mx">${t('max')}</span>`}</div>`;
   };
-  const fk = forgeKind && (forgeKind === 'armor' || forgeKind === 'pet' || WTYPES[forgeKind]) ? forgeKind : save.weapon;
-  $('forge').innerHTML = `<div class="fk">${[...Object.keys(WTYPES), 'armor', 'pet'].map((k) => `<button class="fkb ${fk === k ? 'on' : ''}" data-fk="${k}" title="${k === 'armor' || k === 'pet' ? t(k) : t('w_' + k)}">${ICON[k]}<b>${k === 'armor' || k === 'pet' ? t(k) : t('w_' + k)}</b>${k === 'armor' ? `<span>${save.armor}</span>` : k === 'pet' ? `<span>${PET_KINDS.filter((p) => petUnlocked(p, save.clears)).length}/${PET_KINDS.length}</span>` : `<span>${EL_ICON[FORGE[save.we[k]].elem]}${save.w[k]}</span>`}</button>`).join('')}</div>`
-    + (fk === 'pet' ? petPanel() : fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + (save.armor === ARMOR.length ? plusPanel('armor', null) : '') + dyeRow());
-  const inv = Object.entries(save.mats).filter(([, n]) => n > 0);
-  $('inv').innerHTML = `<h4>${t('mats')}</h4>` + (inv.length ? inv.map(([k, n]) => `<span class="mt">${matName(k)}: ${n}</span>`).join('') : `<span class="mt">${t('none')}</span>`);
+  const fk = forgeKind && (forgeKind === 'armor' || WTYPES[forgeKind]) ? forgeKind : save.weapon;
+  $('forge').innerHTML = `<div class="fk">${[...Object.keys(WTYPES), 'armor'].map((k) => `<button class="fkb ${fk === k ? 'on' : ''}" data-fk="${k}" title="${k === 'armor' ? t(k) : t('w_' + k)}">${ICON[k]}<b>${k === 'armor' ? t(k) : t('w_' + k)}</b>${k === 'armor' ? `<span>${save.armor}</span>` : `<span>${EL_ICON[FORGE[save.we[k]].elem]}${save.w[k]}</span>`}</button>`).join('')}</div>`
+    + (fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + (save.armor === ARMOR.length ? plusPanel('armor', null) : '') + dyeRow());
+  if (tab === 'pet') $('pets').innerHTML = petPanel();
+  if (tab === 'bag') $('bag').innerHTML = bagPanel();
   // controls
   const C = input.isTouch
     ? [['c_move', t('k_stick')], ['c_sprint', t('k_stickfar')], ['c_cam', t('k_drag')], ['c_atk', '⚔'], ['c_heavy', '✦'], ['c_roll', '➤'], ['c_potion', '✚'], ['c_lock', '◎']]
@@ -492,7 +506,7 @@ $('hub').addEventListener('click', (e) => {
   }
 });
 $('tabQuest').onclick = () => { tab = 'quest'; sfx('ui'); renderHub(); };
-$('tabForge').onclick = () => { tab = 'forge'; sfx('ui'); renderHub(); };
+for (const [k, id] of HUB_TABS) if (k !== 'quest') $('tab' + id).onclick = () => { tab = k; sfx('ui'); renderHub(); };
 $('langBtn').onclick = () => { nextLang(); renderHub(); };
 $('muteBtn').onclick = () => { setMuted(!isMuted()); settings = saveSettings({ ...settings, muted: isMuted() }); renderHub(); };
 $('setBtn').onclick = () => { initAudio(); sfx('ui'); openSettings(); };
@@ -697,7 +711,7 @@ shell = attachHubShell({ t, sfx, initAudio, renderHub,
   isBusy: () => !!hunt || !!coop || !$('result').hidden || !$('assetLoad').hidden,
   select(dir) { if (tab !== 'quest') $('tabQuest').click(); const open = ALLQ.filter(unlocked), i = open.findIndex((q) => q.id === sel), n = open[(i + dir + open.length) % open.length]; if (n && n.id !== sel) clickIn('quests', `[data-q="${n.id}"]`); },
   weapon(dir) { const ks = Object.keys(WTYPES), i = ks.indexOf(save.weapon); clickIn('loadout', `[data-w="${ks[(i + dir + ks.length) % ks.length]}"]`); },
-  toggleTab() { $(tab === 'quest' ? 'tabForge' : 'tabQuest').click(); },
+  toggleTab() { const i = HUB_TABS.findIndex(([k]) => k === tab); $('tab' + HUB_TABS[(i + 1) % HUB_TABS.length][1]).click(); },
   depart() { if (tab !== 'quest') $('tabQuest').click(); else $('depart').click(); },
 });
 renderHub(); requestAnimationFrame(loop);
