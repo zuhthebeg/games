@@ -413,7 +413,7 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 .fr.plus{border:1px solid #6b4a26;border-radius:9px;background:linear-gradient(160deg,rgba(255,170,70,.1),rgba(0,0,0,.12));padding:9px 8px;margin-top:6px}
 .fr.plus .fh em{font-style:normal;color:#ffc56b}.pps{display:inline-flex;gap:3px;margin-left:auto}.pps i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #8a6a3a}.pps i.on{background:#ffb347;border-color:#ffb347;box-shadow:0 0 5px rgba(255,170,70,.8)}
 .fr.plus .fs b{color:#ffe0a8}.pnote,.pwh{grid-column:1;font-size:11px;color:#a99d88;line-height:1.4}.pwh{color:#e3b77a}
-.up.pl{display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(#ffcf7a,#e0782f)}.up.pl small{font-size:11px;font-family:"Gowun Dodum",sans-serif;opacity:.85}.up.pl:disabled{background:#3a3229}
+.up.pl{position:static;width:auto;display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(#ffcf7a,#e0782f)}.up.pl small{font-size:11px;font-family:"Gowun Dodum",sans-serif;opacity:.85}.up.pl:disabled{background:#3a3229}
 .mt.stone{border-color:#ffb347;color:#ffd9a0;box-shadow:0 0 10px rgba(255,160,60,.35)}
 .pmsg{grid-column:1/-1;margin:4px 0 0;font-size:13px;line-height:1.4}.pmsg.ok{color:#ffd27a;font-weight:700}.pmsg.no{color:#d9a48a}
 .fr.plus.pop{animation:plpop .6s cubic-bezier(.2,1.6,.4,1)}.fr.plus.shake{animation:plshk .4s}
@@ -425,11 +425,13 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 .bag{display:grid;gap:8px;padding:4px 2px}
 .btop{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .bc{display:flex;flex-direction:column;gap:2px;padding:7px 10px;border:1px solid #3a3025;background:rgba(255,255,255,.04)}.bc em{font-style:normal;font-size:11px;color:#9d8f78}.bc b{font-size:18px;color:var(--gold);font-weight:400;font-family:"Black Han Sans","Gowun Dodum",sans-serif}.bc.stone b{color:#ffc56b}
-.bg{--b:#6b5a40;border-left:3px solid var(--b);padding:2px 0 2px 9px}
+.bg{border-left:3px solid var(--b,#6b5a40);padding:2px 0 2px 9px}
 .bg h5{margin:0 0 5px;font-size:13px;font-weight:400;color:#e8dcc4;font-family:"Black Han Sans","Gowun Dodum",sans-serif;letter-spacing:.03em}
 .bis{display:flex;flex-wrap:wrap;gap:5px}
 .bi{display:inline-flex;align-items:baseline;gap:6px;padding:4px 9px;background:rgba(255,255,255,.06);border:1px solid #3a3025;font-size:12px;color:#cdbfa6}.bi i{font-style:normal}.bi b{color:var(--bone);font-weight:700}
 html[lang=zh-Hant] .bg h5{font-weight:800}
+.pc .up{grid-column:auto;grid-row:auto;justify-self:end;padding:7px 16px;font-size:14px;white-space:nowrap}.ph b{white-space:nowrap}
+@media not all and (min-width:761px) and (min-aspect-ratio:23/20){#hub.forge #hero{display:none}}
 </style>
 </head>
 <body>
