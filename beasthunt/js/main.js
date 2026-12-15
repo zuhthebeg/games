@@ -1,18 +1,18 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh66';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh67';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261215bh66';
+import { Coop } from './net/coop.js?v=20261215bh67';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh66';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh67';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh66';
-import { tradeQuote, buyQuote } from './trade.js?v=20261215bh66';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh66';
-import { attachHuntDebug } from './hunt-debug.js?v=20261215bh66';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh66';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh66';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh67';
+import { tradeQuote, buyQuote } from './trade.js?v=20261215bh67';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh67';
+import { attachHuntDebug } from './hunt-debug.js?v=20261215bh67';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh67';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh67';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -621,6 +621,7 @@ function onHuntEnd(res) {
     if(!duplicate){rewarded.add(id);sessionStorage.setItem(resultKey,JSON.stringify({result:res}));}
   }
   hunt?.stopAudio?.(); input.enabled = false; if (document.pointerLockElement) document.exitPointerLock();
+  if (hunt?.session) coop?.ended?.();
   const q = res.quest; let rec = false;
   const trial = DEBUG && !hunt?.session || watched; if (trial) duplicate = true;
   // Size records per monster (wins only): the largest and smallest hunted.
@@ -672,6 +673,11 @@ function onHuntEnd(res) {
   const forge = !hunt?.session && next.some((x) => x.ready); $('resForge').hidden = !forge; $('resForge').textContent = t('to_forge');
   $('resBack').className = forge ? 'btn alt' : 'btn';
   $('resBack').textContent=t(hunt?.session?'back_lobby':'back');
+  // Co-op host: offer the party the same monster again, or go pick another one to offer.
+  const offer = !!hunt?.session && !!coop?.isHost?.();
+  $('resAgain').hidden = !offer; $('resOther').hidden = !offer; $('resAgain').textContent = t('res_again'); $('resOther').textContent = t('res_other');
+  if (offer) $('resBack').className = 'btn alt';
+  $('resWait').hidden = !hunt?.session || offer; $('resWait').textContent = t('res_wait');
   $('result').hidden = false; $('touch').hidden = true;
 }
 function endHunt() {
@@ -687,6 +693,10 @@ function endHunt() {
 }
 $('resForge').onclick = () => { sfx('ui'); tab = 'forge'; shell ? shell.go(endHunt, false) : endHunt(); };
 $('resBack').onclick = () => { sfx('ui'); const wasCoop=!!hunt?.session; const back = () => { endHunt(); if(wasCoop)coop?.waiting(); }; shell ? shell.go(back, false) : back(); };
+// Co-op host after a hunt: back to the room with the next hunt offered to everyone.
+function coopNext(then) { sfx('ui'); const back = () => { endHunt(); coop?.waiting(); then(); }; shell ? shell.go(back, false) : back(); }
+$('resAgain').onclick = () => { const q = coop?.plan?.quest; coopNext(() => q && coop?.propose(q)); };
+$('resOther').onclick = () => coopNext(() => coop?.pickNext());
 
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;

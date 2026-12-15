@@ -2,14 +2,14 @@ import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
 import {QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261215bh66';
-import {petOf} from '../pets.js?v=20261215bh66';
+import {wornDye} from '../dye.js?v=20261215bh67';
+import {petOf} from '../pets.js?v=20261215bh67';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261215bh66';
-import {SpectatorSession} from './spectator.js?v=20261215bh66';
-import {WorkerHost} from './worker-host.js?v=20261215bh66';
+import {GuestSession} from './guest.js?v=20261215bh67';
+import {SpectatorSession} from './spectator.js?v=20261215bh67';
+import {WorkerHost} from './worker-host.js?v=20261215bh67';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261215bh66';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261215bh67';
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
@@ -21,6 +21,9 @@ export class Coop {
     this.uid=sessionStorage.getItem('bh_uid') || crypto.randomUUID();sessionStorage.setItem('bh_uid',this.uid);
     // Spectate only: this tab joins the room but never enters a hunt's roster.
     this.watch=new URLSearchParams(location.search).get('watch')==='1'||sessionStorage.getItem('bh_watch')==='1';this.watchId=null;
+    // After a hunt: hunts already finished here (never begun again), the host's offer of the
+    // next hunt, this tab's answer to it, and members the host sent out of the room.
+    this.done=new Set();this.offer=null;this.offerSeen=null;this.accepted=null;this.autoJoin=false;this.kicked=new Set();
     this.onWatchKey=e=>{if(!this.watching||e.repeat)return;if(e.key==='ArrowRight'||e.key==='e'||e.key==='E')this.cycleWatch(1);else if(e.key==='ArrowLeft'||e.key==='q'||e.key==='Q')this.cycleWatch(-1);};
     addEventListener('keydown',this.onWatchKey);
     this.lobby=safeLobby(new MultiplayerLobby({gameType:'beasthunt',gameName:'BEAST HUNT',minPlayers:2,maxPlayers:4,
@@ -30,7 +33,7 @@ export class Coop {
       onGameEvent:(type,e)=>{if(type==='event')this.event(e);}}));
     this.timer=setInterval(()=>this.service(),200);
   }
-  profile(){return {v:VERSION,watch:this.watch,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0,...this.petLoadout()}};}
+  profile(){return {v:VERSION,watch:this.watch,acc:this.accepted,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0,...this.petLoadout()}};}
   // The equipped pet goes along (2026-12-15); only an unlocked one, with its experience.
   petLoadout(){const p=petOf(this.save);return p?{pet:p.kind,pets:{[p.kind]:this.save.pets?.[p.kind]|0}}:{};}
   status(key){this.lobby._setStatus(t(key));}
@@ -53,7 +56,12 @@ export class Coop {
       const prior=ws.onEvent;ws.onEvent=e=>{if(e?.type==='opponent_left')return;prior?.(e);};
       ws.onRoomClosed=()=>this.lostHost();
       const rt=ws.onRt;ws.onRt=(from,data)=>{
-        if(data?.bhHello){this.profiles.set(from,data.bhHello);this.decorate();if(this.plan&&this.uid===this.plan.host)ws.sendRt({bhPlan:this.plan,to:from});}
+        if(data?.bhHello){this.profiles.set(from,data.bhHello);this.decorate();
+          if(this.uid===this.roster.hostUser&&this.kicked?.has(from))ws.sendRt({bhKick:from});
+          // Only a hunt still running is handed to a newcomer; a finished one is never begun again.
+          else if(this.plan&&this.uid===this.plan.host&&this.owner&&!this.owner.sim?.over)ws.sendRt({bhPlan:this.plan,to:from});}
+        if(data?.bhOffer && from===this.roster.hostUser)this.offered(data.bhOffer);
+        if(data?.bhKick===this.uid && from===this.roster.hostUser){this.kickedOut();return;}
         if(data?.bhPlan && data.to===this.uid && from===this.roster.hostUser)this.begin(data.bhPlan);
         if(data?.bhPing && this.uid===this.roster.hostUser)ws.sendRt({bhPong:data.bhPing,to:from});
         if(data?.bhPong && data.to===this.uid && from===this.roster.hostUser)this.rtt=Math.max(0,performance.now()-data.bhPong);
@@ -64,6 +72,8 @@ export class Coop {
     if(!ws){if(this.ws){sessionStorage.removeItem('bh_room');this.relay?.close();this.ws=null;}this.decorate();return;}
     if(!this.owner){this.profiles.set(this.uid,this.profile());ws.sendRt({bhHello:this.profile()});}
     if(this.uid!==this.roster.hostUser && (!this.lastPing || performance.now()-this.lastPing>1000)){this.lastPing=performance.now();ws.sendRt({bhPing:this.lastPing});}
+    if(this.uid===this.roster.hostUser && this.offer && !this.owner && performance.now()-(this.offerSent||0)>1000){this.offerSent=performance.now();ws.sendRt({bhOffer:this.offer});}
+    this.autoStart();
     this.decorate();
     if(this.owner && ws._ws?.readyState>=2)this.lostHost();
     this.announceModelReady();
@@ -85,7 +95,9 @@ export class Coop {
     if(!watch){watch=document.createElement('button');watch.id='bh-watch';watch.className='mpl-btn sec';watch.onclick=()=>this.setWatch(!this.watch);card.querySelector('#mpl-leave').before(watch);}
     watch.textContent=t(this.watch?'watch_play':'watch_only');watch.hidden=this.roster.hostUser===this.uid;
     card.querySelector('#mpl-ready').hidden=this.watch;
-    const rows=card.querySelectorAll('#mpl-list .mpl-pl');this.roster.players.forEach((p,i)=>{const tag=rows[i]?.querySelector('.mpl-ready');if(tag&&this.profiles.get(p.user)?.watch){tag.textContent=t('watch_tag');tag.className='mpl-ready';}});
+    const rows=card.querySelectorAll('#mpl-list .mpl-pl'),amHost=this.roster.hostUser===this.uid;this.roster.players.forEach((p,i)=>{const row=rows[i],tag=row?.querySelector('.mpl-ready');if(tag&&this.profiles.get(p.user)?.watch){tag.textContent=t('watch_tag');tag.className='mpl-ready';}
+      // The host may send anyone else out of the room.
+      if(row&&amHost&&p.user!==this.uid&&!row.querySelector('.bh-kick')){const k=document.createElement('button');k.className='bh-kick';k.textContent=t('kick');k.style.cssText='margin-left:6px;padding:3px 8px;border:0;border-radius:8px;background:#5a2632;color:#ffd0d8;font-size:.68rem;font-weight:700;cursor:pointer';k.onclick=()=>this.kick(p.user);row.append(k);}});
     card.querySelector('#mpl-start').textContent=t('begin');
     const hint=card.querySelector(':scope > .mpl-mini');if(hint)hint.hidden=true;
     for(const e of card.querySelectorAll('.mpl-ready'))if(e.classList.contains('on')||e.classList.contains('off'))e.textContent=t(e.classList.contains('on')?'ready':'waiting');
@@ -95,11 +107,11 @@ export class Coop {
     // Quest selection is visible only to the host; guests may join any quest.
     let pick=card.querySelector('#bh-quest');
     if(!pick){pick=document.createElement('select');pick.id='bh-quest';pick.setAttribute('aria-label',t('tab_quest'));
-      for(const q of [...QUESTS,...ELITE_QUESTS]){if(q.elite?!eliteOpen(q,this.save.clears):!questOpen(q,this.save.clears))continue;const o=document.createElement('option');o.value=q.id;o.textContent=(q.elite?t('elite_pre'):'')+t('mon_'+q.mon)+' · '+t('ch'+q.ch);pick.append(o);}pick.value=this.quest();this.selectedQuest=pick.value;pick.onchange=()=>{this.selectedQuest=pick.value;};card.querySelector('.mpl-room').after(pick);}
-    pick.hidden=this.roster.hostUser!==this.uid;
+      for(const q of [...QUESTS,...ELITE_QUESTS]){if(q.elite?!eliteOpen(q,this.save.clears):!questOpen(q,this.save.clears))continue;const o=document.createElement('option');o.value=q.id;o.textContent=(q.elite?t('elite_pre'):'')+t('mon_'+q.mon)+' · '+t('ch'+q.ch);pick.append(o);}pick.value=this.selectedQuest||this.quest();this.selectedQuest=pick.value;pick.onchange=()=>{this.selectedQuest=pick.value;if(this.done?.size)this.propose(pick.value);};card.querySelector('.mpl-room').after(pick);}
+    pick.hidden=this.roster.hostUser!==this.uid;if(this.selectedQuest&&pick.value!==this.selectedQuest)pick.value=this.selectedQuest;
     const compatible=this.roster.players.every(p=>this.profiles.get(p.user)?.v===VERSION);
     const hunters=this.hunters(),watchers=this.roster.players.length-hunters.length;
-    const start=card.querySelector('#mpl-start');start.disabled=!(compatible && this.roster.hostUser===this.uid && hunters.length>=2 && hunters.length<=4 && hunters.filter(p=>p.user!==this.uid).every(p=>p.ready));if(compatible)this.lobby._setStatus(t('party')+': '+hunters.length+'/4'+(watchers?' · '+t('watch_tag')+' '+watchers:''));if(!compatible){start.disabled=true;this.status(this.roster.players.some(p=>this.profiles.has(p.user)&&this.profiles.get(p.user).v!==VERSION)?'version_mismatch':'connecting');}
+    const start=card.querySelector('#mpl-start');start.disabled=!(compatible && this.roster.hostUser===this.uid && hunters.length>=2 && hunters.filter(p=>p.user!==this.uid).every(p=>p.ready));if(compatible)this.lobby._setStatus(this.offerNote&&amHost?t(this.offerNote):t('party')+': '+Math.min(4,hunters.length)+'/4'+(watchers||hunters.length>4?' · '+t('watch_tag')+' '+(watchers+Math.max(0,hunters.length-4)):''));if(!compatible){start.disabled=true;this.status(this.roster.players.some(p=>this.profiles.has(p.user)&&this.profiles.get(p.user).v!==VERSION)?'version_mismatch':'connecting');}
   }
   rosterChanged(d){
     this.roster=d;
@@ -115,7 +127,9 @@ export class Coop {
   }
   started(){
     if(this.roster.hostUser!==this.uid)return;
-    const players=this.hunters();
+    // The host and up to three ready hunters go; anyone else in the room watches this hunt.
+    const players=this.hunters().filter(p=>p.user===this.roster.hostUser||p.ready).sort((a,b)=>(b.user===this.roster.hostUser)-(a.user===this.roster.hostUser)).slice(0,4);
+    this.offer=null;this.offerNote=null;this.autoAt=0;
     if(players.length<2 || players.length>4 || players.some(p=>this.profiles.get(p.user)?.v!==VERSION)){this.status('version_mismatch');this.lobby.goToWaitingRoom();return;}
     const roster=Object.fromEntries(players.map(p=>[p.user,{name:p.nick||p.user,save:this.profiles.get(p.user).save}]));
     const plan={v:VERSION,id:crypto.randomUUID(),host:this.uid,quest:this.selectedQuest||this.quest(),roster,seed:crypto.getRandomValues(new Uint32Array(1))[0],size:rollSize(Math.random(),Math.random())};
@@ -128,10 +142,11 @@ export class Coop {
   }
   begin(plan){
     if(plan?.v!==VERSION){this.status('version_mismatch');return;}
-    if(plan.host!==this.roster.hostUser || this.plan?.id===plan.id)return;
+    if(plan.host!==this.roster.hostUser || this.plan?.id===plan.id || this.done?.has(plan.id))return;
     // Not in this hunt's roster (spectate only, or arrived after it began): watch it.
     if(!Object.hasOwn(plan.roster,this.uid)){this.spectate(plan);return;}
     let quest=questById(plan.quest);if(!quest)return;
+    this.nextRound();
     // Every hunter's sim and view take the plan's one monster size.
     quest={...quest,size:sizeRules(plan.size).size};
     this.stop();this.plan=plan;this.waitSince=performance.now();this.actions.clear();this.frames=[];
@@ -152,6 +167,7 @@ export class Coop {
   }
   spectate(plan){
     let quest=questById(plan.quest);if(!quest)return;
+    this.nextRound();
     quest={...quest,size:sizeRules(plan.size).size};
     this.stop();this.plan=plan;this.locked=false;this.actions.clear();this.frames=[];
     this.owner=new SpectatorSession({quest,save:this.save,hunt:plan.id,host:plan.host,uid:this.uid,
@@ -259,6 +275,76 @@ export class Coop {
     if(h)h.watch=null;
   }
   stop(){this.endWatch(null);this.modelIsReady=false;this.worldOptions=null;this.modelsReady=null;this.worldPackets=null;this.world?.close();this.world=null;this.owner=null;for(const r of this.remotes.values())r.label.remove();this.remotes.clear();document.getElementById('party').hidden=true;document.getElementById('latency').textContent='';}
-  waiting(){this.stop();this.plan=null;this.lobby.goToWaitingRoom();this.decorate();}
-  close(){sessionStorage.removeItem('bh_room');clearInterval(this.timer);removeEventListener('keydown',this.onWatchKey);this.stop();this.relay?.close();this.ws?.leave();this.lobby._hideLobby();this.lobby._hideModeSelect();this.lobby._hideResult();this.leave();}
+  waiting(){
+    this.stop();this.plan=null;this.lobby.goToWaitingRoom();
+    // Someone who already said yes to the host's next hunt (or a spectator joining it) stays ready.
+    const ready=this.watch||this.autoJoin||!!(this.accepted&&this.accepted===this.offerSeen?.id);if(!this.isHost())this.setReady(ready);
+    if(this.offerSeen&&!ready)this.showOffer();this.decorate();
+  }
+  setReady(on){this.lobby._iAmReady=on;const ws=this.lobby._ws?._ws;if(ws?.readyState===1)ws.send(JSON.stringify({type:'ready',ready:on}));this.lobby._syncLobby?.();}
+  isHost(){return !!this.roster.hostUser&&this.roster.hostUser===this.uid;}
+  // A hunt ended here (result shown). Spectators join the next hunt without a ready step;
+  // a hunter's old ready flag is cleared so the next hunt waits for an answer.
+  ended(){
+    if(this.plan?.id)this.done.add(this.plan.id);
+    if(this.owner?.spectator||this.watch){this.autoJoin=true;this.watch=false;sessionStorage.removeItem('bh_watch');this.profiles.set(this.uid,this.profile());this.setReady(true);}
+    else if(!this.isHost())this.setReady(false);
+    if(this.offerSeen&&this.offerSeen.id!==this.accepted)this.offered(this.offerSeen,true);
+  }
+  // Host: offer the party the next hunt. A new pick replaces the old offer and asks again.
+  propose(quest){
+    if(!this.isHost())return;
+    this.selectedQuest=quest;this.offer={id:crypto.randomUUID().slice(0,8),quest};this.offerSent=0;this.autoAt=0;this.offerNote='offer_sent';
+    const pick=document.getElementById('bh-quest');if(pick)pick.value=quest;this.decorate();
+  }
+  pickNext(){if(this.isHost()){this.offerNote='offer_pick';this.decorate();}}
+  // Host: once every hunter in the room has said yes to the offer, the hunt starts by itself.
+  autoStart(){
+    if(!this.offer||!this.isHost()||this.owner||!document.getElementById?.('mpl-lobby'))return;
+    const others=this.hunters().filter(p=>p.user!==this.uid);
+    const all=others.length>=1&&others.every(p=>p.ready&&this.profiles.get(p.user)?.acc===this.offer.id);
+    if(!all){if(this.autoAt){this.autoAt=0;this.offerNote='offer_sent';}return;}
+    const now=performance.now();if(!this.autoAt){this.autoAt=now+1500;this.offerNote='offer_go';return;}
+    if(now>=this.autoAt){this.autoAt=0;this.offerNote=null;this.lobby._setStatus?.(t('offer_go'));this.lobby._ws?.start({fillAI:false});}
+  }
+  // Guest: the host offered the next hunt.
+  offered(o,again){
+    if(!o||typeof o.id!=='string'||!questById(o.quest))return;
+    if(this.owner&&!this.owner.sim?.over)return;
+    if(!again&&this.offerSeen?.id===o.id)return;
+    this.offerSeen=o;
+    if(this.autoJoin){this.answer(true);return;}
+    if(this.accepted!==o.id)this.showOffer();
+  }
+  answer(yes){
+    const o=this.offerSeen;if(!o)return;this.hideOffer();
+    if(yes){this.accepted=o.id;if(this.watch){this.watch=false;sessionStorage.removeItem('bh_watch');}this.profiles.set(this.uid,this.profile());this.lobby._ws?.sendRt({bhHello:this.profile()});this.setReady(true);this.showOffer(true);}
+    else{this.accepted=null;this.setWatch(true);}
+    this.decorate();
+  }
+  showOffer(waiting){
+    const o=this.offerSeen;if(!o||typeof document==='undefined'||!document.body)return;
+    let el=document.getElementById('bh-offer');
+    if(!el){el=document.createElement('div');el.id='bh-offer';el.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99995;width:min(92vw,360px);background:#161d2c;border:1px solid #36507a;border-radius:16px;padding:14px 16px;color:#eef;font-family:system-ui,sans-serif;box-shadow:0 10px 32px rgba(0,0,0,.55);text-align:center';document.body.append(el);}
+    const q=questById(o.quest);el.replaceChildren();
+    const h=document.createElement('div');h.style.cssText='font-size:.78rem;color:#9fb0cc;margin-bottom:4px';h.textContent=t(waiting?'offer_waiting':'offer_title');
+    const name=document.createElement('div');name.style.cssText='font-size:1.15rem;font-weight:800;color:#ffd76a;margin-bottom:10px';name.textContent=(q.elite?t('elite_pre'):'')+t('mon_'+q.mon);
+    el.append(h,name);
+    if(waiting){setTimeout(()=>{if(document.getElementById('bh-offer')===el&&this.accepted===o.id)el.remove();},2600);return;}
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px';
+    for(const [key,yes] of [['offer_accept',true],['offer_decline',false]]){const b=document.createElement('button');b.textContent=t(key);b.style.cssText='flex:1;padding:12px;border:0;border-radius:11px;font-weight:800;font-size:.95rem;cursor:pointer;'+(yes?'background:#23c552;color:#06210f':'background:#27324a;color:#cdd8ef');b.onclick=()=>this.answer(yes);row.append(b);}
+    el.append(row);
+  }
+  // A new hunt began: the last offer and its answers are spent.
+  nextRound(){this.hideOffer();this.offerSeen=null;this.accepted=null;this.autoJoin=false;}
+  hideOffer(){if(typeof document!=='undefined')document.getElementById?.('bh-offer')?.remove();}
+  kick(user){
+    if(!this.isHost()||user===this.uid)return;
+    this.kicked.add(user);this.lobby._ws?.sendRt({bhKick:user});this.lobby._setStatus(t('kicked_sent'));
+  }
+  kickedOut(){
+    this.hideOffer();this.close();
+    const n=document.createElement('div');n.textContent=t('kicked');n.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99996;background:#5a2632;color:#fff;padding:10px 16px;border-radius:12px;font-family:system-ui,sans-serif;font-weight:700';document.body.append(n);setTimeout(()=>n.remove(),4000);
+  }
+  close(){this.hideOffer();sessionStorage.removeItem('bh_room');clearInterval(this.timer);removeEventListener('keydown',this.onWatchKey);this.stop();this.relay?.close();this.ws?.leave();this.lobby._hideLobby();this.lobby._hideModeSelect();this.lobby._hideResult();this.leave();}
 }
