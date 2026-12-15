@@ -1,5 +1,5 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemEffect, elemGrade, elemGain, PLUS, ELITE, weaponPlus, armorPlus, plusAtk } from './data.js?v=20261214bh60';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261215bh61';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -682,14 +682,18 @@ export class Sim {
   // Every element hit builds that element; past the threshold the effect goes off.
   elemBuild(p, dmg) {
     const e = p?.elem; if (!e || e === 'none' || e === 'raw') return;
-    const m = this.m, fx = elemEffect(e, p.tier); if (!fx || m.state === 'dead') return;
-    const g = elemGrade(p.tier); m.eb ??= {}; m.et ??= {};
+    // Everyday grade from rank (+1 from plus 6); the big top-grade effect is a roll per proc.
+    const m = this.m, P = p.plus | 0, g = plusGrade(p.tier, P); if (!ELEM_EFFECT[e] || m.state === 'dead') return;
+    m.eb ??= {}; m.et ??= {};
     const thr = m.et[e] ?? Math.round(m.maxHp * ELEM_FX.thr);
-    m.eb[e] = (m.eb[e] || 0) + dmg * elemGain(this.q.mon, e) * ELEM_FX.gain[g - 1] * (p.plus ? 1 + PLUS.elem * p.plus : 1);
+    m.eb[e] = (m.eb[e] || 0) + dmg * elemGain(this.q.mon, e) * ELEM_FX.gain[g - 1] * (P ? 1 + PLUS.elem * P : 1);
     if (m.eb[e] < thr) return;
     m.eb[e] = 0; m.et[e] = Math.round(thr * ELEM_FX.grow);
-    this.elemProc(p, e, g, fx);
+    const big = this.random() < bigChance(p.tier, P), G = big ? 3 : g;
+    this.elemProc(p, e, G, ELEM_EFFECT[e][G - 1]);
   }
+  // Seconds left on a venom doom (host/solo from the clock, a guest from the world stream).
+  doomLeft() { const m = this.m; if (this.network?.role === 'owner') return m.doomLeft ?? null; return m.doom != null ? Math.max(0, m.doom - this.clock) : null; }
   // Monster body point for effects.
   elemY() { return (this.def.dims.h || 2) * (this.def.scale || 1) * .6; }
   elemDmg(n, pid, e) {
@@ -701,14 +705,20 @@ export class Sim {
   // down stays down.
   elemHold(dur, kind) { const m = this.m; if (m.state === 'dead' || m.state === 'topple') return; if (m.hold && m.dur - m.t > dur) return; m.stag = 0; this.setMon('flinch', dur, null, kind); }
   elemProc(p, e, g, fx) {
-    const m = this.m, H = m.maxHp, y = this.elemY(), at = (s) => { (m.pend ??= []).push({ at: this.clock + s, e, g, pid: p.id }); };
+    // Plus: amp scales damage, hold scales paralysis/freeze, n strikes (later ones weaker).
+    const P = p.plus | 0, amp = 1 + PLUS_FX.amp * P, hold = 1 + PLUS_FX.hold * P, n = plusStrikes(P);
+    const m = this.m, H = m.maxHp, y = this.elemY(), at = (s) => { for (let i = 0; i < n; i++) (m.pend ??= []).push({ at: this.clock + s + i * .5, e, g, pid: p.id, k: amp * (i ? PLUS_FX.extra : 1) }); };
     let dur = 0, delay = 0;
-    if (e === 'thunder') { dur = fx.para; this.elemHold(fx.para, 'para'); if (fx.bolt) { delay = .35; at(delay); } }
-    else if (e === 'poison') { dur = fx.dur; m.psn = { dps: fx.dps * H, end: this.clock + fx.dur, pid: p.id, acc: 0, tk: 0 }; }
-    else if (e === 'fire') { if (fx.blast) this.elemDmg(fx.blast * H, p.id, e); if (fx.meteor) { delay = .7; at(delay); } }
-    else if (e === 'ice') { dur = fx.dur; m.slw = { f: fx.slow, end: this.clock + fx.dur }; if (fx.freeze) { dur = fx.freeze; this.elemHold(fx.freeze, 'freeze'); } }
+    if (e === 'thunder') { dur = fx.para * hold; this.elemHold(dur, 'para'); if (fx.bolt) { delay = .35; at(delay); } }
+    else if (e === 'poison') {
+      dur = fx.dur; m.psn = { dps: fx.dps * H * amp, end: this.clock + fx.dur, pid: p.id, acc: 0, tk: 0 };
+      // The big venom cloud dooms the beast; a stronger doom brings the end closer.
+      if (g === 3) { const at = this.clock + doomTime(p.tier, P); if (!(m.doom <= at)) { m.doom = at; m.doomPid = p.id; this.toast('doom_on', 'good'); } }
+    }
+    else if (e === 'fire') { if (fx.blast) this.elemDmg(fx.blast * H * amp, p.id, e); if (fx.meteor) { delay = .7; at(delay); } }
+    else if (e === 'ice') { dur = fx.dur; m.slw = { f: fx.slow, end: this.clock + fx.dur }; if (fx.freeze) { dur = fx.freeze * hold; this.elemHold(dur, 'freeze'); } }
     else if (e === 'crystal') { dur = fx.dur; m.cry = { f: fx.brk, end: this.clock + fx.dur }; if (fx.spikes) { delay = .3; at(delay); } }
-    this.emit('proc', { elem: e, grade: g, x: m.x, y, z: m.z, delay, dur, playerId: p.id });
+    this.emit('proc', { elem: e, grade: g, x: m.x, y, z: m.z, delay, dur, playerId: p.id, ...(n > 1 && g === 3 ? { n } : {}) });
     this.toast('st_' + e + (g === 3 ? '3' : ''), 'good'); this.sound(g === 3 ? 'hitBig' : 'weak'); this.emit('shake', { amount: g === 3 ? .7 : .3 });
   }
   // Timed parts of element effects: poison ticks, delayed strikes, expiry. True when the
@@ -722,12 +732,12 @@ export class Sim {
     }
     if (m.pend) {
       for (const s of m.pend.filter((s) => s.at <= this.clock)) {
-        const fx = elemEffect(s.e, s.g === 3 ? 11 : s.g === 2 ? 6 : 1);
-        if (s.e === 'thunder') this.elemDmg(fx.bolt * H, s.pid, s.e);
-        else if (s.e === 'fire') { this.elemDmg(fx.meteor * H, s.pid, s.e); if (!m.hold && m.state !== 'topple' && m.hp > 0) this.setMon('flinch', 1.1); }
+        const fx = ELEM_EFFECT[s.e][s.g - 1], k = s.k || 1;
+        if (s.e === 'thunder') this.elemDmg(fx.bolt * H * k, s.pid, s.e);
+        else if (s.e === 'fire') { this.elemDmg(fx.meteor * H * k, s.pid, s.e); if (!m.hold && m.state !== 'topple' && m.hp > 0) this.setMon('flinch', 1.1); }
         else if (s.e === 'crystal') {
-          this.elemDmg(fx.spikes * H, s.pid, s.e);
-          for (const k in m.brk) if (k !== 'legs' && !m.broke[k] && this.def.brk[k] != null) { m.brk[k] += fx.spikes * H * 1.5; if (m.brk[k] >= this.def.brk[k] * this.hr.hp * (this.network?.role === 'world' ? COOP_HP_SCALE[(this.network.partySize ?? 1)-1] : 1) && m.hp > 0) this.breakPart(k); }
+          this.elemDmg(fx.spikes * H * k, s.pid, s.e);
+          for (const b in m.brk) if (b !== 'legs' && !m.broke[b] && this.def.brk[b] != null) { m.brk[b] += fx.spikes * H * 1.5 * k; if (m.brk[b] >= this.def.brk[b] * this.hr.hp * (this.network?.role === 'world' ? COOP_HP_SCALE[(this.network.partySize ?? 1)-1] : 1) && m.hp > 0) this.breakPart(b); }
         }
         this.emit('shake', { amount: .8 }); this.sound('hitBig');
       }
@@ -735,6 +745,8 @@ export class Sim {
     }
     if (m.slw && m.slw.end <= this.clock) delete m.slw;
     if (m.cry && m.cry.end <= this.clock) delete m.cry;
+    // Venom doom: the countdown ran out, the beast falls (half the materials).
+    if (m.doom != null && this.clock >= m.doom && m.hp > 0) { this.doomed = true; this.elemDmg(m.hp, m.doomPid, 'poison'); this.toast('doom_kill', 'good'); }
     if (m.hp <= 0 && m.state !== 'dead') { this.monDie(); return true; }
     return false;
   }
@@ -819,7 +831,7 @@ export class Sim {
     const m = this.m, d = this.def, p = this.p, s = d.scale; if (m.state === 'dead') { m.t += dt; return; }
     const slw = m.slw && m.slw.end > this.clock ? m.slw.f : 1, spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1) * slw, dx = p.x - m.x, dz = p.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
     m.t += dt; m.moving = 0; if (m.enr) { m.enrT -= dt; if (m.enrT <= 0) m.enr = false; }
-    if ((m.psn || m.pend || m.slw || m.cry) && this.network?.role !== 'owner' && this.elemTick(dt)) return;
+    if ((m.psn || m.pend || m.slw || m.cry || m.doom) && this.network?.role !== 'owner' && this.elemTick(dt)) return;
     const alive = p.state !== 'dead';
     switch (m.state) {
       case 'idle': if (this.network?.role !== 'owner' && dist < 24) this.monRoar(false); break;
@@ -1264,8 +1276,9 @@ export class Sim {
   finish(win, delay) { if (this.over) return; for(const p of this.players){delete p.comboNext;delete p.comboGrace;delete p.comboWeapon;if('attack' in p.buffer)p.buffer.attack=0;} this.over = true; this.win = win; this.endT = delay; }
   result() {
     if (this.cachedResult) return JSON.parse(JSON.stringify(this.cachedResult));
-    const loot = this.win ? rollLoot(this.q, this.m.broke, () => this.random()) : {};
-    this.cachedResult = { win: this.win, time: this.time, loot, broke: { ...this.m.broke }, carts: this.carts, quest: this.q, timeout: this.time >= TIME_LIMIT };
+    let loot = this.win ? rollLoot(this.q, this.m.broke, () => this.random()) : {};
+    if (this.win && this.doomed) loot = doomLoot(loot);
+    this.cachedResult = { win: this.win, time: this.time, loot, broke: { ...this.m.broke }, carts: this.carts, quest: this.q, timeout: this.time >= TIME_LIMIT, ...(this.doomed ? { doom: true } : {}) };
     return JSON.parse(JSON.stringify(this.cachedResult));
   }
   toggleLock() { this.lock = !this.lock; this.sound('ui'); }

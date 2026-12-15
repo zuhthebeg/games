@@ -1,17 +1,17 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261214bh60';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh61';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261214bh60';
+import { Coop } from './net/coop.js?v=20261215bh61';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261214bh60';
+import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC } from 'bh/data';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh61';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261214bh60';
-import { tradeQuote, buyQuote } from './trade.js?v=20261214bh60';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261214bh60';
-import { attachHuntDebug } from './hunt-debug.js?v=20261214bh60';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261214bh60';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh61';
+import { tradeQuote, buyQuote } from './trade.js?v=20261215bh61';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh61';
+import { attachHuntDebug } from './hunt-debug.js?v=20261215bh61';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh61';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -147,7 +147,7 @@ const canPay = (u, kind) => save.shards >= u.shards && need(u[kind]).every((x) =
 const EL_ICON = { none: '⚙️', raw: '⚔️', poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
 const rankN = (n) => t('rank_n').replace('{n}', n);
 const elName = (e) => t('el_' + e);
-const nodeName = (id, k) => { const n = FORGE[id]; return n ? (n.src ? t('m_' + n.src) : t('t_iron')) + ' ' + t('w_' + k) + (n.rank === ATK.length ? plusTag(save.wp?.[k]?.[id] | 0) : '') : ''; };
+const nodeName = (id, k) => { const n = FORGE[id]; return n ? (n.src ? t('m_' + n.src) : t('t_iron')) + ' ' + t('w_' + k) + plusTag(save.wp?.[k]?.[id] | 0) : ''; };
 const payable = (n) => save.shards >= n.shards && need(n.mats).every((x) => x.have >= x.n);
 const topRank = (k) => Math.max(...save.wo[k].map((id) => FORGE[id].rank));
 // Monsters, in story order, an element bites (weak > 1).
@@ -183,10 +183,11 @@ function forgeTree(k) {
   return `<div class="tree">${head}${rows}</div>` + nodeDetail(k, sel) + `<p class="fhint">${t('f_tree_hint')}</p>`;
 }
 // Element effect of a node and its grade; top grade names its sky strike.
-function fxLine(n) {
+function fxLine(n, plus = 0) {
   if (!ELEM_EFFECT[n.elem]) return '';
-  const g = elemGrade(n.rank), top = `<br><small class="fx3">${t('fx_top')}: ${t('fx3_' + n.elem)}</small>`;
-  return `<br><span class="fxl g${g}">${t('fx')} · ${t('g_' + g)}: ${t((g === 3 ? 'fx3_' : 'fx_') + n.elem)}</span>` + (g === 3 ? '' : (g === 2 ? '' : `<br><small>${t('fx_up')}</small>`) + top);
+  // Everyday effect by grade; the big one (meteor, bolt, ...) is a chance per proc.
+  const g = plusGrade(n.rank, plus), x = plusStrikes(plus), p = Math.round(bigChance(n.rank, plus) * 100);
+  return `<br><span class="fxl g${g}">${t('fx')} · ${t('g_' + g)}: ${t('fx_' + n.elem)}</span><br><small class="fx3">${t('fx_big').replace('{p}', p)}: ${t('fx3_' + n.elem)}${x > 1 ? ' · ' + t('plus_strikes').replace('{n}', x) : ''}</small>`;
 }
 function nodeDetail(k, id) {
   const n = FORGE[id], own = save.wo[k], owned = own.includes(id), eq = save.we[k] === id;
@@ -196,8 +197,8 @@ function nodeDetail(k, id) {
     : canForgeFrom(own, id) ? `<button class="up" data-forge="${id}" ${payable(n) ? '' : 'disabled'}>${t('f_forge')}</button>` : `<span class="mx lk">${t('f_need_prev').replace('{n}', n.rank - 1)}</span>`;
   const trade = !owned && canForgeFrom(own, id) && !payable(n) ? tradeOffer(n.mats, n.shards, `data-tradenode="${id}"`) : '';
   return `<div class="fr nd-d"><div class="fh"><b>${EL_ICON[n.elem]} ${nodeName(id, k)}</b><span class="tier">${rankN(n.rank)} · ${elName(n.elem)}</span></div>
-    <div class="fs">${t('atk')} ${plusAtk(n.rank, plusOf(k, id))}${eq ? '' : ` (${t('f_now')} ${plusAtk(save.w[k], weaponPlus(save, k))})`}<br>${t('f_strong')}: ${vs}${fxLine(n)}</div><div class="fc">${cost}</div>${trade}${act}</div>`
-    + (owned && n.rank === ATK.length ? plusPanel(k, id) : '');
+    <div class="fs">${t('atk')} ${plusAtk(n.rank, plusOf(k, id))}${eq ? '' : ` (${t('f_now')} ${plusAtk(save.w[k], weaponPlus(save, k))})`}<br>${t('f_strong')}: ${vs}${fxLine(n, plusOf(k, id))}</div><div class="fc">${cost}</div>${trade}${act}</div>`
+    + (owned ? plusPanel(k, id) : '');
 }
 function nextWeapon(k) {
   const own = save.wo[k], top = topRank(k), name = t('w_' + k);
@@ -263,26 +264,28 @@ function eliteList() {
 const plusKey = (kind, id) => kind === 'armor' ? 'armor' : kind + ':' + id;
 const plusOf = (kind, id) => { const v = kind === 'armor' ? save.ap : save.wp?.[kind]?.[id]; return Number.isInteger(v) ? Math.max(0, Math.min(PLUS_MAX, v)) : 0; };
 const plusSrc = (kind, id) => kind === 'armor' ? ARMOR_PLUS_SRC : FORGE[id]?.src;
+const plusRank = (kind, id) => kind === 'armor' ? ATK.length : FORGE[id]?.rank;
+const plusCostOf = (kind, id, n = plusOf(kind, id)) => plusCost(n, plusSrc(kind, id), plusRank(kind, id));
 const plusPayable = (c) => save.shards >= c.shards && (save.mats[STONE] || 0) >= c.stones && need(c.mats).every((x) => x.have >= x.n);
 const plusTag = (n) => n ? ` +${n}` : '';
 let plusMsg = null;
 function plusStats(kind, id, n) {
   if (kind === 'armor') { const a = ARMOR[ARMOR.length - 1]; return { def: a.def + PLUS.def * n, hp: 100 + a.hp + PLUS.hp * n }; }
-  return { atk: plusAtk(ATK.length, n), el: Math.round(PLUS.elem * 100 * n) };
+  const r = FORGE[id].rank; return { atk: plusAtk(r, n), el: Math.round(PLUS.elem * 100 * n), big: Math.round(bigChance(r, n) * 100) };
 }
 function plusPanel(kind, id) {
-  const n = plusOf(kind, id), c = plusCost(n, plusSrc(kind, id)), key = plusKey(kind, id), a = plusStats(kind, id, n), b = c ? plusStats(kind, id, n + 1) : null;
+  const n = plusOf(kind, id), c = plusCostOf(kind, id, n), key = plusKey(kind, id), a = plusStats(kind, id, n), b = c ? plusStats(kind, id, n + 1) : null;
   const to = (x, y) => b ? `${x} → <b>${y}</b>` : `<b>${x}</b>`;
   const stat = kind === 'armor' ? `${t('def')} ${to(a.def, b?.def)} · ${t('hp')} ${to(a.hp, b?.hp)}`
-    : `${t('atk')} ${to(a.atk, b?.atk)}${FORGE[id].elem !== 'raw' ? ` · ${t('plus_elem')} ${to('+' + a.el + '%', '+' + b?.el + '%')}` : ''}`;
+    : `${t('atk')} ${to(a.atk, b?.atk)}${ELEM_EFFECT[FORGE[id].elem] ? ` · ${t('plus_elem')} ${to('+' + a.el + '%', '+' + b?.el + '%')}<br>${t('fx_bigp')} ${to(a.big + '%', b?.big + '%')}<br><small class="pnote">${t('plus_fxnote')}</small>` : ''}`;
   const pips = `<span class="pps">${Array.from({ length: PLUS_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const msg = plusMsg?.key === key ? `<p class="pmsg ${plusMsg.ok ? 'ok' : 'no'}">${plusMsg.ok ? t('plus_ok').replace('{n}', plusMsg.n) : t('plus_fail').replace('{p}', plusMsg.p)}</p>` : '';
   let body;
   if (!c) body = `<span class="mx">${t('max')}</span>`;
   else {
     const st = save.mats[STONE] || 0, fails = save.pf?.[key] | 0, ch = Math.round(plusChance(n, fails) * 100);
-    const cost = `<span class="${st >= c.stones ? 'ok' : 'no'}">✦ ${matName(STONE)}: ${st}/${c.stones}</span>` + need(c.mats).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}">${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= c.shards ? 'ok' : 'no'}">${c.shards.toLocaleString()} ${t('currency')}</span>`;
-    const where = !st && !eliteUnlocked(save.clears) ? `<small class="pwh">${t('plus_where_locked')}</small>` : !st ? `<small class="pwh">${t('plus_where')}</small>` : '';
+    const cost = (c.stones ? `<span class="${st >= c.stones ? 'ok' : 'no'}">✦ ${matName(STONE)}: ${st}/${c.stones}</span>` : '') + need(c.mats).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}">${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= c.shards ? 'ok' : 'no'}">${c.shards.toLocaleString()} ${t('currency')}</span>`;
+    const where = !c.stones || st >= c.stones ? '' : !st && !eliteUnlocked(save.clears) ? `<small class="pwh">${t('plus_where_locked')}</small>` : !st ? `<small class="pwh">${t('plus_where')}</small>` : '';
     body = `<div class="fc">${cost}</div><small class="pnote">${fails ? t('plus_pity').replace('{n}', fails) : t('plus_safe')}</small>${where}`
       + `<button class="up pl" data-plus="${kind}" data-pid="${id || ''}" ${plusPayable(c) ? '' : 'disabled'}>${t('plus_try').replace('{n}', n + 1)}<small>${t('plus_rate').replace('{p}', ch)}</small></button>`;
   }
@@ -290,7 +293,7 @@ function plusPanel(kind, id) {
 }
 // Guidance line (result card): the next plus for gear already at the top.
 function plusNext(kind, id, name) {
-  const n = plusOf(kind, id), c = plusCost(n, plusSrc(kind, id));
+  const n = plusOf(kind, id), c = plusCostOf(kind, id, n);
   if (!c) return { name, ready: false, text: t('plus_maxed') };
   if (plusPayable(c)) return { name, ready: true, text: t('plus_ready').replace('{n}', n + 1) };
   const short = need(c.mats).filter((x) => x.have < x.n).map((x) => `${matName(x.k)} ${x.n - x.have}`);
@@ -430,8 +433,8 @@ $('hub').addEventListener('click', (e) => {
   else if (b.dataset.node) { forgeSel = b.dataset.node; plusMsg = null; sfx('ui'); renderHub(); }
   else if (b.dataset.plus) {
     const kind = b.dataset.plus, isA = kind === 'armor', id = isA ? null : b.dataset.pid;
-    if (isA ? save.armor !== ARMOR.length : !(WTYPES[kind] && save.wo[kind].includes(id) && FORGE[id]?.rank === ATK.length)) return;
-    const key = plusKey(kind, id), n = plusOf(kind, id), c = plusCost(n, plusSrc(kind, id));
+    if (isA ? save.armor !== ARMOR.length : !(WTYPES[kind] && save.wo[kind].includes(id) && FORGE[id])) return;
+    const key = plusKey(kind, id), n = plusOf(kind, id), c = plusCostOf(kind, id, n);
     if (!c || !plusPayable(c)) return;
     save.shards -= c.shards; save.mats[STONE] -= c.stones; for (const [m, v] of Object.entries(c.mats)) save.mats[m] -= v;
     const ok = Math.random() < plusChance(n, (save.pf ||= {})[key] | 0);
@@ -483,7 +486,7 @@ $('coop').onclick = () => { if (coop || practice) return; coop = new Coop({save,
 
 // ---------- hunt HUD ----------
 const ui = {
-  el: { hp: $('hpFill'), hpHeal: $('hpHeal'), st: $('stFill'), mon: $('monFill'), timer: $('timer'), potions: $('potions'), carts: $('carts'), rage: $('rage'), elb: $('elb'), elIco: $('elIco'), elFill: $('elFill'), lock: $('lockBtn'), charge: $('charge'), chargeFill: $('chargeFill') },
+  el: { hp: $('hpFill'), hpHeal: $('hpHeal'), st: $('stFill'), mon: $('monFill'), timer: $('timer'), potions: $('potions'), carts: $('carts'), rage: $('rage'), doom: $('doomTag'), elb: $('elb'), elIco: $('elIco'), elFill: $('elFill'), lock: $('lockBtn'), charge: $('charge'), chargeFill: $('chargeFill') },
   // Arena name and this hunt's weather: a tag beside the monster name and a short banner.
   setWeather(biome, wx) {
     const tag = $('wxTag'), ban = $('wxBanner'); if (!tag || !ban) return;
@@ -617,7 +620,7 @@ function onHuntEnd(res) {
       + (goals?.medal && !q.elite ? (() => { const n = medals(); return newlyOpen(n - 1, n).map((d) => `<div class="rdye" style="--c:${hex(d.col)}"><i></i><span>${t('dye_new').replace('{c}', t('dye_' + d.id))}</span></div>`).join(''); })() : '');
     if (fresh) [...Array(bits(fresh))].forEach((_, i) => setTimeout(() => sfx('goal'), 700 + i * 260));
     if (goals?.medal) setTimeout(() => sfx('medal'), 700 + bits(fresh) * 260 + 200); }
-  $('resLoot').innerHTML = res.win && !trial ? `<h4>${t('loot')}</h4>` + Object.entries(res.loot).map(([k, n]) => `<span class="mt${k === STONE ? ' stone' : ''}">${k === STONE ? '✦ ' : ''}${matName(k)}: ${n}</span>`).join('') : '';
+  $('resLoot').innerHTML = res.win && !trial ? `<h4>${t('loot')}</h4>` + (res.doom ? `<p class="rdoom">${t('r_doom')}</p>` : '') + Object.entries(res.loot).map(([k, n]) => `<span class="mt${k === STONE ? ' stone' : ''}">${k === STONE ? '✦ ' : ''}${matName(k)}: ${n}</span>`).join('') : '';
   const next = res.win && !trial ? nextUpgrades() : [];
   $('resNext').innerHTML = next.length ? `<h4>${t('r_next')}</h4>` + next.map((x) => `<div><b>${x.name}</b><span class="${x.ready ? 'ok' : 'no'}">${x.text}</span></div>`).join('') : '';
   const forge = !hunt?.session && next.some((x) => x.ready); $('resForge').hidden = !forge; $('resForge').textContent = t('to_forge');

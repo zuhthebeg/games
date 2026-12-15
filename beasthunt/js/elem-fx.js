@@ -48,6 +48,13 @@ export class ElemFx {
     if (e.elem === 'thunder' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.skyBolt() });
     if (e.elem === 'fire') { if (e.grade === 3) this.meteor(e.delay); else this.ball(b.x, b.y, b.z, Math.max(b.rx, b.rz) * (e.grade === 2 ? 1.5 : 1.2), .45); }
     if (e.elem === 'crystal' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.spikeRing() });
+    // High plus: the big strike comes as a volley, half a second apart (the sim's timing).
+    for (let i = 1; i < (e.grade === 3 ? Math.min(3, e.n | 0) : 0); i++) {
+      const at = e.delay + i * .5;
+      if (e.elem === 'thunder') this.jobs.push({ at, run: () => this.skyBolt() });
+      else if (e.elem === 'fire') this.jobs.push({ at: at - .45, run: () => this.meteor(.45) });
+      else if (e.elem === 'crystal') this.jobs.push({ at, run: () => this.spikeRing() });
+    }
     if (e.elem === 'ice' && e.grade === 3) { this.shellLeft = e.dur; }
     if (e.elem === 'poison' && e.grade === 3) { this.cloudLeft = e.dur; this.cloudMax = e.dur; }
     H.shake = Math.max(H.shake || 0, e.grade === 3 ? .6 : .25);

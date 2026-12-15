@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {QUESTS,ATK,ARMOR,MONSTERS,FORGE,ELITE,ELITE_QUESTS,ELITE_OPEN,STONE,PLUS,PLUS_MAX,PLUS_RATE,plusCost,plusChance,weaponPlus,armorPlus,plusAtk,questById,eliteOpen,eliteUnlocked,eliteStones,rollLoot,lootTable,SIZE} from '../js/data.js';
+import {QUESTS,ATK,ARMOR,MONSTERS,FORGE,ELITE,ELITE_QUESTS,ELITE_OPEN,STONE,PLUS,PLUS_MAX,PLUS_RATE,PLUS_PITY,POISON_DOOM,plusCost,plusGrade,bigChance,plusStrikes,doomTime,doomLoot,plusChance,weaponPlus,armorPlus,plusAtk,questById,eliteOpen,eliteUnlocked,eliteStones,rollLoot,lootTable,SIZE} from '../js/data.js';
 import {Sim} from '../js/sim.js';
 
 const W={gs:15,db:1,bow:1,hm:1,ln:1};
@@ -39,17 +39,46 @@ test('only elites drop stones: two, plus one per broken part and one for a king'
  for(const e of ELITE_QUESTS)assert.equal(lootTable(e)[0].k,STONE);
 });
 
-test('plus costs climb, and a failure only raises the next chance',()=>{
+test('plus costs climb, +1..+5 never fail, and a failure only raises the next chance',()=>{
  let shards=0,stones=0;
  for(let n=0;n<PLUS_MAX;n++){const c=plusCost(n,'x');assert.ok(c.stones>=1&&c.shards>shards);shards=c.shards;stones+=c.stones;assert.deepEqual(Object.keys(c.mats),['x_hide','x_fang']);}
  assert.equal(plusCost(PLUS_MAX,'x'),null);assert.ok(stones>=25&&stones<=40,'about ten elite hunts per item: '+stones);
- for(let n=0;n<PLUS_MAX;n++){assert.equal(plusChance(n),PLUS_RATE[n]);assert.ok(PLUS_RATE[n]===1||plusChance(n,1)>plusChance(n));assert.equal(plusChance(n,2),1,'third try at worst');}
+ for(let n=0;n<5;n++){assert.equal(PLUS_RATE[n],1);assert.equal(plusChance(n),1);}
+ for(let n=5;n<PLUS_MAX;n++){assert.ok(PLUS_RATE[n]<1&&PLUS_RATE[n]<PLUS_RATE[n-1]);assert.equal(plusChance(n),PLUS_RATE[n]);assert.equal(plusChance(n,1),Math.round((PLUS_RATE[n]+PLUS_PITY)*100)/100);}
 });
 
-test('plus only counts on the equipped rank-15 weapon and top armor',()=>{
+test('lower-rank weapons plus cheaper, with no enhancement stones',()=>{
+ for(let n=0;n<PLUS_MAX;n++){
+  const lo=plusCost(n,'x',1),mid=plusCost(n,'x',8),hi=plusCost(n,'x',15);
+  assert.equal(lo.stones,0);assert.equal(mid.stones,0);assert.ok(hi.stones>=1);
+  assert.ok(lo.shards<mid.shards&&mid.shards<hi.shards);
+ }
+ assert.deepEqual(plusCost(0,null,1).mats,{},'iron has no materials');
+});
+
+test('plus grows the element effect: rare big hits, volleys and a poison doom clock',()=>{
+ assert.equal(plusGrade(1,0),1);assert.equal(plusGrade(1,6),2);assert.equal(plusGrade(15,10),2,'everyday grade never reaches the big one');
+ for(const r of [1,6,11,15]){let prev=0;for(let n=0;n<=PLUS_MAX;n++){const b=bigChance(r,n);assert.ok(b>=prev&&b<=.4,r+'/'+n+':'+b);prev=b;}}
+ assert.ok(bigChance(1,0)<=.05&&bigChance(15,10)<=.4&&bigChance(15,10)>bigChance(1,10));
+ assert.equal(plusStrikes(7),1);assert.equal(plusStrikes(8),2);assert.equal(plusStrikes(10),3);
+ assert.equal(doomTime(1,0),POISON_DOOM.max);assert.ok(doomTime(15,10)<doomTime(15,0)&&doomTime(15,0)<doomTime(1,0));assert.ok(doomTime(15,10)>=POISON_DOOM.min);
+ assert.deepEqual(doomLoot({a:3,b:1,c:2}),{a:1,c:1});
+});
+
+test('a doom clock kills the monster when it runs out and halves the loot',()=>{
+ const s=new Sim({...questById('q1'),size:1},{weapon:'gs',w:{gs:1,db:1,bow:1,hm:1,ln:1},armor:1},3);
+ const full=(()=>{const t=new Sim({...questById('q1'),size:1},{weapon:'gs',w:{gs:1,db:1,bow:1,hm:1,ln:1},armor:1},3);t.win=true;return t.result().loot;})();
+ s.m.doom=s.clock+.05;s.m.doomPid=s.players?.[0]?.id??s.p?.id;
+ for(let i=0;i<20&&s.m.hp>0;i++)s.step({});
+ assert.equal(s.m.hp<=0,true);assert.equal(s.doomed,true);
+ const r=s.result();assert.equal(r.doom,true);
+ const a=Object.values(full).reduce((x,y)=>x+y,0),b=Object.values(r.loot).reduce((x,y)=>x+y,0);assert.ok(b<=a,'fewer materials');
+});
+
+test('plus only counts on the equipped weapon and top armor',()=>{
  assert.equal(weaponPlus(top({wp:{gs:{fire15:4}}})),4);
  assert.equal(weaponPlus(top({wp:{gs:{ice15:4}}})),0,'another node');
- assert.equal(weaponPlus({...top({wp:{gs:{fire15:4}}}),w:{...W,gs:14},we:{gs:'fire14'}}),0,'rank 14');
+ assert.equal(weaponPlus({...top({wp:{gs:{fire14:4}}}),w:{...W,gs:14},we:{gs:'fire14'}}),4,'rank 14 too');
  assert.equal(weaponPlus(top({wp:{gs:{fire15:99}}})),PLUS_MAX,'clamped');
  assert.equal(armorPlus(top({ap:3})),3);assert.equal(armorPlus({...top({ap:3}),armor:ARMOR.length-1}),0);
  assert.equal(plusAtk(15,0),ATK[14]);assert.equal(plusAtk(15,10),Math.round(ATK[14]*(1+PLUS.atk*10)));
@@ -76,6 +105,6 @@ test('an elite sim is tougher, faster and pays stones on a win',()=>{
 test('co-op: elite quests resolve from the plan, partners send their plus, and the version moved',()=>{
  const coop=fs.readFileSync(new URL('../js/net/coop.js',import.meta.url),'utf8'),proto=fs.readFileSync(new URL('../js/net/protocol.js',import.meta.url),'utf8');
  assert.ok(!coop.includes('QUESTS.find(q=>q.id===plan.quest)'));assert.ok(coop.includes('questById(plan.quest)'));
- assert.ok(coop.includes('wp:')&&coop.includes('ap:'));assert.match(proto,/VERSION = 29;/);
+ assert.ok(coop.includes('wp:')&&coop.includes('ap:'));assert.match(proto,/VERSION = 30;/);
  const claims=fs.readFileSync(new URL('../js/net/claims.js',import.meta.url),'utf8');assert.ok(claims.includes('plusAtk(player.tier,player.plus)'));
 });

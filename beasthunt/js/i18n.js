@@ -194,22 +194,22 @@ Object.assign(D.ko, { el_none: '속성 없음', el_raw: '무속성', el_poison: 
   f_tree_hint: '한 단계 아래 무기만 있으면 어느 속성 갈래로든 만들 수 있어요. 만든 무기는 그대로 남아서 사냥감에 맞게 바꿔 낄 수 있어요. 약점 속성은 피해 +30%, 내성 속성은 −20%.',
   qi_elem: '약점 속성', qi_resist: '내성 속성', qi_el_good: '속성 유리', qi_el_bad: '속성 불리', qi_rec_up: '이상', r_elem: '속성 적중',
   st_thunder: '마비!', st_thunder3: '낙뢰! 하늘에서 벼락', st_poison: '독!', st_poison3: '맹독 구름!', st_fire: '폭발!', st_fire3: '메테오!', st_ice: '둔화!', st_ice3: '완전 빙결!', st_crystal: '수정 공명! 부위 파괴 쉬워짐', st_crystal3: '수정 가시 폭발!',
-  g_1: '하급', g_2: '상급', g_3: '최고급', fx: '속성 효과', fx_top: '최고급(11단계~)', r_procs: '속성 발동',
-  fx_thunder: '쌓이면 몬스터가 마비돼요', fx3_thunder: '마비 + 하늘에서 벼락이 떨어져요', fx_poison: '쌓이면 독으로 계속 피해를 줘요', fx3_poison: '맹독 구름으로 더 큰 지속 피해', fx_fire: '쌓이면 폭발해요', fx3_fire: '폭발 + 하늘에서 메테오가 떨어져요', fx_ice: '쌓이면 몬스터가 느려져요', fx3_ice: '몬스터를 통째로 얼려 멈춰요', fx_crystal: '쌓이면 부위 파괴가 쉬워져요', fx3_crystal: '땅에서 수정 가시가 솟아 부위를 부숴요', fx_up: '상급은 효과가 더 강하고 더 빨리 쌓여요' });
+  g_1: '하급', g_2: '상급', g_3: '최고급', fx: '속성 효과', fx_top: '최고급(11단계~)', fx_big: '한 방 {p}% 확률', fx_bigp: '한 방 확률', doom_on: '맹독! 즉사 카운트다운 시작', doom_kill: '독이 온몸에 퍼졌다! 즉사', doom_hud: '즉사', r_doom: '독 즉사로 끝나 재료를 절반만 얻었어요', r_procs: '속성 발동',
+  fx_thunder: '쌓이면 몬스터가 마비돼요', fx3_thunder: '마비 + 하늘에서 벼락이 떨어져요', fx_poison: '쌓이면 독으로 계속 피해를 줘요', fx3_poison: '맹독 구름 + 즉사 카운트다운', fx_fire: '쌓이면 폭발해요', fx3_fire: '폭발 + 하늘에서 메테오가 떨어져요', fx_ice: '쌓이면 몬스터가 느려져요', fx3_ice: '몬스터를 통째로 얼려 멈춰요', fx_crystal: '쌓이면 부위 파괴가 쉬워져요', fx3_crystal: '땅에서 수정 가시가 솟아 부위를 부숴요', fx_up: '상급은 효과가 더 강하고 더 빨리 쌓여요' });
 Object.assign(D.en, { el_none: 'No element', el_raw: 'Raw', el_poison: 'Poison', el_ice: 'Ice', el_thunder: 'Thunder', el_fire: 'Fire', el_crystal: 'Crystal',
   rank_n: 'Rank {n}', f_now: 'now', f_forge: 'Forge', f_strong: 'Strong against', f_raw_all: '+5% damage against every monster', f_iron: 'The plain starting weapon', f_need_prev: 'Needs a rank {n} weapon first',
   f_tree_hint: 'Any weapon one rank lower can be forged into any element line. Forged weapons stay, so you can switch to suit the hunt. A weak element deals +30%, a resisted one -20%.',
   qi_elem: 'Weak to', qi_resist: 'Resists', qi_el_good: 'Element fits', qi_el_bad: 'Element resisted', qi_rec_up: 'or higher', r_elem: 'Element hits',
   st_thunder: 'Paralyzed!', st_thunder3: 'Skyfall bolt!', st_poison: 'Poisoned!', st_poison3: 'Venom cloud!', st_fire: 'Blast!', st_fire3: 'Meteor!', st_ice: 'Slowed!', st_ice3: 'Frozen solid!', st_crystal: 'Crystal resonance! Parts break easier', st_crystal3: 'Crystal spikes!',
-  g_1: 'Low', g_2: 'High', g_3: 'Top', fx: 'Element effect', fx_top: 'Top grade (rank 11+)', r_procs: 'Element procs',
-  fx_thunder: 'Builds up to paralyze the monster', fx3_thunder: 'Paralysis + a bolt from the sky', fx_poison: 'Builds up to poison it over time', fx3_poison: 'A venom cloud for heavier poison', fx_fire: 'Builds up to explode', fx3_fire: 'Blast + a meteor from the sky', fx_ice: 'Builds up to slow the monster', fx3_ice: 'Freezes the monster solid', fx_crystal: 'Builds up to make parts break easier', fx3_crystal: 'Crystal spikes burst up and break parts', fx_up: 'High grade is stronger and builds up faster' });
+  g_1: 'Low', g_2: 'High', g_3: 'Top', fx: 'Element effect', fx_top: 'Top grade (rank 11+)', fx_big: 'Big hit, {p}% chance', fx_bigp: 'Big-hit chance', doom_on: 'Venom! Death countdown started', doom_kill: 'The venom took it! Instant death', doom_hud: 'Doom', r_doom: 'The venom finished it, so only half the materials dropped', r_procs: 'Element procs',
+  fx_thunder: 'Builds up to paralyze the monster', fx3_thunder: 'Paralysis + a bolt from the sky', fx_poison: 'Builds up to poison it over time', fx3_poison: 'A venom cloud + a death countdown', fx_fire: 'Builds up to explode', fx3_fire: 'Blast + a meteor from the sky', fx_ice: 'Builds up to slow the monster', fx3_ice: 'Freezes the monster solid', fx_crystal: 'Builds up to make parts break easier', fx3_crystal: 'Crystal spikes burst up and break parts', fx_up: 'High grade is stronger and builds up faster' });
 Object.assign(D['zh-TW'], { el_none: '無屬性', el_raw: '物理', el_poison: '毒', el_ice: '冰', el_thunder: '雷', el_fire: '火', el_crystal: '晶',
   rank_n: '{n}階', f_now: '目前', f_forge: '鍛造', f_strong: '有效對象', f_raw_all: '對所有魔物傷害 +5%', f_iron: '無屬性的基本武器', f_need_prev: '需要先有{n}階武器',
   f_tree_hint: '只要有低一階的武器，就能鍛造任何屬性分支。打造過的武器會保留，可依獵物隨時更換。弱點屬性傷害 +30%，抗性屬性 -20%。',
   qi_elem: '弱點屬性', qi_resist: '抗性屬性', qi_el_good: '屬性有利', qi_el_bad: '屬性不利', qi_rec_up: '以上', r_elem: '屬性命中',
   st_thunder: '麻痺！', st_thunder3: '天降落雷！', st_poison: '中毒！', st_poison3: '劇毒雲！', st_fire: '爆炸！', st_fire3: '隕石！', st_ice: '減速！', st_ice3: '完全冰凍！', st_crystal: '水晶共鳴！部位更易破壞', st_crystal3: '水晶尖刺爆發！',
-  g_1: '下級', g_2: '上級', g_3: '最上級', fx: '屬性效果', fx_top: '最上級（11階起）', r_procs: '屬性發動',
-  fx_thunder: '累積後使怪物麻痺', fx3_thunder: '麻痺 + 天降落雷', fx_poison: '累積後持續造成毒傷', fx3_poison: '劇毒雲帶來更強的持續傷害', fx_fire: '累積後爆炸', fx3_fire: '爆炸 + 天降隕石', fx_ice: '累積後使怪物減速', fx3_ice: '將怪物整個冰凍', fx_crystal: '累積後部位更容易破壞', fx3_crystal: '地面竄出水晶尖刺破壞部位', fx_up: '上級效果更強、累積更快' });
+  g_1: '下級', g_2: '上級', g_3: '最上級', fx: '屬性效果', fx_top: '最上級（11階起）', fx_big: '大招 {p}% 機率', fx_bigp: '大招機率', doom_on: '劇毒！即死倒數開始', doom_kill: '毒素蔓延全身！即死', doom_hud: '即死', r_doom: '以毒即死結束，素材只得到一半', r_procs: '屬性發動',
+  fx_thunder: '累積後使怪物麻痺', fx3_thunder: '麻痺 + 天降落雷', fx_poison: '累積後持續造成毒傷', fx3_poison: '劇毒雲 + 即死倒數', fx_fire: '累積後爆炸', fx3_fire: '爆炸 + 天降隕石', fx_ice: '累積後使怪物減速', fx3_ice: '將怪物整個冰凍', fx_crystal: '累積後部位更容易破壞', fx3_crystal: '地面竄出水晶尖刺破壞部位', fx_up: '上級效果更強、累積更快' });
 // Hunt challenges (2026-12-13).
 Object.assign(D.ko, { goals: '도전 과제', g_win: '토벌', g_break: '{p} 파괴', g_clean: '기절 없이 토벌', g_new: '달성!', medal: '사냥 훈장', medal_get: '{m} 사냥 훈장 획득' });
 Object.assign(D.en, { goals: 'Challenges', g_win: 'Slay it', g_break: 'Break the {p}', g_clean: 'Slay without fainting', g_new: 'Done!', medal: 'Hunt medal', medal_get: '{m} hunt medal earned' });
@@ -375,20 +375,20 @@ Object.assign(D.ko, { ch6: '강화 사냥', elite_pre: '강화 ', elite_tag: '�
   qs_elite: '빛을 너무 많이 머금고 다시 나타난 {m}. 몸이 단단해졌고, 숨 돌릴 틈 없이 더 빠르게 몰아친다. 쓰러뜨리면 장비를 한계 너머로 벼리는 강화석을 얻는다. 부위를 많이 부술수록, 클수록 더 많이 나온다.',
   n_up_stone: '강화석', stone_more: '부위 파괴·킹 사이즈마다 +1',
   plus_title: '수치 강화', plus_elem: '속성 쌓임', plus_try: '+{n} 강화', plus_rate: '성공 {p}%', plus_ok: '+{n} 강화 성공!', plus_fail: '강화 실패. 장비와 단계는 그대로이고, 다음 성공 확률이 {p}%로 올랐어요.',
-  plus_safe: '실패해도 장비가 깨지거나 단계가 내려가지 않아요. 실패할수록 다음 확률이 올라요.', plus_pity: '실패 {n}번 누적: 다음 확률이 올라가 있어요.',
+  plus_safe: '+5까지는 꼭 성공하고, +6부터는 실패할 수 있어요. 실패해도 장비와 단계는 그대로이고, 다음 확률이 5%씩 올라요.', plus_fx: '속성 효과', plus_strikes: '{n}연타', plus_fxnote: '강화할수록 한 방(메테오·벼락·완전 빙결·수정 가시·맹독) 확률과 위력이 올라요. +6이면 평소 효과가 한 등급, +8부터 한 방이 연달아 떨어져요.', plus_pity: '실패 {n}번 누적: 다음 확률이 올라가 있어요.',
   plus_where: '강화석은 강화 사냥에서 나와요.', plus_where_locked: '강화석은 5장 수정 거상을 쓰러뜨리면 열리는 강화 사냥에서 나와요.',
   plus_maxed: '+10 최대', plus_ready: '+{n} 강화 가능' });
 Object.assign(D.en, { ch6: 'Elite Hunts', elite_pre: 'Elite ', elite_tag: 'Elite', elite_lock: 'Bring down the Prism Colossus (Ch.5) to hunt every monster again in a stronger elite form. Only elite hunts drop enhancement stones.',
   qs_elite: 'A {m} swollen with too much light has returned. Its hide is harder and it presses on faster, with barely a pause between attacks. Bring it down for enhancement stones that push your gear past its limit; more broken parts and a larger body pay more.',
   n_up_stone: 'Enhancement Stone', stone_more: '+1 per part broken and for a king',
   plus_title: 'Enhancement', plus_elem: 'Element build-up', plus_try: 'Enhance to +{n}', plus_rate: '{p}% success', plus_ok: 'Enhanced to +{n}!', plus_fail: 'The enhancement failed. Your gear and its level are unchanged, and the next try now has a {p}% chance.',
-  plus_safe: 'A failure never breaks the gear or lowers its level, and each one raises the next chance.', plus_pity: '{n} failed tries: the next chance is raised.',
+  plus_safe: 'Up to +5 always succeeds; from +6 a try can fail. A failure never breaks the gear or lowers its level, and adds 5% to the next chance.', plus_fx: 'Element effect', plus_strikes: '×{n} strikes', plus_fxnote: 'Each plus raises the chance and power of the big hit (meteor, sky bolt, full freeze, crystal spikes, venom). At +6 the everyday effect rises a grade; from +8 the big hit comes in a volley.', plus_pity: '{n} failed tries: the next chance is raised.',
   plus_where: 'Enhancement stones come from elite hunts.', plus_where_locked: 'Enhancement stones come from elite hunts, which open after the Prism Colossus (Ch.5).',
   plus_maxed: '+10, the maximum', plus_ready: 'Ready to enhance to +{n}' });
 Object.assign(D['zh-TW'], { ch6: '強化狩獵', elite_pre: '強化', elite_tag: '強化', elite_lock: '打倒第五章的水晶巨像後，就能以更強的強化型態再次狩獵狩過的魔物。強化石只會在強化狩獵中掉落。',
   qs_elite: '吸收了過多光芒的{m}再次現身。身體更加堅硬，攻擊更快更密。打倒牠能得到讓裝備突破極限的強化石，破壞越多部位、體型越大，掉落越多。',
   n_up_stone: '強化石', stone_more: '每破壞一個部位、王者尺寸 +1',
   plus_title: '數值強化', plus_elem: '屬性累積', plus_try: '強化至 +{n}', plus_rate: '成功率 {p}%', plus_ok: '強化至 +{n} 成功！', plus_fail: '強化失敗。裝備與等級不變，下次成功率提升至 {p}%。',
-  plus_safe: '失敗也不會損壞裝備或降低等級，每次失敗都會提高下次成功率。', plus_pity: '已失敗 {n} 次：下次成功率已提升。',
+  plus_safe: '+5 以前必定成功，+6 起可能失敗。失敗也不會損壞裝備或降低等級，下次成功率提升 5%。', plus_fx: '屬性效果', plus_strikes: '{n}連擊', plus_fxnote: '強化越高，大招（隕石、落雷、完全冰凍、水晶尖刺、劇毒）的機率與威力越高。+6 時平時效果提升一級，+8 起大招會連續落下。', plus_pity: '已失敗 {n} 次：下次成功率已提升。',
   plus_where: '強化石來自強化狩獵。', plus_where_locked: '強化石來自打倒第五章水晶巨像後開放的強化狩獵。',
   plus_maxed: '+10 已達上限', plus_ready: '可強化至 +{n}' });

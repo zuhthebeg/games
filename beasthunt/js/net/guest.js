@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261214bh60';
-import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261214bh60';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261214bh60';
+import {Sim,FIXED_DT} from '../sim.js?v=20261215bh61';
+import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261215bh61';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261215bh61';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261214bh60';
+import {GuestReplication} from './replication.js?v=20261215bh61';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -70,7 +70,7 @@ export class GuestSession {
   terminal(e) {
     this.recovery=null;
     if(this.sim.ended)return;
-    const s=this.sim;this.terminalState=e;s.time=e.time;this.authorityCarts=Math.max(this.authorityCarts,e.carts);s.carts=this.authorityCarts;s.m.broke={...e.broke};
+    const s=this.sim;this.terminalState=e;if(e.doom===true)s.doomed=true;s.time=e.time;this.authorityCarts=Math.max(this.authorityCarts,e.carts);s.carts=this.authorityCarts;s.m.broke={...e.broke};
     if(e.win){s.m.hp=0;s.m.state='dead';this.displayHp=0;s.projs.length=0;}
     s.finish(e.win,0);s.endT=0;this.pending=[];
   }
@@ -207,9 +207,9 @@ export class GuestSession {
       const packet=this.pending.shift(),e=packet.payload;
       if(packet.type==='monster')s.receiveMonsterEvent(e,viewTick);
       else if(packet.type==='break')this.presentation.push({type:'break',part:e.part});
-      else if(packet.type==='proc')this.presentation.push({type:'proc',elem:e.elem,grade:e.grade,x:e.x,y:e.y,z:e.z,delay:Math.min(2,Math.max(0,e.delay)),dur:Math.min(20,Math.max(0,e.dur)),playerId:e.playerId});
+      else if(packet.type==='proc')this.presentation.push({type:'proc',elem:e.elem,grade:e.grade,x:e.x,y:e.y,z:e.z,delay:Math.min(2,Math.max(0,e.delay)),dur:Math.min(20,Math.max(0,e.dur)),playerId:e.playerId,...(e.n>1?{n:Math.min(3,e.n|0)}:{})});
       else if(packet.type==='end' && !s.over) {
-        s.time=e.time;this.authorityCarts=Math.max(this.authorityCarts,e.carts);s.carts=this.authorityCarts;s.m.broke={...e.broke};
+        if(e.doom===true)s.doomed=true;s.time=e.time;this.authorityCarts=Math.max(this.authorityCarts,e.carts);s.carts=this.authorityCarts;s.m.broke={...e.broke};
         if(e.win){s.m.hp=0;s.m.state='dead';s.projs.length=0;}
         s.finish(e.win,e.delay);
       }
@@ -219,7 +219,7 @@ export class GuestSession {
       if(!['atk','roar'].includes(s.m.state) && !['atk','roar'].includes(m.state)) {
         for(const k of ['x','y','z','yaw','spin','state','t'])s.m[k]=m[k];
       }
-      s.m.hp=s.over&&s.win?0:this.rep.world.m.hp;s.m.maxHp=this.rep.world.m.maxHp;
+      s.m.hp=s.over&&s.win?0:this.rep.world.m.hp;s.m.maxHp=this.rep.world.m.maxHp;s.m.doomLeft=this.rep.world.doom??null;
       this.displayHp=s.over&&s.win?0:frame.hp;
       this.authorityCarts=Math.max(this.authorityCarts,frame.carts);s.carts=this.authorityCarts;if(!s.over)s.time=frame.time;
       if(frame.disconnected && !s.over){this.suspend(nowMs);this.hardResync(nowMs);return this.drainEvents();}

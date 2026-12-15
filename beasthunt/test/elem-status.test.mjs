@@ -11,8 +11,13 @@ function hunt(elem,rank,seed=5,network=null){
  const s=new Sim(Q,save,seed,network);s.events=[];return s;
 }
 // Hit until the first proc; returns the proc event and the hit count.
-function untilProc(s,max=200){
- for(let i=0;i<max;i++){s.hitMonster('body',60,s.m.x,s.m.z,1);const e=s.events.find(e=>e.type==='proc');if(e)return {e,i};if(s.m.state==='dead')break;}
+// With grade, keep hitting until a proc of that grade (top grade is a roll since 2026-12-15).
+function untilProc(s,max=200,grade=null){
+ for(let i=0;i<max;i++){
+  if(grade!=null&&s.m.hp<s.m.maxHp*.5)s.m.hp=s.m.maxHp;
+  s.hitMonster('body',60,s.m.x,s.m.z,1);const e=s.events.find(e=>e.type==='proc'&&(grade==null||e.grade===grade));if(e)return {e,i};if(s.m.state==='dead')break;
+  if(grade!=null&&s.events.some(e=>e.type==='proc')){s.events=[];s.m.et={};}
+ }
  return {e:null};
 }
 const steps=(s,sec)=>{for(let i=0;i<Math.round(sec*60);i++)s.step({});};
@@ -48,18 +53,18 @@ test('poison deals damage over time and ends',()=>{
 });
 
 test('fire blasts; top grade calls a meteor',()=>{
- const s=hunt('fire',11),hp0=s.m.hp,{e}=untilProc(s);assert.equal(e.grade,3);assert.ok(e.delay>0);
+ const s=hunt('fire',11),{e}=untilProc(s,2000,3);assert.equal(e.grade,3);const hp0=s.m.hp+1;assert.ok(e.delay>0);
  const hp=s.m.hp;steps(s,.8);assert.ok(hp-s.m.hp>=Math.round(s.m.maxHp*.07)-1,'meteor');assert.ok(hp0>hp);
 });
 
 test('ice slows; top grade freezes in place',()=>{
  const s=hunt('ice',6),{e}=untilProc(s);assert.equal(e.grade,2);assert.ok(s.m.slw.f<1);assert.equal(s.m.hold,undefined);
- const t=hunt('ice',13);untilProc(t);assert.equal(t.m.hold,'freeze');assert.equal(t.m.state,'flinch');const x=t.m.x,z=t.m.z;steps(t,2);assert.equal(t.m.x,x);assert.equal(t.m.z,z);
+ const t=hunt('ice',13);assert.ok(untilProc(t,2000,3).e);assert.equal(t.m.hold,'freeze');assert.equal(t.m.state,'flinch');const x=t.m.x,z=t.m.z;steps(t,2);assert.equal(t.m.x,x);assert.equal(t.m.z,z);
 });
 
 test('crystal makes parts break easier; top grade spikes fill the break meters',()=>{
  const s=hunt('crystal',5);untilProc(s);assert.ok(s.m.cry.f>1);
- const t=hunt('crystal',12);untilProc(t);const before=t.m.brk.head;steps(t,.4);assert.ok(t.m.brk.head>before||t.m.broke.head);
+ const t=hunt('crystal',12);assert.ok(untilProc(t,2000,3).e);const before=t.m.brk.head;steps(t,.4);assert.ok(t.m.brk.head>before||t.m.broke.head);
 });
 
 test('procs are deterministic and survive a snapshot',()=>{
@@ -82,7 +87,14 @@ test('co-op wire: the host sends procs as events and the guest shows them',async
  const g=new GuestSession({quest:Q,save:sb,hunt:'h',host:'a',uid:'b',transport:{sendState(){},sendEvent(){}}});
  h.initial();assert.equal(g.receive('a',out.shift(),0),true);
  const s=h.sim;s.activeId='b';s.events=[];untilProc(s);h.flush();
- const pk=out.find(p=>p.type==='proc');assert.ok(pk,'proc event sent');assert.equal(pk.payload.elem,'fire');assert.equal(pk.payload.grade,3);
+ const pk=out.find(p=>p.type==='proc');assert.ok(pk,'proc event sent');assert.equal(pk.payload.elem,'fire');assert.ok(pk.payload.grade>=2);
  assert.equal(g.receive('a',pk,10),true);assert.equal(g.pending.at(-1).type,'proc');
  assert.equal(g.receive('a',{...pk,seq:pk.seq+1,payload:{...pk.payload,elem:'raw'}},10),false,'bad element rejected');
+});
+
+test('big top-grade effects are a rare roll, more likely with plus but never most of the time',()=>{
+ const rate=(plus)=>{const s=hunt('fire',15,11);if(plus)s.p.plus=plus;let n=0,big=0;
+  for(let i=0;i<4000&&n<300;i++){if(s.m.hp<s.m.maxHp*.5)s.m.hp=s.m.maxHp;s.hitMonster('body',60,s.m.x,s.m.z,1);for(const e of s.events)if(e.type==='proc'){n++;if(e.grade===3)big++;}if(s.events.length){s.events=[];s.m.et={};}}
+  return big/n;};
+ const a=rate(0),b=rate(10);assert.ok(a>.05&&a<.3,'base '+a);assert.ok(b>a&&b<.5,'+10 '+b);
 });

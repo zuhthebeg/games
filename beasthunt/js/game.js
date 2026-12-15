@@ -1,26 +1,26 @@
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261214bh60';
+import {buildMonsterActor} from './monster-actor.js?v=20261215bh61';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261214bh60';
-import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, elemGrade, ELITE } from 'bh/data';
+import { VERSION } from './net/protocol.js?v=20261215bh61';
+import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261214bh60';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261215bh61';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261214bh60';
-import { hammerSwingAt } from './hammer-timing.js?v=20261214bh60';
-import { lanceTipPair } from './lance-motion.js?v=20261214bh60';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261215bh61';
+import { hammerSwingAt } from './hammer-timing.js?v=20261215bh61';
+import { lanceTipPair } from './lance-motion.js?v=20261215bh61';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261214bh60';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261214bh60';
+import { GSSoundView } from './gs-sound.js?v=20261215bh61';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261215bh61';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261214bh60';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261215bh61';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261214bh60';
-import { pickWeather, applyWeather } from './weather.js?v=20261214bh60';
-import { wornDye } from './dye.js?v=20261214bh60';
+import { ElemFx } from './elem-fx.js?v=20261215bh61';
+import { pickWeather, applyWeather } from './weather.js?v=20261215bh61';
+import { wornDye } from './dye.js?v=20261215bh61';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -425,7 +425,7 @@ export class Hunt {
   // Element and grade of a hunter's arrows, from the sim's player (view only).
   arrowLook(id) {
     const p = this.sim?.players?.find(x => x.id === id), e = p?.elem;
-    return e && ELEM_COL[e] ? { elem: e, grade: elemGrade(p.tier || 1) } : null;
+    return e && ELEM_COL[e] ? { elem: e, grade: plusGrade(p.tier || 1, p.plus | 0) } : null;
   }
   // Element arrows burst in their colour on every hit, not only on a weakness.
   arrowHitFx(e) {
@@ -746,6 +746,8 @@ export class Hunt {
     e.timer.textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
     e.potions.textContent = p.potions; e.carts.textContent = Math.max(0, (this.session ? COOP_FAINTS : MAX_CARTS) - this.carts);
     e.rage.hidden = !m.enr; e.lock.classList.toggle('on', this.lock);
+    // Venom doom countdown beside the monster's name.
+    if (e.doom) { const dl = m.state === 'dead' ? null : this.sim.doomLeft?.(); e.doom.hidden = dl == null; if (dl != null) { e.doom.textContent = '☠ ' + Math.floor(dl / 60) + ':' + String(Math.floor(dl % 60)).padStart(2, '0'); e.doom.classList.toggle('near', dl < 30); } }
     // Element build-up toward the next proc (the guest's copy of the monster has none).
     if (e.elb) { const el = p.elem, on = !!ELEM_EFFECT[el] && this.sim.network?.role !== 'owner' && m.state !== 'dead';
       e.elb.hidden = !on; if (on) { const thr = m.et?.[el] ?? m.maxHp * ELEM_FX.thr, k = clamp((m.eb?.[el] || 0) / thr, 0, 1);

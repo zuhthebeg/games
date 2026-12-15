@@ -638,28 +638,56 @@ export function migrateMats(mats) {
 }
 
 // ---------- endgame (2026-12-14) ----------
-// Plus upgrades: a rank-15 weapon (per weapon type and node) and top-tier armor climb
-// +1..+10 with Luma, enhancement stones (only from elite hunts) and spare materials of
-// the gear's own monster. A failed try costs the materials but never the gear or its
-// plus; it raises the next try's chance, so +n is at worst three tries away.
+// Plus upgrades: every weapon node (per weapon type and node) and top-tier armor climb
+// +1..+10 with Luma and spare materials of the gear's own monster; rank-15 gear and armor
+// also take enhancement stones (only from elite hunts). Lower ranks cost far less, so an
+// easy weapon can be tried many times. +1..+5 always succeed; from +6 a try can fail. A
+// failed try costs what it took but never the gear or its plus, and adds 5 points to the
+// next try's chance.
 export const PLUS_MAX = 10;
-// Per plus: weapon attack +3% and element build-up +4%; armor defense +6 and HP +8.
-export const PLUS = Object.freeze({ atk: .03, elem: .04, def: 6, hp: 8 });
+// Per plus: weapon attack +3% and element build-up +6%; armor defense +6 and HP +8.
+// Element effects grow with the plus too (PLUS_FX), but the big one stays a rare hit:
+// - every proc does the weapon's own effect (rank grade, one grade up from +6, never top);
+// - each proc has a chance of the big effect instead (meteor, sky bolt, full freeze,
+//   crystal spikes, venom cloud): 3/6/15% by rank grade, +2 points per plus, at most 40%;
+// - plus scales effect damage (+3%) and holds (+3%) per level; from +8 the big strikes come
+//   in twos, at +10 in threes (later strikes weaker);
+// - a big venom cloud also starts a death countdown (POISON_DOOM).
+export const PLUS = Object.freeze({ atk: .03, elem: .06, def: 6, hp: 8 });
+export const PLUS_FX = Object.freeze({ step: 6, amp: .03, hold: .03, big: [.03, .06, .15], bigPer: .02, bigMax: .4, strikes: [[10, 3], [8, 2]], extra: .35 });
+// Venom doom: a big poison proc dooms the monster. It drops dead after doomTime seconds (at
+// most 10 minutes, shorter the stronger the poison) unless hunted first; a doom kill pays
+// half the materials, so waiting it out is the slow, poor way.
+export const POISON_DOOM = Object.freeze({ max: 600, per: .15, top: 1.5, min: 90, loot: .5 });
 export const STONE = 'up_stone';
-export const PLUS_RATE = Object.freeze([1, 1, .9, .8, .7, .6, .5, .45, .4, .35]);
-// Cost of going from +n to +n+1. src: the material prefix the gear is made from.
-export function plusCost(n, src) {
-  if (!(n >= 0 && n < PLUS_MAX)) return null;
-  const extra = Math.floor(n / 3);
-  return { shards: 6000 + 2000 * n, stones: [1, 1, 2, 2, 3, 3, 4, 4, 5, 6][n], mats: { [src + '_hide']: 2 + extra, [src + '_fang']: 1 + extra } };
+export const PLUS_RATE = Object.freeze([1, 1, 1, 1, 1, .7, .55, .45, .35, .25]);
+export const PLUS_PITY = .05;
+// Cost of going from +n to +n+1. src: the material prefix the gear is made from (none for
+// iron), rank: the gear's rank (armor plus is top tier only). Luma scales with the rank:
+// a rank-1 step costs a tenth of a rank-15 one. Stones only at rank 15.
+export function plusCost(n, src, rank = ATK.length) {
+  if (!(n >= 0 && n < PLUS_MAX) || !(rank >= 1 && rank <= ATK.length)) return null;
+  const extra = Math.floor(n / 3), k = .1 + .9 * (rank - 1) / (ATK.length - 1);
+  return { shards: Math.round((6000 + 2000 * n) * k / 100) * 100, stones: rank === ATK.length ? [1, 1, 2, 2, 3, 3, 4, 4, 5, 6][n] : 0,
+    mats: src ? { [src + '_hide']: 2 + extra, [src + '_fang']: 1 + extra } : {} };
 }
 // Chance of the next try after `fails` failed tries at this step.
-export function plusChance(n, fails = 0) { const r = PLUS_RATE[n] ?? 0; return Math.min(1, r + (fails | 0) * (1 - r) / 2); }
+export function plusChance(n, fails = 0) { const r = PLUS_RATE[n] ?? 0; return r >= 1 ? 1 : Math.min(1, Math.round((r + (fails | 0) * PLUS_PITY) * 100) / 100); }
+// Grade of a weapon's everyday element effect at this plus (1 or 2: the top grade is the big one).
+export function plusGrade(rank, plus = 0) { return Math.min(2, elemGrade(rank) + (plus >= PLUS_FX.step ? 1 : 0)); }
+// Chance that a proc is the big effect.
+export function bigChance(rank, plus = 0) { return Math.min(PLUS_FX.bigMax, Math.round((PLUS_FX.big[elemGrade(rank) - 1] + PLUS_FX.bigPer * plus) * 100) / 100); }
+// Seconds from a big venom proc to the doom kill.
+export function doomTime(rank, plus = 0) { return Math.max(POISON_DOOM.min, Math.round(POISON_DOOM.max / ((1 + POISON_DOOM.per * plus) * (elemGrade(rank) === 3 ? POISON_DOOM.top : 1)))); }
+// Loot after a doom kill: half of each material, rounded down (none of a single one).
+export function doomLoot(loot) { const out = {}; for (const [k, v] of Object.entries(loot)) { const n = Math.floor(v * POISON_DOOM.loot); if (n > 0) out[k] = n; } return out; }
+// Number of strikes (bolts, meteors, spike rings) per top-grade effect at this plus.
+export function plusStrikes(plus = 0) { return PLUS_FX.strikes.find(([s]) => plus >= s)?.[1] ?? 1; }
 const clampPlus = (v) => (Number.isInteger(v) ? Math.max(0, Math.min(PLUS_MAX, v)) : 0);
-// Plus of the weapon a save carries for type k (only rank-15 nodes can carry one).
+// Plus of the weapon a save carries for type k (the node it has equipped).
 export function weaponPlus(save, k = save?.weapon) {
   const id = save?.we?.[k], n = FORGE[id];
-  return n && n.rank === ATK.length && save?.w?.[k] === n.rank ? clampPlus(save?.wp?.[k]?.[id]) : 0;
+  return n && save?.w?.[k] === n.rank ? clampPlus(save?.wp?.[k]?.[id]) : 0;
 }
 export const armorPlus = (save) => (save?.armor === ARMOR.length ? clampPlus(save?.ap) : 0);
 export const plusAtk = (tier, plus) => (plus ? Math.round(ATK[tier - 1] * (1 + PLUS.atk * plus)) : ATK[tier - 1]);
@@ -668,8 +696,8 @@ export const ARMOR_PLUS_SRC = 'o';
 // Elite hunts: every monster has an elite version that opens once the story's last quest
 // (ELITE_OPEN) and that monster's own quest are cleared. Elites are pitched at endgame gear,
 // whatever their story place: at least ELITE.hp HP and ELITE.dmg damage, a faster stride,
-// (heart crystals only where the story quest pays one: old b/f/e gems migrate away on load)
 // shorter wind-ups and less time between attacks. Only elites drop enhancement stones.
+// Heart crystals only where the story quest pays one (old b/f/e gems migrate away on load).
 export const ELITE = Object.freeze({ hp: 30000, hpMul: 1.3, dmg: 4.0, dmgMul: 1.12, spd: 1.12, spdMin: 1.15, pace: .85, think: .7, shards: 16000, reward: 1.4 });
 export const ELITE_OPEN = 'q22';
 export const ELITE_QUESTS = Object.freeze(QUESTS.map((q) => {

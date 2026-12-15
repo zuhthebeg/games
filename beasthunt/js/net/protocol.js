@@ -1,6 +1,6 @@
 // Compact wire-only schema. This module never mutates simulation objects.
 // R20 graded normal move indices/damage and bounded owner combo semantics.
-export const VERSION = 29;
+export const VERSION = 30;
 export const SNAPSHOT_TICKS = 4;
 const q = (n, scale = 100) => Math.round(n * scale);
 export function envelope(type, hunt, seq, payload) {
@@ -22,7 +22,9 @@ export function encodeMonster(sim, seq, hunt) {
       +m.broke.head | (+m.broke.tail << 1), +m.enr, m.targetId ?? null, m.ak],
     p: sim.projs.map(p => [p.id, q(p.x), q(p.z), q(p.vx), q(p.vz),
       q(p.life, 1000), q(p.rad), p.dmg, +p.heavy, p.kind]),
-    c: sim.carts, tm: q(sim.time, 1000), over: sim.over, win: sim.win
+    c: sim.carts, tm: q(sim.time, 1000), over: sim.over, win: sim.win,
+    // Venom doom countdown (seconds left), only while one runs.
+    ...(m.doom != null ? { dm: q(Math.max(0, m.doom - sim.clock), 10) } : {})
   });
 }
 export function decodeMonster(packet) {
@@ -36,7 +38,8 @@ export function decodeMonster(packet) {
     projs: p.p.map(a => ({ id: a[0], x: a[1]/100, z: a[2]/100,
       vx: a[3]/100, vz: a[4]/100, life: a[5]/1000, rad: a[6]/100,
       dmg: a[7], heavy: !!a[8], kind: a[9] })),
-    carts: p.c, time: p.tm/1000, over: p.over, win: p.win
+    carts: p.c, time: p.tm/1000, over: p.over, win: p.win,
+    doom: Number.isFinite(p.dm) ? p.dm/10 : null
   };
 }
 export function encodeHunter(p, tick, seq, hunt) {
