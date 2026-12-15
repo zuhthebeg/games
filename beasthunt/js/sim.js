@@ -1,6 +1,6 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh62';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261215bh62';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh63';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261215bh63';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -783,7 +783,7 @@ export class Sim {
   }
   petStep(q, o, dt) {
     const m = this.m, role = PETS[q.k].role;
-    if (q.x == null) { const a = o.yaw + PI * .75; q.x = o.x + Math.sin(a) * PET.follow; q.z = o.z + Math.cos(a) * PET.follow; q.yaw = o.yaw; }
+    if (q.x == null) { const a = o.yaw + PI * PET.side; q.x = o.x + Math.sin(a) * PET.follow; q.z = o.z + Math.cos(a) * PET.follow; q.yaw = o.yaw; }
     q.cd -= dt; q.sk -= dt; q.sk2 -= dt; if (q.inv > 0) q.inv = Math.max(0, q.inv - dt);
     if (role === 'heal') this.petHeal(o, q, dt, this.network?.role !== 'world');
     q.t += dt;
@@ -792,7 +792,7 @@ export class Sim {
     const fight = role !== 'heal' && m.state !== 'dead' && m.state !== 'idle' && !m.air && !m.under && o.state !== 'dead' && Math.hypot(o.x - m.x, o.z - m.z) < PET.leash;
     let tx, tz, reach = .5, aim = null;
     if (fight) { aim = this.petAim(q); tx = aim.x; tz = aim.z; reach = role === 'ctl' ? PET.ctl.reach : PET.reach; }
-    else { const a = o.yaw + PI * .75; tx = o.x + Math.sin(a) * PET.follow; tz = o.z + Math.cos(a) * PET.follow; }
+    else { const a = o.yaw + PI * PET.side; tx = o.x + Math.sin(a) * PET.follow; tz = o.z + Math.cos(a) * PET.follow; }
     const dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz);
     if (aim && d <= reach + .3) {
       if (q.st !== 'idle') this.petSet(q, 'idle');

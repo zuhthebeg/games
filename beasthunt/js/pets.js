@@ -34,7 +34,7 @@ export function petGain(win, elite) { return (win ? PET_XP.win : PET_XP.loss) * 
 // Combat numbers. mv is the share of the hunter's attack in one pet blow
 // (hunter blows are .35-1.8 of it, several a second).
 export const PET = Object.freeze({
-  speed: 7.5, follow: 2.4, leash: 20, reach: 1.7, down: 6, inv: 1.5, aggro: .2, aggroEvery: 4, aggroR: 16,
+  speed: 7.5, follow: 2.4, side: .55, leash: 20, reach: 1.7, down: 6, inv: 1.5, aggro: .2, aggroEvery: 4, aggroR: 16,
   atk: { every: 1.5, mv0: .15, mvLv: .01, dur: .7, hit: .32,
     combo: { lv: 5, every: 20, hits: 3, mv: .18, dur: 1.2 },
     burst: { lv: 10, every: 75, k: .3 } },
