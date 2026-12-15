@@ -1,23 +1,23 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh71';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh72';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261215bh71';
+import { Coop } from './net/coop.js?v=20261215bh72';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh71';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh72';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh71';
-import { tradeQuote, buyQuote } from './trade.js?v=20261215bh71';
-import { BOUNTY, dayKey, dailyBounties, paidMask, payBounties } from './bounty.js?v=20261215bh71';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh71';
-import { attachHuntDebug } from './hunt-debug.js?v=20261215bh71';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh71';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh71';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh72';
+import { tradeQuote, buyQuote } from './trade.js?v=20261215bh72';
+import { BOUNTY, dayKey, dailyBounties, paidMask, payBounties } from './bounty.js?v=20261215bh72';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh72';
+import { attachHuntDebug } from './hunt-debug.js?v=20261215bh72';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh72';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh72';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
-import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setAudioHidden } from 'bh/audio';
+import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setAudioHidden, preloadPet } from 'bh/audio';
 import { t, tx, getLang, nextLang, matName, partName, LANG_LABEL } from 'bh/i18n';
 
 const $ = (id) => document.getElementById(id);
@@ -79,6 +79,7 @@ renderer.shadowMap.enabled = !coarse && !/[?&]lowfx=1/.test(location.search); re
 const input = new Input(canvas, $('touch'));
 
 let coop = null, practice = null, loadGeneration = 0;
+let petGreeting = 0;
 let hunt = null, sel = QUESTS[0].id, tab = 'quest', preview = null;
 // Hub tabs (2026-12-15): pets and the material bag moved out of the forge into their own tabs.
 const HUB_TABS = [['quest', 'Quest'], ['forge', 'Forge'], ['pet', 'Pet'], ['bag', 'Bag']];
@@ -494,7 +495,7 @@ $('hub').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; initAudio();
   if (b.dataset.q) { sel = b.dataset.q; void preloadMonster(questById(sel)?.mon); if (questById(sel)?.mon==='warrok') void loadWarrok(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
-  else if (b.dataset.pet) { const k = b.dataset.pet; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; } sfx('ui'); persist(); renderHub(); }
+  else if (b.dataset.pet) { const k = b.dataset.pet, greeting = ++petGreeting; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; void preloadPet(k).then(()=>{ if (greeting===petGreeting && save.pet===k && !hunt && !document.hidden) sfx('pet_'+k,{volume:.45}); }); } sfx('ui'); persist(); renderHub(); }
   else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
   else if (b.dataset.dye) { const id = b.dataset.dye; if (id !== NO_SCARF && !dyeOpen(dyeById(id), medals())) return; save.dye = id; sfx('ui'); persist(); makePreview(); renderHub(); }
   else if (b.dataset.node) { forgeSel = b.dataset.node; plusMsg = null; sfx('ui'); renderHub(); }
@@ -620,7 +621,7 @@ function startHunt(qid, session = null, debugOptions = null) {
   if(practice && session)return;
   const q = questById(qid); if (!q || (!session && !unlocked(q))) return;
   if (hunt) endHunt();
-  initAudio(); sfx('ui'); clearCombatUI();
+  ++petGreeting; initAudio(); sfx('ui'); clearCombatUI();
   // Each solo hunt rolls its own monster size; a coop session brings the plan's.
   const owner=new Hunt(renderer,session?q:{...q,size:rollSize(Math.random(),Math.random())},save,ui,input,res=>deliverHuntResult(hunt,owner,practice,res,onHuntEnd,()=>finishPractice()),session);hunt=owner;
   attachGSChargePresentation(hunt);

@@ -1,6 +1,6 @@
 // Presentation-only: never writes player/simulation/wire state.
 // Hammer and lance reuse the greatsword's heavy steel samples (2026-12-13).
-import {hammerSwingAt} from './hammer-timing.js?v=20261215bh71';
+import {hammerSwingAt} from './hammer-timing.js?v=20261215bh72';
 const HEAVY=['gs','hm','ln'];
 export function gsSoundName(name,p) {
   if(!HEAVY.includes(p?.weapon))return name;
@@ -15,7 +15,7 @@ export class GSSoundView {
   event(e,p,listener){if(e.type==='guard'){if(p?.weapon==='gs'||p?.weapon==='ln')this.emit(e.broken?'gs_guard_break':'gs_guard_block',p,listener);return;}if(e.type==='sound'){
     // The hammer whooshes when its downswing starts (update), not as the wind-up begins.
     if(p?.weapon==='hm'&&(e.name==='swing'||e.name==='swingH'))return;
-    this.emit(gsSoundName(e.name,p),p,listener);}}
+    this.emit(gsSoundName(e.name,p),p,listener,e.name==='charge'?{stage:p?.clv||1}:{});}}
   update(p,listener,remote=false){
     if(!HEAVY.includes(p.weapon))return;
     const key='gs-charge:'+p.id,old=this.history.get(p.id), level=p.state==='charge'?Math.max(0,Math.min(3,Math.floor(p.clv||0))):0;

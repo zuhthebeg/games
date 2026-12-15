@@ -96,7 +96,19 @@ export const WEAPON_SAMPLES = Object.freeze(Object.fromEntries(Object.entries({
   bow_release:[1], bow_flight:[3], bow_hit:[1],
 }).map(([name,ids])=>[name,Object.freeze(ids.map(i=>new URL('../assets/audio/weapons/'+name+'-'+i+'.ogg?v=20261115s19',import.meta.url).href))])));
 export const SKILL_SAMPLES = Object.freeze(Object.fromEntries(['meteor_cast','meteor_impact','lightning_cast','lightning_impact','ice_cast','fire_cast'].map(key => { const [element,kind] = key.split('_'); return ['skill_'+key, Object.freeze([new URL('../assets/audio/skills/'+element+'/'+kind+'-1.ogg?v=20261215sx2', import.meta.url).href])]; })));
-const samples = {...GS_SAMPLES,...WEAPON_SAMPLES,...SKILL_SAMPLES};
+export const ACTION_SAMPLES = Object.freeze({
+ action_charge_1: [new URL('../assets/audio/charge/stage-1.ogg?v=20261215pa1',import.meta.url).href],
+ action_charge_2: [new URL('../assets/audio/charge/stage-2.ogg?v=20261215pa1',import.meta.url).href],
+ action_charge_3: [new URL('../assets/audio/charge/full-1.ogg?v=20261215pa1',import.meta.url).href],
+ action_roll: [new URL('../assets/audio/movement/evade-1.ogg?v=20261215pa1',import.meta.url).href,new URL('../assets/audio/movement/roll-1.ogg?v=20261215pa1',import.meta.url).href],
+ action_just: [new URL('../assets/audio/movement/perfect-dodge-1.ogg?v=20261215pa1',import.meta.url).href],
+});
+export const PET_SAMPLES = Object.freeze(Object.fromEntries([['reaper','수정낫'],['lantern','근원등불'],['pangolin','번개비늘']].map(([id,ko])=>['pet_'+id,Object.freeze([1,2].map(i=>new URL('../assets/audio/pets/'+ko+'/call-'+i+'.ogg?v=20261215pa1',import.meta.url).href))])));
+const samples = {...GS_SAMPLES,...WEAPON_SAMPLES,...SKILL_SAMPLES,...ACTION_SAMPLES,...PET_SAMPLES};
+Object.assign(fallback,{action_charge_1:'charge',action_charge_2:'charge',action_charge_3:'charge',action_roll:'roll',action_just:'just'});
+export async function preloadActions() { if (!ctx) return; for (const pool of Object.values(ACTION_SAMPLES)) for (const url of pool) await request(url); }
+export async function preloadPet(kind) { if (!ctx) return; for (const url of PET_SAMPLES['pet_'+kind] || []) await request(url); }
+
 Object.assign(fallback,{skill_meteor_cast:'fire',skill_meteor_impact:'stomp',skill_lightning_cast:'ice',skill_lightning_impact:'thunder',skill_ice_cast:'ice',skill_fire_cast:'fire'});
 export async function preloadSkills() { if (!ctx) return; for (const pool of Object.values(SKILL_SAMPLES)) for (const url of pool) await request(url); }
 Object.assign(fallback,{db_swing:'swing',db_hit:'hit',db_clink:'forge',bow_release:'shot',bow_flight:'swing',bow_hit:'hit'});
@@ -145,8 +157,13 @@ function playSample(name,url,options) {
   source.onended=()=>{voices.delete(v);if(options.key&&loops.get(options.key)===v)loops.delete(options.key);source.disconnect();g.disconnect();};source.start();return true;
 }
 export function sfx(name, options = {}) {
+  // Replace the old cue, never layer it. Original GS files stay for the standalone lab.
+  if (/^gs_charge_[123]$/.test(name)) name = 'action_charge_'+name.at(-1);
+  else if (name === 'charge') name = 'action_charge_'+Math.max(1,Math.min(3,Math.floor(options.stage || 1)));
+  else if (name === 'roll' || name === 'gs_roll') name = 'action_roll';
+  else if (name === 'just') name = 'action_just';
   if (!samples[name]) { synth(name,options); return 'synth'; }
-  if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || (WEAPON_SAMPLES[name]&&masterVolume<=0)) return 'inactive';
+  if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || ((WEAPON_SAMPLES[name]||ACTION_SAMPLES[name]||PET_SAMPLES[name])&&masterVolume<=0)) return 'inactive';
   if(options.loop && options.key && loops.has(options.key)){loops.get(options.key).g.gain.value=(options.volume??1)*.71*.12;return 'looping';}
   if (!admit())return 'limited';
   const url=choose(name,options);void request(url);
