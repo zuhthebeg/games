@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "status": "user-selected-resource-only-not-wired",
+  "selection_message": "34573",
+  "files": [
+    {
+      "id": "S5-monster",
+      "file": "S5-monster.mp3",
+      "source_sha256": "7bf15d7a9eb4d497f93d3866f26cf9c0afd2e092f238d4f7067b890221069cd3",
+      "sha256": "fa4c146901a4b6d18fd8fe76871603ce0b8af0b6ce1019091b9e492a7d9d8034",
+      "bytes": 24493,
+      "duration_seconds": 3,
+      "container_duration_seconds": 3.030204,
+      "codec": "mp3",
+      "sample_rate": 44100,
+      "channels": 1,
+      "bitrate": 64000,
+      "peak": 0.9301376342773438,
+      "rms": 0.17852568626403809,
+      "seed": 505,
+      "prompt": "TrackType: SFX. A giant armored sand worm gives one short aggressive guttural roar, deep throat rumble and harsh reptile rasp, heavy wild creature, close isolated sound, no music, no human voices.",
+      "processing": "volume=1.3141730777644876,afade=t=out:st=2.99:d=0.01",
+      "loop_ready": false,
+      "source_full_scale_fraction": 0.0
+    },
+    {
+      "id": "S6-monster",
+      "file": "S6-monster.mp3",
+      "source_sha256": "3c124a36fe9541ec2afed329135bddc7fe49dfd2bde2cfe86319154023682929",
+      "sha256": "3f4078a197cf3c14b0e0cefa95d66366b8d11a5400064200b2e9d40f58561085",
+      "bytes": 24493,
+      "duration_seconds": 3,
+      "container_duration_seconds": 3.030204,
+      "codec": "mp3",
+      "sample_rate": 44100,
+      "channels": 1,
+      "bitrate": 64000,
+      "peak": 0.9236947298049927,
+      "rms": 0.12825776636600494,
+      "seed": 606,
+      "prompt": "TrackType: SFX. A giant abyssal sea monster gives one short menacing growl, deep resonant bellow with a raspy wet throat, isolated fantasy creature sound, no music, no human voices.",
+      "processing": "volume=1.1299861552282846,afade=t=out:st=2.99:d=0.01",
+      "loop_ready": false,
+      "source_full_scale_fraction": 0.0
+    },
+    {
+      "id": "B-hunt",
+      "file": "B-hunt.mp3",
+      "source_sha256": "695e0899f047d6ca68f2c5f75e78af53b4aef4f8b78d96f7c8393a84f83ef28f",
+      "sha256": "13cd3e2e6345e2dab61846e024cfad3beac63a8e6777f6e2405c14723635ecfa",
+      "bytes": 300974,
+      "duration_seconds": 25,
+      "container_duration_seconds": 25.051429,
+      "codec": "mp3",
+      "sample_rate": 44100,
+      "channels": 2,
+      "bitrate": 96000,
+      "peak": 0.8900598883628845,
+      "rms": 0.14383211731910706,
+      "seed": 1502,
+      "prompt": "Instrumental fantasy beast hunting action game music, adventurous rhythmic low strings, earthy tribal frame drums, restrained horn accents, steady driving 118 BPM, clear space between drum hits for combat sound effects, no vocals, no singing, no speech.",
+      "processing": "loudnorm=I=-18:TP=-2:LRA=7,afade=t=out:st=24.7:d=0.3",
+      "loop_ready": false,
+      "source_full_scale_fraction": 0.0004758333333333333
+    }
+  ],
+  "audio_bytes": 349960,
+  "models": {
+    "sfx": {
+      "repo": "emojiiii98/magekit-stable-audio-3-small-sfx-q4-onnx",
+      "revision": "fa4a98b6ab7cd6214c65a9495f5d40b7623834f2",
+      "runner": "https://huggingface.co/moonbox-dev/stable-audio-3-small-sfx-ONNX/raw/b1437122ba944578c4bdca23b9804418cd747a96/fp16/pipeline.py",
+      "change": "Only model path mapping to onnx/*_q4.onnx; inference CPU ORT, not browser execution"
+    },
+    "bgm": {
+      "model": "audio-cpp/ACE-Music-V1-Flash-GGUF",
+      "revision": "42457c1b5915a7b74cd91cdcf0fbbed3bb77fcba",
+      "runtime_tag": "v0.9.8-mr3-acemusic",
+      "release_target": "main",
+      "downloads": [
+        [
+          "ace-music-v1-flash-q4_0.gguf",
+          "https://huggingface.co/audio-cpp/ACE-Music-V1-Flash-GGUF/resolve/42457c1b5915a7b74cd91cdcf0fbbed3bb77fcba/ace-music-v1-flash-q4_0.gguf",
+          4889678528,
+          "6c29a9a25f1f4f4d303f36437f0a7055d4ecffcedb7d6a8885d61370fb66b9b3"
+        ],
+        [
+          "audio-v0.9.8-mr3-acemusic-bin-ubuntu-x64-cuda12.8-colab.tar.gz",
+          "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8-mr3-acemusic/audio-v0.9.8-mr3-acemusic-bin-ubuntu-x64-cuda12.8-colab.tar.gz",
+          237047760,
+          "509b75baeb8473c02f117c2dcf58433f8c44f9097e16834b99bf6ca64fd9a7e7"
+        ]
+      ]
+    }
+  }
+}
