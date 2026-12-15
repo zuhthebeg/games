@@ -40,7 +40,7 @@ function bowClipName(p) {
 function bowClipTime(p, name, meta) {
   const end = meta.duration;
   if (p.state === 'idle') return ((p.moving ? (p.walk || 0) / 2.6 : (p.t || 0)) % end + end) % end;
-  if (p.state === 'atk' && p.cur) {
+  if ((p.state === 'atk' || p.state === 'roll' && p.rollShot) && p.cur) {
     const a = p.cur, t = clamp(p.t, 0, a.dur), [r0, r1] = meta.impact || [.4, .4];
     if (t <= a.h0) return r0 * (t / Math.max(a.h0, 1e-8));
     if (t <= a.h1 && a.h1 > a.h0) return r0 + (r1 - r0) * (t - a.h0) / (a.h1 - a.h0);
@@ -83,8 +83,8 @@ function updateString(b, p) {
   const palm = b.bones.RightHand.getWorldPosition(V()).add(b.bones.RightHandMiddle1.getWorldPosition(V())).multiplyScalar(.5);
   const hand = sock.worldToLocal(palm);
   const releaseAt = p.cur?.h0 ?? 0;
-  const released = p.state === 'atk' && p.t >= releaseAt;
-  const held = !released && ['idle','charge','atk'].includes(p.state);
+  const released = (p.state === 'atk' || p.state === 'roll' && p.rollShot) && p.t >= (p.rollShot?.at ?? releaseAt);
+  const held = !released && (['idle','charge','atk'].includes(p.state) || p.state==='roll' && p.rollShot);
   const nock = held ? hand : TIP_M;
   b.nockPos = nock.clone(); b.stringHeld = held;
   b.draw = held ? clamp(TIP_M.distanceTo(nock) / DRAW_FULL,0,1) : 0;
@@ -163,7 +163,7 @@ export function syncHunterBow(p, H, dt, clock = 0) {
   const z = x.clone().cross(y).normalize(); y.copy(z).cross(x).normalize();
   const world = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
   b.socket.quaternion.copy(b.bones.LeftHand.getWorldQuaternion(Q()).invert().multiply(world));
-  b.bow.visible = !UNARMED.includes(p.state);
+  b.bow.visible = !UNARMED.includes(p.state) || p.state==='roll' && !!p.rollShot;
   if (b.bow.visible) b.bow.userData.tick?.(clock);
   if (b.bow.visible) updateString(b, p);
   return true;
