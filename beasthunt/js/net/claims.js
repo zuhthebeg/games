@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk } from '../data.js?v=20261215bh72';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261215bh72';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -19,6 +19,7 @@ export class HitClaims {
     this.hunt=hunt;this.history=[];this.sequences=new Map();this.moves=new Map();this.shots=new Map();
     this.chains=new Map();this.pending=new Map();this.observed=new Map();this.floors=new Map();
     this.actions=new Map();this.actionChains=new Map();this.actionSeq=new Map();
+    this.spinActions=new Map();this.magazines=new Map();
     this.accepted=0;this.rejected=0;this.reasons={};this.schemaDetails={};
   }
   reset(from,tick) {
@@ -35,6 +36,16 @@ export class HitClaims {
     if(!event||event.id!==from||!Number.isSafeInteger(seq)||seq<0||seq<=(this.actionSeq.get(from)??-1)||
       !finite(event.startTick)||event.startTick>sim.tick||event.startTick<sim.tick-60)return false;
     this.actionSeq.set(from,seq);
+    if(event.state==='charge' && player?.weapon==='hm' && event.moveId==='spin'){
+      this.spinActions.set(from,{tick:event.startTick,last:-Infinity,hits:0,spent:0});this.reset(from,event.startTick);return true;
+    }
+    if(event.state==='roll' && player?.weapon==='bow' && event.moveId==='rollshot'){
+      const key=lane(from,'bow'),previous=(this.actions.get(key)||[]).filter(a=>a.node>=0&&a.node<3&&a.move.shot).at(-1);
+      if(!previous || event.startTick-previous.tick<Math.floor(previous.move.h0*60) || event.startTick-previous.tick>Math.ceil(previous.move.dur*60)+CHAIN_GRACE+CHAIN_SLACK)return false;
+      const actions=this.actions.get(key)||[];
+      if(actions.some(a=>a.rollshot&&event.startTick-a.tick<48))return false;
+      this.reset(from,event.startTick);actions.push({tick:event.startTick,node:-1,move:WTYPES.bow.rollshot,rollshot:true});this.actions.set(key,actions.slice(-16));return true;
+    }
     if(interrupts.has(event.state)){this.reset(from,event.startTick);return true;}
     if(event.state!=='atk')return event.state==='idle';
     const W=WTYPES[player.weapon],id=event.moveId;
@@ -109,6 +120,12 @@ export class HitClaims {
     if(!move || !Number.isInteger(player.tier) || !ATK[player.tier-1])return no('move');
     const maxMv=move.mv??move.mv1;
     if(c.raw>plusAtk(player.tier,player.plus)*maxMv*DMG_SCALE+.001)return no('raw');
+    const spin=this.spinActions.get(from),attack=plusAtk(player.tier,player.plus)*DMG_SCALE;
+    if(moveId==='spin' && (!spin || c.hostTick-spin.tick<100 || c.hostTick-spin.last<20 || spin.hits>=4 || spin.spent+c.raw/attack>WTYPES.hm.bat.mv1*.2+.001))return no('spin-budget');
+    if(moveId==='bat' && spin && c.raw/attack>WTYPES.hm.bat.mv1-spin.spent+.001)return no('spin-budget');
+    let magazine=null;
+    if(move.shell){const key=lane(from,player.weapon),cap=shellCapacity(player);magazine={...(this.magazines.get(key)||{ammo:cap,next:0})};while(magazine.next>0&&magazine.next<=c.actionTick+Math.round(move.h0*60)&&magazine.ammo<cap){magazine.ammo++;magazine.next=magazine.ammo<cap?magazine.next+180:0;}if(magazine.ammo<=0)return no('ammo');}
+
     let frame=null;for(const h of this.history)if(h.tick<=c.hostTick)frame=h;else break;
     if(!frame)return no('history');
     // A lance dash outruns the interpolated host view: allow its travel lag.
@@ -127,7 +144,7 @@ export class HitClaims {
     }
     // One sender+weapon lane, including heavy and all graded normal IDs.
     // Preserve the longer heavy gap as well as bow's release dedup floor.
-    if(entries.some(e=>actionTick>=e.tick?actionTick-e.tick<gap(e.move,move):e.tick-actionTick<gap(move,e.move)))return no('interval');
+    if(moveId!=='spin' && entries.filter(e=>e.moveId!=='spin').some(e=>actionTick>=e.tick?actionTick-e.tick<gap(e.move,move):e.tick-actionTick<gap(move,e.move)))return no('interval');
     const chain=(this.chains.get(key)||[]).filter(e=>e.tick>=sim.tick-180);
     const prev=chain.filter(e=>e.tick<actionTick).at(-1);
     // GS B's initial other-arm strike (3) is legal without a prior A strike.
@@ -138,6 +155,7 @@ export class HitClaims {
     const action=(this.actions.get(key)||[]).find(a=>a.node===node && (move.shot?
       Math.abs(a.tick-actionTick)<=1:
       actionTick-a.tick>=Math.floor(move.h0*60)-2 && actionTick-a.tick<=Math.ceil(move.h1*60)+CHAIN_SLACK));
+    if(moveId==='rollshot' && !(action?.rollshot))return no('rollshot');
     if(action && (action.hits??0)>=(move.multi||1))return no('interval');
     if(gated&&!action){
       const next=prev && (W.combo?W.combo.next[prev.node]:[(prev.node+1)%W.light.length]);
@@ -146,6 +164,9 @@ export class HitClaims {
         delta<Math.floor(prev.move.dur*.65*60)||delta>Math.ceil(Math.max(prev.move.dur,prev.move.dur-prev.move.h0+move.h0)*60)+biteTicks(player.weapon,prev.node)+CHAIN_GRACE+CHAIN_SLACK)return no('chain');
     }
     if(action)action.hits=(action.hits??0)+1;
+    if(moveId==='spin'){spin.hits++;spin.last=c.hostTick;spin.spent+=c.raw/attack;}
+    if(move.shell){magazine.ammo--;if(!magazine.next)magazine.next=c.actionTick+Math.round(move.h0*60)+180;this.magazines.set(key,magazine);}
+
     if(moveId==='heavy'||moveId==='bat')this.reset(from,actionTick);
     else if(!interrupts.has(player.state)&&actionTick>=(this.floors.get(from)??-Infinity)){
       chain.push({node,tick:actionTick,move});chain.sort((a,b)=>a.tick-b.tick);this.chains.set(key,chain.slice(-16));

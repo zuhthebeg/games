@@ -240,7 +240,7 @@ export class GuestSession {
     }
     if(s.p.state!==prev.state || s.p.t<prev.t) {
       this.transport.sendEvent(envelope('hunterAction',this.hunt,this.seq++,{
-        startTick:Math.round(viewTick),id:this.uid,state:s.p.state,yaw:s.p.yaw,moveId:moveIdOf(s.p)}));
+        startTick:Math.round(viewTick),id:this.uid,state:s.p.state,yaw:s.p.yaw,moveId:moveIdOf(s.p),...(s.p.rollShot?{shotYaw:s.p.rollShot.yaw}:{})}));
     }
     if(s.tick%4===0) this.transport.sendState(encodeHunter(s.p,Math.round(viewTick),this.seq++,this.hunt));
     return this.drainEvents();

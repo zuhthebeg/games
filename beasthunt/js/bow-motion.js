@@ -31,6 +31,7 @@ export function createBowMotion(model, clips, bow, { erika = false } = {}) {
 }
 
 function bowClipName(p) {
+  if (p.state === 'roll' && p.rollShot) return 'release';
   if (p.state === 'atk') return (p.cur?.charge > 0 || p.combo === -1) ? 'release' : 'shot';
   if (p.state === 'charge') return 'charge';
   if (p.state === 'idle') return p.moving ? 'walk' : 'idle';

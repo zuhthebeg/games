@@ -121,10 +121,27 @@ export const WTYPES = {
     heavy: { charge: 1.1, mv0: .45, mv1: 1.2, dur: .95, h0: .14, h1: .62, multi: 3, reach: 3.4, arc: .9, dash: [3.5, 11], sw: 'dash', guard: true },
   },
 };
+// Three normal inputs, three distinct finish routes. Total MV of multi-hit moves is per-hit MV*n.
+WTYPES.db.light = [WTYPES.db.light[0],WTYPES.db.light[1],{...WTYPES.db.light[3],mv:.32,multi:3,h0:.14,h1:.36,dur:.60}];
+for (const [weapon,W] of Object.entries(WTYPES)) {
+ if (weapon === 'bow') continue;
+ const last=W.light[2], gs=weapon==='gs', db=weapon==='db', ln=weapon==='ln';
+ const moves=[null,null,null,
+  { ...W.light[0],dur:gs?.70:db?.50:.65,h0:gs?.24:.18,h1:gs?.36:.30,mv:gs?1.25:db?.55:ln?.85:1.15,multi:1,sw:ln?'thrustHi':gs?'up':'h',branch:'quick'},
+  { ...W.light[1],dur:gs?.95:db?.75:.85,h0:.28,h1:db?.56:.48,mv:gs?1.8:db?.25:ln?1.05:1.55,multi:db?4:1,arc:ln?.7:Math.PI*1.4,sw:ln?'thrustHi':gs?'h':'spin',branch:'sweep'},
+  { ...last,dur:gs?1.28:db?1.12:1.15,h0:gs?.5:db?.20:.45,h1:db?.86:gs?.68:.62,mv:gs?2.65:db?.32:ln?1.35:2.45,multi:db?6:1,sw:ln?'thrustHi':db?'spin':'v',finisher:true,branch:'finish'}];
+ W.combo={next:[[1,3],[2,4],[0,5],[0,3],[0,3],[0,3]],moves};
+ if(ln){for(let i=3;i<=5;i++) Object.assign(moves[i],{shot:true,shell:true,sw:'thrustHi',h0:.20,h1:.20,mv:[.85,1.05,1.35][i-3]});moves[7]={...last,mv:.85,branch:'empty'};for(let i=0;i<3;i++)W.combo.next[i].push(7);W.combo.next[7]=[0,3];}
+}
+WTYPES.bow.rollshot={shot:true,rollshot:true,dur:.62,h0:.16,h1:.16,mv:1.05};
+WTYPES.hm.spinHit={dur:.35,h0:0,h1:.01,mv:.25,reach:3.7,arc:Math.PI*2};
+export const shellCapacity = p => Math.max(2,Math.min(4,2+Math.floor(((p?.tier||1)-1)/3)));
 // Wire identity of a hunter's current move: 'heavy', the hammer's 'bat', or 'light:N'.
-export const moveIdOf = p => p.combo === -2 ? 'bat' : p.combo < 0 ? 'heavy' : 'light:' + p.combo;
+export const moveIdOf = p => p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -2 ? 'bat' : p.combo < 0 ? 'heavy' : 'light:' + p.combo;
 // The move a wire id names for a weapon (null when it names none).
 export function moveOf(W, id) {
+  if (id === 'rollshot') return W?.rollshot || null;
+  if (id === 'spin') return W?.spinHit || null;
   if (id === 'heavy') return W?.heavy || null;
   if (id === 'bat') return W?.bat || null;
   const node = typeof id === 'string' && /^light:[0-9]+$/.test(id) ? Number(id.slice(6)) : -1;

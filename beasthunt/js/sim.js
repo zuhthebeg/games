@@ -1,3 +1,4 @@
+import { shellCapacity } from './data.js?v=20261215bh72';
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
 import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261215bh72';
 import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh72';
@@ -192,6 +193,7 @@ export class Sim {
     { const elem = elemOfSave(save); if (elem !== 'none') player.elem = elem; }
     // Plus upgrades (2026-12-14): stored only when present, like the element.
     { const wp = weaponPlus(save); if (wp) player.plus = wp; if (aplus) player.aplus = aplus; }
+    if(player.weapon==='ln'){player.shellAmmo=shellCapacity(player);player.shellReloadAt=0;}
     this.players = [player]; this.activeId = player.id;
     // Hunting companion (2026-12-15), only when the save brings one, so pet-less hunts keep
     // their snapshots byte-identical. A co-op owner keeps just its own pet's support state
@@ -381,13 +383,17 @@ export class Sim {
     delete p.guardArm; delete p.guardRelease; delete p.bPending;
     if (this.network) p.attackTick = this.network.viewTick ?? this.tick;
     delete p.counter; delete p.bite; p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
-    p.mv = move.mv !== undefined ? move.mv : move.mv0 + (move.mv1 - move.mv0) * Math.pow(frac, 1.3); p.frac = frac;
+    p.comboStage = comboIdx<0?0:comboIdx===5?4:comboIdx>=3?comboIdx-1:comboIdx+1;
+    this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:move.branch||'normal',finisher:!!move.finisher});
+    p.mv = move.mv !== undefined ? move.mv : move.mv0 + (move.mv1 - move.mv0) * Math.pow(frac, 1.3); p.frac = frac; if(this.wt==='hm'&&comboIdx===-2)p.mv=Math.max(0,p.mv-(p.spinRawSpent||0));
     const dm = Math.hypot(m.x - p.x, m.z - p.z), toM = Math.atan2(m.x - p.x, m.z - p.z);
     if (this.lock && m.state !== 'dead' && (move.shot || dm < 10)) p.yaw = this.aimYawAt(p); else if (hasMv) p.yaw = myaw;
     if (!move.shot) this.sound(p.mv > 1.5 || this.wt === 'gs' ? 'swingH' : 'swing');
   }
   updPlayer(dt, {recovery = false} = {}) {
     const p = this.p, W = this.W, inp = p.input;
+    if(p.weapon==='ln' && p.shellReloadAt>0 && this.clock>=p.shellReloadAt){p.shellAmmo=Math.min(shellCapacity(p),(p.shellAmmo||0)+1);p.shellReloadAt=p.shellAmmo<shellCapacity(p)?this.clock+3:0;}
+    if(['hit','down','stun','dead'].includes(p.state))p.comboStage=0;
     if(recovery || this.over || p.comboWeapon && (p.comboWeapon!==this.wt || !['idle','atk'].includes(p.state))) this.clearCombo();
     if(p.comboGrace!==undefined){p.comboGrace-=dt;if(p.comboGrace<=1e-9){delete p.comboGrace;delete p.comboWeapon;}}
     // Collapse repeated normal press edges to ONE successor, retained only for
@@ -461,7 +467,9 @@ export class Sim {
         walk(W.speed * (spinning ? W.spinMove : W.chargeMove ?? .35)); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, this.aimYawAt(p), 8 * dt);
         const fr = clamp(p.t / W.heavy.charge, 0, 1), lv = spinning ? 4 : Math.floor(fr * 3 + .001); if (lv > p.clv) { p.clv = lv; this.sound('charge'); this.burst('spark', p.x, 1.4, p.z, spinning ? 10 : 5, spinning ? 5 : 3, .3, 0); }
         if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
-        if (spinning) { p.st = Math.max(0, p.st - W.heavy.spinCost * dt); p.stDelay = .8; }
+        if (spinning) { p.st = Math.max(0, p.st - W.heavy.spinCost * dt); p.stDelay = .8;
+          if((p.spinSpent||0)<.2-1e-9 && p.t >= (p.spinNext??1.7)){p.spinNext=p.t+.35;const f=clamp((p.t-W.heavy.spinAt)/W.bat.spinFull,0,1),mv=lerp(W.bat.mv0,W.bat.mv1,Math.pow(f,1.3))*.05,old=p.mv;p.mv=mv;p.spinContact=true;const hit=this.meleeHit(W.spinHit);delete p.spinContact;p.mv=old;if(hit){p.spinSpent=Math.min(.2,(p.spinSpent||0)+.05);p.spinRawSpent=(p.spinRawSpent||0)+mv;}}
+        }
         if (spinning && (!inp.heavyHeld || p.st <= 1e-9)) this.startAtk(W.bat, clamp((p.t - W.heavy.spinAt) / W.bat.spinFull, 0, 1), -2, myaw, false);
         else if (!inp.heavyHeld) this.startAtk(W.heavy, fr, -1, myaw, false);
         break;
@@ -487,15 +495,16 @@ export class Sim {
         if (this.canLink()) {
           if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
           if (p.combo>=0 && p.comboNext) { this.startCombo(0,myaw,hasMv);break; }
-          if (a.shot && this.take('attack')) { this.startAtk(W.light[0], 0, 0, myaw, hasMv); break; }
+          if (a.shot && this.take('attack')) { this.startCombo(0, myaw, hasMv); break; }
           if (this.take('heavy')) { this.startHeavy(myaw, hasMv); break; }
         }
         if (p.t >= a.dur) { p.state = 'idle'; p.spin = 0; delete p.counter; if(p.combo>=0 && p.comboWeapon===this.wt && !this.over)p.comboGrace=.15; }
         break;
       }
       case 'roll': {
+        if(p.rollShot&&!p.rollShot.done&&p.t>=p.rollShot.at&&!recovery){p.rollShot.done=true;this.fireArrow('rollshot',p.rollShot.mv,p.rollShot.yaw);}
         const k = p.t / .62, v = 12.5 * (1 - k * .65) * dt; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v;
-        if (p.t >= .62) p.state = 'idle';
+        if (p.t >= .62) {p.state = 'idle';delete p.rollShot;}
         break;
       }
       case 'drink': if (recovery) { p.state = 'idle'; p.drank = false; break; } if (p.t > .55 && !p.drank) { p.drank = true; p.healLeft += 50; this.burst('heal', p.x, 1.2, p.z, 10, 2, .7, -2); } if (p.t >= 1.25) { p.state = 'idle'; p.drank = false; } break;
@@ -516,7 +525,7 @@ export class Sim {
     this.clampArena(p, R_ARENA);
   }
   advance(v) { const p = this.p; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; }
-  startRoll(yaw) { const p = this.p; this.clearCombo(); delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost; p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
+  startRoll(yaw) { const p = this.p;const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=this.network?.viewTick??this.tick;p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost; p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
   perfectDodge(sx, sz) {
     const p = this.p; p.justRoll = true; p.just = JUST_WINDOW; p.dodgeSafe = JUST_SAFE; p.st = Math.min(100, p.st + JUST_STAMINA);
     // Solo only: a coop owner never bends its own fixed clock.
@@ -531,18 +540,21 @@ export class Sim {
   }
   startCombo(button,myaw,hasMv) {
     const p=this.p,W=this.W,linked=p.combo>=0&&(p.state==='atk'||p.comboGrace>0);
-    const node=this.wt==='gs' ? (linked?W.combo.next[p.combo][button]:button===0?0:3) : linked?(p.combo+1)%W.light.length:0;
+    let node=W.combo ? (linked?W.combo.next[p.combo][button]:button===0?0:3) : linked?(p.combo+1)%W.light.length:0;
+    if(this.wt==='ln' && button===1 && !(p.shellAmmo>0))node=7;
     this.startAtk(W.light[node] || W.combo?.moves[node],0,node,myaw,hasMv);
   }
-  beginCharge(myaw,hasMv){const p=this.p;this.clearCombo();p.state='charge';p.t=0;p.clv=0;if(hasMv)p.yaw=myaw;}
+  beginCharge(myaw,hasMv){const p=this.p;if(this.wt==='hm'){p.spinSpent=0;p.spinRawSpent=0;p.spinNext=1.7;p.spinActionTick=this.network?.viewTick??this.tick;}this.clearCombo();p.state='charge';p.t=0;p.clv=0;if(hasMv)p.yaw=myaw;}
   startHeavy(myaw, hasMv) {
+    if(this.wt!=='gs' && this.W.combo && this.p.combo>=0 && (this.p.state==='atk'||this.p.comboGrace>0))return this.startCombo(1,myaw,hasMv);
+    const branchNode=this.p.combo>=0&&(this.p.state==='atk'||this.p.comboGrace>0)?this.W.combo?.next[this.p.combo]?.[1]:3;
     this.clearCombo();
     if(this.wt==='gs'){
       const p=this.p,age=p.heavyPressAt===undefined?0:Math.max(0,this.clock-p.heavyPressAt),released=p.heavyReleasedAfter;
       delete p.heavyPressAt;delete p.heavyReleasedAfter;
       if(released!==undefined){if(released<=.18+1e-9)this.startCombo(1,myaw,hasMv);else this.beginCharge(myaw,hasMv);}
       else if(age>.18+1e-9)this.beginCharge(myaw,hasMv);
-      else if(!p.bPending)p.bPending={time:age,toNode:p.state==='atk'&&p.combo>=0?this.W.combo.next[p.combo][1]:3};
+      else if(!p.bPending)p.bPending={time:age,toNode:branchNode};
       return;
     }
     const p = this.p, h = this.W.heavy;
@@ -562,22 +574,23 @@ export class Sim {
     }
     if (!best) return false;
     const dx = best.x - p.x, dz = best.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - best.r * .7) / d;
-    this.hitMonster(best.n, this.atk * p.mv * DMG_SCALE, p.x + dx * k, p.z + dz * k, p.mv, undefined, undefined, by);
+    this.hitMonster(best.n, this.atk * p.mv * DMG_SCALE, p.x + dx * k, p.z + dz * k, p.mv, p.spinContact?'spin':undefined, p.spinContact?p.spinActionTick:undefined, by);
     if (this.wt === 'gs' && p.combo >= 0 && p.combo <= 2) p.bite = GS_BITE.dur;
     return true;
   }
-  fireArrow() {
-    const p = this.p, m = this.m; let yaw = p.yaw, ty = ARROW.y, dist = 20;
+  fireArrow(overrideId,overrideMv,overrideYaw) {
+    const p = this.p, m = this.m; let yaw = overrideYaw??p.yaw, ty = ARROW.y, dist = 20;
     const aim = this.aimPart(p);
-    if (this.lock && m.state !== 'dead') yaw = p.yaw = this.aimYawAt(p);
+    if (overrideYaw===undefined && this.lock && m.state !== 'dead') yaw = p.yaw = this.aimYawAt(p);
     // Arrows rise or dip toward the aimed part's height when the bow points at it.
     if (aim && Math.abs(angDiff(Math.atan2(aim.x - p.x, aim.z - p.z), yaw)) < .5) { const [y0, y1] = this.partBand(aim.n); ty = (y0 + y1) / 2; dist = Math.max(2, Math.hypot(aim.x - p.x, aim.z - p.z)); }
     if (this.arrows.length >= 12) return;
+    if(p.cur?.shell && overrideId===undefined){if(!(p.shellAmmo>0))return;p.shellAmmo--;if(!p.shellReloadAt)p.shellReloadAt=this.clock+3;this.burst('fire',p.x+Math.sin(yaw)*2,1.3,p.z+Math.cos(yaw)*2,12,5,.3);}
     // Spread: a quick shot wanders, a full draw flies true, a counter shot is exact.
     const S = p.counter ? ARROW.counter : lerp(ARROW.spread, ARROW.full, clamp(p.frac || 0, 0, 1));
     yaw += (this.random() - .5) * 2 * S;
     const pitch = Math.atan2(ty - ARROW.y, dist) + (this.random() - .5) * 1.6 * S, h = Math.cos(pitch) * ARROW.speed;
-    this.arrows.push({ ...(this.network ? { moveId: moveIdOf(p), actionTick: p.attackTick } : {}), id: this.nextEntity++, owner: p.id, frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, y: ARROW.y, vx: Math.sin(yaw) * h, vz: Math.cos(yaw) * h, vy: Math.sin(pitch) * ARROW.speed, life: .75, raw: this.atk * p.mv * DMG_SCALE, mv: p.mv });
+    this.arrows.push({ ...(this.network ? { moveId: overrideId??moveIdOf(p), actionTick: p.attackTick } : {}), id: this.nextEntity++, owner: p.id, comboStage:p.comboStage,finisher:!!p.cur?.finisher||!!p.rollShot&&p.rollShot.stage===3,...(p.cur?.shell?{shell:true}:{}),frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, y: ARROW.y, vx: Math.sin(yaw) * h, vz: Math.cos(yaw) * h, vy: Math.sin(pitch) * ARROW.speed, life: .75, raw: this.atk * (overrideMv??p.mv) * DMG_SCALE, mv: overrideMv??p.mv });
     this.sound('shot');
   }
   hurtPlayers(predicate, dmg, sx, sz, heavy, once = false, chip) {
@@ -679,13 +692,13 @@ export class Sim {
     this.m.hitPlayers = {}; this.m.hitP = false;
     return { late, compressed: this.m.t, active: this.m.atk?.a ?? 0 };
   }
-  claimHit(part,raw,x,z,mv,moveId,actionTick,hy) {
+  claimHit(part,raw,x,z,mv,moveId,actionTick,hy,meta) {
     const m=this.m,p=this.p;
     if(m.state==='dead') return;
     const mult=this.def.parts[part]*(m.state==='topple'?1.1:1)*(m.guard?(m.broke.tail?.6:.2):1),em=this.elemFactor(p);
     const damage=Math.max(1,Math.round(raw*mult*em*(.95+this.random()*.1)));
     const y=hy??this.hitY(part),weak=mult>=1.2;
-    this.emit('hit',{x,y:y+.6,z,damage,cls:(weak?'weak':mult<.9?'dull':'')+this.elemCls(p,em),playerId:p.id});
+    this.emit('hit',{x,y:y+.6,z,damage,cls:(weak?'weak':mult<.9?'dull':'')+this.elemCls(p,em),playerId:p.id,comboStage:meta?.comboStage??p.comboStage,finisher:meta?.finisher??!!p.cur?.finisher});
     this.burst(weak?'weak':'spark',x,y,z,mv>1.4?12:6,mv>1.4?7:4.5,.35);
     this.sound(mv>1.4?'hitBig':'hit');if(weak)this.sound('weak');
     this.stop=Math.max(this.stop,mv>1.4?.11:mv>.6?.06:.025);this.emit('shake',{amount:mv>1.4?.45:.12});
@@ -926,17 +939,19 @@ export class Sim {
   // ---------- monster ----------
   // Hit height for effects: the middle of the part's band, unless the blow says.
   hitY(part) { const [y0, y1] = this.partBand(part); return (y0 + Math.min(y1, y0 + 2.4)) / 2; }
-  hitMonster(part, raw, x, z, mv, moveId, actionTick, hy) {
-    if (this.network?.role === 'owner') return this.claimHit(part,raw,x,z,mv,moveId,actionTick,hy);
+  hitMonster(part, raw, x, z, mv, moveId, actionTick, hy, meta) {
+    if (this.network?.role === 'owner') return this.claimHit(part,raw,x,z,mv,moveId,actionTick,hy,meta);
     const m = this.m, d = this.def; if (m.state === 'dead') return;
     const mult = d.parts[part] * (m.state === 'topple' ? 1.1 : 1) * (m.guard ? (m.broke.tail ? .6 : .2) : 1), em = this.elemFactor(this.p), dmg = Math.max(1, Math.round(raw * mult * em * (.95 + this.random() * .1)));
     m.hp -= dmg; this.dmgDealt += dmg; this.p.lastDamageTick = this.tick; this.p.contribution += dmg; if (this.players.length > 1) addThreat(this.p, dmg, this.tick); m.stag += dmg; const y = hy ?? this.hitY(part), weak = mult >= 1.2;
-    this.emit('hit', { x, y: y + .6, z, damage: dmg, cls: (weak ? 'weak' : mult < .9 ? 'dull' : '') + this.elemCls(this.p, em), playerId: this.p.id });
+    this.emit('hit', { x, y: y + .6, z, damage: dmg, cls: (weak ? 'weak' : mult < .9 ? 'dull' : '') + this.elemCls(this.p, em), playerId: this.p.id,comboStage:meta?.comboStage??this.p.comboStage,finisher:meta?.finisher??!!this.p.cur?.finisher });
     this.burst(weak ? 'weak' : 'spark', x, y, z, mv > 1.4 ? 12 : 6, mv > 1.4 ? 7 : 4.5, .35);
     this.sound(mv > 1.4 ? 'hitBig' : 'hit'); if (weak) this.sound('weak');
     this.stop = Math.max(this.stop, mv > 1.4 ? .11 : mv > .6 ? .06 : .025); this.emit('shake', { amount: mv > 1.4 ? .45 : .12 });
     if (m.state === 'idle') this.monRoar(false);
-    this.elemBuild(this.p, dmg);
+    const spinHit=moveId==='spin'||this.p.spinContact;
+    if(!spinHit)this.elemBuild(this.p, dmg);
+    if(spinHit){if(m.hp<=0)this.monDie();return;} 
     const hrk = this.hr.hp * (this.network?.role === 'world' ? COOP_HP_SCALE[(this.network.partySize ?? 1)-1] : 1); let newlyBroken = false;
     if (part !== 'legs' && d.brk[part] != null) {
       if (!m.broke[part]) { m.brk[part] += dmg * this.cryBoost(); if (m.brk[part] >= d.brk[part] * hrk) { this.breakPart(part); newlyBroken = true; } }
@@ -1458,7 +1473,7 @@ export class Sim {
         if (this.m.state !== 'dead' && !this.m.under) { let bd = 1e9; for (const c of this.mParts()) { const dd = Math.hypot(a.x - c.x, a.z - c.z) - c.r, [y0, y1] = this.partBand(c.n); if (dd < .3 && dd < bd && a.y > y0 - .35 && a.y < y1 + .35) { bd = dd; hit = c; } } }
       }
       a.life -= dt;
-      if (hit) { this.activeId = a.owner; this.hitMonster(hit.n, a.raw, a.x, a.z, a.mv, a.moveId, a.actionTick, a.y); }
+      if (hit) { this.activeId = a.owner; this.hitMonster(hit.n, a.raw, a.x, a.z, a.mv, a.moveId, a.actionTick, a.y,a); }
       if (hit || a.life <= 0) { this.arrows.splice(i, 1); }
     }
   }

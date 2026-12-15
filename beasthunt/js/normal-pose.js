@@ -16,7 +16,7 @@ export function blendNormalPose(b,p,restart){
  let s=b.normalPose;
  if(!s){const bones=Object.values(b.bones);s=b.normalPose={last:bones.map(row),base:bones.map(row),from:null,applied:false,wasNormal:false};}
  // The rising cut starts low: it bridges from any pose, a little longer (2026-12-14).
- const up=p.cur?.sw==='up',span=up?.14:.08;
+ const up=p.cur?.sw==='up',span=p.cur?.finisher?.12:up?.14:.10;
  if(restart){s.from=normal(p)&&(s.wasNormal||up)?s.last.map(v=>({...v,p:v.p.clone(),q:v.q.clone()})):null;s.fromSocket=s.from?s.lastSocket?.clone():null;}
  if(!normal(p)){s.from=null;s.fromSocket=null;}
  // Authoritative act elapsed, not time since this remote first became visible.
