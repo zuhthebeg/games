@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "user-selected-resource-only-not-wired",
+  "status": "integrated runtime; new extension listening pending",
   "selection_message": "34573",
   "files": [
     {
@@ -53,22 +53,23 @@
       "id": "B-hunt",
       "file": "../bgm/hunt.ogg",
       "source_sha256": "695e0899f047d6ca68f2c5f75e78af53b4aef4f8b78d96f7c8393a84f83ef28f",
-      "sha256": "46784dac8def54868f814ed712c6753837e679a5b57831b0f09d540116184db8",
-      "bytes": 309580,
-      "duration_seconds": 25,
-      "container_duration_seconds": 25.0,
+      "sha256": "36fcca18ae125c7738fb7319df50a2ef0e9e58c083de00310ed40989f17f4a1d",
+      "bytes": 1412661,
+      "duration_seconds": 120,
+      "container_duration_seconds": 120,
       "codec": "vorbis",
       "sample_rate": 44100,
       "channels": 2,
-      "peak": 0.9266057014465332,
+      "peak": 0.7676180601119995,
       "rms": 0.15083059668540955,
       "seed": 1502,
       "prompt": "Instrumental fantasy beast hunting action game music, adventurous rhythmic low strings, earthy tribal frame drums, restrained horn accents, steady driving 118 BPM, clear space between drum hits for combat sound effects, no vocals, no singing, no speech.",
       "processing": "loudnorm=I=-18:TP=-2:LRA=7,afade=t=out:st=24.7:d=0.3",
-      "loop_ready": false,
+      "loop_ready": "runtime crossfade; subjective acceptance pending",
       "source_full_scale_fraction": 0.0004758333333333333,
       "quality": 2,
-      "kind": "hunt"
+      "kind": "hunt",
+      "extension_provenance": "../bgm/extension-provenance.json"
     },
     {
       "id": "S7-mire-toad",
@@ -146,25 +147,26 @@
       "id": "D-storm-hunt",
       "file": "../bgm/hunt-2.ogg",
       "source_sha256": "d98c95f6d120316f7301df3bb017b3777786ba327b3f3b165940c5eda1fcf603",
-      "sha256": "63a9af3cb88fd85cf750c9dd8b4df5afe3994531239c5eae337123d6e12848fc",
-      "bytes": 308407,
-      "duration_seconds": 25,
-      "container_duration_seconds": 25.0,
+      "sha256": "30bda9ac39b27b2ab9ec51a99a058053999bfe3fb0ce86f5a9b57eb6a8ed8112",
+      "bytes": 1336791,
+      "duration_seconds": 120,
+      "container_duration_seconds": 120,
       "codec": "vorbis",
       "sample_rate": 44100,
       "channels": 2,
       "quality": 2,
-      "peak": 0.5924729108810425,
+      "peak": 0.6416530609130859,
       "rms": 0.11383723467588425,
       "seed": 1574,
       "prompt": "Instrumental fantasy beast hunting action game music, adventurous rhythmic low strings and earthy tribal frame drums, restrained horn accents and wooden flute motif, stormy mountain pursuit, steady driving 118 BPM, memorable motif, clear space between drum hits for combat sound effects, no vocals, no singing, no speech.",
       "processing": "loudnorm=I=-18:TP=-2:LRA=7,afade=t=out:st=24.7:d=0.3",
-      "loop_ready": false,
+      "loop_ready": "runtime crossfade; subjective acceptance pending",
       "source_full_scale_fraction": 0.00018208333333333333,
       "kind": "hunt",
       "approval_message": "34579",
       "variant": 2,
-      "note": "Alternative hunt BGM. Existing B-hunt remains bgm/hunt.ogg. Runtime selection not changed."
+      "note": "Alternative hunt BGM. Existing B-hunt remains bgm/hunt.ogg. Runtime selection not changed.",
+      "extension_provenance": "../bgm/extension-provenance.json"
     },
     {
       "id": "E-magma-boss",
@@ -187,9 +189,21 @@
       "source_full_scale_fraction": 3.3333333333333333e-06,
       "kind": "rage",
       "approval_message": "34579"
+    },
+    {
+      "id": "A-hub",
+      "file": "../bgm/hub.ogg",
+      "kind": "hub",
+      "duration_seconds": 120,
+      "container_duration_seconds": 120,
+      "bytes": 1188843,
+      "sha256": "a4aef119f688a957023edeac4e7e395dbe203cd2fe29b4c51ea464455a290918",
+      "peak": 0.5382552742958069,
+      "extension_provenance": "../bgm/extension-provenance.json",
+      "loop_ready": "runtime crossfade; subjective acceptance pending"
     }
   ],
-  "audio_bytes": 1041234,
+  "audio_bytes": 4361542,
   "models": {
     "sfx": {
       "repo": "emojiiii98/magekit-stable-audio-3-small-sfx-q4-onnx",
@@ -220,5 +234,6 @@
   },
   "path_rule_message": "34576",
   "mapping_note": "S5 and S6 are stored as alternate sand-worm roar variants for handoff only. S6 original prompt was abyssal sea monster; mapping is not game integration.",
-  "additional_approval_message": "34579"
+  "additional_approval_message": "34579",
+  "latest_approval": "34589/34592/34594/34595"
 }

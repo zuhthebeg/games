@@ -1,29 +1,18 @@
-# 사용자 선택 음원 — 리소스만 포함
+# 2026-12-15 사용자 승인 음원과 적용
 
-2026-12-15 선택: S5, S6, B-hunt, 추가 승인 S7, S8, S9, D, E. 후속 경로 규칙에 맞춰 Ogg Vorbis로 저장했다. 게임 연결은 다른 도구에서 수행한다. JS/HTML, 오디오 로더, 프리로드, 서비스워커, 캐시 버전은 변경하지 않았다.
+승인: S5~S13 포효, F1~F6 스킬, A 대기실/B 사냥/D 사냥 대체/E 분노 BGM. 기존 선택 기록은 manifest.json, 추가 SFX의 원본·압축 해시는 additional-sfx.json, BGM 확장 출처와 최종 해시는 ../bgm/extension-provenance.json에 있다.
 
-## 파일 (audio/ 기준)
+## 현재 파일 및 재생
 
-- `monsters/모래굴뱀/roar-1.ogg`: S5, 3초, 44.1kHz / mono.
-- `monsters/모래굴뱀/roar-2.ogg`: S6, 3초, 44.1kHz / mono.
-- `bgm/hunt.ogg`: B-hunt, 25초, 44.1kHz / stereo.
-- `monsters/수렁두꺼비/roar-1.ogg`: S7, 3초, 44.1kHz / mono.
-- `monsters/번개비늘/roar-1.ogg`: S8, 3초, 44.1kHz / mono.
-- `monsters/삼두 용암뱀/roar-1.ogg`: S9, 3초, 44.1kHz / mono.
-- `bgm/hunt-2.ogg`: D-storm-hunt, 사냥 대체곡, 25초, 44.1kHz / stereo. **기본 hunt.ogg(B)는 보존**하며 후속 도구에서 이 대체곡을 명시적으로 선택해야 한다.
-- `bgm/rage.ogg`: E-magma-boss, 보스·분노용, 25초, 44.1kHz / stereo.
+- monsters/모래굴뱀/roar-{1,2}.ogg: S5/S6. S6는 원래 심해 괴수 프롬프트였지만 사용자 승인 후 모래굴뱀 두 번째 변형으로 분류했다.
+- 수렁두꺼비(S7), 번개비늘(S8), 삼두 용암뱀(S9), 수정낫(S10), 성채게(S11), 근원등불(S12), 서리상아(S13): 각 monsters/<이름>/roar-1.ogg. 오디오 로더에 등록하고 기존 포효 이벤트에만 연결. 없는 attack/hurt/death를 임의로 만들지 않았다.
+- skills/meteor/{cast,impact}-1.ogg(F1/F2), skills/lightning/{cast,impact}-1.ogg(F3/F4), skills/ice/cast-1.ogg(F5), skills/fire/cast-1.ogg(F6). 기존 속성 proc 시각효과의 발동·낙하/낙뢰 명중 타이밍에 연결. 데미지·확률·네트워크 이벤트 불변.
+- bgm/hub.ogg(A): 대기실, 120초. bgm/hunt.ogg(B), hunt-2.ogg(D): 사냥 순환, 각각120초. bgm/rage.ogg(E): 분노, 사용자 추가 지시로 기존25초 파일 바이트 보존.
 
-몬스터 폴더명은 최신 한국어 i18n의 실제 이름을 사용한다. 새 S7/S8/S9는 각각 포효 1개뿐이며 attack/hurt/death 등으로 오분류하지 않았다. 모든 몬스터 음원이 이미 개별 파일이므로 all.wav 자동 분할이나 order.txt가 필요 없다. 원본 WAV 묶음 중복은 웹 용량을 줄이기 위해 넣지 않았다.
+## 확장 방식·제한
 
-S5/S6를 같은 종류의 두 포효 변형으로 묶었다. S5의 원래 프롬프트는 모래굴뱀, S6는 심해 괴수였다. 폴더 매핑은 후속 도구 인계를 위한 것이며 실제 게임 매핑·재생은 변경하지 않았다.
+Flash 런타임은 오디오 입력 기반 continuation 옵션이 없다. A/B/D는 **원본25초 + 동일 악기/템포 텍스트로 독립 생성한100초 구간 - 5초 equal-power crossfade = 120초**로 편집했다. 단순반복이 아니며 모델이 원곡을 듣고 이어 쓴 결과도 아니다. 원본/추가 원본 WAV는 레포 밖에 보존.
 
-모든 파일은 libvorbis quality=2로 원본 WAV에서 직접 압축했다. MP3 중복본은 제거했다. 이 폴더는 문서와 `manifest.json`만 보관한다. manifest의 file 경로는 이 폴더 기준 상대경로다. 정확한 바이트 수·SHA256·원본 SHA256·프롬프트·seed·모델 고정 리비전을 기록했다. WAV/모델 가중치/API 응답은 레포에 포함하지 않는다.
+각 구간 loudnorm(-18 LUFS/-2dBTP), 최종 재조정/짧은 끝 fade, Ogg Vorbis q2. 측정 기반 루프 포인트와0.6초 재생 크로스페이드는 runtime manifest.json에 있다. 긴 곡은 끝 근처에서 순환해 처음15초만 반복되는 문제를 막는다. 지연 로드·캐시·음소거/음악별 볼륨·백그라운드 정지/복귀·사냥 종료·대기실 전환 적용. 초기 페이지 로드에서 오디오를 자동 요청/자동재생하지 않는다.
 
-## 다음 도구를 위한 주의점
-
-1. 종류 규칙: `roar`, `attack`, `hurt`, `step`, `break`, `death`의 `종류-번호.ogg`. 현재 선택된 몬스터 파일은 모래굴뱀 roar 2개, 수렁두꺼비/번개비늘/삼두 용암뱀 각각 roar 1개다. 다른 종류나 BGM hub/win/fail은 임의로 복제하지 않았다.
-2. 필요 시 지연 로드하고 음소거/사용자 재생 동의 정책을 기존 오디오 시스템에 맞춘다.
-3. B/D/E BGM은 각각 청음용 25초 구간이며 **seamless loop가 아니다**. 마지막 0.3초 fade-out이 있어 그대로 반복하면 쉼이 생긴다. 루프 제작/크로스페이드는 후속 적용 범위다.
-4. SFX는 사용자 청음본과 같은 원본/게인/짧은 tail fade에서 mono로 압축했다. BGM도 같은 원본과 loudnorm·fade 설정에서 압축했다. 압축본의 청감 동일성은 별도 청음 필요.
-5. 디코드 유한값·무음·출력 clipping·용량 검사 통과는 청감 품질 보증이 아니다. 일부 BGM 원본에는 full-scale 샘플이 있으며(각 비율은 manifest 참고) 후처리가 원본 왜곡을 복원한 것은 아니다.
-6. 사용자 선택은 음원 선호 승인이다. 사용권 조건 충족/등록 완료를 의미하지 않는다. 상용 게임 연결 전에 `LICENSE-NOTES.md`를 확인한다.
+디코드·무음·유한값·출력 clipping·연결 구간 검사와 사용자 원본 선호 승인은 새 확장 구간의 음악적 자연스러움/원본의 baked-in 왜곡 없음/권리 독점성을 보증하지 않는다. 새120초 확장본과 압축/접합/루프의 최종 청감은 사용자 확인 필요. 상용 등록/매출 요건은 LICENSE-NOTES.md 참고; 가입·약관 동의를 대신하지 않았으며 충족 확인을 주장하지 않는다.

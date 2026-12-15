@@ -38,40 +38,31 @@ def loop_points(path):
     except ImportError:
         return None
     x = np.frombuffer(pcm(path), np.float32); dur = len(x) / SR
-    win = 2048; n = len(x) // HOP; fr = SR / HOP
-    frames = np.lib.stride_tricks.sliding_window_view(np.pad(x, (0, win)), win)[::HOP][:n]
-    rms = 20 * np.log10(np.sqrt((frames[:, :HOP] ** 2).mean(1)) + 1e-9)
-    # Smooth loudness in quarter seconds: intro = first loud part, end = before the closing fade.
-    q = int(fr / 4); sm = np.convolve(rms, np.ones(q) / q, 'same'); med = np.median(sm)
-    loud = np.where(sm > med - 6)[0]
-    sound = np.where(sm > -45)[0]  # the first play keeps the intro swell, only silence is skipped
-    start = float(max(0.0, sound[0] / fr - .1)) if len(sound) else 0.0
-    endmax = float(min(dur - .4, (loud[-1] / fr + .1) if len(loud) else dur - .4))
-    S = np.abs(np.fft.rfft(frames * np.hanning(win), axis=1))[:, :400]
-    edges = np.unique(np.geomspace(2, 400, 40).astype(int))
-    L = np.log1p(np.stack([S[:, a:b].sum(1) for a, b in zip(edges[:-1], edges[1:])], 1) * 20)
-    Ln = L / (np.linalg.norm(L, axis=1, keepdims=True) + 1e-9)
-    w = int(fr)
-    a_lo, a_hi = int(start * fr), int(min(5.0, endmax - 13) * fr)
-    b_hi = int((endmax - 1.0) * fr)
-    if a_hi <= a_lo or b_hi <= a_lo + 12 * fr: return None
-    # Window similarity via cumulative sums of frame-pair dot products along each lag.
-    best = (-9, 0, 0)
-    for a in range(a_lo, a_hi):
-        bs = np.arange(a + int(12 * fr), b_hi)
-        if not len(bs): continue
-        idx = np.arange(w)
-        cos = np.einsum('kd,nkd->n', Ln[a:a + w], Ln[bs[:, None] + idx[None, :]]) / w
-        db = np.abs(rms[a:a + w].mean() - np.array([rms[b:b + w].mean() for b in bs]))
-        score = cos - .01 * db; i = int(np.argmax(score))
-        if score[i] > best[0]: best = (float(score[i]), float(a / fr), float(bs[i] / fr))
-    return {'lead': round(start, 3), 'a': round(best[1], 3), 'b': round(best[2], 3), 'match': round(best[0], 4)}
+    if dur < 14: return None
+    win = 2048
+    frames = np.lib.stride_tricks.sliding_window_view(np.pad(x, (0, win)), win)[::HOP][:len(x)//HOP]
+    rms = 20*np.log10(np.sqrt((frames[:, :HOP]**2).mean(1))+1e-9)
+    active = np.where(rms > -45)[0]; lead = max(0., active[0]*HOP/SR-.1) if len(active) else 0.
+    spec = np.abs(np.fft.rfft(frames*np.hanning(win),axis=1))[:, :400]
+    edges = np.unique(np.geomspace(2,400,40).astype(int))
+    bands = np.log1p(np.stack([spec[:,a:b].sum(1) for a,b in zip(edges[:-1],edges[1:])],1)*20)
+    # Bounded matrix search: first five seconds against final eight seconds.
+    # In particular a two-minute file must not be looped after its first 15 seconds.
+    w = int(SR/HOP*.6); cs=np.vstack([np.zeros((1,bands.shape[1])),np.cumsum(bands,axis=0)])
+    feat=(cs[w:]-cs[:-w])/w; feat/=np.linalg.norm(feat,axis=1,keepdims=True)+1e-9
+    ast=np.arange(lead,min(lead+5,dur-12),.1)
+    bst=np.arange(max(dur*.85,dur-8),dur-1.4,.1)
+    if not len(ast) or not len(bst): return None
+    ai=np.minimum((ast*SR/HOP).astype(int),len(feat)-1);bi=np.minimum((bst*SR/HOP).astype(int),len(feat)-1)
+    score=feat[ai]@feat[bi].T-.01*np.abs(rms[ai,None]-rms[bi][None,:])
+    i,j=np.unravel_index(np.argmax(score),score.shape)
+    return {'lead':round(lead,3),'a':round(float(ast[i]),3),'b':round(float(bst[j]),3),'match':round(float(score[i,j]),4)}
 
 def main():
     names = korean_names(); tracks = []; problems = []
     for f in sorted(BGM.glob('*.ogg')):
-        m = re.fullmatch(r'(hunt|rage)(?:-(.+))?', f.stem)
-        if not m: problems.append(f'{f.name}: name must start with hunt or rage'); continue
+        m = re.fullmatch(r'(hub|hunt|rage)(?:-(.+))?', f.stem)
+        if not m: problems.append(f'{f.name}: name must start with hub, hunt or rage'); continue
         kind, rest = m.group(1), m.group(2)
         mon = None
         if rest and not rest.isdigit():

@@ -1,0 +1,58 @@
+{
+  "model": "ACE Music V1 Flash Q4",
+  "model_revision": "42457c1b5915a7b74cd91cdcf0fbbed3bb77fcba",
+  "files": [
+    {
+      "id": "A-hub",
+      "file": "hub.ogg",
+      "duration_seconds": 120.0,
+      "bytes": 1188843,
+      "sha256": "a4aef119f688a957023edeac4e7e395dbe203cd2fe29b4c51ea464455a290918",
+      "original_raw_sha256": "9033feaba38fb4d3f2777a729f94157d989c6af31ce406f158a20422ff0806a7",
+      "new_raw_sha256": "b3fbfa486de9ea48d126a55957c2785be44cffd016f71c0d9a29b524f1641ea3",
+      "new_actual_seconds": 109.12,
+      "new_seed": 21501,
+      "prompt": "Instrumental fantasy hunting village camp theme, warm wooden flute melody, gentle plucked acoustic strings, soft low frame drum, relaxed spacious arrangement, earthy and welcoming, 80 BPM, no vocals, no singing, no speech. Sustained evolving instrumental game underscore with variations of a recurring motif, no final cadence until the end. Keep the same instrumentation and tempo throughout.",
+      "method": "Original 25s + independently text-generated same-style 100s segment, 5s equal-power crossfade =120s. Not audio-conditioned continuation; no repeated source segment.",
+      "processing": "PCM originals; per-segment loudnorm -18LUFS/-2TP; crossfade; final loudnorm -18/-2; 0.25s tail fade; Vorbis q2 stereo44100",
+      "decoded_peak": 0.5382552742958069,
+      "join_window_min_rms": 0.04945709556341171,
+      "subjective_review": "not human-listened"
+    },
+    {
+      "id": "B-hunt",
+      "file": "hunt.ogg",
+      "duration_seconds": 120.0,
+      "bytes": 1412661,
+      "sha256": "36fcca18ae125c7738fb7319df50a2ef0e9e58c083de00310ed40989f17f4a1d",
+      "original_raw_sha256": "695e0899f047d6ca68f2c5f75e78af53b4aef4f8b78d96f7c8393a84f83ef28f",
+      "new_raw_sha256": "cda783a36126d0cdc165dbdf2e03225ba929b7883316a921d3f0f247bf07c78f",
+      "new_actual_seconds": 109.96,
+      "new_seed": 21502,
+      "prompt": "Instrumental fantasy beast hunting action game music, adventurous rhythmic low strings, earthy tribal frame drums, restrained horn accents, steady driving 118 BPM, clear space between drum hits for combat sound effects, no vocals, no singing, no speech. Sustained evolving instrumental game underscore with variations of a recurring motif, no final cadence until the end. Keep the same instrumentation and tempo throughout.",
+      "method": "Original 25s + independently text-generated same-style 100s segment, 5s equal-power crossfade =120s. Not audio-conditioned continuation; no repeated source segment.",
+      "processing": "PCM originals; per-segment loudnorm -18LUFS/-2TP; crossfade; final loudnorm -18/-2; 0.25s tail fade; Vorbis q2 stereo44100",
+      "decoded_peak": 0.7676180601119995,
+      "join_window_min_rms": 0.09745204448699951,
+      "subjective_review": "not human-listened"
+    },
+    {
+      "id": "D-storm-hunt",
+      "file": "hunt-2.ogg",
+      "duration_seconds": 120.0,
+      "bytes": 1336791,
+      "sha256": "30bda9ac39b27b2ab9ec51a99a058053999bfe3fb0ce86f5a9b57eb6a8ed8112",
+      "original_raw_sha256": "d98c95f6d120316f7301df3bb017b3777786ba327b3f3b165940c5eda1fcf603",
+      "new_raw_sha256": "ebd4f84ff2d1437d46e74565e82add565f27fe0b1cec6db809c26ffd6794d390",
+      "new_actual_seconds": 109.8,
+      "new_seed": 21574,
+      "prompt": "Instrumental fantasy beast hunting action game music, adventurous rhythmic low strings and earthy tribal frame drums, restrained horn accents and wooden flute motif, stormy mountain pursuit, steady driving 118 BPM, memorable motif, clear space between drum hits for combat sound effects, no vocals, no singing, no speech. Sustained evolving instrumental game underscore with variations of a recurring motif, no final cadence until the end. Keep the same instrumentation and tempo throughout.",
+      "method": "Original 25s + independently text-generated same-style 100s segment, 5s equal-power crossfade =120s. Not audio-conditioned continuation; no repeated source segment.",
+      "processing": "PCM originals; per-segment loudnorm -18LUFS/-2TP; crossfade; final loudnorm -18/-2; 0.25s tail fade; Vorbis q2 stereo44100",
+      "decoded_peak": 0.6416530609130859,
+      "join_window_min_rms": 0.055929720401763916,
+      "subjective_review": "not human-listened"
+    }
+  ],
+  "rage_note": "Original 25s rage.ogg deliberately preserved per user34595"
+}

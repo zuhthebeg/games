@@ -1,7 +1,7 @@
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
-let musicOn = true, musicVolume = .6;
+let musicOn = true, musicVolume = .6, audioHidden = false;
 let pitch = 1, gain = 1, capture = null;
 export function initAudio() {
   if (ctx) { if (ctx.state === 'suspended') void ctx.resume().catch(()=>{}); return; }
@@ -76,7 +76,7 @@ const S = {
   forge() { tone('square', 900, 400, .07, .25); noise(.12, .4, 3000, 3); tone('triangle', 1320, 1320, .35, .15, .1); },
 };
 function synth(name, options = {}) {
-  if (!ctx || muted || !sfxOn || !S[name]) return;
+  if (!ctx || muted || audioHidden || !sfxOn || !S[name]) return;
   pitch = options.pitch ?? 1; gain = options.volume ?? 1;
   try { S[name](); } catch (_) { /* ignore */ } finally { pitch = gain = 1; }
 }
@@ -95,7 +95,10 @@ export const WEAPON_SAMPLES = Object.freeze(Object.fromEntries(Object.entries({
   db_swing:[3,4,5], db_hit:[1], db_clink:[1,2,3],
   bow_release:[1], bow_flight:[3], bow_hit:[1],
 }).map(([name,ids])=>[name,Object.freeze(ids.map(i=>new URL('../assets/audio/weapons/'+name+'-'+i+'.ogg?v=20261115s19',import.meta.url).href))])));
-const samples = {...GS_SAMPLES,...WEAPON_SAMPLES};
+export const SKILL_SAMPLES = Object.freeze(Object.fromEntries(['meteor_cast','meteor_impact','lightning_cast','lightning_impact','ice_cast','fire_cast'].map(key => { const [element,kind] = key.split('_'); return ['skill_'+key, Object.freeze([new URL('../assets/audio/skills/'+element+'/'+kind+'-1.ogg?v=20261215sx2', import.meta.url).href])]; })));
+const samples = {...GS_SAMPLES,...WEAPON_SAMPLES,...SKILL_SAMPLES};
+Object.assign(fallback,{skill_meteor_cast:'fire',skill_meteor_impact:'stomp',skill_lightning_cast:'ice',skill_lightning_impact:'thunder',skill_ice_cast:'ice',skill_fire_cast:'fire'});
+export async function preloadSkills() { if (!ctx) return; for (const pool of Object.values(SKILL_SAMPLES)) for (const url of pool) await request(url); }
 Object.assign(fallback,{db_swing:'swing',db_hit:'hit',db_clink:'forge',bow_release:'shot',bow_flight:'swing',bow_hit:'hit'});
 const cache = new Map(), last = new Map(), voices = new Set(), loops = new Map();
 export function loadSample(url) {
@@ -143,7 +146,7 @@ function playSample(name,url,options) {
 }
 export function sfx(name, options = {}) {
   if (!samples[name]) { synth(name,options); return 'synth'; }
-  if (!ctx || muted || !sfxOn || (options.volume??1)<=0 || (WEAPON_SAMPLES[name]&&masterVolume<=0)) return 'inactive';
+  if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || (WEAPON_SAMPLES[name]&&masterVolume<=0)) return 'inactive';
   if(options.loop && options.key && loops.has(options.key)){loops.get(options.key).g.gain.value=(options.volume??1)*.71*.12;return 'looping';}
   if (!admit())return 'limited';
   const url=choose(name,options);void request(url);
@@ -165,6 +168,7 @@ export const MON_KO = Object.freeze({ bramble: '가시엄니', legacy_frost: '�
 // Folder names are the Korean monster names the files were delivered under; a monster
 // without a folder (or a kind without a file) keeps its synthesized sound.
 export const MONSTER_SAMPLES = Object.freeze(Object.fromEntries(Object.entries({
+  reaper: { roar: [1] }, crab: { roar: [1] }, lantern: { roar: [1] }, mammoth: { roar: [1] },
   wyrm: { roar: [1, 2] }, toad: { roar: [1] }, pangolin: { roar: [1] }, hydra: { roar: [1] },
 }).map(([mon, kinds]) => [mon, Object.freeze(Object.fromEntries(Object.entries(kinds).map(([kind, ids]) =>
   [kind, Object.freeze(ids.map(i => new URL('../assets/audio/monsters/' + MON_KO[mon] + '/' + kind + '-' + i + '.ogg?v=20261215m1', import.meta.url).href))]))) ])));
@@ -177,7 +181,7 @@ export async function preloadMonster(mon) {
 // 'sample' when a recording played; otherwise the caller plays the synthesized sound.
 export function monsterSfx(mon, kind, options = {}) {
   const pool = MONSTER_SAMPLES[mon]?.[kind]; if (!pool) return 'none';
-  if (!ctx || muted || !sfxOn || masterVolume <= 0 || (options.volume ?? 1) <= 0) return 'inactive';
+  if (!ctx || muted || audioHidden || !sfxOn || masterVolume <= 0 || (options.volume ?? 1) <= 0) return 'inactive';
   const key = mon + ':' + kind; let i = Math.floor(Math.random() * pool.length);
   if (pool.length > 1 && i === last.get(key)) i = (i + 1) % pool.length;
   const url = pool[i], b = ready.get(url); void request(url);
@@ -195,10 +199,10 @@ export function stopMonsterSfx() { for (const v of monVoices) v.stop(); monVoice
 
 // ---------- hunt music ----------
 // Tracks come from assets/audio/bgm/manifest.json (tools/audio/bgm_manifest.py writes it from the
-// files in that folder; rules in assets/audio/README.md). The 25 s clips end with a short fade, so
-// each loops between two measured points whose next second sounds alike and crossfades there.
+// files in that folder; rules in assets/audio/README.md). Long tracks preserve the intro and
+// crossfade between measured near-start / near-end points; similarity is not a listening verdict.
 // a = loop start, b = loop end (s), lead = where the very first play starts, gain evens loudness.
-const BGM_DIR = new URL('../assets/audio/bgm/', import.meta.url).href, BGM_STAMP = '?v=20261215m2';
+const BGM_DIR = new URL('../assets/audio/bgm/', import.meta.url).href, BGM_STAMP = '?v=20261215m3';
 export const BGM = {};
 let manifest = null;
 export function loadBgmManifest(fetcher = (u) => fetch(u, { priority: 'low' })) {
@@ -208,7 +212,7 @@ export function loadBgmManifest(fetcher = (u) => fetch(u, { priority: 'low' })) 
       const j = await r.json();
       for (const t of j.tracks || []) {
         const id = t.file.replace(/\.ogg$/, '');
-        if (!/^(hunt|rage)/.test(id) || !(t.b > t.a)) continue;
+        if (!/^(hub|hunt|rage)(?:-|$)/.test(id) || !['hub','hunt','rage'].includes(t.kind) || !Number.isFinite(+t.a) || !Number.isFinite(+t.b) || !(t.b > t.a + 1)) continue;
         BGM[id] = Object.freeze({ url: BGM_DIR + t.file + BGM_STAMP, kind: t.kind, mon: t.mon || null, a: +t.a, b: +t.b, lead: +t.lead || 0, gain: +t.gain || 1 });
       }
     } catch { /* no music this session; effects are unaffected */ }
@@ -236,7 +240,7 @@ export async function bgmFor(mon) { await loadBgmManifest(); return pickBgm(mon)
 const XF = .6, SWITCH = 1.5, LEAD = 3;
 let bgmWant = null, bgmName = null;
 const bgmVoices = new Set();
-const bgmActive = () => !!ctx && !muted && musicOn && musicVolume > 0;
+const bgmActive = () => !!ctx && !muted && !audioHidden && musicOn && musicVolume > 0;
 function bgmVoice(name, at, offset, fadeIn) {
   const t = BGM[name], b = ready.get(t.url); if (!b) return null;
   const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = 0; src.connect(g); g.connect(music);
@@ -244,7 +248,9 @@ function bgmVoice(name, at, offset, fadeIn) {
   src.start(at, offset);
   const end = at + (t.b - offset); // this copy hands over to the next one here
   const v = { name, src, g, timer: 0, stop(when = ctx.currentTime) { clearTimeout(v.timer); try { src.stop(when); } catch {} } };
-  src.onended = () => { bgmVoices.delete(v); clearTimeout(v.timer); src.disconnect(); g.disconnect(); };
+  src.onended = () => { bgmVoices.delete(v); clearTimeout(v.timer); src.disconnect(); g.disconnect();
+    if (bgmWant !== name && ![...bgmVoices].some(other => other.name === name)) { ready.delete(t.url); cache.delete(t.url); }
+  };
   g.gain.setValueAtTime(t.gain, end); g.gain.linearRampToValueAtTime(0, end + XF); src.stop(end + XF + .05);
   // Queue the follow-up a few seconds early; a late timer (background tab) starts it at once.
   v.timer = setTimeout(() => {
@@ -269,7 +275,7 @@ function syncBgm() {
   const from = bgmName;
   if (!want) { fadeAllBgm(muted || !musicOn ? .15 : 1.2); bgmName = null; return; }
   const t = BGM[want];
-  if (!ready.get(t.url)) { void request(t.url).then(() => syncBgm()); return; } // keep the old track until the new one is in
+  if (!ready.get(t.url)) { void request(t.url).then(b => { if (b) syncBgm(); }); return; } // keep the old track until the new one is in
   fadeAllBgm(from ? SWITCH : .15); bgmName = want;
   // A fresh hunt plays the intro; a switch (hunt <-> rage) drops in at the loop start.
   bgmVoice(want, ctx.currentTime + .03, from ? (t.kind === 'rage' ? t.lead : t.a) : t.lead, from ? SWITCH : .4);
@@ -283,4 +289,12 @@ export function setBgm(name) {
 export async function preloadBgm(names) { if (!ctx || !musicOn || musicVolume <= 0) return; for (const n of names) if (BGM[n]) await request(BGM[n].url); }
 // Pause menu: music steps back without stopping.
 export function setBgmDuck(on) { if (duck) { const now = ctx.currentTime; duck.gain.cancelScheduledValues(now); duck.gain.setTargetAtTime(on ? .35 : 1, now, .12); } }
+let hubWant = false;
+export async function setHubBgm(on) {
+  on = !!on; if (on === hubWant) return; hubWant = on;
+  if (!on) { if (bgmWant === 'hub') setBgm(null); return; }
+  if (!ctx) { hubWant = false; return; }
+  await loadBgmManifest(); if (hubWant) setBgm('hub');
+}
+export function setAudioHidden(on) { audioHidden = !!on; if (audioHidden) { stopAllGS(); stopMonsterSfx(); } syncBgm(); }
 export const bgmDebug = () => ({ want: bgmWant, playing: bgmName, voices: bgmVoices.size, musicOn, musicVolume, muted });

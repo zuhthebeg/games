@@ -1,23 +1,23 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh70';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261215bh71';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261215bh70';
+import { Coop } from './net/coop.js?v=20261215bh71';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh70';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261215bh71';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh70';
-import { tradeQuote, buyQuote } from './trade.js?v=20261215bh70';
-import { BOUNTY, dayKey, dailyBounties, paidMask, payBounties } from './bounty.js?v=20261215bh70';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh70';
-import { attachHuntDebug } from './hunt-debug.js?v=20261215bh70';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh70';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh70';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261215bh71';
+import { tradeQuote, buyQuote } from './trade.js?v=20261215bh71';
+import { BOUNTY, dayKey, dailyBounties, paidMask, payBounties } from './bounty.js?v=20261215bh71';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261215bh71';
+import { attachHuntDebug } from './hunt-debug.js?v=20261215bh71';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261215bh71';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261215bh71';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
-import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug } from 'bh/audio';
+import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setAudioHidden } from 'bh/audio';
 import { t, tx, getLang, nextLang, matName, partName, LANG_LABEL } from 'bh/i18n';
 
 const $ = (id) => document.getElementById(id);
@@ -587,7 +587,7 @@ $('lockBtn').onclick = () => hunt && hunt.toggleLock();
 // Someone only watching (a spectator, or a hunter down for the rest of a co-op hunt) has
 // nothing to pause, so leaving the tab or the pointer lock does not open the menu for them.
 const onlyWatching = () => !!(hunt?.session?.spectator || hunt?.session && hunt.p?.out);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { hunt?.session?.suspend(performance.now()); if (!onlyWatching()) setPaused(true); } });
+document.addEventListener('visibilitychange', () => { setAudioHidden(document.hidden); if (document.hidden) { hunt?.session?.suspend(performance.now()); if (!onlyWatching()) setPaused(true); } });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && hunt && !hunt.over && !input.isTouch && hunt.hadLock && !onlyWatching()) setPaused(true); if (document.pointerLockElement && hunt) hunt.hadLock = true; });
 
 function clearCombatUI() {
@@ -740,6 +740,7 @@ function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   // A graphics change made mid-hunt reloads once the player is back in the solo hub.
   if (pendingReload && !hunt && !coop) { const href = pendingReload; pendingReload = null; location.replace(href); }
+  void setHubBgm(!hunt && !document.hidden && $('title').hidden);
   try { if (hunt) {hunt.view = huntView; hunt.frame(dt); hunt.musicCue?.(); updatePractice();} else if (preview) { shell?.update(dt, now); framePreview(dt); } } catch (err) { console.error('[beasthunt]', err); }
   requestAnimationFrame(loop);
 }

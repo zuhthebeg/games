@@ -37,7 +37,7 @@ test('monster voice files: every listed file exists and plays only after it load
   for (const [mon, kinds] of Object.entries(a.MONSTER_SAMPLES)) for (const pool of Object.values(kinds)) for (const url of pool) {
     assert.ok(fs.existsSync(fileURLToPath(new URL(url))), mon + ' ' + url);
   }
-  assert.deepEqual(Object.keys(a.MONSTER_SAMPLES).sort(), ['hydra', 'pangolin', 'toad', 'wyrm']);
+  assert.deepEqual(Object.keys(a.MONSTER_SAMPLES).sort(), ['crab', 'hydra', 'lantern', 'mammoth', 'pangolin', 'reaper', 'toad', 'wyrm']);
   assert.equal(a.MONSTER_SAMPLES.wyrm.roar.length, 2);
   a.initAudio(); assert.equal(urls.length, 0, 'nothing fetched at boot');
   assert.equal(a.monsterSfx('boar', 'roar'), 'none', 'monsters without files keep the synthesized roar');
@@ -52,8 +52,8 @@ test('monster voice files: every listed file exists and plays only after it load
 test('hunt music: lazy load, rage crossfade, loop hand-over, stop and switches', async () => {
   const {a, st, urls} = await fresh();
   a.initAudio(); await a.loadBgmManifest();
-  assert.deepEqual(Object.keys(a.BGM).sort(), ['hunt', 'hunt-2', 'rage']);
-  for (const t of Object.values(a.BGM)) { assert.ok(fs.existsSync(fileURLToPath(new URL(t.url)))); assert.ok(t.b - t.a > 12 && t.b < 24.7 && t.a >= 0); }
+  assert.deepEqual(Object.keys(a.BGM).sort(), ['hub', 'hunt', 'hunt-2', 'rage']);
+  for (const t of Object.values(a.BGM)) { assert.ok(fs.existsSync(fileURLToPath(new URL(t.url)))); assert.ok(t.b - t.a > 12 && t.b < (t.kind === 'rage' ? 24.7 : 119) && t.a >= 0); }
   a.setBgm('hunt'); assert.equal(a.bgmDebug().playing, null, 'waits for the file');
   await settle();
   assert.equal(urls.filter(u => u.includes('/bgm/hunt.ogg')).length, 1);

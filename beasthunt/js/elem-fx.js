@@ -3,6 +3,7 @@
 // the top-grade meteor, poison bubbles and venom cloud, ice frost and the frozen shell,
 // crystal glints and the spikes. Auras follow the monster for the effect's duration.
 import * as THREE from 'three';
+import { sfx } from 'bh/audio';
 
 const TAU = Math.PI * 2;
 const COL = { thunder: 0xffe25a, fire: 0xff7a3a, poison: 0x8dff4a, ice: 0x9fe8ff, crystal: 0xc79bff };
@@ -40,12 +41,16 @@ export class ElemFx {
     const fz = (d.headZ || 2) * s * .25, x = m.x + Math.sin(m.yaw) * fz, z = m.z + Math.cos(m.yaw) * fz;
     return biped ? { x: m.x, z: m.z, y: h * 1.05, rx: w * 2.3, ry: h * 1.3, rz: w * 1.9, yaw: m.yaw } : { x, z, y: h * .6, rx: w * 1.6, ry: h * .85, rz: l * 1.5, yaw: m.yaw };
   }
+  sound(name) { if (!this.h.paused && !this.h.over && !document.hidden) sfx(name, { volume: .8 }); }
   proc(e) {
     const H = this.h, b = this.body(), c = COL[e.elem] || 0xffffff;
     if (e.dur > 0) this.auras.push({ elem: e.elem, grade: e.grade, left: e.dur, max: e.dur });
     H.rings?.spawn(b.x, .12, b.z, c, Math.max(b.rx, b.rz) * 1.6, .55);
     H.burst(e.elem, b.x, b.y, b.z, e.grade === 3 ? 26 : 16, 7, .7, 3);
+    if (e.elem === 'thunder') this.sound('skill_lightning_cast');
     if (e.elem === 'thunder' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.skyBolt() });
+    if (e.elem === 'fire' && e.grade !== 3) this.sound('skill_fire_cast');
+    if (e.elem === 'ice') this.sound('skill_ice_cast');
     if (e.elem === 'fire') { if (e.grade === 3) this.meteor(e.delay); else this.ball(b.x, b.y, b.z, Math.max(b.rx, b.rz) * (e.grade === 2 ? 1.5 : 1.2), .45); }
     if (e.elem === 'crystal' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.spikeRing() });
     // High plus: the big strike comes as a volley, half a second apart (the sim's timing).
@@ -61,6 +66,7 @@ export class ElemFx {
   }
   ball(x, y, z, r, life) { const s = this.balls.find((q) => q.life <= 0) || this.balls[0]; s.o.position.set(x, y, z); s.r = r; s.life = s.max = life; s.o.visible = true; }
   skyBolt() {
+    this.sound('skill_lightning_impact');
     const H = this.h, b = this.body(); let px = b.x, py = 46, pz = b.z;
     const n = this.bolt.length / 2;
     for (let i = 0; i < n; i++) {
@@ -74,6 +80,7 @@ export class ElemFx {
     H.shake = Math.max(H.shake || 0, 1); H.fovPunch = Math.max(H.fovPunch || 0, 2.4);
   }
   meteor(delay) {
+    this.sound('skill_meteor_cast');
     const b = this.body(); this.met = { t: 0, d: Math.max(.2, delay), from: new THREE.Vector3(b.x + 14, 40, b.z - 10), to: new THREE.Vector3(b.x, b.y * .6, b.z) };
     this.rock.position.copy(this.met.from); this.rock.visible = true;
   }
@@ -106,7 +113,7 @@ export class ElemFx {
       this.rock.position.lerpVectors(M.from, M.to, k * k); this.rock.rotation.x += dt * 6; this.rock.rotation.z += dt * 4;
       if (dt > 0) H.burst('fire', this.rock.position.x, this.rock.position.y + 1, this.rock.position.z, 3, 2, .6, -2);
       if (k >= 1) {
-        this.rock.visible = false; this.met = null;
+        this.rock.visible = false; this.sound('skill_meteor_impact'); this.met = null;
         const R = Math.max(b.rx, b.rz) * 2.2; this.ball(b.x, b.y * .5, b.z, R, .7); this.ball(b.x, b.y * .5, b.z, R * .55, .45);
         H.rings?.spawn(b.x, .12, b.z, COL.fire, R * 1.8, .8); H.rings?.spawn(b.x, .12, b.z, 0xffffff, R, .4);
         H.burst('fire', b.x, b.y, b.z, 40, 14, 1, 6); H.burst('dust', b.x, .3, b.z, 24, 9, .9);
