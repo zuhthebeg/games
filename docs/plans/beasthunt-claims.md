@@ -4,3 +4,4 @@ One line per running job. Add a line before you start, delete it when your chang
 
 | Since (KST) | Tool | Area | Files | Quest no. |
 |---|---|---|---|---|
+| 2026-12-17 00:51 | Astra | #34944 GS inertia | js/{gs-flow,gs-sound,audio,gs-motion}, test/gs*, cache stamps | — |
