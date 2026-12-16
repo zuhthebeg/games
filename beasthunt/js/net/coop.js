@@ -2,15 +2,15 @@ import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
 import {PAIR,pairOpen,FORGE,QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261216bh93';
-import {profileTrophy} from '../trophy.js?v=20261216bh93';
-import {petOf} from '../pets.js?v=20261216bh93';
+import {wornDye} from '../dye.js?v=20261216bh94';
+import {profileTrophy} from '../trophy.js?v=20261216bh94';
+import {petOf} from '../pets.js?v=20261216bh94';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261216bh93';
-import {SpectatorSession} from './spectator.js?v=20261216bh93';
-import {WorkerHost} from './worker-host.js?v=20261216bh93';
+import {GuestSession} from './guest.js?v=20261216bh94';
+import {SpectatorSession} from './spectator.js?v=20261216bh94';
+import {WorkerHost} from './worker-host.js?v=20261216bh94';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261216bh93';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261216bh94';
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
