@@ -1,0 +1,187 @@
+import {connect} from '../lib/party/link.js?v=lang2'
+import {catalog,select,deck} from './topics.mjs'
+import {Room} from './game.mjs'
+
+const $=id=>document.getElementById(id)
+const dj=!location.hash.startsWith('#p=')
+const say=msg=>{$('info').textContent=msg}
+const warn=msg=>{$('error').textContent=msg}
+let link,state,tracks,ready=false,current=null,previous=''
+function node(tag,text,cls=''){
+ const el=document.createElement(tag)
+ el.textContent=text
+ el.className=cls
+ return el
+}
+function button(text,fn,cls=''){
+ const b=node('button',text,cls)
+ b.onclick=()=>{warn('');fn()}
+ return b
+}
+function pool(){
+ return tracks?select(tracks,$('topic').value):[]
+}
+function update(){
+ if(!tracks)return
+ const n=pool().length
+ const count=state?.people.filter(p=>p.online).length||0
+ $('count').textContent=n<4?'곡이 4개 이상 필요해. 추천 주제나 가수 이름을 골라 봐.':(/(10|20)년대|2010s|2020s/.test($('topic').value)?'걸그룹 선곡 · ':'')+n+'곡 중 최대 '+Math.min(10,n)+'문제 · '+count+'/8명 참가'
+ $('start').disabled= !ready||n<4||!count
+ if(ready)$('note').textContent=count?'재생 중엔 이 탭을 열어 둬.':'폰으로 한 명 이상 입장하면 시작해.'
+}
+function setup(){
+ $('qr').src=link.qr
+ $('topic').oninput=update
+ for(const topic of ['걸그룹','2000년대','2000년대 걸그룹','2010년대 걸그룹','2020년대 걸그룹','발라드','트로트','힙합','아이유','랜덤']){
+  $('examples').append(button(topic,()=>{$('topic').value=topic;update()}))
+ }
+ fetch('../voicematch/catalog.json').then(r=>r.json()).then(data=>{
+  tracks=catalog(data)
+  update()
+ }).catch(()=>warn('곡 목록을 못 불러왔어. 새로고침해 줘.'))
+ const api=document.createElement('script')
+ const fail=()=>{$('note').textContent='YouTube 연결을 확인하고 새로고침해 줘.'}
+ window.onYouTubeIframeAPIReady=()=>{ready=true;update();render(true)}
+ api.src='https://www.youtube.com/iframe_api'
+ api.onerror=fail
+ document.head.append(api)
+ setTimeout(()=>{if(!ready)fail()},12000)
+ $('start').onclick=()=>{warn('');link.send({op:'start',topic:$('topic').value.trim(),queue:deck(pool())})}
+}
+function stop(){
+ const old=current
+ current=null
+ if(!old)return
+ clearTimeout(old.timer)
+ try{old.player?.stopVideo()}catch{}
+ try{old.player?.destroy()}catch{}
+ $('media').replaceChildren()
+}
+function abort(){
+ const id=current?.id
+ if(id==null)return
+ stop()
+ link.send({op:'skip',id})
+}
+function play({id,vid}){
+ if(!ready||document.hidden){link.send({op:'skip',id});return}
+ const holder=document.createElement('div')
+ $('media').replaceChildren(holder)
+ const run=current={id}
+ const valid=()=>current===run
+ const cancel=()=>{if(valid())abort()}
+ try{
+  run.player=new YT.Player(holder,{
+   width:560,height:315,videoId:vid,
+   playerVars:{origin:location.origin,playsinline:1,autoplay:1,end:30},
+   events:{
+    onReady:e=>{if(valid())e.target.playVideo()},
+    onAutoplayBlocked:()=>{if(valid())warn('위 플레이어의 재생 버튼을 직접 눌러 줘.')},
+    onError:cancel,
+    onStateChange:e=>{
+     if(!valid())return
+     if(e.data===1&&!run.started){
+      if(document.hidden)return cancel()
+      warn('')
+      run.started=true
+      run.timer=setTimeout(()=>{if(valid())link.send({op:'deadline',id})},30000)
+      link.send({op:'playing',id})
+     }else if(e.data===0){
+      if(!run.started||state.seconds>1)cancel()
+      else link.send({op:'ended',id})
+     }
+    }
+   }
+  })
+ }catch{cancel()}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dj)abort()})
+window.addEventListener('pagehide',stop)
+$('join').onsubmit=e=>{
+ e.preventDefault();warn('')
+ if(!link.busy)link.send({op:'join',name:$('name').value.trim()})
+}
+function receive(s){
+ if(s.Error){warn(s.Error);return}
+ state=s
+ render()
+}
+function render(force=false){
+ if(!link||!state)return
+ const s=state,phase=s.phase,active=phase==='play',waiting=phase==='loading'
+ if(dj&&!(active||waiting))stop()
+ const stamp=[s.rev,s.id,s.phase,s.pick,...s.people.map(p=>p.online)].join(':')
+ $('time').textContent=active?s.seconds+'s':''
+ if(!force&&previous===stamp)return
+ previous=stamp
+ $('lobby').hidden=!(dj&&phase==='lobby')
+ $('join').hidden=dj||!!s.me||phase!=='lobby'
+ $('stage').hidden=phase==='lobby'&&(dj||!s.me)
+ $('people').replaceChildren()
+ const ranking=[...s.people].sort((a,b)=>b.score-a.score)
+ for(const p of ranking){
+  const item=node('span',(p.name===s.me?'● ':'')+p.name+' ',p.online?'':'away')
+  item.append(node('b',p.score+'점'))
+  $('people').append(item)
+ }
+ if(phase==='lobby'&&dj){update();return}
+ const box=$('action')
+ box.replaceChildren()
+ const title=(txt,cls)=>box.append(node('h2',txt,cls))
+ const tip=txt=>box.append(node('p',txt))
+ $('track').textContent=phase==='lobby'?'참가 완료':s.topic+'　'+(s.done+(phase==='result'||s.over?0:1))+' / '+s.goal
+ if(!dj&&!s.me){title('이미 시작한 게임이야');tip('다음 게임에서 참가해 줘.');return}
+ if(phase==='lobby'){title(s.me+'님, 준비 완료!');tip('음악이 들리면 제목을 골라. 한 곡에 한 번, 첫 정답만 1점이야.');return}
+ if(active||waiting){
+  if(dj){
+   if(waiting)tip('음악이 시작되지 않으면 플레이어에서 ▶를 눌러 줘.')
+   else tip('참가자들이 제목을 고르고 있어.')
+   box.append(button('이 곡 제외',abort))
+   if(!current){
+    // A refreshed DJ tab cannot resume a partially heard question.
+    if(active||!ready){link.send({op:'skip',id:s.id});return}
+    play(s)
+   }
+  }else if(waiting)title('귀 기울여 봐…')
+  else{
+   title(s.pick==null?'지금 나오는 노래는?':'아쉽다! 다른 친구의 차례야.')
+   s.choices.forEach((label,i)=>{
+    const b=button('',()=>{
+     if(link.busy)return
+     link.send({op:'guess',id:s.id,pick:i})
+    },'answer'+(s.pick===i?' chosen':''))
+    b.append(node('b','0'+(i+1)),node('span',label))
+    b.disabled=s.pick!=null
+    box.append(b)
+   })
+  }
+  return
+ }
+ if(phase==='result'){
+  box.append(node('div',s.winner?s.winner+' 정답! +1점':'정답자 없음','tag'))
+  title(s.choices[s.answer])
+  tip(s.artist)
+ }else{
+  title('이 곡은 제외했어.')
+  tip('재생 불가 또는 중단 · 점수 변동 없음')
+ }
+ if(s.over){
+  if(!s.done)title('출제할 곡이 남지 않았어.')
+  else if(!ranking[0]?.score)title('게임 종료 · 득점자 없음')
+  else title('🏆 '+ranking.filter(p=>p.score===ranking[0].score).map(p=>p.name).join(' · '),'hit')
+ }
+ if(dj){
+  if(!s.over){
+   const next=button(phase==='skip'?'다른 곡 재생　▶':'다음 곡 재생　▶',()=>link.send({op:'next'}),'cta')
+   next.disabled=!ready
+   box.append(next)
+  }
+  box.append(button(s.over?'주제 다시 고르기':'대기실로 돌아가기',()=>link.send({op:'reset'}),s.over?'cta':''))
+ }
+}
+$('role').textContent=dj?'DJ　/　진행 전용':'PLAYER'
+try{
+ link=await connect('songquiz',Room,receive,say)
+ if(dj)setup()
+ render(true)
+}catch{warn('연결할 수 없어. DJ의 새 QR로 다시 들어와 줘.')}

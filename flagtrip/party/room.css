@@ -38,3 +38,5 @@ select,code{font-size:.83em}code{display:block;overflow-wrap:anywhere;margin:.6e
 .tv .split .people:has(.person:nth-child(6)) .person b{grid-column:1}
 .tv .split .people:has(.person:nth-child(6)) .person button{grid-row:1/3;grid-column:2}
 }
+#lang{padding:.4em;width:auto;background:#fff9ec;color:#093c52;font-size:14px}
+@media(max-width:600px){header{flex-wrap:wrap;font-size:14px}header #who{display:none}.tv h1{font-size:26px}.tv .panel h2{font-size:20px}}

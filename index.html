@@ -353,6 +353,8 @@
         function tt(k){ return (PORTAL_I18N[LANG]||PORTAL_I18N.ko)[k]; }
         // 게임 카드 번체중국어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_TW = {
+            songquiz:{title:"音樂搶答 — 30 秒猜歌（韓文）",desc:"由 DJ 選曲，掃碼加入，搶先用手機猜對歌名！"},
+            flagtrip:{title:"國旗特快車 — 國旗記憶遊戲",desc:"每秒一面，記住 10 面國旗，再從 25 面中找出看過的 5 面。分享同一組題目，或跟朋友在大螢幕上對戰。"},
             '감자특공대':'馬鈴薯特攻隊',
             animalface:{title:'動物臉診斷',desc:'一張照片，在手機上實測臉部468個點，從38種動物臉中找出你的那一種。還有相似藝人與表情GIF。照片不會離開你的裝置。支援 繁體中文/한국어/English/日本語',url:'https://game.cocy.io/animalface/tw/'},
             voicematch:{title:'聲音KTV VOICE MATCH',desc:'唱10秒就好！AI幫你找出音色最像的歌手。從NewJeans到Lim Young-woong共376組，錄音絕不離開手機。支援 繁體中文/한국어/English/日本語/Español/Indonesia',url:'https://game.cocy.io/voicematch/tw/'},
@@ -386,6 +388,8 @@
         };
         // 게임 카드 영어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_EN = {
+            songquiz:{title:"Music Buzzer — 30-Second Song Quiz (Korean)",desc:"Pick a theme, scan the QR code and race to name the tune on your phones."},
+            flagtrip:{title:"Flag Express — Flag Memory Game",desc:"Watch 10 flags flash by, then find 5 of them among 25. Challenge a friend or play together on the big screen."},
             animalface:{title:'Animal Face Reader',desc:'One photo, 468 facial points measured on your device — find your match among 38 animal faces, plus look-alike celebrities and expression GIFs. Photos never leave your phone.',url:'https://game.cocy.io/animalface/en/'},
             melodyecho:{title:'Melody Echo',desc:'Hear a melody, play it back on the keys — rhythm mode too. Adaptive ear-training level diagnosis'},
             wrongnote:{title:'Find the Wrong Note',desc:'Spot-the-difference for your ears! 5 daily rounds, ear-age diagnosis, emoji sharing'},
@@ -434,10 +438,10 @@
 
         // 카테고리 매핑 (URL 기반)
         const categories = {
-            multi: ['pockettable', 'arpg', 'spudsquad', 'pingtan', 'blackjack', 'connect4', 'gomoku', 'gostop', 'mahjong', 'ppingpae', 'enhance'],
+            multi: ['songquiz', 'flagtrip', 'pockettable', 'arpg', 'spudsquad', 'pingtan', 'blackjack', 'connect4', 'gomoku', 'gostop', 'mahjong', 'ppingpae', 'enhance'],
             board: ['pingtan', 'connect4', 'gomoku', 'ppingpae'],
             card: ['pockettable', 'blackjack', 'jokerrun', 'gostop', 'mahjong'],
-            puzzle: ['flagtrip', 'match3', 'sudoku', 'tileslider', 'blockpuzzle', 'minesweeper', 'blockblast'],
+            puzzle: ['songquiz', 'flagtrip', 'match3', 'sudoku', 'tileslider', 'blockpuzzle', 'minesweeper', 'blockblast'],
             arcade: ['stackeye', 'beasthunt', 'arpg', 'devinarok', 'spudsquad', 'snake', 'breakout', 'billiards3d', 'enhance', 'linerush', 'ladder'],
             tool: ['d2r', 'd2r-runewords', 'pikmin']
         };

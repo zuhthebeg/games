@@ -1,0 +1,80 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {catalog,select,deck} from './topics.mjs'
+import {Room} from './game.mjs'
+const songs=catalog(JSON.parse(readFileSync(new URL('../voicematch/catalog.json',import.meta.url))))
+test('themes intersect, not catalog ingestion year or artist gender',()=>{
+ const girls=select(songs,'걸그룹 노래')
+ assert.ok(girls.length>120)
+ for(const query of ['2010년대 걸그룹','2020년대 걸그룹']){
+  const list=select(songs,query)
+  assert.ok(list.length>25&&list.every(s=>girls.includes(s)))
+ }
+ assert.ok(!girls.some(s=>['akmu','abba'].includes(s.slug)))
+ const old=select(songs,'2000년대 노래')
+ assert.equal(old.length,30)
+ const both=select(songs,'2000년대 걸그룹 노래 틀어줘')
+ assert.ok(both.length>=10&&both.every(s=>girls.includes(s)&&old.includes(s)))
+ assert.ok(select(songs,'2000년대 발라드').length>=4)
+ assert.ok(select(songs,'소녀시대 노래').length>=4)
+ assert.deepEqual(select(songs,'2510년대 노래'),[])
+ assert.deepEqual(deck(girls.slice(0,3)),[])
+ const queue=deck(old)
+ assert.equal(new Set(queue.map(s=>s.vid)).size,queue.length)
+ for(const q of queue){
+  assert.equal(new Set(q.choices).size,4)
+  assert.equal(q.choices[q.answer],old.find(s=>s.vid===q.vid).title)
+ }
+})
+function start(){
+ const r=new Room()
+ for(const key of ['a','b'])r.command({op:'join',name:key},key,1)
+ r.command({op:'start',topic:'2000년대',queue:deck(select(songs,'2000년대'))},null,5)
+ assert.equal(r.phase,'loading')
+ return r
+}
+test('no phone receives DJ state, other guesses, or unrevealed answer',()=>{
+ const r=start()
+ assert.ok(r.command({op:'playing',id:1},'a',10))
+ r.command({op:'playing',id:1},null,10)
+ const {answer}=r.current
+ r.command({op:'guess',id:1,pick:(answer+1)%4},'a',20)
+ assert.ok(r.command({op:'guess',id:1,pick:answer},'a',21))
+ const view=r.view('b',22)
+ for(const k of ['queue','answer','vid','artist','current'])assert.ok(!(k in view))
+ assert.equal(view.pick,null)
+ assert.ok(view.people.every(p=>!('key' in p)&&!('pick' in p)))
+ assert.equal(view.choices.length,4)
+ const restored=Object.assign(new Room(),JSON.parse(JSON.stringify(r)))
+ restored.command({op:'guess',id:1,pick:answer},'b',23)
+ assert.equal(restored.phase,'result')
+ assert.equal(restored.winner,'b')
+ assert.equal(restored.people[1].score,1)
+ assert.ok(restored.command({op:'guess',id:1,pick:answer},'b',24))
+ assert.equal(restored.people[1].score,1)
+})
+test('timer starts on PLAYING, first answer wins, exact deadline is closed',()=>{
+ for(const delta of [29999,30000,32000]){
+  const r=start()
+  r.command({op:'playing',id:1},null,15000)
+  r.command({op:'guess',pick:r.current.answer,id:1},'a',15000+delta)
+  assert.equal(r.phase,'result')
+  assert.equal(r.people[0].score,delta<30000?1:0)
+ }
+})
+test('blocked track excluded, stale guess rejected, ten scored tracks end game',()=>{
+ const r=start()
+ r.tick(45006)
+ assert.equal(r.phase,'skip')
+ assert.equal(r.done,0)
+ for(let i=0;i<10;i++){
+  r.command({op:'next'},null,50000+i)
+  r.command({op:'playing',id:r.id},null,50000+i)
+  assert.ok(r.command({op:'guess',id:1,pick:0},'b',50000+i))
+  r.command({op:'guess',id:r.id,pick:r.current.answer},'a',50000+i)
+ }
+ assert.equal(r.view(null,51000).over,true)
+ assert.equal(r.people[0].score,10)
+ assert.ok(r.command({op:'next'},null,51001))
+})

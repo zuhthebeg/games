@@ -1,5 +1,19 @@
 [
   {
+    "title": "뮤직버저 · 30초 노래 맞히기",
+    "icon": "https://game.cocy.io/songquiz/icon.svg",
+    "url": "https://game.cocy.io/songquiz/",
+    "desc": "걸그룹부터 2000년대 발라드까지! DJ가 음악을 틀면 각자 폰으로 가장 먼저 제목을 맞혀 보세요.",
+    "platforms": [
+      "WEB"
+    ],
+    "languages": [
+      "🇰🇷"
+    ],
+    "category": "puzzle",
+    "registeredAt": 1797431372
+  },
+  {
     "title": "포켓 테이블 · 파티 홀덤",
     "icon": "https://game.cocy.io/pockettable/dealer.svg",
     "url": "https://game.cocy.io/pockettable/",
@@ -22,7 +36,9 @@
       "WEB"
     ],
     "languages": [
-      "🇰🇷"
+      "🇰🇷",
+      "🇺🇸",
+      "🇹🇼"
     ],
     "category": "puzzle",
     "registeredAt": 1797405791

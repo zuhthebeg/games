@@ -106,3 +106,10 @@ body[data-play] header{height:38px}
  .board{width:100%}
 }
 .party-link{display:block;padding:12px 0 0;color:#006b60;font-size:15px;font-weight:800}
+#lang{margin-left:auto;margin-right:6px;width:auto;min-height:36px;background:#123e52;color:#fff9ec;border:1px solid #fff5;border-radius:10px;font:700 14px system-ui;padding:5px 8px}
+main>#lang{display:block}
+html:lang(en) h1{font-size:clamp(32px,9.5vw,54px);letter-spacing:-.055em}
+html:lang(en) .row h2{font-size:clamp(16px,4.8vw,22px)}
+html:lang(en) .strip{padding-inline:10px;font-size:13px}
+html:lang(en) .strip b{font-size:14px}
+html:lang(zh) h1{letter-spacing:0}

@@ -59,7 +59,7 @@ export class Flags {
       if (c.Action === 'remove' && lobby) this.roster = this.roster.filter((q) => q.ID !== c.ID)
       if (c.Action === 'start' && lobby) {
         if (this.roster.length < 2 || this.roster.some((q) => !q.Ready || t - q.last > 7500))
-          return '두 명 이상 모두 준비해 주세요.'
+          return 'needReady'
         this.start(t)
       }
       if (c.Action === 'next' && this.phase === 'review') {
@@ -85,11 +85,11 @@ export class Flags {
       return
     }
     if (!p && c.Action === 'join') {
-      if (!lobby) return '이미 출발했어요. 다음 판에 탑승해 주세요.'
-      if (this.roster.length >= 8) return '만석이에요.'
-      if (!validName(c.Name)) return '별명은 1~8글자예요.'
+      if (!lobby) return 'late'
+      if (this.roster.length >= 8) return 'fullRoom'
+      if (!validName(c.Name)) return 'badName'
       if (this.roster.some((q) => q.Name.toLowerCase() === c.Name.trim().toLowerCase()))
-        return '이미 있는 별명이에요.'
+        return 'duplicate'
       this.roster.push({
         key,
         Name: c.Name.trim(),
@@ -125,7 +125,7 @@ export class Flags {
         a.some((i) => !Number.isInteger(i) || i < 0 || i > 24) ||
         (c.Action === 'submit' && a.length !== 5)
       )
-        return '선택을 다시 확인하세요.'
+        return 'invalid'
       p.picks = a
       p.seq = c.Seq
       p.Done = c.Action === 'submit'

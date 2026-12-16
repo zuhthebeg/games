@@ -1,0 +1,22 @@
+# 뮤직버저
+
+DJ: /songquiz/ → 방 만들기. 1–8 phones via QR or share. The DJ sees the
+official player (including its video title), so do not mirror that screen
+to contestants. Keep this tab open and visible. No media proxy or downloads.
+
+The browser reads ../voicematch/catalog.json on the DJ device. Genres are
+artist metadata, not per-song labels. Never infer release year from added
+or a YouTube upload date. Only known titles mapped by video ID are eligible
+for a decade; the 2010s/2020s sets currently focus on girl groups. IDs in
+groups.mjs override noisy display names. Review additions before tagging.
+Examples for era checks: [KARA](https://kara20th.com/history/2009/?lang=ko),
+[Brown Eyed Girls](https://www.melon.com/artist/detail.htm?artistId=181694),
+[KBS](https://www.youtube.com/watch?v=50PS92huw7s).
+
+The DJ tab keeps the deck and judges guesses in arrival order. Each phone
+gets only the public scores, its own selection, and the shuffled titles;
+the index and artist are released at settlement. Timer starts at the first
+PLAYING event. The DJ can discard an unavailable video without scoring.
+See [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference)
+and [player parameters](https://developers.google.com/youtube/player_parameters).
+Tests: node --test songquiz/*.test.mjs lib/party/*.test.mjs

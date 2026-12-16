@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#211637">
+<meta name="robots" content="noindex">
+<title>뮤직버저 · 대결</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<body>
+<header><a href="./">♫ 뮤직버저</a><span id="role"></span></header>
+<main>
+<div id="info" role="status">방에 연결 중…</div>
+<div id="error" role="alert"></div>
+<div id="lobby" class="columns" hidden>
+<section class="card">
+<div class="tag">01　/　초대</div>
+<img id="qr" alt="참가 QR">
+<button id="share">참가 링크 복사</button>
+<small>참가자들이 입장하면 DJ 화면은 혼자만 봐 줘.</small>
+</section>
+<section class="card">
+<label for="topic" class="tag">02　/　오늘의 주제</label>
+<input id="topic" maxlength="40" value="걸그룹 노래" placeholder="주제 또는 가수 이름">
+<div id="examples"></div>
+<p id="count" aria-live="polite">곡 목록 준비 중…</p>
+<button class="cta" id="start" disabled>첫 곡 재생　▶</button>
+<small id="note">플레이어 준비 중…</small>
+</section>
+</div>
+<form id="join" class="card" hidden><img src="icon.svg" alt="" width="88"><h2>무대에 오를 이름은?</h2><input id="name" placeholder="닉네임" required maxlength="8" autocomplete="off" aria-label="닉네임"><button class="cta">참가하기</button></form>
+<div id="stage" hidden>
+<div class="line"><b id="track"></b><strong id="time"></strong></div>
+<div id="media"></div>
+<div id="action"></div>
+</div>
+<div id="people"></div>
+</main>
+<script src="../lib/party/qr.js"></script><script type="module" src="room.js"></script>
+</body></html>
