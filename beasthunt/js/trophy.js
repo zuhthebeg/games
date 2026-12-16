@@ -11,6 +11,7 @@ export const TROPHIES = Object.freeze([
   { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
+  { id: 'halo', mon: 'ray', q: 'q28', shards: 3200, mats: { i_blade: 1, i_horn: 2, i_hide: 2 } },
 ]);
 export const NO_TROPHY = '';
 export const trophyById = (id) => TROPHIES.find((x) => x.id === id) || null;
@@ -61,6 +62,16 @@ function rod(g, a, b, r0, r1, m, sides = 5) {
 function dot(g, p, r, m) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); s.position.set(...p); s.name = 'trophy-piece'; g.add(s); return s; }
 
 const BUILD = {
+  halo(g,[h,rx,rz,dz]) {
+    const band=mat(0x153459,{metalness:.6});
+    for(const s of [-1,1]){
+      const light=mat(s<0?0x20edff:0xff477c,{emissive:s<0?0x047890:0x920041});
+      const eye=[s*rx,h+.02,dz+.48*rz];
+      rod(g,[0,h,dz+rz],eye,.008,.013,band);
+      dot(g,eye,.022,light);
+      for(let i=0;i<3;i++)rod(g,eye,[s*rx*(1.72-.21*i),h+.05+.031*i,dz-.09+.038*i],.016,.001,light);
+    }
+  },
   // Two bramble-boar tusks curling up at the temples from a leather band.
   tusks(g, [h, rx, rz, dz]) {
     const band = mat(0x5a3a22, { roughness: .9 }), ivory = mat(0xe9dcc0, { roughness: .45 });

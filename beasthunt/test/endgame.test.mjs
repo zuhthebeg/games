@@ -105,6 +105,6 @@ test('an elite sim is tougher, faster and pays stones on a win',()=>{
 test('co-op: elite quests resolve from the plan, partners send their plus, and the version moved',()=>{
  const coop=fs.readFileSync(new URL('../js/net/coop.js',import.meta.url),'utf8'),proto=fs.readFileSync(new URL('../js/net/protocol.js',import.meta.url),'utf8');
  assert.ok(!coop.includes('QUESTS.find(q=>q.id===plan.quest)'));assert.ok(coop.includes('questById(plan.quest)'));
- assert.ok(coop.includes('wp:')&&coop.includes('ap:'));assert.match(proto,/VERSION = 44;/);
+ assert.ok(coop.includes('wp:')&&coop.includes('ap:'));assert.match(proto,/VERSION = 45;/);
  const claims=fs.readFileSync(new URL('../js/net/claims.js',import.meta.url),'utf8');assert.ok(claims.includes('plusAtk(player.tier,player.plus)'));
 });

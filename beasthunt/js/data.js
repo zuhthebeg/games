@@ -416,6 +416,16 @@ MONSTERS.scorp = {
 };
 
 // An optional coda. q22 still opens elite hunts even on a pre-moth save.
+MONSTERS.ray = {
+  hp: 32100, scale: 1.15, speed: 6.7, turn: 2.15, dmg: 4.01, biome: 'abyss', proj: null, actor: 'GlassRay', loot: 'parts', fx: 'water',
+  dims: { h: 1.04, bw: 1.19, bh: .79, hz: 1.68, headZ: 1.8, tailLen: 4.2, tailN: 5, tailW: .22, legX: 2.77, legZ: -.2, armX: 2.1, armZ: 1.76,
+    sweepR: 5.45, projectileY: 1.2, legCoords: [[1,-.2],[-1,-.2],[1.38,-.35],[-1.38,-.35]] },
+  parts: { head: 1.28, body: .96, legs: 1, arms: 1.28, tail: 1.15 },
+  brk: { head: 1900, arms: 1900, tail: 1680, legs: 2450 },
+  atks: { refraction: 5, bite: 2, sweep: 1, charge: 1 },
+  atks2: { refraction: 6, bite: 1, sweep: 2, charge: 1.4 },
+  atkLabel: { bite:'ray_snap', sweep:'ray_spin', charge:'ray_glide' },
+};
 // Tide Atlas: 11.34 m includes the lighthouse; the animal itself stays reachable.
 MONSTERS.atlas = {
   hp: 32000, scale: 1.8, speed: 4.8, turn: 1.05, dmg: 4, biome: 'abyss', proj: null, actor: 'TideAtlas', loot: 'parts', fx: 'water',
@@ -492,6 +502,7 @@ export const QUESTS = Object.freeze([
   quest('q24', 'moth', 5, 5, 25600, 3.9, 1.12, 16800, 490, true),
   quest('q25', 'crane', 5, 5, 25700, 3.91, 1.12, 17100, 505, true),
   quest('q26', 'atlas', 5, 5, 32000, 4, 1.08, 19200, 570, true),
+  quest('q28', 'ray', 5, 5, 32100, 4.01, 1.08, 19400, 580, true),
 ]);
 // Old dusk repeats fold into the dawn quest of the same monster.
 export const RETIRED = Object.freeze({ q4: 'q1', q5: 'q2', q6: 'q3', q8: 'q7' });
@@ -535,7 +546,7 @@ export function sizeRules(size) {
 export const sizeClass = (s) => !Number.isFinite(s) ? '' : s >= SIZE.king ? 'king' : s <= SIZE.mini ? 'mini' : '';
 // Every monster has its own material prefix (2026-12-13): Maw, Mutant and Pumpkinhulk used to
 // share the beasts' b/f/e, so a Maw dropped Bramble hide. They now drop m/u/h.
-export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', stag: 'j', moth: 'y', crane: 'r', atlas: 't', scorp: 's' };
+export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', stag: 'j', moth: 'y', crane: 'r', ray: 'i', atlas: 't', scorp: 's' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 // Coop: the third party faint leaves that hunter down to watch the others; the fourth fails the hunt.
@@ -581,7 +592,7 @@ function partLoot(q, broke, rnd, p, out, add) {
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q23: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q27: 7, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q24: 15, q25: 15, q26: 15 });
+export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q23: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q27: 7, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q24: 15, q25: 15, q26: 15, q28: 15 });
 // Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
   if (q.stars) return q.stars;
@@ -641,6 +652,7 @@ export const ELEM_WEAK = Object.freeze({
   pangolin: { ice: 1.3, poison: 1.15, thunder: .8 },
   mammoth: { fire: 1.3, thunder: 1.15, ice: .8 },
   hydra: { ice: 1.3, poison: 1.15, fire: .8 },
+  ray: { ice: 1.35, thunder: 1.15, crystal: .7 },
   atlas: { thunder: 1.35, poison: 1.15, ice: .7 },
   crane: { ice: 1.35, thunder: 1.15, fire: .7 },
   moth: { fire: 1.35, thunder: 1.1, crystal: .75 },

@@ -590,3 +590,26 @@ Object.assign(D['zh-TW'], { spirit: '鬥志解放！', spirit_full: '鬥志已�
 Object.assign(D.ko, { potion_heal: '물약 회복' });
 Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
+
+// GlassRay: the two colours name the organs regardless of the hunter's viewpoint.
+Object.assign(D.ko,{
+ mon_ray:'유리너울',m_i:'유리너울',qs_q28:'해루귀의 등대가 심해의 가오리를 불렀다. 푸른빛, 붉은빛 순으로 장막이 접힌다. 한쪽 빛샘을 깨고 그쪽으로 피하라. 바닥에 내려앉으면 반격할 때다.',
+ a_refraction:'접히는 빛의 장막',a_ray_snap:'물결 입질',a_ray_spin:'비단꼬리 회전',a_ray_glide:'활공 돌진',
+ part_head_ray:'푸른빛샘',part_arms_ray:'붉은빛샘',part_tail_ray:'비단꼬리',part_legs_ray:'막날개',
+ brk_head_ray:'푸른 장막 소멸',brk_arms_ray:'붉은 장막 소멸',brk_tail_ray:'비단꼬리 절단',
+ n_i_hide:'유리너울 진주막',n_i_fang:'유리너울 빗살니',n_i_horn:'유리너울 푸른 렌즈',n_i_blade:'유리너울 붉은 렌즈',n_i_tail:'유리너울 비단술',n_i_gem:'유리너울 심해진주',tro_halo:'두빛 너울관'
+});
+Object.assign(D.en,{
+ mon_ray:'Glass Ray',m_i:'Glass Ray',qs_q28:'The Atlas beacon drew a ray from the depths. Blue folds inward first, then red. Break a lamp and dodge to that side. Strike when the ray settles.',
+ a_refraction:'Folding veils',a_ray_snap:'Ripple bite',a_ray_spin:'Silk sweep',a_ray_glide:'Glide rush',
+ part_head_ray:'Blue lamp',part_arms_ray:'Red lamp',part_tail_ray:'Silk tail',part_legs_ray:'Fins',
+ brk_head_ray:'Blue veil extinguished',brk_arms_ray:'Red veil extinguished',brk_tail_ray:'Silk tail severed',
+ n_i_hide:'Ray Nacre',n_i_fang:'Ray Comb',n_i_horn:'Blue Lens',n_i_blade:'Red Lens',n_i_tail:'Ray Tassel',n_i_gem:'Abyss Pearl',tro_halo:'Twinlight diadem'
+});
+Object.assign(D['zh-TW'],{
+ mon_ray:'琉璃魟',m_i:'琉璃魟',qs_q28:'海樓龜的燈塔引來深海巨魟。藍幕先收，紅幕隨後。擊碎一側的光腺，往該側閃避。趁牠落地喘息時反擊。',
+ a_refraction:'折光雙幕',a_ray_snap:'波紋咬擊',a_ray_spin:'絲尾迴旋',a_ray_glide:'滑翔衝撞',
+ part_head_ray:'藍光腺',part_arms_ray:'紅光腺',part_tail_ray:'絲尾',part_legs_ray:'翼鰭',
+ brk_head_ray:'藍幕消散',brk_arms_ray:'紅幕消散',brk_tail_ray:'絲尾切斷',
+ n_i_hide:'琉璃魟珠膜',n_i_fang:'琉璃魟梳齒',n_i_horn:'藍色透鏡',n_i_blade:'紅色透鏡',n_i_tail:'琉璃魟絲穗',n_i_gem:'深海珍珠',tro_halo:'雙光冠'
+});
