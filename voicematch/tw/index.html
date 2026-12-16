@@ -391,9 +391,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 .xpromo .go{flex:0 0 auto;font-size:15px;font-weight:800;color:var(--lime)}
 .xpromo + .xpromo{margin-top:10px}
     </style>
-    <!-- 크로스 프로모 — 같은 "내 얼굴/목소리로 나를 재본다" 결이라 이탈이 아니라 회유에 가깝다 -->
-    <a class="xpromo" id="xpromo" href="https://game.cocy.io/animalface/" target="_blank" rel="noopener">
-      <img src="https://game.cocy.io/animalface/icon.svg" alt="" width="40" height="40">
+    <!-- Music Buzzer -->
+    <a class="xpromo" id="xpromo" href="https://game.cocy.io/songquiz/" target="_blank" rel="noopener">
+      <img src="https://game.cocy.io/songquiz/icon.svg" alt="" width="40" height="40">
       <span><b id="xpromo-t"></b><em id="xpromo-s"></em></span>
       <span class="go">→</span>
     </a>
@@ -505,7 +505,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </section>
 </div>
 <canvas id="card" width="720" height="900"></canvas>
-<script src="/voicematch/i18n.js?v=20261217r16"></script>
+<script src="/voicematch/i18n.js?v=20261217r17"></script>
 <script>
 const $=id=>document.getElementById(id);
 // One placement per document. Enable after the AdSense section exclusion is live.
@@ -649,9 +649,7 @@ function applyLang(){
   // 발자국은 ko/en/tw만 있다. ja·es·id·pt는 영어로 보낸다.
   $('xpromo2').href='https://page.cocy.io/footprints/'
     + ({en:'en/',ja:'en/',tw:'tw/',es:'en/',id:'en/',pt:'en/'}[LANG]||'');
-  // 동물상 판독기는 ko/en/ja/tw만 있다. es·id는 영어로 보낸다(없는 로케일로 링크하면 404).
-  $('xpromo').href='https://game.cocy.io/animalface/'
-    + ({en:'en/',ja:'ja/',tw:'tw/',es:'en/',id:'en/',pt:'en/'}[LANG]||'');
+  $('xpromo').href='https://game.cocy.io/songquiz/?lang='+(LANG==='ko'?'ko':LANG==='tw'?'zh-TW':'en');
   $('t-lyric').innerHTML=t('lyric');
   $('t-tipfirst').textContent=t('tipFirst');
   $('ana-t').textContent=t('judging');

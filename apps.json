@@ -1,5 +1,19 @@
 [
   {
+    "title": "파티 블랙잭",
+    "icon": "https://game.cocy.io/party21/moon.svg",
+    "url": "https://game.cocy.io/party21/",
+    "desc": "TV 속 달토끼 딜러와 21점 대결! 각자 폰으로 한 장 더 받을지 결정해요.",
+    "platforms": [
+      "WEB"
+    ],
+    "languages": [
+      "🇰🇷"
+    ],
+    "category": "card",
+    "registeredAt": 1797461584
+  },
+  {
     "title": "뮤직버저 · 30초 노래 맞히기",
     "icon": "https://game.cocy.io/songquiz/icon.svg",
     "url": "https://game.cocy.io/songquiz/",
@@ -8,7 +22,9 @@
       "WEB"
     ],
     "languages": [
-      "🇰🇷"
+      "🇰🇷",
+      "🇺🇸",
+      "🇹🇼"
     ],
     "category": "puzzle",
     "registeredAt": 1797431372

@@ -53,3 +53,9 @@ small{color:var(--muted);display:block;margin-top:12px}
 #lobby .card{min-width:0}
 @media(min-width:701px){#lobby .card{padding:20px}#lobby{gap:14px;grid-template-columns:1fr 1.45fr}}
 @media(max-width:390px){#shelves button{font-size:13px}#examples button{font-size:12px;padding:5px 9px}}
+header{flex-wrap:wrap}
+#lang{background:#2a1e41;border:1px solid var(--rim);border-radius:12px;padding:8px;color:inherit;font:600 14px system-ui}
+html:lang(en) h1{font-size:clamp(40px,6vw,74px);letter-spacing:-.055em}
+html:lang(en) #shelves{grid-template-columns:repeat(3,minmax(0,1fr))}
+html:lang(en) #shelves button{font-size:13px}
+@media(max-width:450px){header{font-size:11px;letter-spacing:0;gap:5px}#lang{max-width:99px}}

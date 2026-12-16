@@ -363,7 +363,7 @@
         function tt(k){ return (PORTAL_I18N[LANG]||PORTAL_I18N.ko)[k]; }
         // 게임 카드 번체중국어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_TW = {
-            songquiz:{title:"音樂搶答 — 30 秒猜歌（韓文）",desc:"由 DJ 選曲，掃碼加入，搶先用手機猜對歌名！"},
+            songquiz:{title:"音樂搶答 — 30 秒猜歌",desc:"由 DJ 選曲，掃碼加入，搶先用手機猜對歌名！"},
             flagtrip:{title:"國旗特快車 — 國旗記憶遊戲",desc:"每秒一面，記住 10 面國旗，再從 25 面中找出看過的 5 面。分享同一組題目，或跟朋友在大螢幕上對戰。"},
             '감자특공대':'馬鈴薯特攻隊',
             animalface:{title:'動物臉診斷',desc:'一張照片，在手機上實測臉部468個點，從38種動物臉中找出你的那一種。還有相似藝人與表情GIF。照片不會離開你的裝置。支援 繁體中文/한국어/English/日本語',url:'https://game.cocy.io/animalface/tw/'},
@@ -398,7 +398,7 @@
         };
         // 게임 카드 영어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_EN = {
-            songquiz:{title:"Music Buzzer — 30-Second Song Quiz (Korean)",desc:"Pick a theme, scan the QR code and race to name the tune on your phones."},
+            songquiz:{title:"Music Buzzer — 30-Second Song Quiz",desc:"Pick a theme, scan the QR code and race to name the tune on your phones."},
             flagtrip:{title:"Flag Express — Flag Memory Game",desc:"Watch 10 flags flash by, then find 5 of them among 25. Challenge a friend or play together on the big screen."},
             animalface:{title:'Animal Face Reader',desc:'One photo, 468 facial points measured on your device — find your match among 38 animal faces, plus look-alike celebrities and expression GIFs. Photos never leave your phone.',url:'https://game.cocy.io/animalface/en/'},
             melodyecho:{title:'Melody Echo',desc:'Hear a melody, play it back on the keys — rhythm mode too. Adaptive ear-training level diagnosis'},
@@ -432,6 +432,7 @@
         };
         function appText(app){
             const gid=getGameId(app.url);
+            if(gid==='party21'){const [title,,desc]=partyGames[gid][LANG]||partyGames[gid].ko;return {title,desc};}
             if(LANG==='zh-TW'){ const tw=GAME_TW[gid]; if(tw) return tw; }
             if(LANG==='en'){ const en=GAME_EN[gid]; if(en) return en; }
             return { title:app.title, desc:app.desc };
@@ -455,8 +456,9 @@
         // 카테고리 매핑 (URL 기반)
         const partyGames = {
             flagtrip: {path:'/flagtrip/party/', ko:['국기특급','TV · 2~8명','함께 국기를 외우고 각자 폰에서 기억나는 국기를 찾아.'],en:['Flag Express','TV · 2–8 players','Memorize flags on TV, then pick the ones you saw on your phone.'],'zh-TW':['國旗特快車','大螢幕 · 2–8 人','一起看大螢幕記國旗，再用手機選出看過的旗子。']},
+            party21: {path:'/party21/',ko:['파티 블랙잭','TV · 1~8명','달토끼와 21점 대결! 각자 폰으로 한 장 더 받을지 결정해요.'],en:['Party Blackjack','TV · 1–8 players · KO','Beat the rabbit dealer. Hit or stand on your phone over five rounds.'],'zh-TW':['派對 21 點','大螢幕 · 1–8 人 · 韓文','和月兔莊家比 21 點！用手機決定要牌或停牌。']},
             pockettable: {path:'/pockettable/',ko:['포켓 테이블','TV · 2~8명','공용 카드는 TV에, 내 패는 폰에. 마지막 한 명까지 홀덤 대결!'],en:['Pocket Table','TV · 2–8 players · KO','Community cards on TV, private hands on phones. Last player standing wins.'],'zh-TW':['口袋牌桌','大螢幕 · 2–8 人 · 韓文','公牌看大螢幕，底牌看手機。德州撲克淘汰賽！']},
-            songquiz: {path:'/songquiz/',dj:true,ko:['뮤직버저','음악 · 1~8명','DJ도 폰으로 참가해. 제목이 보일 수 있으니 재생 화면 대신 각자 폰을 봐!'],en:['Music Buzzer','Music · 1–8 players · KO','The DJ can play too! Look at your phones, not the video title.'],'zh-TW':['音樂搶答','音樂 · 1–8 人 · 韓文','DJ 也能參加！別看影片標題，聽音樂用手機搶答。']}
+            songquiz: {path:'/songquiz/',dj:true,ko:['뮤직버저','음악 · 1~8명','DJ도 폰으로 참가해. 제목이 보일 수 있으니 재생 화면 대신 각자 폰을 봐!'],en:['Music Buzzer','Music · 1–8 players','The DJ can play too! Look at your phones, not the video title.'],'zh-TW':['音樂搶答','音樂 · 1–8 人','DJ 也能參加！別看影片標題，聽音樂用手機搶答。']}
         };
         function partyCard(id,icon) {
             const game=partyGames[id];
@@ -471,9 +473,9 @@
         }
         const categories = {
             tv: Object.keys(partyGames),
-            multi: ['songquiz', 'flagtrip', 'pockettable', 'arpg', 'spudsquad', 'pingtan', 'blackjack', 'connect4', 'gomoku', 'gostop', 'mahjong', 'ppingpae', 'enhance'],
+            multi: ['songquiz', 'flagtrip', 'pockettable', 'party21', 'arpg', 'spudsquad', 'pingtan', 'blackjack', 'connect4', 'gomoku', 'gostop', 'mahjong', 'ppingpae', 'enhance'],
             board: ['pingtan', 'connect4', 'gomoku', 'ppingpae'],
-            card: ['pockettable', 'blackjack', 'jokerrun', 'gostop', 'mahjong'],
+            card: ['party21', 'pockettable', 'blackjack', 'jokerrun', 'gostop', 'mahjong'],
             puzzle: ['songquiz', 'flagtrip', 'match3', 'sudoku', 'tileslider', 'blockpuzzle', 'minesweeper', 'blockblast'],
             arcade: ['stackeye', 'beasthunt', 'arpg', 'devinarok', 'spudsquad', 'snake', 'breakout', 'billiards3d', 'enhance', 'linerush', 'ladder'],
             tool: ['d2r', 'd2r-runewords', 'pikmin']

@@ -82,8 +82,17 @@ export class Room{
    this.queue=c.queue
    this.goal=Math.min(10,this.queue.length)
    this.topic=c.topic
+   this.halftime=c.halftime===true
   }else if(c.op==='next'&&['result','skip'].includes(this.phase)){
    if(!this.queue.length||this.done>=this.goal)return '게임 종료'
+   if(this.halftime&&this.done===5&&this.phase==='result'){
+    this.halftime=false
+    this.phase='break'
+    this.rev++
+    return
+   }
+  }else if(c.op==='resume'&&this.phase==='break'&&c.id===this.id){
+   // Only the DJ screen can proceed after the intermission.
   }else if(c.id===this.id&&c.op==='playing'&&this.phase==='loading'){
    this.phase='play'
    this.until=t+30000

@@ -1,11 +1,14 @@
+import {t,canonical,choose,relay} from './page.mjs?v=4'
+import {initBreak} from './break.mjs?v=4'
 import {connect} from '../lib/party/link.js?v=lang2'
 import {catalog,select,deck,shelves,priority} from './topics.mjs?v=3'
-import {Room} from './game.mjs?v=2'
+import {Room} from './game.mjs?v=4'
 
 const $=id=>document.getElementById(id)
 const dj=!location.hash.startsWith('#p=')
+let finishBreak,breakId=-1,manualResume=false
 const say=msg=>{$('info').textContent=msg}
-const warn=msg=>{$('error').textContent=msg}
+const warn=msg=>{$('error').textContent=t(msg)}
 let link,state,tracks,ready=false,current=null,previous=''
 function node(tag,text,cls=''){
  const el=document.createElement(tag)
@@ -19,7 +22,7 @@ function button(text,fn,cls=''){
  return b
 }
 function pool(){
- return tracks?select(tracks,$('topic').value):[]
+ return tracks?select(tracks,canonical($('topic').value)):[]
 }
 function update(){
  if(!tracks)return
@@ -27,36 +30,36 @@ function update(){
  const featured=songs.filter(s=>priority(s)>0).length
  for(const item of $('examples').children)item.setAttribute('aria-pressed',String(item.textContent===$('topic').value.trim()))
  const count=state?.people.filter(p=>p.online).length||0
- const mix=featured===n?'':featured>=10?' · 대표곡 우선':' · 수록곡 포함'
- $('count').textContent=n<4?'4곡 이상 있어야 해. 다른 주제나 가수 이름을 골라 봐.':n+'곡 중 '+Math.min(10,n)+'문제'+mix+' · '+count+'/8명 참가'
+ const mix=featured===n?'':t(featured>=10?' · 대표곡 우선':' · 수록곡 포함')
+ $('count').textContent=n<4?t('4곡 이상 있어야 해. 다른 주제나 가수 이름을 골라 봐.'):choose(n+'곡 중 '+Math.min(10,n)+'문제'+mix+' · '+count+'/8명 참가',Math.min(10,n)+' of '+n+' songs'+mix+' · '+count+'/8 players',n+' 首選 '+Math.min(10,n)+' 題'+mix+' · '+count+'/8 人')
  $('start').disabled= !ready||n<4||!count
- if(ready)$('note').textContent=count?'재생 중엔 이 탭을 열어 둬.':'폰으로 한 명 이상 입장하면 시작해.'
+ if(ready)$('note').textContent=count?t('재생 중엔 이 탭을 열어 둬.'):t('폰으로 한 명 이상 입장하면 시작해.')
 }
 function setup(){
  $('qr').src=link.qr
  $('topic').oninput=update
  function browse(name){
-  for(const tab of $('shelves').children)tab.setAttribute('aria-pressed',String(tab.textContent===name))
-  $('examples').replaceChildren(...shelves[name].map(topic=>button(topic,()=>{
-   $('topic').value=topic
+  for(const tab of $('shelves').children)tab.setAttribute('aria-pressed',String(tab.textContent===t(name)))
+  $('examples').replaceChildren(...shelves[name].map(topic=>button(t(topic),()=>{
+   $('topic').value=t(topic)
    update()
   })))
   update()
  }
- for(const name of Object.keys(shelves))$('shelves').append(button(name,()=>browse(name)))
+ for(const name of Object.keys(shelves))$('shelves').append(button(t(name),()=>browse(name)))
  browse('추천')
  fetch('../voicematch/catalog.json').then(r=>r.json()).then(data=>{
   tracks=catalog(data)
   update()
- }).catch(()=>warn('곡 목록을 못 불러왔어. 새로고침해 줘.'))
+ }).catch(()=>warn(t('곡 목록을 못 불러왔어. 새로고침해 줘.')))
  const api=document.createElement('script')
- const fail=()=>{$('note').textContent='YouTube 연결을 확인하고 새로고침해 줘.'}
+ const fail=()=>{$('note').textContent=t('YouTube 연결을 확인하고 새로고침해 줘.')}
  window.onYouTubeIframeAPIReady=()=>{ready=true;update();render(true)}
  api.src='https://www.youtube.com/iframe_api'
  api.onerror=fail
  document.head.append(api)
  setTimeout(()=>{if(!ready)fail()},12000)
- $('start').onclick=()=>{warn('');link.send({op:'start',topic:$('topic').value.trim(),queue:deck(pool())})}
+ $('start').onclick=()=>{warn('');link.send({op:'start',topic:canonical($('topic').value),halftime:true,queue:deck(pool())})}
 }
 function stop(){
  const old=current
@@ -86,7 +89,7 @@ function play({id,vid}){
    playerVars:{origin:location.origin,playsinline:1,autoplay:1,end:30},
    events:{
     onReady:e=>{if(valid())e.target.playVideo()},
-    onAutoplayBlocked:()=>{if(valid())warn('위 플레이어의 재생 버튼을 직접 눌러 줘.')},
+    onAutoplayBlocked:()=>{if(valid())warn(t('위 플레이어의 재생 버튼을 직접 눌러 줘.'))},
     onError:cancel,
     onStateChange:e=>{
      if(!valid())return
@@ -124,14 +127,15 @@ function render(force=false){
  $('time').textContent=active?s.seconds+'s':''
  if(!force&&previous===stamp)return
  previous=stamp
+ $('lang').hidden=phase!=='lobby'
  $('lobby').hidden=!(dj&&phase==='lobby')
  $('join').hidden=dj||!!s.me||phase!=='lobby'
  $('stage').hidden=phase==='lobby'&&(dj||!s.me)
  const canAssign=dj&&phase==='lobby'
  const remote=s.people.find(p=>p.remote&&p.online)
- $('role').textContent=dj?'DJ　/　음악 재생':s.remote?'DJ　/　참가 중':'PLAYER'
+ $('role').textContent=dj?t('DJ　/　음악 재생'):s.remote?t('DJ　/　참가 중'):'PLAYER'
  $('remoteHint').hidden=!canAssign||!s.people.length
- $('remoteHint').textContent=remote?'DJ 폰: '+remote.name+' · 첫 곡은 3초 뒤 재생, 다음 곡부터 폰으로 진행':'DJ 폰 지정 · 이름을 누르면 그 폰으로 다음 곡도 넘길 수 있어.'
+ $('remoteHint').textContent=remote?choose('DJ 폰: '+remote.name+' · 첫 곡은 3초 뒤 재생, 다음 곡부터 폰으로 진행','DJ: '+remote.name+' · First song after 3s, then advance by phone.','DJ：'+remote.name+' · 第一首倒數 3 秒，之後用手機切歌。'):t('DJ 폰 지정 · 이름을 누르면 그 폰으로 다음 곡도 넘길 수 있어.')
  $('people').replaceChildren()
  const ranking=[...s.people].sort((a,b)=>b.score-a.score)
  for(const p of ranking){
@@ -140,7 +144,7 @@ function render(force=false){
   if(canAssign){
    item.disabled=!p.online
    item.setAttribute('aria-pressed',String(p.remote))
-  }else item.append(node('b',p.score+'점'))
+  }else item.append(node('b',p.score+choose('점',' pt',' 分')))
   $('people').append(item)
  }
  if(phase==='lobby'&&dj){update();return}
@@ -148,31 +152,44 @@ function render(force=false){
  box.replaceChildren()
  const title=(txt,cls)=>box.append(node('h2',txt,cls))
  const tip=txt=>box.append(node('p',txt))
- $('track').textContent=phase==='lobby'?'참가 완료':s.topic+'　'+(s.done+(phase==='result'||s.over?0:1))+' / '+s.goal
- if(!dj&&!s.me){title('이미 시작한 게임이야');tip('다음 게임에서 참가해 줘.');return}
- if(phase==='count'){
-  title('잠시 후 첫 곡이 시작돼!')
-  tip('곡명이 나올 수 있으니 이제 각자 폰을 봐 줘.')
+ $('track').textContent=phase==='lobby'?t('참가 완료'):t(s.topic)+'　'+(s.done+(phase==='result'||s.over?0:1))+' / '+s.goal
+ if(!dj&&!s.me){title(t('이미 시작한 게임이야'));tip(t('다음 게임에서 참가해 줘.'));return}
+ if(phase==='break'){
+  $('track').textContent=t(s.topic)+'　5 / '+s.goal
+  title(t('잠시 후 다음 곡이 시작돼요.'))
+  if(dj&&breakId!==s.id){
+   breakId=s.id
+   const resume=()=>{if(state.phase==='break'&&state.id===s.id)link.send({op:'resume',id:s.id})}
+   // A reload cannot restore an ongoing ad. Do not request it twice.
+   if(!ready)manualResume=true
+   else finishBreak(resume)
+  }
+  if(dj&&manualResume&&ready)box.append(button(t('다음 곡 재생　▶'),()=>{manualResume=false;link.send({op:'resume',id:s.id})},'cta'))
   return
  }
- if(phase==='lobby'&&s.remote){title('DJ도 같이 플레이!');tip('첫 곡은 재생 기기에서 시작해. 정답이 공개되면 이 폰으로 다음 곡을 틀 수 있어.');return}
- if(phase==='lobby'){title(s.me+'님, 준비 완료!');tip('음악이 들리면 제목을 골라. 한 곡에 한 번, 첫 정답만 1점이야.');return}
+ if(phase==='count'){
+  title(t('잠시 후 첫 곡이 시작돼!'))
+  tip(t('곡명이 나올 수 있으니 이제 각자 폰을 봐 줘.'))
+  return
+ }
+ if(phase==='lobby'&&s.remote){title(t('DJ도 같이 플레이!'));tip(t('첫 곡은 재생 기기에서 시작해. 정답이 공개되면 이 폰으로 다음 곡을 틀 수 있어.'));return}
+ if(phase==='lobby'){title(choose(s.me+'님, 준비 완료!',s.me+', ready!',s.me+'，準備好了！'));tip(t('음악이 들리면 제목을 골라. 한 곡에 한 번, 첫 정답만 1점이야.'));return}
  if(active||waiting){
   if(dj){
-   if(waiting)tip('음악이 시작되지 않으면 플레이어에서 ▶를 눌러 줘.')
-   else tip('참가자들이 제목을 고르고 있어.')
-   box.append(button('이 곡 제외',abort))
+   if(waiting)tip(t('음악이 시작되지 않으면 플레이어에서 ▶를 눌러 줘.'))
+   else tip(t('참가자들이 제목을 고르고 있어.'))
+   box.append(button(t('이 곡 제외'),abort))
    if(!current){
     // A refreshed DJ tab cannot resume a partially heard question.
     if(active||!ready){link.send({op:'skip',id:s.id});return}
     play(s)
    }
   }else if(waiting){
-   title('귀 기울여 봐…')
-   if(s.remote)tip('소리가 안 나면 재생 기기의 ▶ 버튼을 확인해 줘.')
+   title(t('귀 기울여 봐…'))
+   if(s.remote)tip(t('소리가 안 나면 재생 기기의 ▶ 버튼을 확인해 줘.'))
   }
   else{
-   title(s.pick==null?'지금 나오는 노래는?':'아쉽다! 다른 친구의 차례야.')
+   title(s.pick==null?t('지금 나오는 노래는?'):t('아쉽다! 다른 친구의 차례야.'))
    s.choices.forEach((label,i)=>{
     const b=button('',()=>{
      if(link.busy)return
@@ -186,20 +203,20 @@ function render(force=false){
   return
  }
  if(phase==='result'){
-  box.append(node('div',s.winner?s.winner+' 정답! +1점':'정답자 없음','tag'))
+  box.append(node('div',s.winner?s.winner+choose(' 정답! +1점',' got it! +1',' 答對了！+1 分'):t('정답자 없음'),'tag'))
   title(s.choices[s.answer])
   tip(s.artist)
  }else{
-  title('이 곡은 제외했어.')
-  tip('재생 불가 또는 중단 · 점수 변동 없음')
+  title(t('이 곡은 제외했어.'))
+  tip(t('재생 불가 또는 중단 · 점수 변동 없음'))
  }
  if(s.over){
-  if(!s.done)title('출제할 곡이 남지 않았어.')
-  else if(!ranking[0]?.score)title('게임 종료 · 득점자 없음')
+  if(!s.done)title(t('출제할 곡이 남지 않았어.'))
+  else if(!ranking[0]?.score)title(t('게임 종료 · 득점자 없음'))
   else title('🏆 '+ranking.filter(p=>p.score===ranking[0].score).map(p=>p.name).join(' · '),'hit')
  }
  if(!dj&&s.remote&&!s.over){
-  const next=button(phase==='skip'?'다른 곡 재생　▶':'다음 곡 재생　▶',()=>{
+  const next=button(phase==='skip'?t('다른 곡 재생　▶'):t('다음 곡 재생　▶'),()=>{
    if(!link.busy&&link.send({op:'next',id:s.id}))next.disabled=true
   },'cta')
   next.id='advance'
@@ -207,16 +224,16 @@ function render(force=false){
  }
  if(dj){
   if(!s.over){
-   const next=button(phase==='skip'?'다른 곡 재생　▶':'다음 곡 재생　▶',()=>link.send({op:'next'}),'cta')
+   const next=button(phase==='skip'?t('다른 곡 재생　▶'):t('다음 곡 재생　▶'),()=>link.send({op:'next'}),'cta')
    next.disabled=!ready
    box.append(next)
   }
-  box.append(button(s.over?'주제 다시 고르기':'대기실로 돌아가기',()=>link.send({op:'reset'}),s.over?'cta':''))
+  box.append(button(s.over?t('주제 다시 고르기'):t('대기실로 돌아가기'),()=>link.send({op:'reset'}),s.over?'cta':''))
  }
 }
-$('role').textContent=dj?'DJ　/　진행 전용':'PLAYER'
+$('role').textContent=dj?t('DJ　/　진행 전용'):'PLAYER'
 try{
- link=await connect('songquiz',Room,receive,say)
- if(dj)setup()
+ link=await connect('songquiz',Room,receive,say,relay)
+ if(dj){finishBreak=initBreak();setup()}
  render(true)
-}catch{warn('연결할 수 없어. DJ의 새 QR로 다시 들어와 줘.')}
+}catch{warn(t('연결할 수 없어. DJ의 새 QR로 다시 들어와 줘.'))}
