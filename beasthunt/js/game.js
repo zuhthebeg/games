@@ -1,31 +1,31 @@
-import { ComboHUD } from './combo-hud.js?v=20261215bh73';
+import { ComboHUD } from './combo-hud.js?v=20261216bh73';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261215bh72';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh73';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261215bh72';
+import { VERSION } from './net/protocol.js?v=20261216bh73';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261215bh72';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh73';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261215bh72';
-import { hammerSwingAt } from './hammer-timing.js?v=20261215bh72';
-import { lanceTipPair } from './lance-motion.js?v=20261215bh72';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh73';
+import { hammerSwingAt } from './hammer-timing.js?v=20261216bh73';
+import { lanceTipPair } from './lance-motion.js?v=20261216bh73';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261215bh72';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261215bh72';
+import { GSSoundView } from './gs-sound.js?v=20261216bh73';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh73';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261215bh72';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh73';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261215bh72';
-import { pickWeather, applyWeather } from './weather.js?v=20261215bh72';
-import { wornDye } from './dye.js?v=20261215bh72';
-import { PetSoundView } from './pet-sound.js?v=20261215bh72';
-import { PetView } from './pet-view.js?v=20261215bh72';
-import { PillarView } from './pillar-view.js?v=20261215bh72';
-import { pillarSpots } from './pillars.js?v=20261215bh72';
+import { ElemFx } from './elem-fx.js?v=20261216bh73';
+import { pickWeather, applyWeather } from './weather.js?v=20261216bh73';
+import { wornDye } from './dye.js?v=20261216bh73';
+import { PetSoundView } from './pet-sound.js?v=20261216bh73';
+import { PetView } from './pet-view.js?v=20261216bh73';
+import { PillarView } from './pillar-view.js?v=20261216bh73';
+import { pillarSpots } from './pillars.js?v=20261216bh73';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -61,6 +61,13 @@ const PROJ_COL = { fire: 0xff8a2a, ice: 0xa8ecff, web: 0xf2f7e6, feather: 0xd2ec
 const ZONE_COL = { pool: 0x58ff2e, bomb: 0x7fd4ff, rain: 0xffe08a, quake: 0xd8a860, ring: 0xfff2b0 };
 
 export class Hunt {
+  // Every weapon and remote effect uses the same camera feedback channels.
+  get shake(){return this._shake??0;}
+  set shake(value){this._shake=this.reducedMotion?0:value;}
+  get fovPunch(){return this._fovPunch??0;}
+  set fovPunch(value){this._fovPunch=this.reducedMotion?0:value;}
+  get impactStop(){return this._impactStop??0;}
+  set impactStop(value){this._impactStop=this.reducedMotion?0:value;}
   constructor(renderer, quest, save, ui, input, onEnd, session = null, practice = null) {
     this.reducedMotion = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     this.r = renderer; this.q = quest; this.save = save; this.ui = ui; this.in = input; this.onEnd = onEnd;
@@ -70,7 +77,7 @@ export class Hunt {
     // quest.size is this hunt's monster size (main.js rolls one per solo hunt; coop brings the plan's); ?debug=1&size= forces one.
     const forced = /[?&]debug=1/.test(location.search) ? Number(/[?&]size=([\d.]+)/.exec(location.search)?.[1]) : NaN;
     this.sim = practice?.sim || session?.sim || new Sim(forced > 0 ? { ...quest, size: forced } : quest, save, crypto.getRandomValues(new Uint32Array(1))[0]);
-    this.localId = this.sim.players[0].id; this.comboHud = new ComboHUD(document.getElementById("hud"),this.localId);
+    this.localId = this.sim.players[0].id; this.comboHud = new ComboHUD(globalThis.document?.getElementById?.("hud"),this.localId);
     this.gsSound = new GSSoundView(sfx,stopSfx); this.weaponSound = new WeaponSoundView(sfx); if(['gs','hm','ln'].includes(this.p.weapon))void preloadGS(); else void preloadWeapon(this.p.weapon);
     void preloadMonster(quest.mon); void preloadSkills(); void preloadActions(); if (save.pet) void preloadPet(save.pet);
     this.petSound = new PetSoundView(sfx, preloadPet);

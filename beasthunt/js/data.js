@@ -137,7 +137,7 @@ WTYPES.bow.rollshot={shot:true,rollshot:true,dur:.62,h0:.16,h1:.16,mv:1.05};
 WTYPES.hm.spinHit={dur:.35,h0:0,h1:.01,mv:.25,reach:3.7,arc:Math.PI*2};
 export const shellCapacity = p => Math.max(2,Math.min(4,2+Math.floor(((p?.tier||1)-1)/3)));
 // Wire identity of a hunter's current move: 'heavy', the hammer's 'bat', or 'light:N'.
-export const moveIdOf = p => p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -2 ? 'bat' : p.combo < 0 ? 'heavy' : 'light:' + p.combo;
+export const moveIdOf = p => p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -2 ? 'bat' : p.combo < 0 ? 'heavy' : 'light:' + p.combo;
 // The move a wire id names for a weapon (null when it names none).
 export function moveOf(W, id) {
   if (id === 'rollshot') return W?.rollshot || null;

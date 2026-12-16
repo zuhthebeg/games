@@ -1,7 +1,7 @@
 // Daily bounties (2026-12-15): three hunts a day, each with a twist, for a bonus on top of the
 // quest reward. Pure rules: the day key and the open quests in, the bounties out. The save
-// keeps only the day and which of the three were paid (save.bty), added on the first payout.
-import { MONSTERS, PREFIX, WTYPES, TIME_LIMIT, lootTable } from './data.js?v=20261215bh72';
+// keeps the day, paid slots and the quest pool used to assign those slots (save.bty).
+import { MONSTERS, PREFIX, WTYPES, TIME_LIMIT, lootTable } from './data.js?v=20261216bh73';
 
 export const BOUNTY = Object.freeze({ n: 3, fast: Math.round(TIME_LIMIT * .7), topples: 2, parts: 2, pay: .8 });
 const KINDS = ['fast', 'topple', 'weapon', 'parts'];
@@ -39,6 +39,16 @@ export function dailyBounties(day, open) {
   }
   return picks;
 }
+// Freeze the pool on first view so an unlock cannot change existing assignments or paid slots.
+export function bountyBoard(save, day, open) {
+  const ids = save.bty?.d === day ? save.bty.pool : null;
+  const pool = Array.isArray(ids) && ids.length > 0 && ids.length <= 8
+    ? ids.map((id) => open.find((q) => q.id === id)) : [];
+  if (pool.length && pool.every(Boolean) && new Set(ids).size === ids.length) return dailyBounties(day, pool);
+  if (!open.length) return [];
+  save.bty = { d: day, m: paidMask(save, day), pool: open.slice(-8).map((q) => q.id) };
+  return dailyBounties(day, open);
+}
 // Whether one won hunt meets a bounty. run: { weapon, topples } from the hunt itself.
 export function bountyMet(b, res, run = {}) {
   if (!res?.win || res.quest?.id !== b.q.id || res.quest?.elite) return false;
@@ -56,6 +66,6 @@ export function payBounties(save, day, list, res, run) {
   for (const b of list) if (!(m >> b.i & 1) && bountyMet(b, res, run)) {
     m |= 1 << b.i; save.shards += b.shards; save.mats[b.mat.k] = (save.mats[b.mat.k] || 0) + b.mat.n; paid.push(b);
   }
-  if (paid.length) save.bty = { d: day, m };
+  if (paid.length) save.bty = { ...(save.bty?.d === day ? save.bty : null), d: day, m };
   return paid;
 }

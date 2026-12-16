@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261215bh72';
-import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261215bh72';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261215bh72';
+import {Sim,FIXED_DT} from '../sim.js?v=20261216bh73';
+import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261216bh73';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261216bh73';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261215bh72';
+import {GuestReplication} from './replication.js?v=20261216bh73';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -52,7 +52,7 @@ export class GuestSession {
         const local=v.snapshot.players.find(p=>p.id===this.uid);
         if(!local)return false;
         // A reconnect is a fresh owner respawn, never replay a puppet's incomplete action.
-        Object.assign(s.players[0],{id:local.id,x:local.x,z:local.z});
+        Object.assign(s.players[0],{id:local.id,x:local.x,z:local.z,...(local.weapon==='ln'?{shellAmmo:local.shellAmmo,shellReloadAt:local.shellReloadAt>0?s.clock+Math.max(0,local.shellReloadAt-v.snapshot.clock):0}:{})});
         s.m=structuredClone(v.snapshot.m);s.projs=structuredClone(v.snapshot.projs);
         this.authorityCarts=Math.max(this.authorityCarts,v.snapshot.carts);s.carts=this.authorityCarts;s.time=v.snapshot.time;this.cart=v.cartSeq?.[this.uid]??0;
         if(v.snapshot.over)this.terminal({...v.snapshot,broke:v.snapshot.m.broke});
@@ -233,14 +233,24 @@ export class GuestSession {
     if(s.m.state==='atk' && s.m.atk){const W=s.m.atk.w*(s.m.enr?.85:1);if(s.m.t<W-1/60){const target=(viewTick-s.m.startTick)/60;s.m.t+=Math.max(-1/1200,Math.min(1/1200,target-s.m.t));}}
     const prev={state:s.p.state,t:s.p.t};
     s.step({[this.uid]:input});
-    for(const e of s.drainEvents()) {
-      if(e.type==='hitClaim')this.state('hit',{...e,seq:this.seq});
-      else if(e.type==='cart')this.ownCart();
-      else this.presentation.push(e);
-    }
+    // Action and launch identities share reliable ordering. The launch must be
+    // seen before a hit even when an arrow touches during its creation step.
+    const events=s.drainEvents();
+    // The simulation resolves the hunter's contact before monster damage in
+    // this step. Preserve that order on the reliable channel, including a
+    // same-frame knockdown, without moving the host interruption watermark.
+    const interrupted=prev.state==='atk' && ['hit','down','stun','dead'].includes(s.p.state);
+    const sendHit=e=>this.transport.sendEvent(envelope('hit',this.hunt,this.seq,{...e,seq:this.seq++}));
+    if(interrupted)for(const e of events)if(e.type==='hitClaim')sendHit(e);
     if(s.p.state!==prev.state || s.p.t<prev.t) {
       this.transport.sendEvent(envelope('hunterAction',this.hunt,this.seq++,{
         startTick:Math.round(viewTick),id:this.uid,state:s.p.state,yaw:s.p.yaw,moveId:moveIdOf(s.p),...(s.p.rollShot?{shotYaw:s.p.rollShot.yaw}:{})}));
+    }
+    for(const e of events) {
+      if(e.type==='projectileLaunch')this.transport.sendEvent(envelope('launch',this.hunt,this.seq++,e));
+      else if(e.type==='hitClaim'){if(!interrupted)sendHit(e);}
+      else if(e.type==='cart')this.ownCart();
+      else this.presentation.push(e);
     }
     if(s.tick%4===0) this.transport.sendState(encodeHunter(s.p,Math.round(viewTick),this.seq++,this.hunt));
     return this.drainEvents();

@@ -1,8 +1,8 @@
-import {Sim} from '../sim.js?v=20261215bh72';
-import {COOP_FAINTS} from '../data.js?v=20261215bh72';
-import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261215bh72';
-import {HostReplication,GuestReplication} from './replication.js?v=20261215bh72';
-import {HitClaims} from './claims.js?v=20261215bh72';
+import {Sim} from '../sim.js?v=20261216bh73';
+import {COOP_FAINTS} from '../data.js?v=20261216bh73';
+import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261216bh73';
+import {HostReplication,GuestReplication} from './replication.js?v=20261216bh73';
+import {HitClaims} from './claims.js?v=20261216bh73';
 // Renderer-free world authority. Even the host's own hunter is an owner peer.
 export class HostSession {
   constructor({quest,roster,seed=1,hunt,host,transport}) {
@@ -17,7 +17,7 @@ export class HostSession {
     this.incoming=new GuestReplication({hunt,host,localId:'__world__'});
     this.claims=new HitClaims(hunt);this.claims.record(s);
     this.hardEpoch=new Map();this.resumes=new Map();this.suspended=new Set();this.controlSeq=new Map();
-    this.owners=new Map();this.cartSeq=new Map();this.eventSeq=0;this.ended=false;
+    this.actionTicks=new Map();this.owners=new Map();this.cartSeq=new Map();this.eventSeq=0;this.ended=false;
   }
   event(type,payload) {this.transport.sendEvent(envelope(type,this.hunt,this.eventSeq++,payload));}
   initial() {this.event('full',{hostTick:this.sim.tick,snapshot:this.sim.snapshot(),cartSeq:Object.fromEntries(this.cartSeq)});}
@@ -50,7 +50,16 @@ export class HostSession {
     }
     if(p.type==='hunterAction') {
       if(this.suspended.has(from))return false;
-      return this.claims.observeAction(from,p.payload,p.seq,s.players.find(p=>p.id===from),s);
+      const player=s.players.find(p=>p.id===from);
+      if(!this.claims.observeAction(from,p.payload,p.seq,player,s))return false;
+      this.actionTicks.set(from,p.payload.startTick);
+      player.state=p.payload.state;player.t=(s.tick-p.payload.startTick)/60;
+      this.claims.observed.set(from,{weapon:player.weapon,state:player.state});
+      return true;
+    }
+    if(p.type==='launch') {
+      if(this.suspended.has(from))return false;
+      return this.claims.observeLaunch(from,p.payload,p.seq,s.players.find(p=>p.id===from),s);
     }
     if(p.type==='hunter') {
       if(!this.incoming.receive(from,p,nowMs))return false;
@@ -60,7 +69,8 @@ export class HostSession {
       let vx=ticks>0 ? (v.x-prev.value.x)/ticks : 0,vz=ticks>0 ? (v.z-prev.value.z)/ticks : 0;
       if(Math.hypot(vx,vz)>.3 || (prev?.value.state==='dead' && v.state!=='dead'))vx=vz=0;
       this.owners.set(from,{value:v,received:s.tick,vx,vz});
-      Object.assign(player,{x:v.x,z:v.z,yaw:v.yaw,hp:Math.max(0,Math.min(player.maxHp,v.hp)),state:v.state});
+      if(v.tick<(this.actionTicks.get(from)??-Infinity))return true;
+      Object.assign(player,{x:v.x,z:v.z,yaw:v.yaw,hp:Math.max(0,Math.min(player.maxHp,v.hp)),st:Math.max(0,Math.min(100,v.st)),state:v.state,ownerStateStartTick:v.startTick});
       this.claims.observe(player,s);
       return true;
     }
@@ -69,7 +79,12 @@ export class HostSession {
       const player=s.players.find(p=>p.id===from),hit=this.claims.validate(from,p.payload,player,s);
       if(!hit.ok)return false;
       s.activeId=from;
-      for(const accepted of [hit,...(hit.ready||[])])s.hitMonster(accepted.part,accepted.raw,accepted.x,accepted.z,accepted.mv);
+      for(const accepted of [hit,...(hit.ready||[])]){
+        const combo=player.combo,frac=player.frac;
+        if(accepted.moveId==='bat'){player.combo=-2;player.frac=accepted.frac;}
+        s.hitMonster(accepted.part,accepted.raw,accepted.x,accepted.z,accepted.mv,accepted.moveId,accepted.actionTick,undefined,accepted);
+        player.combo=combo;player.frac=frac;
+      }
       s.stop=s.slow=0;this.flush();return true;
     }
     if(p.type==='cart') {

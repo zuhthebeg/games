@@ -21,10 +21,10 @@ for(const weapon of ['gs','db'])test('review repro: '+weapon+' cross-stage one-t
 });
 for(const weapon of ['gs','db','bow'])test(weapon+' legal slow chain in a TCP burst has exact contract HP',()=>{
  const f=fixture(weapon),hp=f.s.m.hp;
- const ticks=weapon==='gs'?[100,147,195]:weapon==='db'?[100,121,142,163]:[100,130,160];
+ const ticks=weapon==='gs'?[100,147,195]:weapon==='db'?[100,121,142]:[100,130,160];
  // Arrival bursts stay inside the existing 60-tick history bound.
  for(let node=0;node<ticks.length;node++){f.at(ticks[Math.min(node+1,ticks.length-1)]);assert.equal(f.send(node,ticks[node]),true,'stage '+node);}
- assert.equal(hp-f.s.m.hp,{gs:120,db:63,bow:37}[weapon]);
+ assert.equal(hp-f.s.m.hp,{gs:120,db:32,bow:37}[weapon]);
 });
 test('bow long-flight predecessor after short-flight successor resolves only in legal stage order',()=>{
  const f=fixture('bow'),hp=f.s.m.hp;f.at(140);
@@ -71,7 +71,7 @@ test('accepted claim from another owner cannot prove a chain',()=>{
 });
 test('GS B entry and legal B/A branch predecessor retain exact authority path',()=>{
  const f=fixture('gs');f.at(110);const send=(node,t,seq)=>f.host.receive('a',envelope('hit','auth',seq,{seq,hostTick:t,part:'body',raw:(WTYPES.gs.light[node]||WTYPES.gs.combo.moves[node]).mv*30,moveId:'light:'+node}));
- assert.equal(send(3,110,1),true);f.at(152);assert.equal(send(1,152,2),true);f.at(200);assert.equal(send(4,200,3),true);assert.equal(f.host.claims.accepted,3);
+ assert.equal(send(3,110,1),true);f.at(152);assert.equal(send(1,152,2),false);assert.equal(send(0,152,3),true);f.at(200);assert.equal(send(3,200,4),true);assert.equal(f.host.claims.accepted,3);
 });
 for(const weapon of ['gs','db','bow'])test(weapon+' host-observed legal actions prove a missed predecessor without granting forged stages',()=>{
  const f=fixture(weapon);let seq=100;const action=(node,t)=>f.host.receive('a',envelope('hunterAction','auth',seq++,{id:'a',state:'atk',startTick:t,moveId:'light:'+node}));

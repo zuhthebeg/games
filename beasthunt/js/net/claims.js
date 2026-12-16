@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261215bh72';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261216bh73';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -19,10 +19,11 @@ export class HitClaims {
     this.hunt=hunt;this.history=[];this.sequences=new Map();this.moves=new Map();this.shots=new Map();
     this.chains=new Map();this.pending=new Map();this.observed=new Map();this.floors=new Map();
     this.actions=new Map();this.actionChains=new Map();this.actionSeq=new Map();
-    this.spinActions=new Map();this.magazines=new Map();
+    this.spinActions=new Map();this.magazines=new Map();this.launchSeq=new Map();this.projectiles=new Map();
     this.accepted=0;this.rejected=0;this.reasons={};this.schemaDetails={};
   }
   reset(from,tick) {
+    this.spinActions.delete(from);
     for(const weapon of Object.keys(WTYPES)){const key=lane(from,weapon);this.chains.delete(key);this.pending.delete(key);this.actionChains.delete(key);}
     this.floors.set(from,Math.max(tick,this.floors.get(from)??-Infinity));
     // Cadence identities survive interruption: rolling is not a rate-limit bypass.
@@ -34,20 +35,22 @@ export class HitClaims {
   }
   observeAction(from,event,seq,player,sim) {
     if(!event||event.id!==from||!Number.isSafeInteger(seq)||seq<0||seq<=(this.actionSeq.get(from)??-1)||
-      !finite(event.startTick)||event.startTick>sim.tick||event.startTick<sim.tick-60)return false;
+      !Number.isSafeInteger(event.startTick)||event.startTick>sim.tick||event.startTick<sim.tick-60)return false;
     this.actionSeq.set(from,seq);
     if(event.state==='charge' && player?.weapon==='hm' && event.moveId==='spin'){
-      this.spinActions.set(from,{tick:event.startTick,last:-Infinity,hits:0,spent:0});this.reset(from,event.startTick);return true;
+      if(event.startTick<(this.floors.get(from)??-Infinity))return false;
+      this.reset(from,event.startTick);this.spinActions.set(from,{tick:event.startTick,last:-Infinity,hits:0,spent:0});return true;
     }
     if(event.state==='roll' && player?.weapon==='bow' && event.moveId==='rollshot'){
       const key=lane(from,'bow'),previous=(this.actions.get(key)||[]).filter(a=>a.node>=0&&a.node<3&&a.move.shot).at(-1);
-      if(!previous || event.startTick-previous.tick<Math.floor(previous.move.h0*60) || event.startTick-previous.tick>Math.ceil(previous.move.dur*60)+CHAIN_GRACE+CHAIN_SLACK)return false;
+      if(!previous || this.actionChains.get(key)?.tick!==previous.tick || !(player.state==='atk'||player.state==='roll'&&player.ownerStateStartTick===event.startTick) || previous.tick<(this.floors.get(from)??-Infinity) || previous.usedRoll || event.startTick-previous.tick<Math.ceil(Math.max(previous.move.dur*.7,previous.move.h1)*60) || event.startTick-previous.tick>Math.ceil(previous.move.dur*60)+CHAIN_SLACK)return false;
       const actions=this.actions.get(key)||[];
-      if(actions.some(a=>a.rollshot&&event.startTick-a.tick<48))return false;
-      this.reset(from,event.startTick);actions.push({tick:event.startTick,node:-1,move:WTYPES.bow.rollshot,rollshot:true});this.actions.set(key,actions.slice(-16));return true;
+      if(actions.some(a=>a.rollshot&&event.startTick-a.tick<48) || !(player.st>=WTYPES.bow.rollCost))return false;
+      previous.usedRoll=true;player.st-=WTYPES.bow.rollCost;
+      this.reset(from,event.startTick);actions.push({tick:event.startTick,node:-1,move:{...WTYPES.bow.rollshot,mv:[.55,.70,1.05][previous.node]},id:'rollshot',rollshot:true,stage:previous.node+1});this.actions.set(key,actions.slice(-16));return true;
     }
     if(interrupts.has(event.state)){this.reset(from,event.startTick);return true;}
-    if(event.state!=='atk')return event.state==='idle';
+    if(event.state!=='atk'){if(event.state==='idle')this.spinActions.delete(from);return event.state==='idle';}
     const W=WTYPES[player.weapon],id=event.moveId;
     const node=typeof id==='string'&&/^light:[0-9]+$/.test(id)?Number(id.slice(6)):-1;
     const move=moveOf(W,id);
@@ -62,14 +65,59 @@ export class HitClaims {
         delta>Math.ceil(prev.move.dur*60)+biteTicks(player.weapon,prev.node)+CHAIN_GRACE+CHAIN_SLACK)return false;
     }
     if(tick<(this.floors.get(from)??-Infinity))return false;
+    if(player.weapon==='ln'){
+      const ammo=this.magazine(player,sim,tick).ammo;
+      if(move.shell && ammo<=0 || node===7 && ammo>0)return false;
+    }
+    let charge=null;
+    if(id==='bat'){
+      charge=this.spinActions.get(from);
+      if(!charge || tick-charge.tick<Math.ceil(W.heavy.spinAt*60))return false;
+      const frac=Math.max(0,Math.min(1,((tick-charge.tick)/60-W.heavy.spinAt)/W.bat.spinFull));
+      charge={...charge,base:W.bat.mv0+(W.bat.mv1-W.bat.mv0)*Math.pow(frac,1.3),frac};
+    }
     if(id==='heavy'||id==='bat')this.reset(from,tick);
     else this.actionChains.set(key,{tick,node,move});
     // Already validated launches survive a later interruption, unlike authority
     // to START the next stage. In-flight arrows are not cancelled by rolling.
-    actions.push({tick,node,move});this.actions.set(key,actions.slice(-16));return true;
+    actions.push({tick,node,move,id,...(charge?{charge}: {})});this.actions.set(key,actions.slice(-16));return true;
+  }
+  // Canonical ledger advances only at reliable launches. Readbacks project it
+  // to the world tick, so delayed launches cannot borrow a future recharge.
+  magazine(player,sim,tick=sim.tick) {
+    const cap=shellCapacity(player),key=lane(player.id,player.weapon);
+    if(!this.magazines.has(key))this.magazines.set(key,{ammo:player.shellAmmo??cap,next:player.shellReloadAt>0?sim.tick+Math.round((player.shellReloadAt-sim.clock)*60):0,at:sim.tick});
+    const m={...this.magazines.get(key)};
+    while(m.next>0 && m.next<=tick && m.ammo<cap){m.ammo++;m.next=m.ammo<cap?m.next+180:0;}
+    return m;
+  }
+  syncMagazine(player,sim) {
+    if(player.weapon!=='ln')return;
+    const m=this.magazine(player,sim);
+    player.shellAmmo=m.ammo;player.shellReloadAt=m.next>0?sim.clock+(m.next-sim.tick)/60:0;
+  }
+  observeLaunch(from,event,seq,player,sim) {
+    if(!event || !player || event.id!==from || !Number.isSafeInteger(seq) || seq<=(this.launchSeq.get(from)??-1) ||
+      !Number.isSafeInteger(event.actionTick) || !Number.isSafeInteger(event.launchTick) || !Number.isSafeInteger(event.projectileId) || event.projectileId<1 ||
+      event.launchTick>sim.tick || event.launchTick<sim.tick-60)return false;
+    this.launchSeq.set(from,seq);
+    const key=lane(from,player.weapon),actions=this.actions.get(key)||[],action=actions.find(a=>a.tick===event.actionTick&&a.id===event.moveId);
+    if(!action || !(action.move.shell||action.rollshot) || action.launch || action.tick<(this.floors.get(from)??-Infinity) ||
+      event.launchTick-action.tick<Math.floor(action.move.h0*60) || event.launchTick-action.tick>Math.ceil(action.move.h1*60)+CHAIN_SLACK)return false;
+    const ids=this.projectiles.get(from)||[];
+    if(ids.some(p=>p.id===event.projectileId))return false;
+    if(action.move.shell){
+      const m=this.magazine(player,sim,event.launchTick);
+      if(event.launchTick<m.at || m.ammo<=0)return false;
+      m.ammo--;m.at=event.launchTick;if(!m.next)m.next=event.launchTick+180;
+      this.magazines.set(key,m);this.syncMagazine(player,sim);
+    }
+    action.launch={id:event.projectileId,tick:event.launchTick};
+    this.projectiles.set(from,[...ids.filter(p=>p.tick>=sim.tick-180),{id:event.projectileId,tick:event.launchTick}].slice(-32));
+    return true;
   }
   record(sim) {
-    for(const p of sim.players)this.observe(p,sim);
+    for(const p of sim.players){this.observe(p,sim);this.syncMagazine(p,sim);}
     this.history.push({tick:sim.tick,parts:sim.mParts().map(p=>({...p}))});
     while(this.history.length && this.history[0].tick<sim.tick-60)this.history.shift();
     for(const [key,list] of this.pending){const live=list.filter(c=>c.hostTick>=sim.tick-60);if(live.length)this.pending.set(key,live);else this.pending.delete(key);}
@@ -118,13 +166,28 @@ export class HitClaims {
     const node=typeof moveId==='string' && /^light:[0-9]+$/.test(moveId)?Number(moveId.slice(6)):-1;
     const move=moveOf(W,moveId);
     if(!move || !Number.isInteger(player.tier) || !ATK[player.tier-1])return no('move');
-    const maxMv=move.mv??move.mv1;
-    if(c.raw>plusAtk(player.tier,player.plus)*maxMv*DMG_SCALE+.001)return no('raw');
+    const key=lane(from,player.weapon);
+    const exact=(this.actions.get(key)||[]).find(a=>a.id===moveId && a.tick===c.actionTick);
+    if(player.weapon==='ln' && node===7 && !exact)return no('ammo');
     const spin=this.spinActions.get(from),attack=plusAtk(player.tier,player.plus)*DMG_SCALE;
-    if(moveId==='spin' && (!spin || c.hostTick-spin.tick<100 || c.hostTick-spin.last<20 || spin.hits>=4 || spin.spent+c.raw/attack>WTYPES.hm.bat.mv1*.2+.001))return no('spin-budget');
-    if(moveId==='bat' && spin && c.raw/attack>WTYPES.hm.bat.mv1-spin.spent+.001)return no('spin-budget');
-    let magazine=null;
-    if(move.shell){const key=lane(from,player.weapon),cap=shellCapacity(player);magazine={...(this.magazines.get(key)||{ammo:cap,next:0})};while(magazine.next>0&&magazine.next<=c.actionTick+Math.round(move.h0*60)&&magazine.ammo<cap){magazine.ammo++;magazine.next=magazine.ammo<cap?magazine.next+180:0;}if(magazine.ammo<=0)return no('ammo');}
+    let maxMv=exact?.move.mv??move.mv??move.mv1;
+    if(exact && !move.shot){
+      const hitstop=(move.mv??move.mv1)>1.4?7:(move.mv??move.mv1)>.6?4:2;
+      const elapsed=c.hostTick-exact.tick;
+      if(elapsed<Math.floor(move.h0*60)-2 || elapsed>Math.ceil(move.h1*60)+CHAIN_SLACK+(exact.hits||0)*hitstop ||
+        exact.tick<(this.floors.get(from)??-Infinity) && c.hostTick>=(this.floors.get(from)??-Infinity))return no('contact');
+    }
+    if(moveId==='spin'){
+      if(!spin || c.actionTick!==spin.tick || c.hostTick-spin.tick<102 || c.hostTick-spin.last<21 || spin.hits>=4 || player.state!=='charge')return no('spin-budget');
+      const f=Math.max(0,Math.min(1,((c.hostTick-spin.tick)/60-W.heavy.spinAt)/W.bat.spinFull));
+      maxMv=(W.bat.mv0+(W.bat.mv1-W.bat.mv0)*Math.pow(f,1.3))*.05;
+    }
+    if(moveId==='bat'){
+      if(!exact?.charge)return no('spin-budget');
+      maxMv=exact.charge.base-exact.charge.spent;
+    }
+    if((move.shell||moveId==='rollshot') && (!exact?.launch || exact.launch.id!==c.projectileId || c.hostTick<exact.launch.tick || c.hostTick-exact.launch.tick>45))return no('launch');
+    if(c.raw>plusAtk(player.tier,player.plus)*maxMv*DMG_SCALE+.001)return no('raw');
 
     let frame=null;for(const h of this.history)if(h.tick<=c.hostTick)frame=h;else break;
     if(!frame)return no('history');
@@ -135,7 +198,6 @@ export class HitClaims {
     // Melee wire claims carry contact ticks; bow carries attack-start identity.
     const actionTick=move.shot?c.actionTick:c.hostTick;
     if(!finite(actionTick)||actionTick>c.hostTick||c.hostTick-actionTick>60)return no('actionTick');
-    const key=lane(from,player.weapon);
     const entries=(this.moves.get(key)||[]).filter(e=>e.tick>=sim.tick-180);
     if(move.shot){
       const shots=(this.shots.get(key)||[]).filter(t=>t>=sim.tick-180);
@@ -144,7 +206,7 @@ export class HitClaims {
     }
     // One sender+weapon lane, including heavy and all graded normal IDs.
     // Preserve the longer heavy gap as well as bow's release dedup floor.
-    if(moveId!=='spin' && entries.filter(e=>e.moveId!=='spin').some(e=>actionTick>=e.tick?actionTick-e.tick<gap(e.move,move):e.tick-actionTick<gap(move,e.move)))return no('interval');
+    if(moveId!=='spin' && entries.filter(e=>e.moveId!=='spin').some(e=>exact && e.start!==undefined && e.start!==exact.tick ? (exact.tick>=e.start ? exact.tick-e.start<Math.floor(e.move.dur*.65*60) : e.start-exact.tick<Math.floor(move.dur*.65*60)) : actionTick>=e.tick?actionTick-e.tick<gap(e.move,move):e.tick-actionTick<gap(move,e.move)))return no('interval');
     const chain=(this.chains.get(key)||[]).filter(e=>e.tick>=sim.tick-180);
     const prev=chain.filter(e=>e.tick<actionTick).at(-1);
     // GS B's initial other-arm strike (3) is legal without a prior A strike.
@@ -152,7 +214,7 @@ export class HitClaims {
     // Existing reliable hunterAction messages also prove chains whose previous
     // attack missed. Never trust an action's stage without validating its own
     // predecessor and weapon-wide start cadence above.
-    const action=(this.actions.get(key)||[]).find(a=>a.node===node && (move.shot?
+    const action=exact || (this.actions.get(key)||[]).find(a=>a.node===node && (move.shot?
       Math.abs(a.tick-actionTick)<=1:
       actionTick-a.tick>=Math.floor(move.h0*60)-2 && actionTick-a.tick<=Math.ceil(move.h1*60)+CHAIN_SLACK));
     if(moveId==='rollshot' && !(action?.rollshot))return no('rollshot');
@@ -165,14 +227,13 @@ export class HitClaims {
     }
     if(action)action.hits=(action.hits??0)+1;
     if(moveId==='spin'){spin.hits++;spin.last=c.hostTick;spin.spent+=c.raw/attack;}
-    if(move.shell){magazine.ammo--;if(!magazine.next)magazine.next=c.actionTick+Math.round(move.h0*60)+180;this.magazines.set(key,magazine);}
 
     if(moveId==='heavy'||moveId==='bat')this.reset(from,actionTick);
     else if(!interrupts.has(player.state)&&actionTick>=(this.floors.get(from)??-Infinity)){
       chain.push({node,tick:actionTick,move});chain.sort((a,b)=>a.tick-b.tick);this.chains.set(key,chain.slice(-16));
     }
-    entries.push({tick:actionTick,moveId,move});this.moves.set(key,entries.slice(-32));
+    entries.push({tick:actionTick,moveId,move,...(action?{start:action.tick}: {})});this.moves.set(key,entries.slice(-32));
     if(move.shot)this.shots.set(key,[...(this.shots.get(key)||[]).filter(t=>t>=sim.tick-180),actionTick].slice(-16));
-    this.accepted++;return {ok:true,part:c.part,raw:c.raw,x:part.x,z:part.z,mv:maxMv};
+    this.accepted++;return {ok:true,part:c.part,raw:c.raw,x:part.x,z:part.z,mv:c.raw/attack,moveId,actionTick:exact?.tick??c.actionTick,comboStage:action?.rollshot?(action.stage===3?4:action.stage+1):node===5?4:node>=3?node-1:node+1,finisher:!!move.finisher||!!action?.rollshot&&action.stage===3,...(exact?.charge?{frac:Math.pow(Math.max(0,Math.min(1,(c.raw/attack+exact.charge.spent-W.bat.mv0)/(W.bat.mv1-W.bat.mv0))),1/1.3)}: {})};
   }
 }
