@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261216bh74",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261216bh75",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261216bh74",
- "bh/data":"./js/data.js?v=20261216bh74",
- "bh/models":"./js/models.js?v=20261216bh74",
- "bh/audio":"./js/audio.js?v=20261216bh74",
- "bh/input":"./js/input.js?v=20261216bh74",
- "bh/i18n":"./js/i18n.js?v=20261216bh74",
- "bh/game":"./js/game.js?v=20261216bh74"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261216bh75",
+ "bh/data":"./js/data.js?v=20261216bh75",
+ "bh/models":"./js/models.js?v=20261216bh75",
+ "bh/audio":"./js/audio.js?v=20261216bh75",
+ "bh/input":"./js/input.js?v=20261216bh75",
+ "bh/i18n":"./js/i18n.js?v=20261216bh75",
+ "bh/game":"./js/game.js?v=20261216bh75"
 }}
 </script>
 <style>
@@ -321,6 +321,13 @@ html[lang=en] #tTag{letter-spacing:.24em}
 .dyb.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(233,196,106,.45),inset 0 -4px 8px rgba(0,0,0,.35);transform:scale(1.08)}
 .dyb:disabled{cursor:default;filter:grayscale(.75) brightness(.45)}.dyb small{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}
 .dyb.aur{background:conic-gradient(#6affd8,#5aa0ff,#c06aff,#ff6ab0,#ffd76a,#6affd8)}.dyb.none{background:rgba(255,255,255,.06);color:#ccc;font-size:15px}
+.trs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}.trc{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font-size:12px}
+.trc.on{border-color:var(--gold);box-shadow:0 0 0 1px rgba(233,196,106,.4)}.trc b{font-size:13px}.trc small{opacity:.8}.trm{display:flex;flex-wrap:wrap;gap:3px 8px}.trm .ok{color:#9fe39a}.trm .no{color:#ff8f7a}
+.tri{width:30px;height:22px;display:block;background:center/contain no-repeat}.tri-tusks{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22'%3E%3Cpath d='M4 20q-2-10 6-16M26 20q2-10-6-16' stroke='%23efe2c4' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")}
+.tri-antlers{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22'%3E%3Cpath d='M12 21 7 12 4 3M7 12 2 9M8 9l4-5M18 21l5-9 3-9M23 12l5-3M22 9l-4-5' stroke='%23d8c49a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='7' cy='12' r='2' fill='%239cff6a'/%3E%3Ccircle cx='23' cy='12' r='2' fill='%239cff6a'/%3E%3C/svg%3E")}
+.tri-plume{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22'%3E%3Cpath d='M15 21 9 3M15 21V1M15 21l6-18' stroke='%238fd8ff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")}
+.tri-crown{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22'%3E%3Cpath d='M3 20h24l2-12-6 5-4-11-4 11-4-11-4 11-6-5z' fill='%23b48cff' stroke='%23e3c36a' stroke-width='1.2'/%3E%3C/svg%3E")}
+.tbtn{margin-top:auto;padding:5px 8px;border-radius:8px;border:1px solid rgba(233,196,106,.45);background:rgba(233,196,106,.12);color:inherit;font:inherit;cursor:pointer}.tbtn:disabled{opacity:.4;cursor:default}
 .dye p{margin:8px 0 0;font-size:12px;opacity:.8;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.dye p svg{width:15px;height:15px;fill:var(--gold)}
 .rdye{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--gold);animation:dyin .5s ease-out both;animation-delay:1.4s}@keyframes dyin{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:none}}.rdye i{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
 #rage{color:var(--red);margin-left:8px;animation:pulse .5s infinite alternate}
@@ -533,6 +540,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261216bh74&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261216bh75&ui=20261117roster1"></script>
 </body>
 </html>

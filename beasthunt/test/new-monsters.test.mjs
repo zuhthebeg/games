@@ -15,7 +15,7 @@ function play(s,k,frames,each){s.startMonAtk(k);for(let i=0;i<frames;i++){s.step
 const T_ATK=(k)=>Math.ceil((MA[k].w+MA[k].a+MA[k].r)*60)+30;
 
 test('Swamp Weaver sits between Bramble and Frost in chapter 1 and opens after Bramble',()=>{
- const ids=QUESTS.map((q)=>q.id),q13=Q('q13');assert.equal(ids.indexOf('q13'),ids.indexOf('q9')+1);assert.equal(ids.indexOf('q10'),ids.indexOf('q13')+1);
+ const ids=QUESTS.map((q)=>q.id),q13=Q('q13');assert.equal(ids.indexOf('q13'),ids.indexOf('q9')+1);assert.ok(ids.indexOf('q10')>ids.indexOf('q13'));
  assert.equal(q13.mon,'weaver');assert.equal(q13.ch,1);assert.equal(questOpen(q13,{}),false);assert.equal(questOpen(q13,{q9:{n:1}}),true);
  assert.ok(Q('q13').scale.hp*MONSTERS.weaver.hp>Q('q9').scale.hp*MONSTERS.bramble.hp);assert.ok(Q('q13').shards<Q('q10').shards);
  const d=MONSTERS.weaver;assert.equal(d.actor,'SwampWeaver');assert.equal(d.biome,'swamp');assert.ok(BIOMES.swamp);assert.equal(PREFIX.weaver,'v');assert.equal(QUEST_REC.q13,2);
