@@ -146,8 +146,26 @@ function admit() { // Shared four-voice cap includes unloaded/failed synthetic G
 }
 export function stopSfx(key) { const v=loops.get(key); if(v){v.stop();voices.delete(v);loops.delete(key);} }
 export function stopAllGS() { for(const v of voices)v.stop();voices.clear();loops.clear(); }
+// Broad low-mid rush, not a pitched whistle. One bounded mono voice per cut.
+export function greatswordAir(n,rate=24000) {
+  const deep=n>=5,peak=deep?.32:.215,tail=deep?.41:.32;
+  const pcm=new Float32Array(Math.ceil(rate*(peak+tail)));
+  let seed=3359+n,slow=0,fast=0,tone=0,phase=0;
+  for(let i=0;i<pcm.length;i++){
+    const t=i/rate,x=t<peak?t/peak:(peak+tail-t)/tail;
+    const env=Math.sin(x*Math.PI/2)**(t<peak?2.5:3);
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    slow+=.029*(noise-slow);fast+=(deep?.095:.145)*(noise-fast);
+    tone+=.31*(noise-tone);
+    phase+=2*Math.PI*((deep?128:159)-67*t/(peak+tail)-n*2)/rate;
+    pcm[i]=env*Math.tanh((fast-slow)*3.3+(tone-fast)*.48+.16*Math.sin(phase)+.075*Math.sin(phase*2.03));
+  }
+  return pcm;
+}
+const airBuffers=new Map();
 function playSample(name,url,options) {
-  const b=ready.get(url); if(!b)return false;
+  const b=url===null?airBuffers.get(options.air):ready.get(url); if(!b)return false;
   const source=ctx.createBufferSource(), g=ctx.createGain();source.buffer=b;
   source.playbackRate.value=(options.pitch??1)*(1+(Math.random()*2-1)*.04);
   source.loop=!!options.loop;g.gain.value=(options.volume??1)*.71*(.96+Math.random()*.08)*(source.loop?.12:1);
@@ -167,6 +185,14 @@ export function sfx(name, options = {}) {
   if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || ((WEAPON_SAMPLES[name]||ACTION_SAMPLES[name]||PET_SAMPLES[name])&&masterVolume<=0)) return 'inactive';
   if(options.loop && options.key && loops.has(options.key)){loops.get(options.key).g.gain.value=(options.volume??1)*.71*.12;return 'looping';}
   if (!admit())return 'limited';
+  if(name==='gs_swing_light' && Number.isInteger(options.air)&&options.air>=0&&options.air<=6){
+    const id=options.air;
+    if(!airBuffers.has(id)){
+      const data=greatswordAir(id),buffer=ctx.createBuffer(1,data.length,24000);
+      buffer.getChannelData(0).set(data);airBuffers.set(id,buffer);
+    }
+    return playSample(name,null,options)?'sample':'inactive';
+  }
   const url=choose(name,options);void request(url);
   if(playSample(name,url,options))return 'sample';
   const nodes=[];capture=nodes;

@@ -1,6 +1,6 @@
 // Presentation-only: never writes player/simulation/wire state.
 // Hammer and lance reuse the greatsword's heavy steel samples (2026-12-13).
-import {hammerSwingAt} from './hammer-timing.js?v=20261217bh97';
+import {hammerSwingAt} from './hammer-timing.js?v=20261217bh98';
 const HEAVY=['gs','hm','ln'];
 export function gsSoundName(name,p) {
   if(!HEAVY.includes(p?.weapon))return name;
@@ -10,19 +10,26 @@ export function gsSoundName(name,p) {
   return ({hit:'gs_hit',hitBig:'gs_hit',weak:'gs_hit_weak',break:'gs_hit_part',roll:'gs_roll',charge:'gs_charge_'+Math.max(1,Math.min(3,Math.floor(p.clv||1)))})[name]||name;
 }
 export function soundVolume(p,listener){const d=Math.hypot((p?.x||0)-(listener?.x||0),(p?.z||0)-(listener?.z||0));return d>=32?0:1/(1+(d/10)**2);}
+// The sweep peaks just before contact. Charged attacks retain their release cue.
+export const airStroke=p=>p?.weapon==='gs'&&p.state==='atk'&&p.combo>=0&&p.combo<=6&&p.cur?.h0>0;
 export class GSSoundView {
   constructor(play,stop){this.play=play;this.stop=stop;this.history=new Map();}
   emit(name,p,listener,options={}){const volume=soundVolume(p,listener);if(volume>.02)this.play(name,{...options,volume:volume*(options.volume??1)});}
   event(e,p,listener){if(e.type==='guard'){if(p?.weapon==='gs'||p?.weapon==='ln')this.emit(e.broken?'gs_guard_break':'gs_guard_block',p,listener);return;}if(e.type==='sound'){
     // The hammer whooshes when its downswing starts (update), not as the wind-up begins.
-    if(p?.weapon==='hm'&&(e.name==='swing'||e.name==='swingH'))return;
+    if((p?.weapon==='hm'||airStroke(p))&&(e.name==='swing'||e.name==='swingH'))return;
     this.emit(gsSoundName(e.name,p),p,listener,e.name==='charge'?{stage:p?.clv||1}:{});}}
   update(p,listener,remote=false){
     if(!HEAVY.includes(p.weapon))return;
     const key='gs-charge:'+p.id,old=this.history.get(p.id), level=p.state==='charge'?Math.max(0,Math.min(3,Math.floor(p.clv||0))):0;
     const attack=p.state==='atk', fresh=old&&(old.state!==p.state||p.t<old.t||p.cur!==old.cur);
     // Remote state comes from existing read-only interpolated hunter/action view.
-    if(remote&&fresh&&attack&&p.weapon!=='hm')this.emit(gsSoundName('swingH',p),p,listener);
+    if(airStroke(p)){
+      const at=Math.max(0,p.cur.h0-(p.combo>=5?.36:.25));
+      if(p.t>=at&&p.t<at+.14&&(!old||fresh||old.t<at))
+        this.emit('gs_swing_light',p,listener,{air:p.combo,volume:1});
+    }
+    if(remote&&fresh&&attack&&p.weapon!=='hm'&&!airStroke(p))this.emit(gsSoundName('swingH',p),p,listener);
     if(attack&&p.weapon==='hm'&&p.cur){const at=hammerSwingAt(p.cur);if(p.t>=at&&p.t<at+.15&&(!old||fresh||old.t<at))this.emit(gsSoundName('swingH',p),p,listener);}
     if(remote&&old&&p.state==='roll'&&fresh)this.emit('gs_roll',p,listener);
     if(remote&&old&&p.state==='charge'&&level>old.level)for(let i=old.state==='charge'?old.level+1:1;i<=level;i++)this.emit('gs_charge_'+i,p,listener);
