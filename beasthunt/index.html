@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261216bh73",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261216bh74",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261216bh73",
- "bh/data":"./js/data.js?v=20261216bh73",
- "bh/models":"./js/models.js?v=20261216bh73",
- "bh/audio":"./js/audio.js?v=20261216bh73",
- "bh/input":"./js/input.js?v=20261216bh73",
- "bh/i18n":"./js/i18n.js?v=20261216bh73",
- "bh/game":"./js/game.js?v=20261216bh73"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261216bh74",
+ "bh/data":"./js/data.js?v=20261216bh74",
+ "bh/models":"./js/models.js?v=20261216bh74",
+ "bh/audio":"./js/audio.js?v=20261216bh74",
+ "bh/input":"./js/input.js?v=20261216bh74",
+ "bh/i18n":"./js/i18n.js?v=20261216bh74",
+ "bh/game":"./js/game.js?v=20261216bh74"
 }}
 </script>
 <style>
@@ -438,6 +438,15 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 .pc .up{grid-column:auto;grid-row:auto;justify-self:end;padding:7px 16px;font-size:14px;white-space:nowrap}.ph b{white-space:nowrap}
 @media not all and (min-width:761px) and (min-aspect-ratio:23/20){#hub.forge #hero{display:none}}
 #result .res-wait{margin:10px 0 2px;font-size:.85rem;color:#ffd76a;text-align:center}
+#questNav:not([hidden]){display:grid;grid-template-columns:1fr 1.36fr 1fr 1.65fr;gap:3px;padding:4px;background:var(--panel);border:1px solid var(--line);border-bottom:0}
+#questNav>*{min-width:0;min-height:36px;padding:0 2px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;border:1px solid transparent;border-radius:7px;background:#231e18;color:#d2bea1;cursor:pointer;text-align:center}
+#questNav [aria-pressed=true],#questNav select.on{border-color:var(--gold);color:var(--gold);background:#44331c}
+#questNav button:disabled{opacity:.5;cursor:default}
+#questNav select{color-scheme:dark;text-overflow:ellipsis}
+#questNav small{margin-left:4px;color:#edce88;font-size:11px}
+#questNav:not([hidden])+#panelQuest{border-top-right-radius:0}
+@media (min-width:761px) and (min-aspect-ratio:23/20){#questNav:not([hidden]){grid-template-columns:1fr 1.5fr 1fr}#questFilter{grid-column:1/-1}}
+@media (max-width:360px),(max-height:520px){#questNav>*{font-size:12px;min-height:32px}#questNav small{font-size:10px;margin-left:2px}}
 </style>
 </head>
 <body>
@@ -455,6 +464,10 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
     </div>
     <div id="side">
       <div class="tabs"><button class="tab" id="tabQuest"></button><button class="tab" id="tabForge"></button><button class="tab" id="tabPet"></button><button class="tab" id="tabBag"></button></div>
+      <div id="questNav" hidden>
+        <button data-board="recent"></button><button data-board="daily"></button><button data-board="farm"></button>
+        <select id="questFilter"></select>
+      </div>
       <div class="panel" id="panelQuest"><div id="quests"></div></div>
       <div class="panel sub" id="panelForge" hidden><div id="forge"></div></div>
       <div class="panel sub" id="panelPet" hidden><div id="pets"></div></div>
@@ -520,6 +533,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261216bh73&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261216bh74&ui=20261117roster1"></script>
 </body>
 </html>

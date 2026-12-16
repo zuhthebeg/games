@@ -95,7 +95,8 @@ export function attachHubShell(h) {
     title.classList.add('out'); setTimeout(() => { title.hidden = true; title.classList.remove('out'); }, 650);
     hub.classList.remove('away'); intro();
   }
-  title.addEventListener('pointerdown', (e) => { e.preventDefault(); leaveTitle(); });
+  // Finish the gesture on the title; hiding it on pointerdown can tap a board tab underneath.
+  title.addEventListener('click', (e) => { e.preventDefault(); leaveTitle(); });
 
   // Panels slide in; the monster name re-animates whenever it changes.
   function intro() { hub.classList.remove('intro'); void hub.offsetWidth; hub.classList.add('intro'); }

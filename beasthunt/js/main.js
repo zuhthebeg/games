@@ -1,19 +1,20 @@
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh73';
+import {storyRows, dailyRows} from './quest-board.js?v=20261216bh74';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh74';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261216bh73';
+import { Coop } from './net/coop.js?v=20261216bh74';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh73';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh74';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh73';
-import { tradeQuote, buyQuote } from './trade.js?v=20261216bh73';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh73';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh73';
-import { attachHuntDebug } from './hunt-debug.js?v=20261216bh73';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh73';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh73';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh74';
+import { tradeQuote, buyQuote } from './trade.js?v=20261216bh74';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh74';
+import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh74';
+import { attachHuntDebug } from './hunt-debug.js?v=20261216bh74';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh74';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh74';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -86,7 +87,9 @@ const HUB_TABS = [['quest', 'Quest'], ['forge', 'Forge'], ['pet', 'Pet'], ['bag'
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const unlocked = (q) => DEBUG || (q.elite ? eliteOpen(q, save.clears) : questOpen(q, save.clears, save.open));
 const ALLQ = [...QUESTS, ...ELITE_QUESTS];
-{ const open = QUESTS.filter(unlocked); sel = open[open.length - 1].id; }
+let boardMode = 'recent', dailySlot = -1;
+const storyView = mode => storyRows(mode, QUESTS.filter(unlocked), save.clears, questStars);
+sel = storyView('recent')[0].id;
 
 // ---------- preview scene (hub backdrop) ----------
 function makePreview() {
@@ -258,11 +261,9 @@ const fmtMin = (s) => Math.round(s / 60);
 const btyName = (b) => b.kind === 'fast' ? t('bty_fast').replace('{n}', fmtMin(BOUNTY.fast)) : b.kind === 'topple' ? t('bty_topple').replace('{n}', BOUNTY.topples)
   : b.kind === 'weapon' ? t('bty_weapon').replace('{w}', t('w_' + b.w)) : t('bty_parts').replace('{n}', BOUNTY.parts);
 const btyPay = (b) => `+${b.shards} ${t('currency')} · ${matName(b.mat.k)} ×${b.mat.n}`;
-function bountyCards() {
-  const day = dayKey(), list = bounties(day), m = paidMask(save, day); if (!list.length) return '';
-  const left = list.filter((b) => !(m >> b.i & 1)).length;
-  return `<div class="chh bth">📜 ${t('bty')}<span class="chm">${list.length - left}/${list.length}</span></div>` + list.map((b) => { const done = m >> b.i & 1;
-    return `<button class="q bq ${done ? 'done' : ''} b-${MONSTERS[b.q.mon].biome}" data-q="${b.q.id}"><span class="qr"><i>📜</i><span class="qch">${done ? '✓ ' + t('bty_done') : t('bty')}</span></span>`
+function bountyCards(list, m) {
+  return list.map((b) => { const done = m >> b.i & 1;
+    return `<button data-slot="${b.i}" class="q bq ${b.i === dailySlot ? 'sel' : ''} ${done ? 'done' : ''} b-${MONSTERS[b.q.mon].biome}" data-q="${b.q.id}"><span class="qr"><i>📜</i><span class="qch">${done ? '✓ ' + t('bty_done') : t('bty')}</span></span>`
       + `<span class="qn">${t('mon_' + b.q.mon)}</span><span class="qb">${btyName(b)}</span><span class="qm">${done ? t('bty_done') : btyPay(b)}</span></button>`; }).join('');
 }
 function heroBounties(q) {
@@ -438,6 +439,63 @@ function bagPanel() {
   return `<div class="bag"><div class="btop"><span class="bc"><em>${t('currency')}</em><b>${save.shards.toLocaleString()}</b></span><span class="bc stone"><em>✦ ${matName(STONE)}</em><b>${st}</b></span></div>`
     + (groups.length ? groups.join('') : `<p class="pnote">${t('bag_empty')}</p>`) + `<p class="pnote">${t('bag_note')}</p></div>`;
 }
+function readBoard() {
+  const day = dayKey(), list = bounties(day), mask = paidMask(save, day);
+  const daily = dailyRows(list, mask), open = QUESTS.filter(unlocked);
+  const rowsFor = mode => storyRows(mode, open, save.clears, questStars);
+  const rows = boardMode === 'daily' ? daily.map(b => b.q)
+    : boardMode === 'elite' ? ELITE_QUESTS.filter(unlocked) : boardMode === 'all' ? open : rowsFor(boardMode);
+  if (!rows.length) { boardMode = 'recent'; rows.push(...rowsFor('recent')); }
+  let pick = rows.find(q => q.id === sel) || rows[0];
+  if (boardMode === 'daily') {
+    const entry = daily.find(b => b.i === dailySlot && b.q.id === sel) || daily[0];
+    dailySlot = entry.i; pick = entry.q;
+  }
+  return { pick, rows, rowsFor, daily, mask };
+}
+function renderBoard({rows, rowsFor, daily, mask}) {
+  const nav = $('questNav'), filter = $('questFilter');
+  nav.hidden = tab !== 'quest';
+  const paid = daily.filter(b => mask >> b.i & 1).length;
+  for (const button of nav.querySelectorAll('[data-board]')) {
+    const mode = button.dataset.board;
+    button.textContent = t('board_' + mode);
+    if (mode === 'daily') button.insertAdjacentHTML('beforeend', `<small>${paid}/${daily.length}</small>`);
+    button.disabled = mode === 'daily' ? !daily.length : mode === 'farm' && !rowsFor('farm').length;
+    button.setAttribute('aria-pressed', String(mode === boardMode));
+  }
+  const option = (mode, label, enabled) => `<option value="${mode}" ${enabled ? '' : 'disabled'}>${label}</option>`;
+  const levels = [1,2,3,4,5];
+  filter.setAttribute('aria-label', t('board_filter'));
+  filter.innerHTML = option('', t('board_filter'), false)
+    + option('all', t('board_all'), true)
+    + levels.map(n => option('rank'+n, '★ '+n, rowsFor('rank'+n).length)).join('')
+    + levels.map(n => option('ch'+n, t('ch'+n), rowsFor('ch'+n).length)).join('')
+    + option('elite', t('ch6'), ELITE_QUESTS.some(unlocked));
+  filter.value = /^(rank|ch|elite|all)/.test(boardMode) ? boardMode : '';
+  filter.classList.toggle('on', !!filter.value);
+  const cards = $('quests');
+  if (boardMode === 'daily') { cards.innerHTML = bountyCards(daily, mask); return; }
+  if (boardMode === 'elite') { cards.innerHTML = eliteList(); return; }
+  const visible = boardMode === 'all' ? QUESTS : rows;
+  cards.innerHTML = visible.map((q, i) => {
+    const open = unlocked(q), c = save.clears[q.id];
+    const chapter = boardMode === 'all' || boardMode === 'ch'+q.ch;
+    const head = chapter && (!i || visible[i-1].ch !== q.ch) ? `<div class="chh">${t('ch'+q.ch)}${chapterMedals(q.ch)}</div>` : '';
+    return `${head}<button class="q ${q.id === sel ? 'sel' : ''} ${open ? '' : 'lock'} b-${MONSTERS[q.mon].biome}" data-q="${q.id}" ${open ? '' : 'disabled'}>
+      <span class="qr"><i>${'★'.repeat(questStars(q))}</i><span class="qch">${t('ch' + q.ch)}</span></span>
+      <span class="qn">${open ? '' : '🔒 '}${t('mon_' + q.mon)}</span>
+      <span class="qm">${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}</span>${open ? goalPips(q) : ''}</button>`;
+  }).join('');
+}
+function chooseBoard(mode) {
+  if (!mode || mode === boardMode) return;
+  boardMode = mode; dailySlot = -1;
+  sel = null;
+  $('panelQuest').scrollLeft = $('panelQuest').scrollTop = 0;
+  sfx('ui'); renderHub();
+}
+$('questFilter').onchange = e => chooseBoard(e.target.value);
 function renderHub() {
   document.documentElement.lang = getLang() === 'zh-TW' ? 'zh-Hant' : getLang();
   $('sub').textContent = t('sub') + (DEBUG ? ' · DEBUG' : ''); $('shards').textContent = save.shards.toLocaleString() + ' ' + t('currency');
@@ -446,21 +504,15 @@ function renderHub() {
   $('hub').classList.toggle('forge', tab !== 'quest'); focus = null;
   $('practiceEntry').textContent=t('practice_entry'); $('practiceSkip').textContent=t('practice_skip');$('practiceRetry').textContent=t('practice_retry');$('loadRetry').textContent=t('practice_retry');$('loadLeave').textContent=t('back');
   $('depart').textContent = t('depart'); $('coop').textContent = t('coop'); $('setBtn').title = t('settings'); $('pauseSet').textContent = t('settings');
+  const board = readBoard();
+  if (board.pick.id !== sel) { sel = board.pick.id; makePreview(); }
   const cur = questById(sel), curStars = questStars(cur);
   $('qinfo').innerHTML = questInfo(cur);
   $('heroCh').textContent = t('ch' + cur.ch); $('heroName').textContent = (cur.elite ? t('elite_pre') : '') + t('mon_' + cur.mon); $('hero').classList.toggle('elite', !!cur.elite);
   $('heroStars').innerHTML = '★'.repeat(curStars) + '<i>' + '★'.repeat(5 - curStars) + '</i>'; $('heroStars').title = t('qi_diff');
   $('heroStory').textContent = cur.elite ? t('qs_elite').replace('{m}', t('mon_' + cur.mon)) : t('qs_' + cur.id); $('heroGoals').innerHTML = heroGoals(cur) + (cur.elite ? '' : heroBounties(cur));
   $('helpBtn').textContent = t('controls'); $('setBtn').textContent = t('settings'); $('menuBtn').title = t('sys_menu'); shell?.hints(); $('helpTitle').textContent = t('controls'); $('helpClose').textContent = t('close');
-  // quests
-  $('quests').innerHTML = QUESTS.map((q, i) => {
-    const open = unlocked(q), c = save.clears[q.id], head = i === 0 || QUESTS[i - 1].ch !== q.ch ? `<div class="chh">${t('ch' + q.ch)}${chapterMedals(q.ch)}</div>` : '';
-    return `${head}<button class="q ${q.id === sel ? 'sel' : ''} ${open ? '' : 'lock'} b-${MONSTERS[q.mon].biome}" data-q="${q.id}" ${open ? '' : 'disabled'}>
-      <span class="qr"><i>${'★'.repeat(questStars(q))}</i><span class="qch">${t('ch' + q.ch)}</span></span>
-      <span class="qn">${open ? '' : '🔒 '}${t('mon_' + q.mon)}</span>
-      <span class="qm">${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}</span>${open ? goalPips(q) : ''}</button>`;
-  }).join('');
-  $('quests').insertAdjacentHTML('beforeend', eliteList()); $('quests').insertAdjacentHTML('afterbegin', bountyCards());
+  renderBoard(board);
   $('hero').style.setProperty('--biome', getComputedStyle($('quests').querySelector('.q.sel') || document.body).getPropertyValue('--b').trim() || 'rgba(233,196,106,.35)');
   // Keep the picked quest in view: the newest unlock sits low in a long list.
   // Measured a frame later, once the info panel and fonts have settled.
@@ -498,7 +550,8 @@ function renderHub() {
 }
 $('hub').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; initAudio();
-  if (b.dataset.q) { sel = b.dataset.q; void preloadMonster(questById(sel)?.mon); if (questById(sel)?.mon==='warrok') void loadWarrok(); sfx('ui'); makePreview(); renderHub(); }
+  if (b.dataset.board) return chooseBoard(b.dataset.board);
+  if (b.dataset.q) { dailySlot = Number(b.dataset.slot ?? -1); sel = b.dataset.q; void preloadMonster(questById(sel)?.mon); if (questById(sel)?.mon==='warrok') void loadWarrok(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.pet) { const k = b.dataset.pet, greeting = ++petGreeting; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; void preloadPet(k).then(()=>{ if (greeting===petGreeting && save.pet===k && !hunt && !document.hidden) sfx('pet_'+k,{volume:.45}); }); } sfx('ui'); persist(); renderHub(); }
   else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
@@ -757,7 +810,7 @@ let shell = null;
 makePreview(); renderHub();
 shell = attachHubShell({ t, sfx, initAudio, renderHub,
   isBusy: () => !!hunt || !!coop || !$('result').hidden || !$('assetLoad').hidden,
-  select(dir) { if (tab !== 'quest') $('tabQuest').click(); const open = ALLQ.filter(unlocked), i = open.findIndex((q) => q.id === sel), n = open[(i + dir + open.length) % open.length]; if (n && n.id !== sel) clickIn('quests', `[data-q="${n.id}"]`); },
+  select(dir) { if (tab !== 'quest') $('tabQuest').click(); const cards = [...$('quests').querySelectorAll('[data-q]:not(:disabled)')], i = cards.findIndex(el => el.classList.contains('sel')); if (cards.length > 1) cards[(i + dir + cards.length) % cards.length].click(); },
   weapon(dir) { const ks = Object.keys(WTYPES), i = ks.indexOf(save.weapon); clickIn('loadout', `[data-w="${ks[(i + dir + ks.length) % ks.length]}"]`); },
   toggleTab() { const i = HUB_TABS.findIndex(([k]) => k === tab); $('tab' + HUB_TABS[(i + 1) % HUB_TABS.length][1]).click(); },
   depart() { if (tab !== 'quest') $('tabQuest').click(); else $('depart').click(); },
