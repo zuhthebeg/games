@@ -1,20 +1,20 @@
-import {storyRows, dailyRows} from './quest-board.js?v=20261216bh74';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh74';
+import {storyRows, dailyRows} from './quest-board.js?v=20261216bh75';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh75';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261216bh74';
+import { Coop } from './net/coop.js?v=20261216bh75';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh74';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh75';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh74';
-import { tradeQuote, buyQuote } from './trade.js?v=20261216bh74';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh74';
-import { DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh74';
-import { attachHuntDebug } from './hunt-debug.js?v=20261216bh74';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh74';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh74';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh75';
+import { tradeQuote, buyQuote } from './trade.js?v=20261216bh75';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh75';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh75';
+import { attachHuntDebug } from './hunt-debug.js?v=20261216bh75';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh75';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh75';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -275,11 +275,12 @@ const medals = () => medalCount(save.clears, QUESTS, MONSTERS);
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 function dyeRow() {
   const have = medals(), cur = wornDye(save, have), lance = save.weapon === 'ln';
-  const sw = DYES.map((d) => { const open = dyeOpen(d, have);
+  const weave = !save.moonSilk && save.clears.q23?.n ? `<div class="fc">${need(MOON_COST).map(x=>`<span class="${x.have>=x.n?'ok':'no'}">${matName(x.k)} ${x.have}/${x.n}</span>`).join('')}</div><button class="up" data-weave="moon" ${canWeave(save)?'':'disabled'}>${t('weave_moon')}</button>` : '';
+  const sw = (save.moonSilk ? [...DYES,ECLIPSE] : DYES).map((d) => { const open = d === ECLIPSE || dyeOpen(d, have);
     return `<button class="dyb ${cur === d.id ? 'on' : ''} ${d.aurora ? 'aur' : ''}" data-dye="${d.id}" ${open ? '' : 'disabled'} style="--c:${hex(d.col)}" title="${t('dye_' + d.id)}${open ? '' : ' · ' + t('dye_need').replace('{n}', d.need)}">${open ? '' : `<small>${d.need}</small>`}</button>`; }).join('')
     + `<button class="dyb none ${cur === NO_SCARF ? 'on' : ''}" data-dye="${NO_SCARF}" title="${t('dye_none')}">∅</button>`;
   const next = DYES.find((d) => d.need > have);
-  return `<div class="dye"><h5>${t('dye')}<em>${cur === NO_SCARF ? t('dye_none') : t('dye_' + cur)}</em></h5><div class="dys">${sw}</div>`
+  return `<div class="dye"><h5>${t('dye')}<em>${cur === NO_SCARF ? t('dye_none') : t('dye_' + cur)}</em></h5><div class="dys">${sw}</div>${weave}`
     + `<p>${MEDAL}<span>${have}</span>${next ? ' · ' + t('dye_next').replace('{n}', next.need).replace('{c}', t('dye_' + next.id)) : ''}${lance ? '<br>' + t('dye_lance') : ''}</p></div>`;
 }
 // Elite hunts (2026-12-14): after the story's last quest, every cleared monster can be hunted
@@ -555,7 +556,11 @@ $('hub').addEventListener('click', (e) => {
   else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.pet) { const k = b.dataset.pet, greeting = ++petGreeting; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; void preloadPet(k).then(()=>{ if (greeting===petGreeting && save.pet===k && !hunt && !document.hidden) sfx('pet_'+k,{volume:.45}); }); } sfx('ui'); persist(); renderHub(); }
   else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
-  else if (b.dataset.dye) { const id = b.dataset.dye; if (id !== NO_SCARF && !dyeOpen(dyeById(id), medals())) return; save.dye = id; sfx('ui'); persist(); makePreview(); renderHub(); }
+  else if (b.dataset.weave === 'moon') {
+    if (!save.clears.q23?.n || !weaveMoon(save)) return;
+    persist(); sfx('ui'); makePreview(); renderHub();
+  }
+  else if (b.dataset.dye) { const id = b.dataset.dye; if (id !== NO_SCARF && !(id === ECLIPSE.id && save.moonSilk) && !dyeOpen(dyeById(id), medals())) return; save.dye = id; sfx('ui'); persist(); makePreview(); renderHub(); }
   else if (b.dataset.node) { forgeSel = b.dataset.node; plusMsg = null; sfx('ui'); renderHub(); }
   else if (b.dataset.plus) {
     const kind = b.dataset.plus, isA = kind === 'armor', id = isA ? null : b.dataset.pid;

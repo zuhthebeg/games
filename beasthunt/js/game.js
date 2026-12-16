@@ -1,31 +1,31 @@
-import { ComboHUD } from './combo-hud.js?v=20261216bh74';
+import { ComboHUD } from './combo-hud.js?v=20261216bh75';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh74';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh75';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261216bh74';
+import { VERSION } from './net/protocol.js?v=20261216bh75';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh74';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh75';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh74';
-import { hammerSwingAt } from './hammer-timing.js?v=20261216bh74';
-import { lanceTipPair } from './lance-motion.js?v=20261216bh74';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh75';
+import { hammerSwingAt } from './hammer-timing.js?v=20261216bh75';
+import { lanceTipPair } from './lance-motion.js?v=20261216bh75';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261216bh74';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh74';
+import { GSSoundView } from './gs-sound.js?v=20261216bh75';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh75';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh74';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh75';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261216bh74';
-import { pickWeather, applyWeather } from './weather.js?v=20261216bh74';
-import { wornDye } from './dye.js?v=20261216bh74';
-import { PetSoundView } from './pet-sound.js?v=20261216bh74';
-import { PetView } from './pet-view.js?v=20261216bh74';
-import { PillarView } from './pillar-view.js?v=20261216bh74';
-import { pillarSpots } from './pillars.js?v=20261216bh74';
+import { ElemFx } from './elem-fx.js?v=20261216bh75';
+import { pickWeather, applyWeather } from './weather.js?v=20261216bh75';
+import { wornDye } from './dye.js?v=20261216bh75';
+import { PetSoundView } from './pet-sound.js?v=20261216bh75';
+import { PetView } from './pet-view.js?v=20261216bh75';
+import { PillarView } from './pillar-view.js?v=20261216bh75';
+import { pillarSpots } from './pillars.js?v=20261216bh75';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -154,6 +154,10 @@ export class Hunt {
     const zm = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
     const disc = flat(new THREE.CircleGeometry(1, 40)), ring = flat(new THREE.RingGeometry(.86, 1, 64)), edge = flat(new THREE.RingGeometry(.93, 1, 48));
     this.zonePool = [];
+    if (this.sim.q.mon === 'moth') {
+      const band = new THREE.Mesh(flat(new THREE.RingGeometry(.4,1,80)), zm());
+      band.visible = false; band.renderOrder = 2; sc.add(band); this.umbra = band;
+    }
     // An ice spike per zone (Frost Tusk's stomp lines): a faceted cone that bursts out of the ground.
     const spg = new THREE.ConeGeometry(.55, 1, 5); spg.translate(0, .5, 0);
     for (let i = 0; i < 64; i++) {
@@ -471,9 +475,21 @@ export class Hunt {
   syncZones() {
     if (!this.zonePool) return;
     const m = this.m, Z = m.zones || [], now = performance.now() / 1000;
+    if (this.umbra) this.umbra.visible = false;
     this.zonePool.forEach((z, i) => {
       const q = Z[i]; z.d.visible = z.e.visible = z.r.visible = z.b.visible = z.sp.visible = false; if (!q) return;
       const col = q.c ?? ZONE_COL[q.k] ?? 0xff2a1a, k = clamp(q.t / Math.max(.01, q.d), 0, 1);
+      if (q.k === 'umbra' && this.umbra) {
+        const band = this.umbra;
+        band.visible=true; band.position.set(q.x,.065,q.z); band.scale.set(q.r,1,q.r);
+        band.material.color.setHex(0xff471b); band.material.opacity=.22+.47*k;
+        for (const [mesh,r,tint] of [[z.e,q.r,col],[z.r,q.inner,0x65ffdd]]) {
+          mesh.visible=true; mesh.position.set(q.x,.082,q.z); mesh.scale.set(r,1,r);
+          mesh.material.color.setHex(tint); mesh.material.opacity=.89;
+        }
+        return;
+      }
+      if (q.k === 'pupil' && m.broke.arms) return;
       if (q.k === 'ring') {
         if (q.t < q.d) return; const r = q.r + (q.t - q.d) * q.v;
         z.r.visible = true; z.r.position.set(q.x, .3, q.z); z.r.scale.set(r, 1, r); z.r.material.color.setHex(col); z.r.material.opacity = .85 * (1 - r / q.rmax * .6); return;

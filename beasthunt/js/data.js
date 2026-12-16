@@ -352,6 +352,18 @@ MONSTERS.golem = {
   atkLabel: { bite: 'bite_backhand', stomp: 'stomp_fists', sweep: 'sweep_arms' },
 };
 
+// An optional coda. q22 still opens elite hunts even on a pre-moth save.
+MONSTERS.moth = {
+  hp: 25600, scale: 1.12, speed: 6.2, turn: 2.2, dmg: 3.9, biome: 'crystal', proj: 'ice', actor: 'EclipseMoth', loot: 'parts', fx: 'crystal',
+  dims: { h: 2.22, bw: .91, bh: 1.35, hz: 1.4, headZ: 1.42, tailLen: 1.6, tailN: 2, tailW: .42, legX: 1.04, legZ: .95, armX: 2.25, armZ: -.04,
+    sweepR: 4.6, projectileY: 2, legCoords: [[1,1],[-1,1],[1,0],[-1,0],[1,-1],[-1,-1]] },
+  parts: { head: 1.35, body: .86, legs: .9, arms: 1.28, tail: 1.16 },
+  brk: { head: 1750, arms: 2300, tail: 1550, legs: 2000 },
+  atks: { eclipse: 2.5, shuttle: 2.2, bite: 2, sweep: 1.8, stomp: 1.4 },
+  atks2: { eclipse: 3, shuttle: 3, bite: 1.5, sweep: 2, stomp: 1.4 },
+  atkLabel: { bite: 'moth_fang', stomp: 'moth_slam', sweep: 'moth_veil' },
+};
+
 // Story order (2026-12-13). Chapter 1, wild beasts: the bramble boar, the frost mane and the
 // ember horn have turned savage, and the trail leads to the Crystal Reaper whose cave light
 // drives them. Chapter 2, the changed: once the Reaper falls, that light spills out and the
@@ -385,6 +397,7 @@ export const QUESTS = Object.freeze([
   quest('q20', 'mammoth', 5, 5, 20500, 3.45, 1.15, 13000, 390, true),
   quest('q21', 'hydra', 5, 5, 22000, 3.6, 1.15, 14000, 420, true),
   quest('q22', 'golem', 5, 5, 24000, 3.8, 1.15, 15500, 460, true),
+  quest('q23', 'moth', 5, 5, 25600, 3.9, 1.12, 16800, 490, true),
 ]);
 // Old dusk repeats fold into the dawn quest of the same monster.
 export const RETIRED = Object.freeze({ q4: 'q1', q5: 'q2', q6: 'q3', q8: 'q7' });
@@ -428,7 +441,7 @@ export function sizeRules(size) {
 export const sizeClass = (s) => !Number.isFinite(s) ? '' : s >= SIZE.king ? 'king' : s <= SIZE.mini ? 'mini' : '';
 // Every monster has its own material prefix (2026-12-13): Maw, Mutant and Pumpkinhulk used to
 // share the beasts' b/f/e, so a Maw dropped Bramble hide. They now drop m/u/h.
-export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o' };
+export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', moth: 'y' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 // Coop: the third party faint leaves that hunter down to watch the others; the fourth fails the hunt.
@@ -467,7 +480,7 @@ function partLoot(q, broke, rnd, p, out, add) {
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14 });
+export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q23: 15 });
 // Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
   if (q.stars) return q.stars;
@@ -525,6 +538,7 @@ export const ELEM_WEAK = Object.freeze({
   pangolin: { ice: 1.3, poison: 1.15, thunder: .8 },
   mammoth: { fire: 1.3, thunder: 1.15, ice: .8 },
   hydra: { ice: 1.3, poison: 1.15, fire: .8 },
+  moth: { fire: 1.35, thunder: 1.1, crystal: .75 },
   golem: { thunder: 1.3, fire: 1.15, crystal: .8 },
 });
 export function elemMult(mon, elem) {

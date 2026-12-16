@@ -4,7 +4,7 @@
 // flutter back while running and drift in the wind when still (view only: no sim data;
 // co-op partners see each other's colour through the lobby profile).
 import * as THREE from 'three';
-import { earned, goalsMask } from './challenges.js?v=20261216bh74';
+import { earned, goalsMask } from './challenges.js?v=20261216bh75';
 
 export const DYES = [
   { id: 'crimson', col: 0xb3262b, need: 0 },
@@ -20,7 +20,16 @@ export const DYES = [
 ];
 export const NO_SCARF = 'none';
 export const DEFAULT_DYE = 'crimson';
-export const dyeById = (id) => DYES.find((d) => d.id === id) || null;
+export const ECLIPSE = Object.freeze({id:'eclipse', col:0x9773ed, glow:true});
+export const MOON_COST = Object.freeze({y_blade:2, y_tail:2, y_gem:1});
+export const canWeave = save => !save.moonSilk && Object.entries(MOON_COST).every(([k,n]) => save.mats?.[k] >= n);
+export function weaveMoon(save) {
+  if (!canWeave(save)) return false;
+  for (const [k,n] of Object.entries(MOON_COST)) save.mats[k] -= n;
+  save.moonSilk = true; save.dye = ECLIPSE.id;
+  return true;
+}
+export const dyeById = (id) => id === ECLIPSE.id ? ECLIPSE : DYES.find((d) => d.id === id) || null;
 
 // How many quests have all their challenges done (the medal count).
 export function medalCount(clears, quests, monsters) {
@@ -32,6 +41,7 @@ export const dyeOpen = (d, medals) => !!d && medals >= d.need;
 // The colour to wear: the saved pick if it is still open, else the default.
 export function wornDye(save, medals = Infinity) {
   const id = save?.dye;
+  if (id === ECLIPSE.id && (save.moonSilk === true || medals === Infinity)) return id;
   if (id === NO_SCARF) return NO_SCARF;
   const d = dyeById(id);
   return d && dyeOpen(d, medals) ? d.id : DEFAULT_DYE;
@@ -90,6 +100,9 @@ export function attachScarf(model, skin, dyeId) {
     if (dt <= 0) return;
     v.divideScalar(dt).applyQuaternion(model.getWorldQuaternion(q).invert());
     const speed = Math.hypot(v.x, v.z), fwd = Math.max(0, v.z), lat = Math.max(-1, Math.min(1, -v.x * .12));
+    if (d.id === ECLIPSE.id) {
+      mat.color.setHSL(.61 + Math.sin(t*1.7)*.13, .82, .63); mat.emissive.copy(mat.color);
+    }
     if (d.aurora) mat.color.setHSL((t * .08) % 1, .75, .6), mat.emissive.copy(mat.color);
     for (const tl of tails) {
       const target = Math.min(1.25, .12 + fwd * .14 + speed * .03);

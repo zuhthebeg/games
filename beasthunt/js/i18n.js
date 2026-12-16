@@ -447,3 +447,23 @@ Object.assign(D['zh-TW'], { pet: '寵物', pet_reaper: '晶鐮幼崽', pet_lante
   pet_heal_s5: '護盾：治療時 6 秒內受到傷害減少 {0}%',
   pet_heal_s10: '復甦：每次狩獵一次，倒下時以 {0}% 體力將你扶起',
   pet_down: '寵物倒下了', pet_heal: '寵物正在治療你', pet_revive: '寵物把你扶起來了！' });
+
+// The crystal cavern after the Colossus.
+Object.assign(D.ko, {
+  mon_moth:'월식나방', m_y:'월식나방', qs_q23:'수정 거상의 가슴이 갈라진 밤, 천장에 매달린 고치들이 빛을 삼켰다. 날개에 달이 뜨면 고리 안에 서 있다가 바깥으로 빠져라. 눈무늬를 깨면 두 번째 폭발은 없다.',
+  a_moth_fang:'턱낫', a_moth_slam:'비늘가루 찍기', a_moth_veil:'날개 휘돌기', a_eclipse:'월식', a_shuttle:'교차 비단실',
+  n_y_hide:'월식나방 비늘가루',n_y_fang:'월식나방 턱낫',n_y_horn:'월식나방 빗살더듬이',n_y_blade:'월식나방 달비늘',n_y_tail:'월식나방 비단실',n_y_gem:'월식나방 월장석',
+  part_head_moth:'빗살더듬이',part_arms_moth:'날개 눈무늬',part_tail_moth:'꼬리날개',brk_head_moth:'더듬이 파괴',brk_arms_moth:'눈무늬 파괴',brk_tail_moth:'꼬리날개 절단',dye_eclipse:'월식',weave_moon:'월식 염색'
+});
+Object.assign(D.en, {
+  mon_moth:'Eclipse Moth', m_y:'Eclipse Moth', qs_q23:'When the Colossus cracked, cocoons in the vault drank its light. Stand inside the ring, then step out. Shatter the wing eyes to stop the second pulse.',
+  a_moth_fang:'Sickle jaws',a_moth_slam:'Dust fall',a_moth_veil:'Veil sweep',a_eclipse:'Eclipse',a_shuttle:'Cross stitch',
+  n_y_hide:'Moth Dust',n_y_fang:'Sickle Jaw',n_y_horn:'Feathered Antenna',n_y_blade:'Moon Scale',n_y_tail:'Moon Silk',n_y_gem:'Moonstone',
+  part_head_moth:'Antennae',part_arms_moth:'Wing eyes',part_tail_moth:'Streamers',brk_head_moth:'Antennae broken',brk_arms_moth:'Wing eyes broken',brk_tail_moth:'Streamers cut',dye_eclipse:'Eclipse',weave_moon:'Dye Eclipse'
+});
+Object.assign(D['zh-TW'], {
+  mon_moth:'月蝕蛾', m_y:'月蝕蛾', qs_q23:'水晶巨像碎裂那晚，洞頂的繭吞下了餘光。翅上的月亮亮起時，先躲在光環中央，再向外閃。擊碎翅膀的眼紋就不會有第二次爆炸。',
+  a_moth_fang:'鐮顎',a_moth_slam:'鱗粉重擊',a_moth_veil:'迴旋翅',a_eclipse:'月蝕',a_shuttle:'交織絲線',
+  n_y_hide:'月蝕蛾鱗粉',n_y_fang:'月蝕蛾鐮顎',n_y_horn:'月蝕蛾羽角',n_y_blade:'月蝕蛾月鱗',n_y_tail:'月蝕蛾月絲',n_y_gem:'月光石',
+  part_head_moth:'羽角',part_arms_moth:'翅眼紋',part_tail_moth:'尾翅',brk_head_moth:'羽角破壞',brk_arms_moth:'眼紋破壞',brk_tail_moth:'尾翅斬斷',dye_eclipse:'月蝕',weave_moon:'月蝕染色'
+});

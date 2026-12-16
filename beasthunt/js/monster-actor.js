@@ -1,17 +1,17 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261216bh74';
-import {attachHeadCrest} from './monster-break.js?v=20261216bh74';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261216bh74';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261216bh75';
+import {attachHeadCrest} from './monster-break.js?v=20261216bh75';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261216bh75';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261216bh74';
-import {deathPace} from './death-pace.js?v=20261216bh74';
-export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus'});
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261216bh75';
+import {deathPace} from './death-pace.js?v=20261216bh75';
+export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
-const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261213gw2',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261213sl2',MireToad:'20261213mtd1',StormPangolin:'20261213spg1',FrostTusk:'20261213ft1',MagmaHydra:'20261214mh1',PrismColossus:'20261214pc1'};
+const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261213gw2',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261213sl2',MireToad:'20261213mtd1',StormPangolin:'20261213spg1',FrostTusk:'20261213ft1',MagmaHydra:'20261214mh1',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1'};
 // Colour of a broken part's cracked core, per authored actor (default violet crystal).
-const CRACK={SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a,FrostTusk:0x9fe8ff,MagmaHydra:0xff7a2a,PrismColossus:0xc79bff};
+const CRACK={SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a,FrostTusk:0x9fe8ff,MagmaHydra:0xff7a2a,PrismColossus:0xc79bff,EclipseMoth:0x54ffdc};
 const cache=new Map();
 export function loadMonsterActor(id){
  const name=MONSTER_ACTORS[id];if(!name)return Promise.reject(new Error('Unknown actor'));
@@ -39,6 +39,10 @@ export function buildMonsterActor(id,height){
   w.weapon=attachMonsterWeapon(model,id,height,root);
   w.crest=attachHeadCrest(model,id,height);
   w.breaks=attachAuthoredBreaks(model,CRACK[name]);
+  const moons = [];
+  if (id === 'moth') model.traverse(o => {
+    if (o.isMesh && o.material.name === 'Eclipse') moons.push([o.material, o.material.emissiveIntensity]);
+  });
   let hips;model.traverse(o=>{if(o.isBone&&(o.name.endsWith('Hips')||o.name==='hynzbr'))hips=o;});
   const support=(MONSTER_SUPPORTS[name]||[]).map(([mi,i])=>[meshes[mi],i]);
   w.ground=()=>{model.position.set(0,0,0);root.updateMatrixWorld(true);if(hips){root.worldToLocal(hips.getWorldPosition(v));model.position.x=-v.x;model.position.z=-v.z;if(w.baseHipY===undefined)w.baseHipY=v.y;if(w.inPlaceLeap)model.position.y=-Math.max(0,v.y-w.baseHipY);root.updateMatrixWorld(true);}let min=Infinity;for(const [mesh,i] of support){mesh.getVertexPosition(i,v);min=Math.min(min,v.applyMatrix4(mesh.matrixWorld).y-root.position.y);}if(!Number.isFinite(min))throw new Error('Invalid monster support');model.position.y+=Math.max(0,-min+.015);root.updateMatrixWorld(true);w.weapon?.sync();return min;};
@@ -58,6 +62,10 @@ export function buildMonsterActor(id,height){
    if(m.state==='dead'&&hips&&!w.pace){const y=new THREE.Vector3();w.pace=deathPace(t=>{a.time=t;mixer.update(0);w.ground();root.worldToLocal(hips.getWorldPosition(y));return y.y;},cd);w.deathHit=w.pace.hit;}
    if(m.state!=='dead')w.pace=w.deathHit=null;
    a.time=m.state==='dead'&&w.pace?w.pace.time(Math.max(0,m.t)):one?Math.min(cd-.00001,Math.max(0,m.t)/Math.max(.01,dur)*cd):w.clock%cd;
+   for (const [mat,base] of moons) {
+     const charge = m.state === 'atk' && m.ak === 'eclipse' && !m.broke?.arms;
+     mat.emissiveIntensity = base * (charge ? 1 + 3 * Math.sin(Math.PI * Math.min(1,m.t / m.atk.w)) : 1);
+   }
    mixer.update(0);w.ground();w.breaks?.glow(!!m.enr,m.state==='dead');
   };
   w.sync({state:'idle',t:0},0);actor.status='ready';return actor;

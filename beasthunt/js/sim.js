@@ -1,7 +1,7 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh74';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh74';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh74';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh75';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh75';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh75';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -118,12 +118,14 @@ export const MA = {
   // shards wheeling round it, swinging out wide and back in close.
   cage: { w: .9, a: 1.9, r: 1.0, min: 0, max: 30, ang: 9, dmg: 34, heavy: 1 },
   fist: { w: .8, a: 1.6, r: .9, min: 4, max: 26, ang: 1.0, dmg: 30, heavy: 1 },
+  eclipse: { w: 1.15, a: 1.85, r: .90, min: 0, max: 32, ang: 9, dmg: 25, heavy: 1 },
+  shuttle: { w: .95, a: 1.35, r: .8, min: 3, max: 28, ang: 1.4, dmg: 21, heavy: 1 },
   orbit: { w: 1.0, a: 3.0, r: 1.0, min: 0, max: 16, ang: 9, dmg: 22, heavy: 1 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0 };
-const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7 };
+const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -335,7 +337,9 @@ export class Sim {
     const legCoords = d.legCoords || ((this.def.archetype || this.q.mon) === 'ember' ? [[1, -1], [-1, -1]] : [[1, d.legZ], [-1, d.legZ], [1, -d.legZ], [-1, -d.legZ]]);
     for (const [sx, lz] of legCoords) add('legs', sx * d.legX * 1.05, lz, .78);
     if (d.armX) for (const sx of [-1, 1]) add('arms', sx * d.armX, d.armZ, .85);
-    if (d.tailLen > 0) {
+    if (this.q.mon === 'moth' && !this.m.broke.tail) {
+      for (const side of [-1,1]) { add('tail',side*1.55,-1.85,.78); add('tail',side*1.93,-2.92,.8); }
+    } else if (d.tailLen > 0) {
       if (this.m.broke.tail) add('body', 0, -d.hz - .5, .7);
       else { const n = Math.max(2, Math.round(d.tailLen / 1.3)); for (let i = 0; i < n; i++) add('tail', 0, -d.hz - .5 - (i + .5) * (d.tailLen / n), .85); }
     }
@@ -1149,7 +1153,16 @@ export class Sim {
   zone(z) { const t = { x: z.x, z: z.z }; this.clampArena(t, R_ARENA - 1); (this.m.zones ||= []).push({ t: 0, d: 0, ...z, x: t.x, z: t.z }); }
   newWind(k, wk, W, dt, p, hx, hz) {
     const m = this.m, s = this.def.scale, dm = this.def.dims;
-    if (k === 'web') this.showTele('rect', hx, hz, m.yaw, 3.5, 24, wk);
+    if (k === 'eclipse' || k === 'shuttle') {
+      // Fix the shadow early enough to walk out. Clamp once, before showing its centre.
+      if (wk < .45 || !Number.isFinite(m.tx)) {
+        const mark = {x:p.x,z:p.z}; this.clampArena(mark, R_ARENA - 1);
+        m.tx = mark.x; m.tz = mark.z;
+      }
+      if (k === 'shuttle') this.showTele('circle', m.tx, m.tz, 0, 1.55, 1.55, wk);
+      else this.burst('crystal', m.tx, .1, m.tz, 1, .8, .25);
+    }
+    else if (k === 'web') this.showTele('rect', hx, hz, m.yaw, 3.5, 24, wk);
     else if (k === 'pool') { m.tx = p.x; m.tz = p.z; this.showTele('circle', m.tx, m.tz, 0, 3.2 * s, 3.2 * s, wk); }
     else if (k === 'hop') { m.x -= Math.sin(m.yaw) * 3 * s * dt / W; m.z -= Math.cos(m.yaw) * 3 * s * dt / W; m.tx = p.x; m.tz = p.z; this.showTele('circle', m.tx, m.tz, 0, 3.6 * s, 3.6 * s, wk); }
     else if (k === 'gust') this.showTele('breath', hx, hz, m.yaw, 12, 12, wk);
@@ -1188,7 +1201,25 @@ export class Sim {
     const fwd = (v, yaw = m.yaw) => { m.x += Math.sin(yaw) * v; m.z += Math.cos(yaw) * v; };
     if (first) {
       m.flag = 1; m.fx = m.x; m.fz = m.z;
-      if (k === 'web') { for (const o of [-.24, 0, .24]) this.spawnProj(hx, hz, toP + o, 22, .8, A.dmg, false, 'web'); this.sound('swing'); this.hideTele(); }
+      if (k === 'eclipse') {
+        this.hideTele(); this.sound('ice');
+        // The empty pupil is safe at first. Breaking the wing before the second beat cancels it.
+        this.zone({k:'umbra', x:m.tx, z:m.tz, r:8, inner:3.2, d:m.phase?.78:1, dmg:A.dmg, heavy:true, fx:'crystal', c:0xffa640});
+      }
+      else if (k === 'shuttle') {
+        this.hideTele(); this.sound('swingH');
+        // Silk is stitched inwards from both ends. Never stack both centres.
+        for (const side of (m.broke.tail ? [1] : [1,-1])) {
+          const a = m.yaw + side * .78;
+          for (let j=-3;j<=3;j++) {
+            if (!j && side < 0) continue;
+            const x=m.tx+Math.sin(a)*j*2.7, z=m.tz+Math.cos(a)*j*2.7;
+            if (Math.hypot(x,z)>R_ARENA-1) continue;
+            this.zone({k:'silk', x,z, r:1.55, d:.58+(3-Math.abs(j))*.23, dmg:A.dmg, fx:'crystal', c:0x8fffe1});
+          }
+        }
+      }
+      else if (k === 'web') { for (const o of [-.24, 0, .24]) this.spawnProj(hx, hz, toP + o, 22, .8, A.dmg, false, 'web'); this.sound('swing'); this.hideTele(); }
       else if (k === 'pool') { this.zone({ k: 'pool', x: m.tx, z: m.tz, sx: hx, sz: hz, r: 3.2 * s, d: A.a, life: 5, dmg: A.dmg, tick: 0, fx: 'poison' }); this.sound('swing'); this.hideTele(); }
       else if (k === 'hop') { const t = { x: m.tx, z: m.tz }; this.clampArena(t, R_ARENA - 3); m.tx = t.x; m.tz = t.z; m.yaw = Math.atan2(m.tx - m.x, m.tz - m.z); this.sound('swingH'); }
       else if (k === 'gust') { this.hurtPlayers(q => Math.hypot(q.x - hx, q.z - hz) < 12 && Math.abs(angDiff(Math.atan2(q.x - hx, q.z - hz), m.yaw)) < .55, A.dmg, hx, hz, true); for (let i = 0; i < 6; i++) this.jet('feather', hx, dm.h * s * .7, hz, m.yaw, 18, .7, 1.0); this.sound('swingH'); this.emit('shake', { amount: .5 }); this.hideTele(); }
@@ -1433,7 +1464,22 @@ export class Sim {
     const m = this.m, Z = m.zones, active = this.activeId;
     for (let i = Z.length - 1; i >= 0; i--) {
       const z = Z[i]; z.t += dt; if (z.t < z.d) continue;
-      if (z.k === 'pool') {
+      if (z.k === 'umbra' || z.k === 'pupil') {
+        const outer = z.k === 'umbra';
+        if (outer || !m.broke.arms) {
+          this.hurtPlayers(q => {
+            const dist = Math.hypot(q.x-z.x,q.z-z.z);
+            return dist < z.r && (!outer || dist >= z.inner);
+          }, z.dmg,z.x,z.z,true);
+          this.sound('ice');
+          for (let i=0;i<12;i++) {
+            const a=TAU*i/12, r=outer?5.6:1.6;
+            this.burst('crystal',z.x+Math.cos(a)*r,.18,z.z+Math.sin(a)*r,4,4,.5);
+          }
+        }
+        Z.splice(i,1);
+        if (outer && !m.broke.arms) this.zone({k:'pupil',x:z.x,z:z.z,r:z.inner,d:.83,dmg:z.dmg,heavy:true,fx:'crystal',c:0xff7256});
+      } else if (z.k === 'pool') {
         if (!z.done) { z.done = 1; this.burst('poison', z.x, .3, z.z, 16, 5, .6); }
         z.tick -= dt; if (z.tick <= 0) { z.tick = .6; this.hurtPlayers(q => Math.hypot(q.x - z.x, q.z - z.z) < z.r, z.dmg, z.x, z.z, false, false, 'poison'); }
         if (z.t >= z.d + z.life) Z.splice(i, 1);
