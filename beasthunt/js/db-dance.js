@@ -1,5 +1,6 @@
+import { WTYPES } from './data.js?v=20261216bh87';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261216bh86';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261216bh87';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -107,7 +108,20 @@ export class DbDance {
     // then hand back to the stance at the end of recovery.
     const land = move ? Math.max(0, Math.min(1, (u - .85) / .15)) : 0, w = move ? 1 + (this.stance - 1) * land * land * (3 - 2 * land) : this.stance;
     // Torso: twist and pitch split across the three spine bones.
-    const yaw = move ? curve(move.yaw, u) : 0, pitch = move ? curve(move.pitch, u) : 0, drop = move?.drop ? curve(move.drop, u) : 0;
+    const guard = p.weapon==='kt' && p.state==='guard', rule=WTYPES.kt.parry;
+    const brace = guard ? THREE.MathUtils.smoothstep(p.t+.018,0,rule.open+.018) *
+      (1-THREE.MathUtils.smoothstep(p.t,rule.close,rule.recovery)) : 0;
+    if (p.weapon==='kt'){
+      const live=guard && p.t>=rule.open-1e-9 && p.t<=rule.close+1e-9;
+      if(b.guardLit!==live){
+        b.guardLit=live;
+        b.blades.Right.traverse(m=>{
+          if(m.material?.emissive && m.geometry.type==='BufferGeometry')
+            m.material.emissive.setHex(live?0x48edff:0);
+        });
+      }
+    }
+    const yaw = guard ? -.68*brace : move ? curve(move.yaw, u) : 0, pitch = guard ? .57*brace : move ? curve(move.pitch, u) : 0, drop = guard ? .29*brace : move?.drop ? curve(move.drop, u) : 0;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(rq);
     // The one-hand source clips swing the whole body round; measure where the
     // chest faces relative to the hunter and turn it to the authored yaw.
@@ -126,9 +140,9 @@ export class DbDance {
       }
       if(p.weapon==='kt' && armed){
         if(S==='L'){
-          out.p.set(.32,-.29,.09);out.d.set(0,-1,0);
+          out.p.set(.32-.32*brace,-.29+.14*brace,.09+.27*brace);out.d.set(0,-1,0);
         } else if(p.state==='guard'){
-          out.p.set(-.26,-.14,.36);out.d.set(.75,.55,.11).normalize();
+          out.p.set(-.27+.1*brace,-.32+.25*brace,.21+.2*brace);out.d.set(-.34+1.19*brace,-.28+.72*brace,.9-.78*brace).normalize();
         } else if(!move){
           out.p.set(-.27,-.32,.21);out.d.set(-.34,-.28,.9).normalize();
         }

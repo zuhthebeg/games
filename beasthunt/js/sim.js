@@ -1,8 +1,8 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh86';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh86';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh86';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh86';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh87';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh87';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh87';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh87';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -119,6 +119,7 @@ export const MA = {
   // shards wheeling round it, swinging out wide and back in close.
   cage: { w: .9, a: 1.9, r: 1.0, min: 0, max: 30, ang: 9, dmg: 34, heavy: 1 },
   fist: { w: .8, a: 1.6, r: .9, min: 4, max: 26, ang: 1.0, dmg: 30, heavy: 1 },
+  twinpeck: { w: 1.35, a: .88, r: .97, min: 0, max: 6.4, ang: 1.35, dmg: 22 },
   eclipse: { w: 1.15, a: 1.85, r: .90, min: 0, max: 32, ang: 9, dmg: 25, heavy: 1 },
   shuttle: { w: .95, a: 1.35, r: .8, min: 3, max: 28, ang: 1.4, dmg: 21, heavy: 1 },
   orbit: { w: 1.0, a: 3.0, r: 1.0, min: 0, max: 16, ang: 9, dmg: 22, heavy: 1 },
@@ -131,7 +132,7 @@ export const MA = {
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
   tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, roots: 2, bloom: 0 };
-const NEW_ATK = new Set(['roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+const NEW_ATK = new Set(['twinpeck', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -683,7 +684,7 @@ export class Sim {
     const parry=this.W.parry;
     if(parry && p.state==='guard' && p.t>=parry.open-1e-9 && p.t<=parry.close+1e-9 &&
         Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=parry.arc){
-      p.state='idle';p.t=0;p.just=parry.reply;p.dodgeSafe=.42;
+      p.state='idle';p.t=0;p.just=parry.reply;p.dodgeSafe=this.m.ak==='twinpeck'&&this.m.state==='atk'&&this.m.fired===1 ? .71 : .42;
       p.buffer.attack=0;p.buffer.heavy=0;
       this.emit('just',{playerId:p.id,x:p.x,z:p.z,sx,sz,parry:true});this.sound('just');
       this.burst('spark',p.x,1.35,p.z,9,5,.24,0);
@@ -1153,7 +1154,7 @@ export class Sim {
     const wind = m.t < W, act = !wind && m.t < W + A.a, wk = m.t / W, tA = m.t - W;
     const [hx, hz] = this.mPt(0, dm.headZ + .6);
     if (wind) {
-      const track = (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= .85 ? 0 : TRACK[k] ?? 2;
+      const track = (k==='twinpeck' && wk>=.6) || (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= .85 ? 0 : TRACK[k] ?? 2;
       m.yaw = turn(m.yaw, toP, track * dt);
       if (k === 'bite') this.showTele('cone', hx - Math.sin(m.yaw) * 1.2 * s, hz - Math.cos(m.yaw) * 1.2 * s, m.yaw, 4.2 * s, 4.2 * s, wk);
       else if (k === 'sweep') this.showTele('circle', m.x, m.z, 0, this.sweepR(), this.sweepR(), wk);
@@ -1226,7 +1227,8 @@ export class Sim {
   zone(z) { const t = { x: z.x, z: z.z }; this.clampArena(t, R_ARENA - 1); (this.m.zones ||= []).push({ t: 0, d: 0, ...z, x: t.x, z: t.z }); }
   newWind(k, wk, W, dt, p, hx, hz) {
     const m = this.m, s = this.def.scale, dm = this.def.dims;
-    if (k === 'eclipse' || k === 'shuttle') {
+    if(k==='twinpeck')this.showTele('rect',m.x,m.z,m.yaw,2.4*s,5.3*s,wk);
+    else if (k === 'eclipse' || k === 'shuttle') {
       // Fix the shadow early enough to walk out. Clamp once, before showing its centre.
       if (wk < .45 || !Number.isFinite(m.tx)) {
         const mark = {x:p.x,z:p.z}; this.clampArena(mark, R_ARENA - 1);
@@ -1272,6 +1274,22 @@ export class Sim {
   }
   newAct(k, tA, dt, p, hx, hz, toP) {
     const m = this.m, d = this.def, s = d.scale, dm = d.dims, A = m.atk, ak = tA / A.a, first = !m.flag;
+    if(k==='twinpeck'){
+      // Each beat is a single contact, not a continuous damage volume.
+      const second=tA>=.6;
+      if(first || (second && m.fired===1 && !m.broke.head)){
+        m.flag=1;m.fired=first?1:2;
+        const sx=Math.sin(m.yaw),sz=Math.cos(m.yaw);
+        this.hurtPlayers(q=>{
+          const x=q.x-m.x,z=q.z-m.z,forward=x*sx+z*sz;
+          return forward>=0 && forward<=5.3*s && Math.abs(x*sz-z*sx)<=1.2*s;
+        },A.dmg,m.x,m.z,second);
+        this.sound('stomp');this.burst('fire',m.x+sx*3*s,.34,m.z+sz*3*s,14,6,.34,2);
+      }
+      if(m.fired===1 && !m.broke.head)this.showTele('rect',m.x,m.z,m.yaw,2.4*s,5.3*s,Math.min(1,tA/.6));
+      else this.hideTele();
+      return;
+    }
     const fwd = (v, yaw = m.yaw) => { m.x += Math.sin(yaw) * v; m.z += Math.cos(yaw) * v; };
     if (first) {
       m.flag = 1; m.fx = m.x; m.fz = m.z;

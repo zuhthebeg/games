@@ -513,3 +513,22 @@ Object.assign(D['zh-TW'],{pair:'連續狩獵',pair_next:'第二場',equipment_pi
 Object.assign(D.ko,{kt_block:'받아넘기기',kt_reply:'일반 공격으로 반격',w_kt:'태도',c_heavy_kt:'적의 공격 직전 받아넘기기 → 일반 공격으로 반격',practice_attack_kt:'일반 공격 · 동작이 끝나면 강격으로 받아넘기기',c_heavy_db:'짧게: 회전 베기 · 모아 놓기: 난무',practice_attack_db:'일반 공격 · 강격을 모았다 놓아 난무'});
 Object.assign(D.en,{kt_block:'Parry',kt_reply:'Light to counter',w_kt:'Katana',c_heavy_kt:'Parry just before impact → light to counter',practice_attack_kt:'Light attack · Wait, then tap heavy to parry',c_heavy_db:'Tap: spin · Hold and release: flurry',practice_attack_db:'Light attack · Hold and release heavy for a flurry'});
 Object.assign(D['zh-TW'],{kt_block:'架開',kt_reply:'普攻反擊',w_kt:'太刀',c_heavy_kt:'即將受擊時架開 → 普攻反擊',practice_attack_kt:'普攻 · 動作結束後按重擊架開',c_heavy_db:'輕按：迴旋斬 · 蓄力放開：亂舞',practice_attack_db:'普攻 · 重擊蓄力後放開施展亂舞'});
+
+Object.assign(D.ko,{
+ mon_crane:'홍련학',m_r:'홍련학',qs_q25:'월식이 걷히자 화산재 위에 길고 가느다란 발자국이 돌아왔다. 한 발을 들면 정면을 벗어나라. 볏을 부수면 두 번째 쪼기가 멎는다.',
+ a_twinpeck:'두 박자 쪼기',a_crane_snap:'부리치기',a_crane_step:'불꽃 발구름',a_crane_fan:'깃털 회오리',
+ part_head_crane:'불꽃 볏',part_arms_crane:'깃날',part_tail_crane:'꼬리깃',brk_head_crane:'볏 파괴',brk_arms_crane:'깃날 파괴',brk_tail_crane:'꼬리깃 절단',
+ n_r_hide:'홍련학 솜깃',n_r_fang:'홍련학 부리',n_r_horn:'홍련학 불꽃 볏',n_r_blade:'홍련학 깃날',n_r_tail:'홍련학 꼬리깃',n_r_gem:'홍련학 화심석'
+});
+Object.assign(D.en,{
+ mon_crane:'Ember Crane',m_r:'Ember Crane',qs_q25:'The eclipse has lifted. Long tracks cross the ash again. Step aside when the crane raises one leg. Break the crest to stop its second peck.',
+ a_twinpeck:'Double peck',a_crane_snap:'Beak snap',a_crane_step:'Cinder step',a_crane_fan:'Quill sweep',
+ part_head_crane:'Flame crest',part_arms_crane:'Pinions',part_tail_crane:'Train',brk_head_crane:'Crest broken',brk_arms_crane:'Pinions broken',brk_tail_crane:'Train cut',
+ n_r_hide:'Crane Down',n_r_fang:'Crane Beak',n_r_horn:'Crane Crest',n_r_blade:'Crane Pinion',n_r_tail:'Crane Plume',n_r_gem:'Crane Fireheart'
+});
+Object.assign(D['zh-TW'],{
+ mon_crane:'紅蓮鶴',m_r:'紅蓮鶴',qs_q25:'月蝕散去，火山灰上又出現細長的腳印。牠抬起單腳時向側邊閃避。破壞頭冠就能阻止第二啄。',
+ a_twinpeck:'二連啄',a_crane_snap:'啄擊',a_crane_step:'焰踏',a_crane_fan:'旋羽',
+ part_head_crane:'焰冠',part_arms_crane:'翼刃',part_tail_crane:'尾羽',brk_head_crane:'焰冠破壞',brk_arms_crane:'翼刃破壞',brk_tail_crane:'尾羽切斷',
+ n_r_hide:'紅蓮鶴絨羽',n_r_fang:'紅蓮鶴喙',n_r_horn:'紅蓮鶴焰冠',n_r_blade:'紅蓮鶴翼刃',n_r_tail:'紅蓮鶴尾羽',n_r_gem:'紅蓮鶴焰心石'
+});
