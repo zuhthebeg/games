@@ -103,7 +103,7 @@ export const WTYPES = {
       { dur: .70, h0: .30, h1: .42, mv: 1.05, reach: 3.5, arc: 1.5, lunge: 1.4, sw: 'h2' },
       { dur: 1.08, h0: .52, h1: .62, mv: 1.75, reach: 3.7, arc: 1.0, lunge: 2.2, sw: 'v', slam: true },
     ],
-    heavy: { charge: 1.3, spinAt: 1.7, spinCost: 16, mv0: 1.1, mv1: 3.7, dur: 1.12, h0: .44, h1: .58, reach: 4.0, arc: 1.6, lunge: 2.6, sw: 'heavy', slam: true },
+    heavy: { charge: 1.3, spinAt: 1.7, spinCost: 16, mv0: .98, mv1: 3.7, dur: 1.30, h0: .62, h1: .76, reach: 4.0, arc: 1.6, lunge: 2.6, sw: 'heavy', slam: true },
     // Bat swing out of the spin: one last fast turn, then a flat full-body sweep.
     // frac = how long it spun (spinFull s for the most power).
     bat: { spinFull: 1.2, mv0: 3.9, mv1: 5.0, dur: 1.12, h0: .4, h1: .54, reach: 4.4, arc: 2.6, lunge: 1.8, sw: 'bat' },
@@ -121,6 +121,18 @@ export const WTYPES = {
     heavy: { charge: 1.1, mv0: .45, mv1: 1.2, dur: .95, h0: .14, h1: .62, multi: 3, reach: 3.4, arc: .9, dash: [3.5, 11], sw: 'dash', guard: true },
   },
 };
+// Katana: frontal deflection, no held charge. Heavy is the earned riposte.
+WTYPES.kt = {
+  speed: 6.3, rollCost: 20,
+  parry: {cost:18, open:.05, close:.27, recovery:.72, arc:Math.PI*.4, reply:.68},
+  light: [
+    {dur:.51,h0:.17,h1:.28,mv:.61,reach:3.45,arc:1.65,lunge:1.45,sw:'h'},
+    {dur:.55,h0:.19,h1:.31,mv:.74,reach:3.45,arc:1.7,lunge:1.15,sw:'h2'},
+    {dur:.79,h0:.32,h1:.46,mv:1.16,reach:3.65,arc:1.4,lunge:1.95,sw:'v'},
+  ],
+  heavy:{charge:0,dur:.88,h0:.16,h1:.36,mv:2.30,reach:3.85,arc:2.25,lunge:2.7,sw:'h',riposte:true},
+};
+WTYPES.db.dance={charge:.8,cost:32,multi:8,mv:.34,dur:1.42,h0:.14,h1:1.12,reach:3.05,arc:2.1,lunge:1.25,sw:'h',dance:true};
 // Three normal inputs, three distinct finish routes. Total MV of multi-hit moves is per-hit MV*n.
 WTYPES.db.light = [WTYPES.db.light[0],WTYPES.db.light[1],{...WTYPES.db.light[3],mv:.32,multi:3,h0:.14,h1:.36,dur:.60}];
 for (const [weapon,W] of Object.entries(WTYPES)) {
@@ -131,15 +143,26 @@ for (const [weapon,W] of Object.entries(WTYPES)) {
   { ...W.light[1],dur:gs?.95:db?.75:.85,h0:.28,h1:db?.56:.48,mv:gs?1.8:db?.25:ln?1.05:1.55,multi:db?4:1,arc:ln?.7:Math.PI*1.4,sw:ln?'thrustHi':gs?'h':'spin',branch:'sweep'},
   { ...last,dur:gs?1.28:db?1.12:1.15,h0:gs?.5:db?.20:.45,h1:db?.86:gs?.68:.62,mv:gs?2.65:db?.32:ln?1.35:2.45,multi:db?6:1,sw:ln?'thrustHi':db?'spin':'v',finisher:true,branch:'finish'}];
  W.combo={next:[[1,3],[2,4],[0,5],[0,3],[0,3],[0,3]],moves};
+ if(weapon==='hm'){
+   Object.assign(moves[3],{h0:.35,h1:.48,dur:.78,mv:1.03});
+   Object.assign(moves[4],{h0:.41,h1:.61,dur:.98});
+   for(const i of [3,4,5]) W.combo.next[i]=[0];
+ }
+ if(weapon==='kt'){
+   Object.assign(moves[3],{mv:.88,h0:.21,h1:.32,dur:.58,sw:'h2'});
+   Object.assign(moves[4],{mv:1.23,h0:.31,h1:.49,dur:.78,sw:'h'});
+   Object.assign(moves[5],{mv:1.82,h0:.38,h1:.53,dur:1,sw:'v'});
+ }
  if(ln){for(let i=3;i<=5;i++) Object.assign(moves[i],{shot:true,shell:true,sw:'thrustHi',h0:.20,h1:.20,mv:[.85,1.05,1.35][i-3]});moves[7]={...last,mv:.85,branch:'empty'};for(let i=0;i<3;i++)W.combo.next[i].push(7);W.combo.next[7]=[0,3];}
 }
 WTYPES.bow.rollshot={shot:true,rollshot:true,dur:.62,h0:.16,h1:.16,mv:1.05};
 WTYPES.hm.spinHit={dur:.35,h0:0,h1:.01,mv:.25,reach:3.7,arc:Math.PI*2};
 export const shellCapacity = p => Math.max(2,Math.min(4,2+Math.floor(((p?.tier||1)-1)/3)));
 // Wire identity of a hunter's current move: 'heavy', the hammer's 'bat', or 'light:N'.
-export const moveIdOf = p => p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -2 ? 'bat' : p.combo < 0 ? 'heavy' : 'light:' + p.combo;
+export const moveIdOf = p => p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -3 ? 'dance' : p.combo === -2 ? 'bat' : p.combo < 0 ? 'heavy' : 'light:' + p.combo;
 // The move a wire id names for a weapon (null when it names none).
 export function moveOf(W, id) {
+  if (id === 'dance') return W?.dance || null;
   if (id === 'rollshot') return W?.rollshot || null;
   if (id === 'spin') return W?.spinHit || null;
   if (id === 'heavy') return W?.heavy || null;

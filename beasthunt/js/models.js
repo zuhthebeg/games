@@ -1,20 +1,20 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh84';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh85';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261216bh84';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261216bh84';
-import { buildDualBlade } from './db-blade.js?v=20261216bh84';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261216bh84';
-import { syncHunterHammer } from './hammer-motion.js?v=20261216bh84';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261216bh84';
-import { attachArmorKit } from './armor-kit.js?v=20261216bh84';
-import { attachScarf } from './dye.js?v=20261216bh84';
-import { attachTrophy } from './trophy.js?v=20261216bh84';
-import { dressBow } from './bow-look.js?v=20261216bh84';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261216bh85';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261216bh85';
+import { buildDualBlade } from './db-blade.js?v=20261216bh85';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261216bh85';
+import { syncHunterHammer } from './hammer-motion.js?v=20261216bh85';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261216bh85';
+import { attachArmorKit } from './armor-kit.js?v=20261216bh85';
+import { attachScarf } from './dye.js?v=20261216bh85';
+import { attachTrophy } from './trophy.js?v=20261216bh85';
+import { dressBow } from './bow-look.js?v=20261216bh85';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -53,6 +53,7 @@ function buildProceduralHunter(wt,wTier,aTier){
  const trimHex=aTier>=5?0xe8c35a:0xc6a77b;
  if(wt==='hm'){const h=buildHammer(wcol(wTier),trimHex);h.rotation.x=-1.25;R.hand.add(h);}
  else if(wt==='ln'){const l=buildLance(wcol(wTier),trimHex);l.rotation.x=-1.45;R.hand.add(l);const sh=buildShield(wcol(wTier),trimHex,ARMOR_COL[aTier-1]);sh.rotation.y=-.6;sh.position.set(.05,0,.12);L.hand.add(sh);}
+ else if(wt==='kt')R.hand.add(katana(wcol(wTier)));
  else if(wt==='gs')hunterBlade(R.hand,2.12,.23,dark,trim,steel,true);else if(wt==='db'){blade(R.hand,.92,.13);blade(L.hand,.92,.13);}else{const pts=[[0,-.55,-.62],[0,-.2,-.8],[0,.2,-.55],[0,.5,0],[0,.2,.55],[0,-.2,.8],[0,-.55,.62]];horn(L.hand,pts,.055,steel);link(L.hand,pts[0],pts.at(-1),.008,.008,trim,3);link(torso,[.18,.14,-.32],[.3,.7,-.32],.12,.14,dark);for(let i=0;i<3;i++)link(torso,[.18+i*.06,.5,-.32],[.18+i*.06,.94,-.32],.012,.012,trim,3);}
  batch(root);return {root,hips,torso,head,armR:R.a,armL:L.a,legL,legR,elbows,knees};
 }
@@ -151,7 +152,7 @@ function hunterBowProp(dark,trim,steel,look){
 }
 // dye: the scarf colour id (dye.js), or 'none'; absent means the default colour.
 export function buildHunter(wt,wTier,aTier,dye,tro) {
- return wt==='hm' ? buildHunterHammer(wTier,aTier,dye,tro) : wt==='ln' ? buildHunterLance(wTier,aTier) : wt==='gs' ? buildHunterGS(wTier,aTier,dye,tro) : wt==='bow' ? buildHunterBow(wTier,aTier,dye,tro) : wt==='db' ? buildHunterDb(wTier,aTier,dye,tro) : buildProceduralHunter(wt,wTier,aTier);
+ return wt==='hm' ? buildHunterHammer(wTier,aTier,dye,tro) : wt==='ln' ? buildHunterLance(wTier,aTier) : wt==='gs' ? buildHunterGS(wTier,aTier,dye,tro) : wt==='bow' ? buildHunterBow(wTier,aTier,dye,tro) : (wt==='db'||wt==='kt') ? buildHunterDb(wTier,aTier,dye,tro,wt==='kt') : buildProceduralHunter(wt,wTier,aTier);
 }
 // Cached textures belong to the page template; geometry/material/skeleton to actor.
 function releaseHunterTree(root) {
@@ -197,8 +198,29 @@ export function buildHunterBow(wTier,aTier,dye,tro) {
  }
  return H;
 }
-export function buildHunterDb(wTier,aTier,dye,tro) {
- const H=buildProceduralHunter('db',wTier,aTier);H.weaponColor=wcol(wTier);
+// Curved, faceted blade with a bright edge and a lacquered braided grip.
+function katana(color) {
+ const g=G(),gold=M(0xffcc63,{metalness:.46}),wrap=M(0x221931);
+ g.name='moon-reed';
+ const rings=Array.from({length:13},(_,i)=>{
+   const t=i/12;
+   return [.14+1.4*t,-.153*t*t,.017*(1-t*.6),i===12 ? .002:.052-.019*t];
+ });
+ for(const edge of [false,true]){
+   const geo=loft(edge?rings.map(([z,y,w,h])=>[z,y+h*.78,w*.64,h*.32]):rings,6);
+   geo.rotateX(Math.PI/2);
+   // Local longitudinal axis is -Y. Put the ridge on the cutting-edge axis (+X).
+   geo.rotateY(Math.PI/2);
+   g.add(mesh(geo,M(edge?0xfffae7:color,{metalness:.38,roughness:.26})));
+ }
+ link(g,[0,.27,0],[0,-.139,0],.036,.039,wrap,8);
+ for(let i=0;i<7;i++)link(g,[0,.235-i*.05,0],[0,.225-i*.05,0],.039,.039,gold,7);
+ link(g,[0,-.11,0],[0,-.142,0],.105,.108,gold,12);
+ link(g,[0,.27,0],[0,.3,0],.043,.043,gold,8);
+ batch(g);return g;
+}
+export function buildHunterDb(wTier,aTier,dye,tro,single=false) {
+ const H=buildProceduralHunter(single?'kt':'db',wTier,aTier);H.weaponColor=wcol(wTier);
  H.skin='procedural';H.skinState='loading';let disposed=false;
  H.dispose=()=>{if(disposed)return;disposed=true;H.skinState='disposed';
   H.db?.mixer.stopAllAction();if(H.db)H.db.mixer.uncacheRoot(H.db.model);
@@ -215,7 +237,7 @@ export function buildHunterDb(wTier,aTier,dye,tro) {
   const db={};
   for(const side of ['Right','Left']){
    // Curved diamond-section blade with guard and pommel (tip along -Y).
-   const blade=buildDualBlade(wcol(wTier),aTier>=5?0xe8c35a:0xc6a77b);
+   const blade=single?(side==='Right'?katana(wcol(wTier)):G()):buildDualBlade(wcol(wTier),aTier>=5?0xe8c35a:0xc6a77b);
    db[side]=blade;
   }
   const next=createDbMotion(model,asset.animations,db,{arissa});

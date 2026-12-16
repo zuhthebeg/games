@@ -129,6 +129,7 @@ export async function preloadGS() { if (!ctx) return; for (const pool of Object.
 // Untriggered DB clinks remain available, not speculatively preloaded.
 export async function preloadWeapon(weapon) {
   if(weapon==='gs'||weapon==='hm'||weapon==='ln')return preloadGS();
+  if(weapon==='kt')weapon='db';
   if(!ctx || !['db','bow'].includes(weapon))return;
   for(const [name,pool] of Object.entries(WEAPON_SAMPLES))
     if(name.startsWith(weapon+'_')&&name!=='db_clink')for(const url of pool)await request(url);

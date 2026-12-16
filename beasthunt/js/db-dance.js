@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261216bh84';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261216bh85';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -23,7 +23,11 @@ const X_R = [K(0, GUARD_R, RD), K(.30, [.12, -.48, .30], [.45, -.7, .55]), K(.45
 const V_R = [K(0, GUARD_R, RD), K(.33, [-.20, .42, -.02], [-.12, .45, -.9]), K(.46, [-.16, .14, .50], [-.05, .55, .85]), K(.56, [-.14, -.30, .52], [-.05, -.45, .9]), K(.68, [-.20, -.55, .36], [-.12, -.85, .5]), K(1, GUARD_R, RD)];
 // spin: arms out like blades of a fan, edges leading the turn.
 const S_R = [K(0, GUARD_R, RD), K(.14, [-.40, -.16, .30], [-.75, -.1, .65]), K(.30, [-.50, -.05, .10], [-.95, -.05, -.3], [0, 0, 1]), K(.70, [-.52, .02, .12], [-.95, .05, -.3], [0, 0, 1]), K(1, GUARD_R, RD)];
+const RETURN_R = [K(0, GUARD_R, RD), K(.3,[.33,-.03,.27],[.82,.23,-.52]), K(.5,[0,-.09,.56],[0,.09,1]), K(.72,[-.5,-.21,.11],[-.99,-.09,0]), K(1,GUARD_R,RD)];
+const DRAW_R = [K(0,[-.18,-.28,.27],[.8,.4,.16]), K(.28,[-.32,-.3,.06],[-.93,-.2,-.18]), K(.49,[-.06,-.02,.53],[0,.19,1]), K(.68,[.37,.14,.21],[.89,.35,-.12]),K(1,GUARD_R,RD)];
 const MOVES = {
+  returnCut:{R:RETURN_R,L:H_L,yaw:[[0,0],[.3,.51],[.7,-.63],[1,0]],pitch:[[0,0],[.5,.14],[1,0]]},
+  draw:{R:DRAW_R,L:H_L,yaw:[[0,-.5],[.31,-.73],[.7,.8],[1,0]],pitch:[[0,.21],[.55,.26],[1,0]],drop:[[0,.16],[.7,.09],[1,0]]},
   h: { R: H_R, L: H_L, yaw: [[0, 0], [.30, -.55], [.55, .45], [.75, .35], [1, 0]], pitch: [[0, 0], [.5, .12], [1, 0]] },
   h2: { R: mirror(H_L), L: mirror(H_R), yaw: [[0, 0], [.30, .55], [.55, -.45], [.75, -.35], [1, 0]], pitch: [[0, 0], [.5, .12], [1, 0]] },
   h3: { R: X_R, L: mirror(X_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.30, .30], [.6, -.18], [1, 0]], drop: [[0, 0], [.30, .14], [.6, 0], [1, 0]] },
@@ -61,6 +65,8 @@ export function dbPathU(p) {
 }
 export function dbMoveName(p) {
   if (p.state !== 'atk' || !p.cur) return null;
+  if (p.weapon==='kt' && p.cur.riposte) return 'draw';
+  if (p.weapon==='kt' && p.cur.sw==='h2') return 'returnCut';
   if (p.cur.sw === 'spin') return 'spin';
   if (p.cur.sw === 'v') return 'v';
   if (p.cur.sw === 'h2') return 'h2';
@@ -118,6 +124,27 @@ export class DbDance {
         out.p.set(...st[S]).lerp(new THREE.Vector3(...rn[S]), run); out.p.y += bob;
         out.d.set(...st[S + 'd']).normalize().lerp(new THREE.Vector3(...rn[S + 'd']).normalize(), run).normalize(); out.e = null;
       }
+      if(p.weapon==='kt' && armed){
+        if(S==='L'){
+          out.p.set(.32,-.29,.09);out.d.set(0,-1,0);
+        } else if(p.state==='guard'){
+          out.p.set(-.26,-.14,.36);out.d.set(.75,.55,.11).normalize();
+        } else if(!move){
+          out.p.set(-.27,-.32,.21);out.d.set(-.34,-.28,.9).normalize();
+        }
+      }
+      if(p.weapon==='db' && p.state==='charge'){
+        const s=S==='R'?-1:1;
+        out.p.set(-s*.09,-.23,.34);out.d.set(-s*.64,.69,.25).normalize();
+      }
+      if(p.state==='atk' && p.cur?.dance){
+        const f=THREE.MathUtils.clamp((p.t-p.cur.h0)/(p.cur.h1-p.cur.h0),0,1);
+        const angle=f*7*Math.PI, s=S==='R'?-1:1;
+        const weight=Math.min(1,p.t/.12,Math.max(0,(p.cur.dur-p.t)/.27));
+        const travel=Math.sin(angle);
+        out.p.lerp(new THREE.Vector3(s*.19+.26*travel,s*.13*Math.cos(angle)-.1,.4-.08*travel*travel),weight);
+        out.d.lerp(new THREE.Vector3(travel,.54*s*Math.cos(angle),.91).normalize(),weight).normalize();
+      }
       const target = out.p.clone().applyQuaternion(rq).add(chest), dir = out.d.clone().applyQuaternion(rq);
       // Edge (character frame): authored, else the path's own direction of
       // travel, handing over to the stance's edge-down grip while landing.
@@ -146,6 +173,6 @@ export class DbDance {
     this.prev = this.chain.map(bone => bone.quaternion.clone());
     this.lastKey = key; this.lastT = p.t || 0; this.prevU = u;
     b.model.updateWorldMatrix(true, true);
-    for (const S of ['Right', 'Left']) { const bl = b.blades[S]; this.tips[S[0]] = { base: bl.localToWorld(BASE.clone()), tip: bl.localToWorld(TIP.clone()) }; }
+    for (const S of ['Right', 'Left']) { const bl = b.blades[S]; this.tips[S[0]] = { base: bl.localToWorld(BASE.clone()), tip: bl.localToWorld(p.weapon==='kt'?new THREE.Vector3(-.153,-1.54,0):TIP.clone()) }; }
   }
 }

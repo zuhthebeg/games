@@ -1,8 +1,8 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh84';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh84';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh84';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh84';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh85';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh85';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh85';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh85';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -458,7 +458,7 @@ export class Sim {
     }
     if (p.just !== undefined) {
       if (recovery || !(p.state === 'roll' || p.state === 'idle' || p.state === 'guard' && this.wt === 'ln')) delete p.just;
-      else if (p.buffer.attack > 0 || p.buffer.heavy > 0) { this.take('attack'); this.take('heavy'); this.startCounter(myaw, hasMv); }
+      else if (p.buffer.attack > 0 || (this.wt!=='kt' && p.buffer.heavy > 0)) { this.take('attack'); this.take('heavy'); this.startCounter(myaw, hasMv); }
       else { p.just -= dt; if (p.just <= 1e-9) delete p.just; }
     }
     switch (p.state) {
@@ -473,6 +473,10 @@ export class Sim {
       }
       case 'guard': {
         if(recovery){p.state='idle';delete p.guardRelease;break;}
+        if(W.parry){
+          if(p.t>=W.parry.recovery){p.state='idle';p.t=0;}
+          break;
+        }
         walk(W.speed*.35);
         if(this.lock && this.m.state!=='dead') p.yaw=turn(p.yaw,Math.atan2(this.m.x-p.x,this.m.z-p.z),8*dt);
         if(this.take('roll') && p.st>=W.rollCost){delete p.guardRelease;this.startRoll(myaw);break;}
@@ -488,12 +492,13 @@ export class Sim {
         // Hammer held past spinAt: the spin (stamina drains), released into the bat swing.
         const spinning = W.bat && p.t >= W.heavy.spinAt - 1e-9;
         walk(W.speed * (spinning ? W.spinMove : W.chargeMove ?? .35)); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, this.aimYawAt(p), 8 * dt);
-        const fr = clamp(p.t / W.heavy.charge, 0, 1), lv = spinning ? 4 : Math.floor(fr * 3 + .001); if (lv > p.clv) { p.clv = lv; this.sound('charge'); this.burst('spark', p.x, 1.4, p.z, spinning ? 10 : 5, spinning ? 5 : 3, .3, 0); }
+        const fr = clamp(p.t / (W.dance?.charge || W.heavy.charge), 0, 1), lv = spinning ? 4 : Math.floor(fr * 3 + .001); if (lv > p.clv) { p.clv = lv; this.sound('charge'); this.burst('spark', p.x, 1.4, p.z, spinning ? 10 : 5, spinning ? 5 : 3, .3, 0); }
         if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
         if (spinning) { p.st = Math.max(0, p.st - W.heavy.spinCost * dt); p.stDelay = .8;
           if((p.spinSpent||0)<.2-1e-9 && p.t >= (p.spinNext??1.7)){p.spinNext=p.t+.35;const f=clamp((p.t-W.heavy.spinAt)/W.bat.spinFull,0,1),mv=lerp(W.bat.mv0,W.bat.mv1,Math.pow(f,1.3))*.05,old=p.mv;p.mv=mv;p.spinContact=true;const hit=this.meleeHit(W.spinHit);delete p.spinContact;p.mv=old;if(hit){p.spinSpent=Math.min(.2,(p.spinSpent||0)+.05);p.spinRawSpent=(p.spinRawSpent||0)+mv;}}
         }
         if (spinning && (!inp.heavyHeld || p.st <= 1e-9)) this.startAtk(W.bat, clamp((p.t - W.heavy.spinAt) / W.bat.spinFull, 0, 1), -2, myaw, false);
+        else if (W.dance && !inp.heavyHeld) this.releaseDual(fr,myaw,false);
         else if (!inp.heavyHeld) this.startAtk(W.heavy, fr, -1, myaw, false);
         break;
       }
@@ -509,6 +514,10 @@ export class Sim {
         if (a.sw === 'spin') { if (p.t > a.h0 && p.t < a.h1) this.advance(a.lunge / (a.h1 - a.h0) * dt); p.spin = clamp((p.t - a.h0) / (a.h1 - a.h0), 0, 1) * TAU * 2; }
         else if (a.dash) { if (p.t < a.h1) this.advance(lerp(a.dash[0], a.dash[1], p.frac) / a.h1 * dt); }
         else if (a.lunge && p.t < a.h0) this.advance(a.lunge / a.h0 * dt);
+        if(a.riposte && p.t>a.h1 && p.t<=.61){
+          const step=dt*8;
+          p.x+=Math.cos(p.yaw)*step;p.z-=Math.sin(p.yaw)*step;
+        }
         while (p.hits < n) {
           const ht = n > 1 ? a.h0 + (a.h1 - a.h0) * p.hits / (n - 1) : a.h0; if (p.t < ht) break;
           if (a.shot) { this.fireArrow(); p.hits++; }
@@ -568,8 +577,15 @@ export class Sim {
     this.startAtk(W.light[node] || W.combo?.moves[node],0,node,myaw,hasMv);
   }
   beginCharge(myaw,hasMv){const p=this.p;if(this.wt==='hm'){p.spinSpent=0;p.spinRawSpent=0;p.spinNext=1.7;p.spinActionTick=Math.round(this.network?.viewTick??this.tick);}this.clearCombo();delete p.rollShot;p.state='charge';p.t=0;p.clv=0;if(hasMv)p.yaw=myaw;}
+  releaseDual(fr,myaw,hasMv){
+    const p=this.p,W=this.W,full=fr>=1-1e-8 && p.st>=W.dance.cost;
+    const move=full?W.dance:W.heavy;
+    if(p.st<move.cost){p.state='idle';p.t=0;return;}
+    p.st-=move.cost*charmStamina(p);p.stDelay=.8;
+    this.startAtk(move,full?1:0,full?-3:-1,myaw,hasMv);
+  }
   startHeavy(myaw, hasMv) {
-    if(this.wt!=='gs' && this.W.combo && this.p.combo>=0 && (this.p.state==='atk'||this.p.comboGrace>0))return this.startCombo(1,myaw,hasMv);
+    if(this.wt!=='gs' && !(this.wt==='hm'&&this.p.combo>=3) && this.W.combo && this.p.combo>=0 && (this.p.state==='atk'||this.p.comboGrace>0))return this.startCombo(1,myaw,hasMv);
     const branchNode=this.p.combo>=0&&(this.p.state==='atk'||this.p.comboGrace>0)?this.W.combo?.next[this.p.combo]?.[1]:3;
     this.clearCombo();
     if(this.wt==='gs'){
@@ -581,6 +597,21 @@ export class Sim {
       return;
     }
     const p = this.p, h = this.W.heavy;
+    if(this.W.parry){
+      const rule=this.W.parry;
+      if(p.st<rule.cost){p.state='idle';p.t=0;return;}
+      delete p.just;
+      p.st-=rule.cost*charmStamina(p);p.stDelay=.85;
+      p.state='guard';p.t=0;p.spin=0;p.kbx=p.kbz=0;
+      if(hasMv)p.yaw=myaw;else if(this.lock)p.yaw=this.aimYawAt(p);
+      return;
+    }
+    if(this.W.dance){
+      if(p.st<h.cost){p.state='idle';p.t=0;return;}
+      if(p.input?.heavyHeld)this.beginCharge(myaw,hasMv);
+      else this.releaseDual(0,myaw,hasMv);
+      return;
+    }
     if (h.charge > 0) this.beginCharge(myaw,hasMv);
     else if (p.st >= h.cost) { p.st -= h.cost * charmStamina(p); p.stDelay = .8; this.startAtk(h, 0, -1, myaw, hasMv); }
   }
@@ -648,6 +679,15 @@ export class Sim {
       if (p.hp <= 0) { delete p.guardBroken; delete p.rollShot; p.hp = 0; p.state = 'dead'; p.t = 0; this.carts++; this.emit('cart', { playerId: p.id, carts: this.carts }); this.sound('faint'); this.toast('faint', 'bad');
         if (this.carts >= MAX_CARTS && this.network?.role !== 'owner') this.finish(false, 2.2); }
       return true;
+    }
+    const parry=this.W.parry;
+    if(parry && p.state==='guard' && p.t>=parry.open-1e-9 && p.t<=parry.close+1e-9 &&
+        Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=parry.arc){
+      p.state='idle';p.t=0;p.just=parry.reply;p.dodgeSafe=.42;
+      p.buffer.attack=0;p.buffer.heavy=0;
+      this.emit('just',{playerId:p.id,x:p.x,z:p.z,sx,sz,parry:true});this.sound('just');
+      this.burst('spark',p.x,1.35,p.z,9,5,.24,0);
+      return false;
     }
     if(this.wt==='ln' && (p.state==='charge' || p.state==='guard' && !p.guardRelease) && Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=LANCE_GUARD.arc+1e-9) return this.lanceGuard(dmg,sx,sz,heavy);
     if(this.wt==='gs' && p.state==='guard' && !p.guardRelease && Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=70*PI/180+1e-9){
