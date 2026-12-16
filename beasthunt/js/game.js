@@ -1,33 +1,33 @@
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh79';
-import { ComboHUD } from './combo-hud.js?v=20261216bh79';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh80';
+import { ComboHUD } from './combo-hud.js?v=20261216bh80';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh79';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh80';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261216bh79';
+import { VERSION } from './net/protocol.js?v=20261216bh80';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh79';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh80';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh79';
-import { hammerSwingAt } from './hammer-timing.js?v=20261216bh79';
-import { lanceTipPair } from './lance-motion.js?v=20261216bh79';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh80';
+import { hammerSwingAt } from './hammer-timing.js?v=20261216bh80';
+import { lanceTipPair } from './lance-motion.js?v=20261216bh80';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261216bh79';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh79';
+import { GSSoundView } from './gs-sound.js?v=20261216bh80';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh80';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh79';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh80';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261216bh79';
-import { pickWeather, applyWeather } from './weather.js?v=20261216bh79';
-import { wornDye } from './dye.js?v=20261216bh79';
-import { wornTrophy } from './trophy.js?v=20261216bh79';
-import { PetSoundView } from './pet-sound.js?v=20261216bh79';
-import { PetView } from './pet-view.js?v=20261216bh79';
-import { PillarView } from './pillar-view.js?v=20261216bh79';
-import { pillarSpots } from './pillars.js?v=20261216bh79';
+import { ElemFx } from './elem-fx.js?v=20261216bh80';
+import { pickWeather, applyWeather } from './weather.js?v=20261216bh80';
+import { wornDye } from './dye.js?v=20261216bh80';
+import { wornTrophy } from './trophy.js?v=20261216bh80';
+import { PetSoundView } from './pet-sound.js?v=20261216bh80';
+import { PetView } from './pet-view.js?v=20261216bh80';
+import { PillarView } from './pillar-view.js?v=20261216bh80';
+import { pillarSpots } from './pillars.js?v=20261216bh80';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
