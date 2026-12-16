@@ -229,7 +229,7 @@ for(const {locale,html:page} of pages){
   test(`${locale||'root'}: banner target/count keep captured day and latest request`,async()=>{
     const d=deferred(),h=harness(()=>d.promise,locale||'ko',page),el=h.elements.get('daily-banner');
     const old=h.run('renderDailyBanner()');await new Promise(r=>setImmediate(r));
-    assert.match(h.requests[0].url,/day=20261116&limit=1/);
+    assert.match(h.requests[0].url,/workers\.dev\/daily\/20261116$/);
     rollover(h);h.run('expireDailyViews()');
     d.resolve({success:true,day:'20261116',entries:99});await old;
     assert.equal(el.classList.contains('hidden'),true);assert.doesNotMatch(el.innerHTML,/99/);
@@ -254,12 +254,12 @@ for(const {locale,html:page} of pages){
   });
   test(`${locale||'root'}: daily board closes stale day and ignores replaced modal`,async()=>{
     const h=harness(undefined,locale||'ko',page);
-    h.run("var boards=[],pendingBoards=[];openBoard=()=>{const content={innerHTML:'',contains:()=>false,setAttribute(){}};const m={isConnected:true,closeBoard(){this.isConnected=false;}};const b={m,content,heading:{textContent:''}};boards.push(b);return b;};fetchBoard=()=>new Promise(resolve=>pendingBoards.push(resolve));");
+    h.run("var boards=[],pendingBoards=[];openBoard=()=>{const content={innerHTML:'',contains:()=>false,setAttribute(){}};const m={isConnected:true,closeBoard(){this.isConnected=false;}};const b={m,content,heading:{textContent:''}};boards.push(b);return b;};sharedDaily=()=>new Promise(resolve=>pendingBoards.push(resolve));");
     const first=h.run('showDailyBoard()');await new Promise(r=>setImmediate(r));
     h.run('boards[0].m.isConnected=false');const second=h.run('showDailyBoard()');await new Promise(r=>setImmediate(r));
-    h.run("pendingBoards[0]({rankings:[]});pendingBoards[1]({rankings:[]})");await first;
+    h.run("pendingBoards[0]({rankings:[]})");await first;
     assert.doesNotMatch(h.run('boards[0].content.innerHTML'),/20261116 UTC/);
-    rollover(h);h.run("pendingBoards[2]({rankings:[]});pendingBoards[3]({rankings:[]})");await second;
+    rollover(h);h.run("pendingBoards[1]({rankings:[]})");await second;
     assert.equal(h.run('boards[1].m.isConnected'),false);
   });
 }

@@ -88,12 +88,12 @@ try{
     await page.evaluate(()=>renderDailyPanel());
     assert.equal(await page.locator('#r-daily').isVisible(),false);
     // A board replaced during loading cannot overwrite the next board; rollover hides current-day labels.
-    await page.evaluate(()=>{window.__utc='2026-11-16T23:59:00Z';expireDailyViews();window.__fetchBoard=fetchBoard;window.__boards=[];fetchBoard=()=>new Promise(resolve=>window.__boards.push(resolve));window.__boardJob=showDailyBoard(true);});
-    await page.waitForFunction(()=>window.__boards.length===2);
+    await page.evaluate(()=>{window.__utc='2026-11-16T23:59:00Z';expireDailyViews();window.__shared=sharedDaily;window.__boards=[];sharedDaily=()=>new Promise(resolve=>window.__boards.push(resolve));window.__boardJob=showDailyBoard(true);});
+    await page.waitForFunction(()=>window.__boards.length===1);
     await page.locator('#lb-close').click();
     await page.evaluate(()=>{window.__boards.forEach(resolve=>resolve({rankings:[]}));return window.__boardJob;});
     assert.equal(await page.locator('#lb-modal').count(),0);
-    await page.evaluate(()=>{fetchBoard=window.__fetchBoard;return showDailyBoard(true);});
+    await page.evaluate(()=>{sharedDaily=window.__shared;return showDailyBoard(true);});
     assert.equal(await page.locator('#lb-modal').isVisible(),true);
     await page.evaluate(()=>{window.__utc='2026-11-17T00:00:00Z';expireDailyViews();});
     assert.equal(await page.locator('#lb-modal').count(),0);

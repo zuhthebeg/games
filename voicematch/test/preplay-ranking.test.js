@@ -45,7 +45,11 @@ function harness(handler=()=>({success:true,rankings:[],day:'20261116',entries:0
 }
 
 const rows=Array.from({length:5},(_,i)=>({user_id:'u'+i,nickname:i===0?'<img src=x onerror=alert(1)>':'Player'+i,pct:99-i,country:'KR'}));
-const flush=async()=>{for(let i=0;i<15;i++)await Promise.resolve();};
+const ts=Date.parse('2026-11-16T02:59:00Z');
+const snap=(list=rows,at=ts)=>({success:true,v:1,at,day:'20261116',entries:list.length,rankings:list,
+  yesterday:{day:'20261115',entries:5,rankings:rows.slice(0,3)}});
+const cacheKey='vm_public_daily_v1';
+const flush=async()=>{for(let i=0;i<32;i++)await Promise.resolve();};
 
 test('entry is below primary CTA, auto-loads on language apply, and exposes named live preview',()=>{
   assert.match(html, /id="entry-ranking"/);
@@ -57,16 +61,17 @@ test('entry is below primary CTA, auto-loads on language apply, and exposes name
 });
 
 test('preview uses public daily GET only, shows top 3 in API order, escapes nicknames',async()=>{
-  const h=harness(()=>({success:true,rankings:rows,day:'20261116',entries:5}));
+  const h=harness(()=>snap());
   await h.run('renderEntryRanking()');
   const markup=h.elements.get('entry-rank-list').innerHTML;
   assert.equal((markup.match(/class="lb-row/g)||[]).length,3);
   assert.match(markup,/&lt;img/);assert.doesNotMatch(markup,/<img|Player3/);
   assert.ok(markup.indexOf('99%')<markup.indexOf('98%'));
   assert.match(h.elements.get('entry-rank-date').textContent,/2026-11-16.*UTC/);
-  assert.equal(h.requests.length,1);assert.match(h.requests[0].url,/voicematch-daily\?day=20261116&limit=3$/);
+  assert.equal(h.requests.length,1);assert.match(h.requests[0].url,/^https:\/\/vm-daily-cache\.zuhejbeg\.workers\.dev\/daily\/20261116$/);
   assert.equal(h.requests[0].options.method,'GET');assert.doesNotMatch(h.requests[0].url,/me=|user/);
-  assert.equal(h.storage.size,0);
+  assert.equal(h.storage.size,1);
+  assert.doesNotMatch(h.storage.get(cacheKey),/user_id|myRank|myPct/);
 });
 
 test('loading, empty, failure and retry stay distinct and never disable singing',async()=>{
@@ -74,11 +79,11 @@ test('loading, empty, failure and retry stay distinct and never disable singing'
   const pending=h.run('renderEntryRanking()');
   assert.match(h.elements.get('entry-rank-list').innerHTML,/Loading/);
   assert.equal(h.elements.get('entry-rank-list').getAttribute('aria-busy'),'true');
-  resolve({success:true,rankings:[],day:'20261116',entries:0});await pending;
+  resolve(snap([]));await pending;
   assert.match(h.elements.get('entry-rank-list').innerHTML,/No challengers/);
   assert.equal(h.elements.get('entry-rank-list').getAttribute('aria-busy'),'false');
   assert.notEqual(h.elements.get('btn-start').disabled,true);
-  let fail=true;const f=harness(()=>fail?new Error('offline'):{success:true,rankings:rows,day:'20261116'});
+  let fail=true;const f=harness(()=>fail?new Error('offline'):snap());
   await f.run('renderEntryRanking()');
   assert.match(f.elements.get('entry-rank-list').innerHTML,/Could not load/);
   assert.doesNotMatch(f.elements.get('entry-rank-list').innerHTML,/No challengers/);
@@ -89,7 +94,7 @@ test('loading, empty, failure and retry stay distinct and never disable singing'
 
 for(const [name,result]of Object.entries({http:{response:{ok:false}},api:{success:false,rankings:[]},schema:{success:true},row:{success:true,rankings:[{nickname:'x',pct:'99'}]},wrongDay:{success:true,rankings:[],day:'20261115'}})){
   test('preview treats '+name+' failure as error, not empty',async()=>{
-    const h=harness(()=>result);await h.run('renderEntryRanking()');
+    const h=harness(()=>({...snap(),...result,...(name==='schema'?{rankings:null}:{})}));await h.run('renderEntryRanking()');
     assert.match(h.elements.get('entry-rank-list').innerHTML,/Could not load/);
   });
 }
@@ -103,7 +108,7 @@ test('request timeout is bounded and aborts the GET',async()=>{
 });
 
 test('modal opens immediately, reuses ranking rows, closes with Escape and restores focus',async()=>{
-  const h=harness(url=>({success:true,rankings:rows,day:new URL(url).searchParams.get('day')}));
+  const h=harness(()=>snap());
   const opener=h.elements.get('btn-entry-board');opener.focus();
   const pending=h.run('showDailyBoard(true)');
   const modal=h.elements.get('lb-modal');assert.ok(modal);
@@ -119,14 +124,15 @@ test('modal opens immediately, reuses ranking rows, closes with Escape and resto
   assert.equal(h.elements.has('lb-modal'),false);assert.equal(h.document.activeElement,opener);
 });
 
-test('daily modal separates failed today from yesterday, provides retry',async()=>{
-  let fail=true;const h=harness(url=>url.includes('20261115')?{success:true,rankings:rows.slice(0,3),day:'20261115'}:fail?new Error('offline'):{success:true,rankings:[],day:'20261116'});
+test('daily modal separates failed yesterday from today, provides retry',async()=>{
+  let fail=true;const h=harness(url=>url.includes('me=')?new Error('offline'):fail?{...snap(),yesterday:null}:snap([]));
   await h.run('showDailyBoard(true)');
   assert.match(h.elements.get('lb-content').innerHTML,/Could not load/);
-  assert.match(h.elements.get('lb-content').innerHTML,/Yesterday/);
+  assert.match(h.elements.get('lb-content').innerHTML,/99%/);
   assert.ok(h.elements.get('lb-retry'));fail=false;
   await h.elements.get('lb-retry').click();await flush();
   assert.match(h.elements.get('lb-content').innerHTML,/No challengers/);
+  assert.match(h.elements.get('lb-content').innerHTML,/Yesterday/);
 });
 
 test('post-result artist board keeps artist metric and my rank, safely escaped',async()=>{
@@ -148,21 +154,23 @@ test('every existing language has new entry, loading, error, retry and today str
 });
 
 for(const lang of locales)test('actual initial page script boots and permits preplay ranking in '+lang,async()=>{
-  const h=harness(url=>({success:true,rankings:rows,day:new URL(url).searchParams.get('day')||'20261116',entries:5}),lang,true);
+  const h=harness(()=>snap(),lang,true);
   await flush();
   assert.ok(h.elements.get('btn-start').textContent);
   assert.match(h.elements.get('entry-rank-list').innerHTML,/99%/);
   await h.elements.get('btn-entry-board').click();
   assert.ok(h.elements.get('lb-modal'));
   assert.ok(h.requests.every(r=>(r.options.method||'GET')==='GET'));
-  assert.deepEqual([...h.storage.keys()],['vm_visit_day']);
+  assert.deepEqual([...h.storage.keys()].sort(),[cacheKey,'vm_visit_day']);
+  assert.equal(h.requests.filter(r=>r.url.includes('/daily/')).length,1);
 });
 
 test('late response cannot replace a newer preview',async()=>{
   const pending=[];const h=harness(()=>new Promise(resolve=>pending.push(resolve)));
   const first=h.run('renderEntryRanking()'),second=h.run('renderEntryRanking()');
-  pending[1]({success:true,rankings:rows.slice(1),day:'20261116'});await second;
-  pending[0]({success:true,rankings:[],day:'20261116'});await first;
+  assert.equal(pending.length,1);
+  h.storage.set(cacheKey,JSON.stringify(snap(rows.slice(1),ts+50000)));
+  pending[0](snap([]));await Promise.all([first,second]);
   assert.match(h.elements.get('entry-rank-list').innerHTML,/98%/);
   assert.doesNotMatch(h.elements.get('entry-rank-list').innerHTML,/No challengers/);
 });
@@ -191,9 +199,28 @@ test('failed initial leaderboard still permits the existing microphone consent s
 });
 
 test('public entry browsing never even reads an existing signed-in identity',async()=>{
-  const h=harness(url=>({success:true,rankings:rows,day:new URL(url).searchParams.get('day')}));
+  const h=harness(()=>snap());
   h.run("authUser=()=>{throw Error('identity must not be read for entry browsing')}");
   await h.run('renderEntryRanking()');await h.elements.get('btn-entry-board').click();
   assert.match(h.elements.get('lb-content').innerHTML,/99%/);
   assert.ok(h.requests.every(r=>!r.url.includes('me=')&&r.options.credentials==='omit'));
+});
+
+test('stale same-day fallback bounded to one hour, with original timestamp',async()=>{
+  for(const [age,day,shown] of [[600000,'20261116',true],[3600000,'20261116',false],[600000,'20261115',false]]){
+    const h=harness(()=>new Error('offline'));
+    h.storage.set(cacheKey,JSON.stringify({...snap(rows,ts+60000-age),day}));
+    await h.run('renderEntryRanking()');
+    assert.equal(h.elements.get('entry-ranking').classList.contains('hidden'),!shown);
+    if(shown)assert.match(h.elements.get('entry-rank-date').textContent,/02:50 UTC/);
+    assert.equal(h.requests.length,1);assert.ok(!h.requests[0].url.includes('relay.'));
+  }
+});
+test('personal response never becomes the public snapshot',async()=>{
+  const h=harness(u=>u.includes('me=')?{...snap(),myRank:88,myPct:42}:snap());
+  h.run("authUser=()=>({userId:'account',registered:true})");
+  await h.run('showDailyBoard()');
+  assert.match(h.elements.get('lb-content').innerHTML,/88/);
+  assert.doesNotMatch(h.storage.get(cacheKey),/user_id|myRank|myPct|account/);
+  assert.equal(h.requests.find(r=>r.url.includes('me=')).options.cache,'no-store');
 });
