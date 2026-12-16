@@ -30,7 +30,7 @@ try{
     // i18n.js served with the bumped version only
     const i18nReqs=reqs.filter(u=>u.includes('i18n.js'));
     assert.equal(i18nReqs.length,1,lang+' i18n.js request count');checks++;
-    assert.match(i18nReqs[0],/i18n\.js\?v=20261201r15$/,lang+' i18n.js version');checks++;
+    assert.match(i18nReqs[0],/i18n\.js\?v=20261217r16$/,lang+' i18n.js version');checks++;
     const m=await page.evaluate(()=>{const s=document.querySelector('#t-herosub'),b=document.querySelector('#btn-start'),sr=s.getBoundingClientRect(),br=b.getBoundingClientRect();
       return{sub:s.textContent,subHTML:s.innerHTML,tip:document.querySelector('#t-tipintro').textContent,
         subBottom:sr.bottom,btnTop:br.top,btnText:b.textContent.trim(),btnW:br.width,

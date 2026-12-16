@@ -16,8 +16,10 @@ const base='http://127.0.0.1';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
 const rows=[],failures=[];
 async function rendered(page){
-  await page.evaluate(()=>analyzePcm(new Float32Array(16000),16000,false));
+  // Keep the analysis alive in the page while the worker fixture responds.
+  await page.evaluate(()=>{window.__testTask=analyzePcm(new Float32Array(16000),16000,false);});
   await page.waitForFunction(()=>!document.getElementById('s-result').classList.contains('hidden')&&document.querySelector('#r-setlist .sl-row')&&document.querySelector('#duet-make')&&document.querySelector('[data-grp]'));
+  await page.evaluate(()=>window.__testTask);
   assert.equal(await page.locator('#r-score').textContent(),'90'+await page.evaluate(()=>t('pts')||'%'));
 }
 async function noOverflow(page){

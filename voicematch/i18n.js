@@ -444,7 +444,7 @@ const I18N = {
     nowSinging: 'NOW SINGING', sec: '秒', lyric: '唱<b>一句歌詞</b>就夠了 — 任何語言都可以!',
     judging: '評審入場中…', judging2: '評分中…', analyzeSub: '正在分析你的音色',
     dlLabel: '下載AI評審', tipFirst: '第一次啟動需下載模型(22MB)。之後就會秒開!',
-    pts: '分', judge: '你的K-pop聲音分身是', rankN: '名', reco: '推薦你唱',
+    pts: '分', judge: '跟你聲音最像的歌手是', rankN: '名', reco: '推薦你唱',
     setlist: '🎤 適合你聲音的歌曲',
     duetCtaT: '💞 和朋友測雙人合唱默契', duetCtaS: '送出邀請後,朋友唱10秒就能看到你們聲音的默契',
     duetNamePh: '邀請卡上的名字', duetMake: '送出邀請', duetCopied: '邀請連結已複製 — 貼給朋友吧!',
@@ -471,9 +471,9 @@ const I18N = {
     share: '分享結果卡片', save: '儲存卡片', retry: '再試一次', more: '更多遊戲',
     ftModalQ: '想知道這位歌手是誰嗎?', ftModalDesc: '節目、專輯、演唱會都整理在一起了。', ftModalGo: '看他的活動', ftModalClose: '關閉',
     ftCta: n=>`看看 ${n} 的活動`, ftHint: '節目、專輯、演唱會一次看完 — FanTrack',
-    cardTitle: '🎤 聲音KTV', cardJudge: '我的K-pop聲音分身是', cardFoot: 'game.cocy.io/voicematch — 你的聲音分身是誰?',
+    cardTitle: '🎤 聲音KTV', cardJudge: '跟我聲音最像的歌手是', cardFoot: 'game.cocy.io/voicematch — 你的聲音分身是誰?',
     tipResult: '純粹好玩的音色分析 · 錄音不會被儲存',
-    shareText: (n, p) => `我的K-pop聲音分身是${n} (${p}分) 🎤 你的是誰?`, xShare:'分享到 𝕏', 
+    shareText: (n, p) => `我的聲音最像${n}（${p}分）🎤 你的聲音像誰？`, xShare:'分享到 𝕏',
     errMic: '需要麥克風權限 🎤<br>請在瀏覽器設定中允許使用麥克風。',
     errShort: '錄音太短了。<br>請至少唱3秒以上!',
     errSilent: '沒有聽到歌聲 🎤<br>好像只錄到環境音，再試一次吧!',
@@ -703,6 +703,8 @@ const I18N = {
 };
 
 const EN_NAMES = {
+  g_dragon: 'G-DRAGON', haewon: 'HAEWON', ifeye: 'ifeye', nam_woohyun: 'Nam Woo Hyun',
+  nct: 'NCT', yeji: 'YEJI', yoohyeon: 'Yoohyeon',
   // Official artist/stage spellings; C-pop batch uses the approved source TSV.
   "ahyeon":"AHYEON",
   "bae_nmixx":"BAE",
