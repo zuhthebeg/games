@@ -1,36 +1,38 @@
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh95';
-import { ComboHUD } from './combo-hud.js?v=20261216bh95';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh96';
+import { ComboHUD } from './combo-hud.js?v=20261216bh96';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh95';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh96';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261216bh95';
+import { VERSION } from './net/protocol.js?v=20261216bh96';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh95';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh96';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh95';
-import { hammerSwingAt } from './hammer-timing.js?v=20261216bh95';
-import { lanceTipPair } from './lance-motion.js?v=20261216bh95';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh96';
+import { hammerSwingAt } from './hammer-timing.js?v=20261216bh96';
+import { lanceTipPair } from './lance-motion.js?v=20261216bh96';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261216bh95';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh95';
+import { GSSoundView } from './gs-sound.js?v=20261216bh96';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh96';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh95';
-import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261216bh95';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh96';
+import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261216bh96';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261216bh95';
-import { pickWeather, applyWeather } from './weather.js?v=20261216bh95';
-import { wornDye } from './dye.js?v=20261216bh95';
-import { wornTrophy } from './trophy.js?v=20261216bh95';
-import { PetSoundView } from './pet-sound.js?v=20261216bh95';
-import { PetView } from './pet-view.js?v=20261216bh95';
-import { PillarView } from './pillar-view.js?v=20261216bh95';
-import { pillarSpots } from './pillars.js?v=20261216bh95';
-import { GatherView } from './gather-view.js?v=20261216bh95';
-import { gatherSpots } from './gather.js?v=20261216bh95';
+import { ElemFx } from './elem-fx.js?v=20261216bh96';
+import { pickWeather, applyWeather } from './weather.js?v=20261216bh96';
+import { wornDye } from './dye.js?v=20261216bh96';
+import { wornTrophy } from './trophy.js?v=20261216bh96';
+import { PetSoundView } from './pet-sound.js?v=20261216bh96';
+import { PetView } from './pet-view.js?v=20261216bh96';
+import { PillarView } from './pillar-view.js?v=20261216bh96';
+import { pillarSpots } from './pillars.js?v=20261216bh96';
+import { GatherView } from './gather-view.js?v=20261216bh96';
+import { gatherSpots } from './gather.js?v=20261216bh96';
+import { VentView } from './vent-view.js?v=20261216bh96';
+import { ventSpots } from './vents.js?v=20261216bh96';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -99,6 +101,8 @@ export class Hunt {
     if (!practice) this.pillars = new PillarView(sc, d.biome, pillarSpots(this.q));
     // Gathering spots between the pillars: herb, dew flower, hard ore (the sim picks them).
     if (!practice) this.gather = new GatherView(sc, gatherSpots(this.q), /[?&]lowfx=1/.test(location.search));
+    // Vents between the pillars: lure the monster onto one and it bursts under it (sim wakes them).
+    if (!practice) { const vs = ventSpots(this.q); if (vs.length) this.vents = new VentView(sc, d.biome, vs, /[?&]lowfx=1/.test(location.search)); }
     // First three hunts: a one-line hint that the glowing spots can be picked.
     if (!practice) { let n = 0; try { n = +localStorage.getItem('bh_gat_hint') || 0; } catch {} if (n < 3) { try { localStorage.setItem('bh_gat_hint', String(n + 1)); } catch {} this.gatHintT = setTimeout(() => { if (!this.over) this.ui?.toast('gat_hint', 'good'); }, 6000); } }
     // The exercise is a visibly separate projection ring, never a story encounter.
@@ -561,11 +565,11 @@ export class Hunt {
         z.sp.material.opacity = .92; z.sp.material.color.setHex(0xd6b8ff); z.sp.material.emissive.setHex(0x5a2aa0);
         z.e.visible = true; z.e.position.set(q.x, .055, q.z); z.e.scale.set(q.r, 1, q.r); z.e.material.color.setHex(col); z.e.material.opacity = .5; return; }
       // Warning disc fills toward detonation; the edge ring marks the full radius.
-      const boom = q.t >= q.d, fade = boom ? 1 - (q.t - q.d) / (q.k === 'spike' ? .8 : .35) : 1;
+      const boom = q.t >= q.d, fade = boom ? 1 - (q.t - q.d) / (q.k === 'spike' || q.k === 'vent' ? .8 : .35) : 1;
       z.d.visible = z.e.visible = true; z.d.position.set(q.x, .05, q.z); z.e.position.set(q.x, .055, q.z);
       const rr = boom ? q.r : q.r * (.25 + .75 * k); z.d.scale.set(rr, 1, rr); z.e.scale.set(q.r, 1, q.r);
       z.d.material.color.setHex(boom ? 0xffffff : 0xff3a22); z.d.material.opacity = boom ? .55 * fade : .14 + .32 * k; z.e.material.color.setHex(col); z.e.material.opacity = boom ? .6 * fade : .7;
-      if (boom && q.k === 'spike') { const u = (q.t - q.d) / .8, h = q.r * 2.6 * Math.min(1, u * 4); z.sp.visible = true; z.sp.position.set(q.x, 0, q.z); z.sp.rotation.set(Math.sin(i * 7.1) * .25, i * 1.3, Math.sin(i * 3.3) * .25); z.sp.scale.set(q.r, h, q.r); z.sp.material.opacity = Math.min(1, (1 - u) * 3); z.sp.material.color.setHex(q.sc ?? 0xbfefff); z.sp.material.emissive.setHex(q.se ?? 0x2a6f9a);
+      if (boom && (q.k === 'spike' || q.k === 'vent')) { const u = (q.t - q.d) / .8, h = q.r * 2.6 * Math.min(1, u * 4); z.sp.visible = true; z.sp.position.set(q.x, 0, q.z); z.sp.rotation.set(Math.sin(i * 7.1) * .25, i * 1.3, Math.sin(i * 3.3) * .25); z.sp.scale.set(q.r, h, q.r); z.sp.material.opacity = Math.min(1, (1 - u) * 3); z.sp.material.color.setHex(q.sc ?? 0xbfefff); z.sp.material.emissive.setHex(q.se ?? 0x2a6f9a);
         // Ice spikes stay pale blue; a lava geyser (Magma Hydra) is a glowing orange column.
         const lava = q.fx === 'fire', cry = q.fx === 'crystal'; z.sp.material.color.setHex(lava ? 0xff7a2a : cry ? 0xd6b8ff : 0xbfefff); z.sp.material.emissive.setHex(lava ? 0xc03a08 : cry ? 0x5a2aa0 : 0x2a6f9a); }
       if (boom) return;
@@ -657,7 +661,7 @@ export class Hunt {
     { const kb = this.sim.m?.kb; if (kb && dt > 0 && Math.random() < .7) { const v = Math.hypot(kb.x, kb.z), w = (this.def?.dims?.bw || 1.2) * (this.def?.scale || 1); this.burst('dust', this.sim.m.x + (Math.random() - .5) * w, .15, this.sim.m.z + (Math.random() - .5) * w, 2, 2 + v * .2, .55); } }
     for (const b of this.debris || []) if (!b.rest) { b.vy -= 18 * dt; const o = b.m.position; o.x += b.vx * dt; o.y += b.vy * dt; o.z += b.vz * dt; b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt; if (o.y < .12) { o.y = .12; if (b.vy < -2.5) { b.vy *= -.28; b.vx *= .5; b.vz *= .5; b.rx *= .4; b.rz *= .4; } else b.rest = true; } }
     for (const q of this.parts) if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; const o = q.m.position; o.x += q.vx * dt; o.y += q.vy * dt; o.z += q.vz * dt; if (o.y < .05) { o.y = .05; q.vy *= -.3; } const k = q.life / q.max; q.m.scale.setScalar(Math.max(.01, k) * 1.2 * (q.sz || 1)); q.m.rotation.x += dt * 9; if (q.life <= 0) q.m.visible = false; }
-    this.elemFx?.update(dt); this.arena.update(dt,this.clock); this.weather?.update(dt, this.cam.position); this.pillars?.update(this.sim.pd, dt); this.gather?.update(this.p, this.sim.clock, dt); this.syncModels(dt); this.petView?.update(this.session ? this.session.rep?.world?.pets : this.sim.pets, dt, !!this.session); this.comboHud?.update(this.p,this.paused?0:dt); this.petSound?.update(this.session ? this.session.rep?.world?.pets : this.sim.pets, dt, this.p, !this.paused && !this.over && !document.hidden); this.eliteAura?.update(dt, this.m, this.def, this);
+    this.elemFx?.update(dt); this.arena.update(dt,this.clock); this.weather?.update(dt, this.cam.position); this.pillars?.update(this.sim.pd, dt); this.gather?.update(this.p, this.sim.clock, dt); this.vents?.update(this.m.vr, this.m.zones, this.sim.clock, dt); this.syncModels(dt); this.petView?.update(this.session ? this.session.rep?.world?.pets : this.sim.pets, dt, !!this.session); this.comboHud?.update(this.p,this.paused?0:dt); this.petSound?.update(this.session ? this.session.rep?.world?.pets : this.sim.pets, dt, this.p, !this.paused && !this.over && !document.hidden); this.eliteAura?.update(dt, this.m, this.def, this);
     const alpha = this.ticker.alpha;
     const p0 = this.previous.players.find(p => p.id === this.localId) || this.p;
     const p = interpolatePose(p0,this.p,alpha), m = interpolatePose(this.previous.m,this.m,alpha);

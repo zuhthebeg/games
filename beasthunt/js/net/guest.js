@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261216bh95';
-import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261216bh95';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261216bh95';
+import {Sim,FIXED_DT} from '../sim.js?v=20261216bh96';
+import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261216bh96';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261216bh96';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261216bh95';
+import {GuestReplication} from './replication.js?v=20261216bh96';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -53,7 +53,7 @@ export class GuestSession {
         if(!local)return false;
         // A reconnect is a fresh owner respawn, never replay a puppet's incomplete action.
         Object.assign(s.players[0],{id:local.id,x:local.x,z:local.z,...(local.weapon==='ln'?{shellAmmo:local.shellAmmo,shellReloadAt:local.shellReloadAt>0?s.clock+Math.max(0,local.shellReloadAt-v.snapshot.clock):0}:{})});
-        s.m=structuredClone(v.snapshot.m);s.projs=structuredClone(v.snapshot.projs);
+        s.m=structuredClone(v.snapshot.m);s.keepVents?.();s.projs=structuredClone(v.snapshot.projs);
         this.authorityCarts=Math.max(this.authorityCarts,v.snapshot.carts);s.carts=this.authorityCarts;s.time=v.snapshot.time;this.cart=v.cartSeq?.[this.uid]??0;
         if(v.snapshot.over)this.terminal({...v.snapshot,broke:v.snapshot.m.broke});
         if(["atk","roar"].includes(s.m.state))s.receiveMonsterEvent({monster:s.m,startTick:s.m.startTick},v.hostTick);
@@ -172,7 +172,7 @@ export class GuestSession {
     if(this.sim.over)return false;
     this.recoveryMetrics.discardedEvents+=this.pending.filter(p=>p.type==='monster').length;
     this.pending=this.pending.filter(p=>p.type!=='monster' && p.payload.startTick>v.hostTick);
-    this.sim.m=structuredClone(v.monster);this.sim.projs=structuredClone(v.projectiles);this.sim.arrows=[];
+    this.sim.m=structuredClone(v.monster);this.sim.keepVents?.();this.sim.projs=structuredClone(v.projectiles);this.sim.arrows=[];
     this.authorityCarts=Math.max(this.authorityCarts,v.carts);this.sim.carts=this.authorityCarts;this.sim.time=v.time;
     const rep=this.rep;rep.monster=new TickBuffer();rep.monster.push(v.hostTick,v.monster);
     rep.clock=new PlaybackClock();rep.clock.observe(v.hostTick,nowMs);rep.clock.playTick=v.hostTick;

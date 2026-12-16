@@ -401,6 +401,10 @@ Object.assign(D['zh-TW'], { mon_stag: '苔角鹿', m_j: '苔角鹿',
 Object.assign(D.ko, { gat_herb: '약초를 캤어요! 체력 회복', gat_dew: '이슬꽃을 땄어요! 스태미나 가득, 30초 동안 빨리 차요', gat_ore: '단단 광석을 캤어요! 30초 동안 받는 피해 -20%', gat_hint: '빛나는 채집 포인트에 잠깐 서 있으면 캐요' });
 Object.assign(D.en, { gat_herb: 'Herb picked! HP restored', gat_dew: 'Dew flower picked! Full stamina, faster refill for 30s', gat_ore: 'Hard ore mined! 20% less damage for 30s', gat_hint: 'Stand on a glowing spot for a moment to gather it' });
 Object.assign(D['zh-TW'], { gat_herb: '採到藥草！恢復體力', gat_dew: '採到露珠花！耐力全滿，30秒內回復加快', gat_ore: '挖到堅硬礦石！30秒內受到傷害 -20%', gat_hint: '在發光的採集點站一下就能採集' });
+// Arena vents (2026-12-16): a vent wakes under the monster, then bursts
+Object.assign(D.ko, { vent_wake: '분출구가 끓어올라요! 몬스터를 올려 두고 비켜서요', vent_hit: '분출에 휘청인다!' });
+Object.assign(D.en, { vent_wake: 'A vent is boiling! Keep the monster on it and step clear', vent_hit: 'The vent blast staggers it!' });
+Object.assign(D['zh-TW'], { vent_wake: '噴發口沸騰了！讓魔物留在上面，自己退開', vent_hit: '噴發讓牠踉蹌了！' });
 // Hunt charms (2026-12-16): one charm slot in the bag tab
 Object.assign(D.ko, { chm: '사냥 부적', chm_none: '없음', chm_make: '만들기', chm_wear: '착용', chm_off: '빼기', chm_lock: '{m}을(를) 잡으면 열려요',
   chm_hint: '부적은 하나만 지닐 수 있어요. 이긴 몬스터의 소재로 한 번 만들면 언제든 바꿔 낄 수 있고, 협동 사냥에서도 효과가 나요.',

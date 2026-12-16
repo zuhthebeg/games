@@ -1,10 +1,11 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh95';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261216bh95';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh95';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261216bh95';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh95';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh95';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh96';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261216bh96';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261216bh96';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh96';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261216bh96';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh96';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh96';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -799,13 +800,20 @@ export class Sim {
   }
   receiveMonsterEvent(event, viewTick) {
     if (this.network?.role !== 'owner') throw new Error('Owner role required');
-    this.m = JSON.parse(JSON.stringify(event.monster));
+    // Vents are woken on each screen from the monster it sees: keep this screen's own and drop the host's.
+    const own = this.m?.zones?.filter(z => z.k === 'vent'), vr = this.m?.vr;
+    this.m = JSON.parse(JSON.stringify(event.monster)); this.keepVents(own, vr);
     const late = Math.max(0, (viewTick-event.startTick)/60);
     const wind = this.m.state === 'atk' ? this.m.atk.w*(this.m.enr ? .85 : 1) : this.m.state === 'roar' ? .5 : 0;
     // Consume only windup. Active time always runs in full on the local screen.
     this.m.t = wind ? Math.min(late,Math.max(0,wind-.1)) : late;
     this.m.hitPlayers = {}; this.m.hitP = false;
     return { late, compressed: this.m.t, active: this.m.atk?.a ?? 0 };
+  }
+  keepVents(own, vr) {
+    const m = this.m; if (m.zones) { m.zones = m.zones.filter(z => z.k !== 'vent'); if (!m.zones.length) delete m.zones; }
+    if (own?.length) (m.zones ||= []).push(...own);
+    if (vr) m.vr = vr; else delete m.vr;
   }
   claimHit(part,raw,x,z,mv,moveId,actionTick,hy,meta) {
     const m=this.m,p=this.p;
@@ -1192,6 +1200,7 @@ export class Sim {
     }
     if (m.kb) { m.x += m.kb.x * dt; m.z += m.kb.z * dt; const k = Math.exp(-BAT.decay * dt); m.kb.x *= k; m.kb.z *= k; if (Math.hypot(m.kb.x, m.kb.z) < .4) delete m.kb; }
     if (m.zones) this.updZones(dt);
+    this.updVents();
     if (!m.air && !m.under && m.y < 1.5) pushOut(m, pillarSpots(this.q), this.pd, this.def.dims.bw * this.def.scale * .55);
     this.clampArena(m, this.R - 2);
   }
@@ -1650,6 +1659,26 @@ export class Sim {
     else if (k === 'flop') { m.y = 0; m.x = m.tx; m.z = m.tz; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 5 * s, A.dmg, m.x, m.z, true); this.burst('poison', m.x, .3, m.z, 40, 11, .9); this.sound('stomp'); this.emit('shake', { amount: 1.1 });
       this.zone({ k: 'ring', x: m.x, z: m.z, r: 5 * s, v: 13, rmax: 17, d: 0, dmg: A.dmg * .5, heavy: false, hit: {}, fx: 'poison', c: 0x8cff4a }); }
   }
+  // Arena vents (vents.js): the monster standing on a ready one wakes it; it bursts VENT.warn s later.
+  updVents() {
+    const m = this.m; if (m.air || m.under || m.state === 'dead' || this.over) return;
+    const sp = ventSpots(this.q); if (!sp.length) return;
+    const i = ventUnder(sp, m.vr, m.x, m.z, this.clock); if (i < 0) return;
+    (m.vr ||= {})[i] = +(this.clock + VENT.warn + VENT.cd).toFixed(3);
+    const L = ventLook(this.def.biome);
+    this.zone({ k: 'vent', vi: i, x: sp[i].x, z: sp[i].z, r: VENT.r, d: VENT.warn, dmg: VENT.hurt, heavy: false, fx: L.fx, c: L.c, sc: L.sc, se: L.se });
+    this.sound('stomp'); this.emit('shake', { amount: .2 });
+    if (!this.ventTold) { this.ventTold = 1; this.toast('vent_wake', 'good'); }
+  }
+  // The burst: hunters in it take a light hit; the host (or solo) hurts and staggers the monster.
+  ventBurst(z) {
+    const m = this.m;
+    this.hurtPlayers(q => ventCatches(z, q.x, q.z), z.dmg, z.x, z.z, false);
+    this.burst(z.fx, z.x, .4, z.z, 30, 12, 1); this.burst('dust', z.x, .3, z.z, 14, 7, .7); this.sound('stomp'); this.emit('shake', { amount: .5 });
+    if (this.network?.role === 'owner' || m.state === 'dead' || m.air || m.under || !ventCatches(z, m.x, m.z, this.def.dims.bw * this.def.scale * .5)) return;
+    if (m.hp > 1) m.hp = Math.max(1, m.hp - Math.round(m.maxHp * VENT.dmg));
+    if (m.state !== 'topple' && !(m.hold && m.dur - m.t > 1.5)) this.setMon('flinch', VENT.stag, 'vent_hit'); else this.toast('vent_hit', 'good');
+  }
   updZones(dt) {
     const m = this.m, Z = m.zones, active = this.activeId;
     for (let i = Z.length - 1; i >= 0; i--) {
@@ -1704,6 +1733,9 @@ export class Sim {
             Object.assign(z,{r:z.rmax,v:-13,t:0,d:.48,c:0xffa440,hit:{},heavy:false});
           }else Z.splice(i,1);
         }
+      } else if (z.k === 'vent') {
+        if (!z.done) { z.done = 1; this.ventBurst(z); }
+        if (z.t >= z.d + VENT.life) Z.splice(i, 1);
       } else {
         if (!z.done) { z.done = 1;
           if (z.root) { for (const q of this.players) { if (q.state === 'dead' || Math.hypot(q.x - z.x, q.z - z.z) >= z.r) continue; this.activeId = q.id; if (this.hurt(z.dmg, z.x, z.z, z.heavy)) q.snare = z.root * (q.charm === 'antler' ? CHARM.snare : 1); } this.activeId = active; }

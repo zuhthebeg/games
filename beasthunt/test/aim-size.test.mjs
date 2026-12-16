@@ -42,7 +42,7 @@ test('a bigger monster is bigger, tougher and hits harder; size 1 is unchanged',
  assert.ok(Math.abs(b.def.scale/a.def.scale-1.2)<1e-9);assert.ok(b.m.hp>a.m.hp);const {q:_a,...sa}=a.snapshot(),{q:_c,...sc}=c.snapshot();assert.deepEqual(sc,sa);
  assert.ok(b.mParts().find(p=>p.n==='body').r>a.mParts().find(p=>p.n==='body').r);
 });
-test('co-op wire carries the plan size under a new protocol version',()=>{assert.equal(VERSION, 42);});
+test('co-op wire carries the plan size under a new protocol version',()=>{assert.equal(VERSION, 43);});
 test('camera pitch picks the height: level aims at the head, looking down aims at the legs',()=>{
  const s=new Sim(quest('q2'),save('gs'),5),p=facing(s),toM=Math.atan2(s.m.x-p.x,s.m.z-p.z);
  assert.equal(s.aimPart(p,toM,.08).n,'head');assert.equal(s.aimPart(p,toM,.75).n,'legs');
