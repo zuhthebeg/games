@@ -39,6 +39,13 @@ export function buildMonsterActor(id,height){
   w.weapon=attachMonsterWeapon(model,id,height,root);
   w.crest=attachHeadCrest(model,id,height);
   w.breaks=attachAuthoredBreaks(model,CRACK[name]);
+  // The draft rack uses named tines, flowers, greaves and tufts rather
+  // than the generic tip/end prefixes. Keep the authored node IDs intact.
+  if (id === 'stag' && w.breaks) model.traverse(o => {
+    const part = /^BRK_(head|arms|tail)_(?:tine|bloom|bark|tuft)/.exec(o.name)?.[1];
+    const tips = w.breaks.parts[part]?.tips;
+    if (tips && !tips.includes(o)) tips.push(o);
+  });
   const moons = [];
   if (id === 'moth') model.traverse(o => {
     if (o.isMesh && o.material.name === 'Eclipse') moons.push([o.material, o.material.emissiveIntensity]);

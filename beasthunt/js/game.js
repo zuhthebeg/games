@@ -1,3 +1,4 @@
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh76';
 import { ComboHUD } from './combo-hud.js?v=20261216bh76';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
 import {buildMonsterActor} from './monster-actor.js?v=20261216bh76';
@@ -609,6 +610,7 @@ export class Hunt {
     const p = interpolatePose(p0,this.p,alpha), m = interpolatePose(this.previous.m,this.m,alpha);
     // The hammer's spin turns the whole body on top of the facing (camera stays put).
     this.H.root.position.set(p.x,0,p.z); this.H.root.rotation.y = p.yaw + p.spin + (this.p.weapon === 'hm' ? this.H.yawExtra || 0 : 0);
+    if (this.H.ease && this.p.state === 'idle' && !this.p.spin) this.H.root.rotation.y = this.H.ease.yaw;
     // A coop spectator has no hunter in the field.
     if (this.session?.spectator) this.H.root.visible = false;
     this.G.root.position.set(m.x,m.y,m.z); this.G.root.rotation.y = m.yaw + m.spin;
@@ -675,7 +677,9 @@ export class Hunt {
     this.contactShadows?.attach(H,p);
     if (p.snare > 0 && dt > 0 && Math.random() < .5) this.burst('web', p.x + (Math.random() - .5) * .8, .3 + Math.random() * 1.2, p.z + (Math.random() - .5) * .8, 1, .6, .5, -1);
     if(!this.over && !this.paused && !document.hidden){this.gsSound?.update(p,this.p,p.id!==this.localId);this.weaponSound?.update(p,this.p,p.id!==this.localId);}
+    clearEase(H);
     const skinned=p.weapon==='hm' ? !!(H.gs && syncHunterHammer(p,H,dt,this.clock,WTYPES.hm)) : p.weapon==='ln' ? !!(H.ln && syncHunterLance(p,H,dt,this.clock,WTYPES.ln.heavy.charge)) : p.weapon==='gs' ? !!(H.gs && syncHunterGS(p,H,dt,this.clock)) : p.weapon==='bow' ? !!(H.bow && syncHunterBow(p,H,dt,this.clock)) : p.weapon==='db' ? !!(H.db && syncHunterDb(p,H,dt,this.clock)) : false;
+    if (skinned) settleHunter(H,p,dt,this.restoreGeneration,this.reducedMotion);
     if (p.state==='charge') H.chargeLevel=Math.min(2,Math.floor(p.clv||0));
     if (crossedImpact(p,H)) {
       const visual=p.id===this.localId?p:{...p,frac:((H.chargeLevel||0)+.1)/3};

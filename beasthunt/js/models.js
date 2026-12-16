@@ -445,9 +445,82 @@ export const BIOMES = {
   abyss: { sky: 0x0b1224, fog: [40, 120], g: [0x18203a, 0x1d2744, 0x141a30], sun: 0xb8d8ff, amb: [0x7fb4ff, 0x1a1030], mote: 0x7ff6ff, far: 0x0a0f1e, rock: 0x1c1f30, tuft: 0x3a4a7a, pebble: 0x23263a, spot: 0x2f6fae },
 };
 
+// One static, vertex-painted draw per habitat. All large silhouettes are
+// outside the hunt boundary, so no new collision or close camera obstruction.
+function habitat(biome, R, low) {
+  if (!['forest','cliff','abyss'].includes(biome)) return null;
+  const pos=[], colors=[], indices=[], tau=2*Math.PI;
+  const paint=new THREE.Color();
+  function sweep(rows,sides=7) {
+    const start=pos.length/3;
+    rows.forEach(([x,y,z,rx,rz,hex],k)=>{
+      paint.setHex(hex);
+      for(let j=0;j<sides;j++){
+        const a=j*tau/sides;
+        pos.push(x+rx*Math.cos(a),y,z+rz*Math.sin(a));
+        colors.push(paint.r,paint.g,paint.b);
+        if(k){
+          const p=start+k*sides+j, q=start+k*sides+(j+1)%sides;
+          indices.push(p-sides,p,q,q,q-sides,p-sides);
+        }
+      }
+    });
+  }
+  const count = low ? 5 : 9;
+  for(let i=0;i<count;i++){
+    const a = i*tau/count + .16*hash(i,16), r = R+10+7*hash(i,31);
+    const X = Math.sin(a)*r, Z = Math.cos(a)*r, h=13+10*hash(i,4);
+    const at=(dx,y,dz,w,color,depth=w)=>[X+dx*Math.cos(a)+dz*Math.sin(a),y,Z-dx*Math.sin(a)+dz*Math.cos(a),w,depth,color];
+    if(biome==='forest'){
+      const bark=0x483137;
+      sweep([at(0,-1,0,4,bark),at(0,6,0,1.8,0x553834),at(-1,h*.63,0,1.5,0x734938),at(1,h,0,.43,0x567440)]);
+      for(const side of [-1,1]){
+        sweep([at(-1,h*.48,0,1.3,bark),at(side*4,h*.65,-1,1,0x603e35),at(side*7,h*.83,-2,.43,0x557432)]);
+        for(let k=0;k<3;k++){
+          const x=side*(2+3*k), y=h+3-k*2.5, z=hash(i,k)*5-4;
+          sweep([at(x,y-4,z,.1,0x122f32),at(x,y-2,z,5,0x205340),at(x,y,z,6.2,0x487a3a),at(x,y+2.6,z,3.8,k===0?0xbcd75d:0x8dba44),at(x,y+3.3,z,0,0xb1d96b)]);
+          const dy=2+hash(k,i)*5;
+          sweep([at(x,y-3,z,.06,0x253c30),at(x+.3,y-4-dy,z,.09,0x456638),at(x,y-5-dy,z,.01,0x97b943)],3);
+        }
+      }
+    }else if(biome==='cliff'){
+      for(const side of [-1,1]){
+        const ridge=[];
+        for(let k=0;k<=8;k++){
+          const f=k/8, t=f*Math.PI/2;
+          ridge.push(at(side*9*Math.cos(t),-1+(h+3)*Math.sin(t),0,3.4-1.3*f, k<2?0x49546a:k<6?0x92857c:0xd1c0a4));
+        }
+        sweep(ridge);
+        sweep([at(side*6,h*.7,-1,3,0x827a70),at(side*6,h*.7+1,-1,3.2,0x769157),at(side*6,h*.7+1.6,-1,0,0xa9b476)]);
+      }
+    }else{
+      // Bell, scalloped skirt and trailing filaments.
+      for (let j=0;j<(low?1:2);j++){
+        const y=h+j*7, x=j*9, w=j?2.1:4.1;
+        sweep([at(x,y-w*.31,0,w*.73,0x946ae6),at(x,y,0,w,0x5af8ed),at(x,y+.32*w,0,w*.94,0x2878b0),at(x,y+.78*w,0,w*.62,0x553185),at(x,y+.94*w,0,0,0xfa96ff)],12);
+        for(let k=0;k<6;k++){
+          const u=x+Math.cos(tau*k/6)*w*.62,v=Math.sin(tau*k/6)*w*.62;
+          sweep([at(u,y, v,.16,0x6efaf9),at(u+.55,y-w,v,.11,0xb578ea),at(u-.8,y-2*w,v,.085,0x5084dc),at(u+.3,y-w*(2.4+hash(k,i)),v,.01,0x369ad0)],4);
+        }
+      }
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.setIndex(indices);g.computeVertexNormals();
+  const opts={side:THREE.DoubleSide,vertexColors:true};
+  const obj=new THREE.Mesh(g,biome==='abyss'?new THREE.MeshBasicMaterial(opts):new THREE.MeshStandardMaterial({...opts,flatShading:true}));
+  obj.name='habitat-'+biome;
+  return obj;
+}
+
 export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) {
   const B = BIOMES[biome], group = G();
-  const geo = new THREE.PlaneGeometry(190, 190, 60, 60); geo.rotateX(-Math.PI / 2);
+  const rim = habitat(biome,R,low);
+  if (rim) group.add(rim);
+  const grid = rim && !low ? 88 : 60;
+  const geo = new THREE.PlaneGeometry(190, 190, grid, grid); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), c2 = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z), n = hash(Math.round(x), Math.round(z));
@@ -456,6 +529,13 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
     if (biome === 'volcano' && hash(x * .5, z * .5) > .93) c.setHex(0xff5a1a);
     if (biome === 'crystal' && r < R && hash(x * .5, z * .5) > .975) c.setHex(0x3f7aa0);
     if (B.spot && r < R + 3 && hash(x * .37, z * .37) > .95) c.setHex(B.spot);
+    if (rim) {
+      const wave = .5+.25*Math.sin(.24*x+.31*z)+.25*Math.sin(.59*x-.19*z+.65*Math.cos(.4*z));
+      const edge = Math.min(1,r/R);
+      if (biome==='forest') c.lerp(c2.setHex(0xd3bc60),wave**3*.46).lerp(c2.setHex(0x144c40),edge**3*.58);
+      if (biome==='cliff') c.lerp(c2.setHex(0xcdbd98),.35*wave).lerp(c2.setHex(0x42586a),.39*edge**3);
+      if (biome==='abyss') c.lerp(c2.setHex(0x15618c),wave**3*.57).lerp(c2.setHex(0x543f90),edge**4*.36);
+    }
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();

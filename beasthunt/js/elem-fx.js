@@ -9,6 +9,49 @@ const TAU = Math.PI * 2;
 const COL = { thunder: 0xffe25a, fire: 0xff7a3a, poison: 0x8dff4a, ice: 0x9fe8ff, crystal: 0xc79bff };
 const add = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
 
+// A small, shared fan of painted ribbons for each element. No screen overlay,
+// camera impulse or damage logic. All geometry is reused across procs.
+function filaments(elem,low) {
+  const points=[],colors=[],indices=[],color=new THREE.Color(COL[elem]);
+  function ribbon(count,width,sample){
+    const start=points.length/3;
+    for(let j=0;j<=count;j++){
+      const k=j/count, [x,y,z,a]=sample(k,j), w=width*(.055+Math.sin(k*Math.PI));
+      for(const sign of [-1,1]){
+        points.push(x+sign*w*Math.cos(a),y+sign*w*.42,z-sign*w*Math.sin(a));
+        const bright=sign>0?.12:.55;
+        colors.push(color.r+(1-color.r)*bright,color.g+(1-color.g)*bright,color.b+(1-color.b)*bright);
+      }
+      const i=start+2*j;
+      if(j) indices.push(i-2,i-1,i,i,i-1,i+1);
+    }
+  }
+  const n=low?6:12;
+  for(let i=0;i<n;i++){
+    const a=TAU*i/n, seed=Math.sin(i*17), span=.78+.2*seed;
+    const polar=(r,h,angle)=>[r*Math.sin(angle),h,r*Math.cos(angle),angle];
+    if(elem==='thunder') {
+      ribbon(7,.023,(k,j)=>polar(.22+k*span,.84*(1-k)+.1+.058*Math.sin(i+j*14),a+.15*Math.sin(j*13.4+i)));
+    } else if(elem==='fire'){
+      ribbon(10,.079,k=>polar(.36+.52*Math.sin(k*2.28),k*span*1.49+.04,a+.91*k*k));
+    } else if(elem==='ice'){
+      ribbon(3,.041,k=>polar(.41+.64*k,.03+.53*k*span,a));
+      for(const side of [-1,1]) ribbon(3,.034,k=>polar(.71+.21*k,.035+.265*span+.24*k,a+side*.21*k));
+    } else if(elem==='poison'){
+      ribbon(12,.031,k=>polar(span+.052*Math.cos(k*TAU),.25+.4*(1+seed)+.126*Math.sin(k*TAU),a+.15*Math.cos(k*TAU)));
+    } else if(elem==='crystal'){
+      for(const side of [-1,1]) ribbon(2,.049,k=>polar(span,.05+k*(1.16+.29*seed),a+side*.126*Math.sin(k*Math.PI)));
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);
+  const mat=add(0xffffff);mat.side=THREE.DoubleSide;mat.vertexColors=true;
+  const o=new THREE.Mesh(geo,mat);o.visible=false;o.name='bloom-'+elem;
+  return o;
+}
+
 export class ElemFx {
   constructor(scene, hunt) {
     this.h = hunt; this.sc = scene; this.auras = []; this.jobs = [];
@@ -33,6 +76,33 @@ export class ElemFx {
     const cm = new THREE.MeshStandardMaterial({ color: 0xe2ccff, emissive: 0x7a3ed0, emissiveIntensity: .9, roughness: .15, flatShading: true });
     this.spikes = Array.from({ length: 12 }, () => { const o = new THREE.Mesh(cone, cm); o.visible = false; scene.add(o); return o; });
     this.spikeLife = 0;
+    this.blooms = new Map();
+  }
+  bloom(elem,b) {
+    if (!COL[elem] || this.h.reducedMotion) return;
+    let fx=this.blooms.get(elem);
+    if (!fx) {
+      const mesh=filaments(elem,!!this.h.gsImpacts?.low);
+      fx={mesh, duration:elem==='thunder'?.32:elem==='poison'?.92:.62};
+      this.blooms.set(elem,fx);this.sc.add(mesh);
+    }
+    fx.t=0;fx.r=Math.max(1.5,Math.min(6,Math.max(b.rx,b.rz)*1.34));
+    fx.mesh.visible=true;fx.mesh.position.set(b.x,.1,b.z);
+    fx.mesh.material.opacity=0;
+  }
+  updateBlooms(dt) {
+    for (const [elem,fx] of this.blooms) {
+      const o=fx.mesh;
+      if (!o.visible) continue;
+      fx.t+=dt;
+      const t=fx.t/fx.duration;
+      if(t>=1 || this.h.reducedMotion){o.visible=false;continue;}
+      const k=1-(1-t)**3, r=fx.r*(.46+.63*k);
+      o.scale.set(r,fx.r*(.42+.51*k),r);
+      o.rotation.y=elem==='fire'?k*1.4:elem==='crystal'?t*.54:0;
+      o.position.y=elem==='poison'?.12+fx.r*t*.72:.12;
+      o.material.opacity=Math.min(1,12*t)*(1-t)*.89;
+    }
   }
   // Monster body size (world units) for auras, the shell and the strikes.
   body() {
@@ -48,6 +118,7 @@ export class ElemFx {
   }
   proc(e) {
     const H = this.h, b = this.body(), c = COL[e.elem] || 0xffffff;
+    if (e.grade!==3 || e.elem==='ice' || e.elem==='poison') this.bloom(e.elem,b);
     if (e.dur > 0) this.auras.push({ elem: e.elem, grade: e.grade, left: e.dur, max: e.dur });
     H.rings?.spawn(b.x, .10, b.z, 0x79e2db, Math.max(b.rx,b.rz)*1.35, .35);
     H.rings?.spawn(b.x, .12, b.z, c, Math.max(b.rx, b.rz) * 1.6, .55);
@@ -79,6 +150,7 @@ export class ElemFx {
       for (let j = 0; j < 2; j++) { const o = this.bolt[i * 2 + j], w = j ? .28 : .9; o.position.set((px + x) / 2, (py + y) / 2, (pz + z) / 2); o.lookAt(x, y, z); o.scale.set(w, w, Math.hypot(x - px, y - py, z - pz) + .3); o.visible = true; }
       px = x; py = y; pz = z;
     }
+    this.bloom('thunder',b);
     this.boltLife = .38;
     H.rings?.spawn(b.x, .12, b.z, 0xffffff, 7, .5); H.rings?.spawn(b.x, .12, b.z, COL.thunder, 10, .7);
     H.burst('thunder', b.x, b.y, b.z, 30, 10, .8, 4); H.burst('spark', b.x, .3, b.z, 20, 8, .5);
@@ -92,6 +164,7 @@ export class ElemFx {
   spikeRing(caster) {
     const H = this.h, b = this.body(), R = Math.max(b.rx, b.rz) * 1.05, n = this.spikes.length;
     this.spikes.forEach((o, i) => { const a = i / n * TAU; o.position.set(b.x + Math.sin(a) * R, 0, b.z + Math.cos(a) * R); o.rotation.set(Math.cos(a) * -.45, 0, Math.sin(a) * .45); o.userData.h = b.ry * (1.4 + (i % 3) * .35); o.visible = true; });
+    this.bloom('crystal',b);
     this.spikeLife = 1.4; H.burst('crystal', b.x, .5, b.z, 30, 9, .8, 6); H.rings?.spawn(b.x, .12, b.z, COL.crystal, R * 1.6, .6);
     this.impact(caster,.12);
   }
@@ -110,14 +183,21 @@ export class ElemFx {
       else if (a.elem === 'crystal' && Math.random() < .25) H.burst('crystal', x, y, z, 1, 1, .6, -1);
     }
     this.auras = this.auras.filter((a) => a.left > 0);
-    // Sky bolt flicker.
-    if (this.boltLife > 0) { this.boltLife -= dt; const on = this.boltLife > 0 && (this.boltLife > .26 || Math.floor(this.boltLife * 40) % 2 === 0); for (const o of this.bolt) o.visible = on; }
+    // One continuous fade rather than a full on/off strobe.
+    if (this.boltLife > 0) {
+      this.boltLife = Math.max(0,this.boltLife-dt);
+      for (const o of this.bolt) {
+        o.visible=this.boltLife>0;
+        o.material.opacity=(H.reducedMotion?.35:.91)*Math.min(1,this.boltLife/.29);
+      }
+    }
     // Meteor fall, then the impact.
     if (this.met) {
       const M = this.met; M.t += dt; const k = Math.min(1, M.t / M.d);
       this.rock.position.lerpVectors(M.from, M.to, k * k); this.rock.rotation.x += dt * 6; this.rock.rotation.z += dt * 4;
       if (dt > 0) H.burst('fire', this.rock.position.x, this.rock.position.y + 1, this.rock.position.z, 3, 2, .6, -2);
       if (k >= 1) {
+        this.bloom('fire',b);
         this.rock.visible = false; this.sound('skill_meteor_impact'); this.met = null;
         const R = Math.max(b.rx, b.rz) * 2.2; this.ball(b.x, b.y * .5, b.z, R, .7); this.ball(b.x, b.y * .5, b.z, R * .55, .45);
         H.rings?.spawn(b.x, .12, b.z, COL.fire, R * 1.8, .8); H.rings?.spawn(b.x, .12, b.z, 0xffffff, R, .4);
@@ -126,6 +206,7 @@ export class ElemFx {
       }
     }
     for (const s of this.balls) if (s.life > 0) { s.life -= dt; const k = Math.max(0, s.life / s.max); s.o.scale.setScalar(s.r * (1.15 - k * .75)); s.o.material.opacity = .85 * k; if (s.life <= 0) s.o.visible = false; }
+    this.updateBlooms(dt);
     // Frozen shell: grows in, holds, then shatters.
     if (this.shellLeft > 0) {
       this.shellLeft -= dt; const sh = this.shell; sh.visible = true; sh.position.set(b.x, b.y, b.z); sh.rotation.y = b.yaw;
