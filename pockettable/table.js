@@ -1,3 +1,7 @@
+import {installGuide,handName,helpTurn} from './guide.mjs?v=1'
+import {allowed,publicLine} from './dealer.mjs?v=1'
+import {microphone} from './listen.js?v=1'
+import {sound} from './sound.js?v=1'
 import { connect } from '../lib/party/link.js'
 import { Holdem } from './holdem.mjs'
 const tv = !location.hash.startsWith('#p=')
@@ -5,6 +9,26 @@ let link
 const $ = (s) => document.querySelector(s),
   app = $('#app'),
   sheet = $('#sheet')
+const guide=installGuide()
+let audio
+if(tv){
+ $('#sounds').hidden=false
+ $('#caption').hidden=false
+ const caption=text=>{$('#caption').textContent=text}
+ caption('마이크를 켜고 “딜러, 카드 돌려”라고 해 보세요.')
+ const mic=microphone({caption,command(op){
+  if(!link||!s.Phase||document.querySelector('#micInfo').open)return
+  if(!allowed(op,s)){
+   caption(op==='start'?'대기실에서 두 명 이상 모두 준비하면 시작할 수 있어요.':'정산 뒤에 다음 판을 시작할 수 있어요.')
+   return
+  }
+  if(op==='flow'||op==='ranks')guide.open(op)
+  else if(op==='close')guide.close()
+  else if(op==='status')audio.say(publicLine(s))
+  else if(op==='start'||op==='next'){guide.close();send(op)}
+ }})
+ audio=sound({caption,...mic})
+}
 let dealt = [],
   lastHand = 0
 let s = {},
@@ -64,6 +88,7 @@ function hide() {
   if (peek) {
     peek.innerHTML = cards(Array(me()?.Dealt || 0).fill(null))
     peek = null
+    if($('#peekText'))$('#peekText').textContent='누르는 동안만 내 패 보기'
   }
 }
 function stopHold() {
@@ -295,7 +320,7 @@ function hand() {
     status +
     '</h2><div class="cards" id="peek">' +
     cards(Array(p.Dealt).fill(null)) +
-    '</div><p>' +
+    '</div><p id="peekText">' +
     (p.Dealt ? '누르는 동안만 내 패 보기' : '딜러가 카드를 돌리고 있어요') +
     '</p>'
   if (done()) return h + '<h3>' + (p.Rank || '') + '</h3><p>다음 진행은 TV에서</p>'
@@ -307,7 +332,7 @@ function hand() {
     s.Pot +
     '　·　이번 단계 ' +
     p.Bet +
-    '</div><div class="actions">' +
+    '</div><div class="turnHint">' + helpTurn(s) + '</div><div class="actions">' +
     btn('fold', '폴드') +
     btn('call', s.Call ? (all ? '올인 ' : '콜 ') + s.Call : '체크', 'gold') +
     '</div>' +
@@ -349,6 +374,8 @@ document.addEventListener('pointerdown', (e) => {
   if (el.id === 'peek') {
     peek = el
     el.innerHTML = cards(s.Mine || [], me().Best || [])
+    const rank=handName(s.Mine,s.Board)
+    if(rank)$('#peekText').textContent='현재 · '+rank
   } else {
     el.classList.add('holding')
     holdTimer = setTimeout(() => {
@@ -429,6 +456,8 @@ try {
       }
       s = state
       render()
+      guide.update(s)
+      audio?.update(s)
     },
     (msg) => {
       $('#connection').textContent = msg

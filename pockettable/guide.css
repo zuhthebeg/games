@@ -1,0 +1,22 @@
+#guide{box-sizing:border-box;margin:auto;padding:0;width:min(94vw,600px);max-width:none;height:min(86dvh,710px);max-height:94vh;background:#fff7e4;color:#10362e;border:0;border-radius:20px;text-align:left;font:16px/1.55 system-ui,sans-serif;word-break:keep-all;box-shadow:0 20px 100px #02141080;overflow:hidden}
+#guide[open]{display:flex;flex-direction:column}
+#guide::backdrop{background:#001a18cf}
+#guide button,.howTo{font:700 15px system-ui,sans-serif;border:0;cursor:pointer;border-radius:12px;padding:10px;min-height:42px}
+#guide .guideTop{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 6px;font-size:20px}
+#guide .guideTop button{width:auto;background:transparent;color:#164a3c}
+.guideLinks{display:flex;gap:4px;padding:3px 14px 10px;border-bottom:1px solid #d1d7bc}
+#guide .guideLinks button{flex:1;background:transparent;color:#346151;white-space:nowrap;padding-inline:2px}
+#guide .guideLinks [aria-pressed=true]{color:white;background:#115341}
+#guideClock:not(:empty){padding:7px;background:#ffcf7c;text-align:center;color:#512908;font-weight:800;font-size:14px}
+.guideBody{padding:4px 20px 22px;overflow:auto;overscroll-behavior:contain;min-height:0}
+#guide h3{font-size:19px;letter-spacing:-.04em;margin:14px 0}
+#guide p,#guide small{color:#375a50;display:block;font-size:15px}
+#guide ol{padding-left:20px}#guide li{margin:10px 0}
+#guide dt{color:#11604a;font-weight:900}#guide dd{margin:2px 0 14px}
+#guide .example{background:#103e33;border-radius:14px;padding:14px;color:white;line-height:1.9}
+#guide .example b{color:#ffdb89}
+.rankLine{padding:10px 0;border-bottom:1px solid #c7ceba}
+.rankLine div{margin:6px 0;display:flex;gap:4px}
+.rankLine span{background:white;border:1px solid #cec8ac;border-radius:6px;color:#132936;font:bold 17px Arial,sans-serif;text-align:center;width:44px;line-height:40px}
+.rankLine .reds{color:#b62738}
+.howTo{background:#194e43;color:#ffe3a1;margin:6px 0}

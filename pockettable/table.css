@@ -64,3 +64,29 @@ dialog::backdrop{background:#020e0dcc}#amount{color:#ffce7c;font-size:2em}
 #share{background:#143f38;color:white;padding:.55em;width:auto}
 #connection:not(:empty){position:fixed;bottom:4px;left:0;width:100%;background:#933d23;padding:8px}
 @media(max-width:650px){.hall{display:block;font-size:15px;padding:12px}.hall .cat{display:none}.hall aside{margin-bottom:16px;padding:.75em}.hall .qr{width:42vw}.hall h1,.hall h2,.hall p{margin:.3em auto}.hall .guest{min-height:3em}.hall .brand{display:none}}
+#tools,#sounds:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+#tools{padding:6px 4px;min-height:46px;background:#081f1c99}
+#tools button{width:auto;padding:6px 13px;font-size:14px;border-radius:10px;min-height:35px}
+#tools button[aria-pressed=true]{color:#92e2ce;border-color:#559b88}
+#tools #mic[aria-pressed=true]{color:#122824;background:#ffcf7c}
+#caption{padding:2px 8px;color:#ffda9a;line-height:1.35;font-size:15px}
+#micInfo button+button{margin-top:10px}
+.turnHint{color:#b7ddcc;font-size:14px;padding-top:6px;word-break:keep-all}
+#peekText{color:#ffe0a8}
+.hall{min-height:calc(100svh - 74px);font-size:min(1.65vw,2.51vh);padding-block:1.2vh}
+.tv:has(.arena){font-size:min(1.52vw,2.39vh);padding-top:.24em}
+.phone{padding-top:10px}
+@media(max-width:650px){
+ .hall{font-size:15px}
+ #tools{padding:4px;gap:4px}
+ #tools button{min-height:38px;font-size:13px;padding:5px 9px}
+ #sounds:not([hidden]){gap:4px}
+ #sounds button{font-size:12px;padding:5px 7px}
+}
+@media(max-height:700px){
+ .phone h2,.identity{margin:.4em auto}
+ .phone p{margin:.5em auto}
+ .phone #peek{font-size:min(5.4vw,2.85svh)}
+ .phone .actions{margin:.5em auto}
+ .phone .turnHint{font-size:13px}
+}
