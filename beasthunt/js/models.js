@@ -1,20 +1,20 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh80';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh81';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261216bh80';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261216bh80';
-import { buildDualBlade } from './db-blade.js?v=20261216bh80';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261216bh80';
-import { syncHunterHammer } from './hammer-motion.js?v=20261216bh80';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261216bh80';
-import { attachArmorKit } from './armor-kit.js?v=20261216bh80';
-import { attachScarf } from './dye.js?v=20261216bh80';
-import { attachTrophy } from './trophy.js?v=20261216bh80';
-import { dressBow } from './bow-look.js?v=20261216bh80';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261216bh81';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261216bh81';
+import { buildDualBlade } from './db-blade.js?v=20261216bh81';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261216bh81';
+import { syncHunterHammer } from './hammer-motion.js?v=20261216bh81';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261216bh81';
+import { attachArmorKit } from './armor-kit.js?v=20261216bh81';
+import { attachScarf } from './dye.js?v=20261216bh81';
+import { attachTrophy } from './trophy.js?v=20261216bh81';
+import { dressBow } from './bow-look.js?v=20261216bh81';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -300,10 +300,259 @@ export function loadWarrok() {
   .catch(error => { warrokLoadState.status = 'failed'; warrokLoadState.error = String(error); return null; });
  return warrokLoad;
 }
+// First chapter. One painted surface per moving joint. Keep horns detachable,
+// mouth on its own hinge and tail links on the original cut sockets.
+class WildSurface {
+ constructor(){this.p=[];this.c=[];this.ix=[];}
+ patch(rows,closed=true){
+  const base=this.p.length/3,n=rows[0].length;
+  for(const [i,row] of rows.entries())for(const [k,[v,c]] of row.entries()){
+   this.p.push(v.x,v.y,v.z);this.c.push(c.r,c.g,c.b);
+   if(i&&(closed||k<n-1)){
+    const a=base+i*n+k,b=base+i*n+(k+1)%n;
+    this.ix.push(a-n,b-n,a,a,b-n,b);
+   }
+  }
+  if(closed)for(let i=1;i<n-1;i++){
+   const a=base+n*(rows.length-1);
+   this.ix.push(base,base+i+1,base+i,a,a+i,a+i+1);
+  }
+ }
+ // Cross sections in a transported plane. A darker underside and bright ridges
+ // are baked into vertex colors so each tuft needs no extra material or texture.
+ sweep(path,normal=[0,1,0],n=8){
+  let ref=new THREE.Vector3(...normal);
+  const pts=path.map(v=>new THREE.Vector3(v[0],v[1],v[2]));
+  this.patch(path.map(([, , ,w,h,hex],i)=>{
+   const dir=pts[Math.min(i+1,pts.length-1)].clone().sub(pts[Math.max(0,i-1)]).normalize();
+   if(Math.abs(ref.dot(dir))>.995)ref.set(0,0,1);
+   if(Math.abs(ref.dot(dir))>.995)ref.set(1,0,0);
+   const u=ref.clone().cross(dir).normalize();ref=dir.clone().cross(u).normalize();
+   const color=new THREE.Color(hex);
+   return Array.from({length:n},(_,k)=>{
+    const a=k*2*Math.PI/n,x=Math.cos(a),y=Math.sin(a);
+    return [pts[i].clone().addScaledVector(u,x*w).addScaledVector(ref,y*h),color.clone().multiplyScalar(.79+.31*y)];
+   });
+  }));
+ }
+ bulb([x,y,z],[w,h,l],col,n=8){
+  this.sweep([-1.49,-.76,0,.76,1.49].map(a=>[x,y,z+l*Math.sin(a),w*Math.cos(a),h*Math.cos(a),col]),[0,1,0],n);
+ }
+ blade(a,b,w,palette,normal=[0,1,0],bow=0){
+  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),N=new THREE.Vector3(...normal).normalize();
+  this.sweep([0,.32,.65,1].map((t,i)=>{
+   const p=A.clone().lerp(B,t).addScaledVector(N,4*t*(1-t)*bow),r=w*[.46,1,.77,.012][i];
+   return [p.x,p.y,p.z,r,r*.46,palette[[0,1,1,2][i]]];
+  }),normal,5);
+ }
+ attach(parent,mat,name){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));
+  g.setIndex(this.ix);g.computeVertexNormals();
+  const o=mesh(g,mat);o.name=name;parent.add(o);return o;
+ }
+}
+
+function firstChapterBeast(id,size){
+ const boar=id==='bramble',frost=id==='legacy_frost',ember=id==='legacy_ember';
+ const def=MONSTERS[id],d=def.dims,root=G(),body=G(0,d.h,0);
+ const head=G(0,boar?-.2:frost?1.15:2.5,d.headZ-.7),jaw=G(0,-.35,.25);
+ root.add(body);body.add(head);head.add(jaw);root.scale.setScalar(def.scale*size);
+ const mat=M(0xffffff,{vertexColors:true,roughness:boar?.91:.58,side:THREE.DoubleSide});
+ const ink=0x170f21,ivory=0xffedbe,eyeCol=boar?0xffac22:frost?0x70ffff:0xffc333;
+ const eyeMat=M(0x251423,{emissive:eyeCol,emissiveIntensity:1.2});
+ const base=boar?0x76402a:frost?0x477197:0x902536;
+ const deep=boar?0x3a1c24:frost?0x152f5b:0x331329;
+ const pale=boar?0xd58447:frost?0xd9ffff:0xff8033;
+ const dark=[ink,deep,base],bright=[deep,base,pale],snow=[0x254e97,0x56cff4,0xf1ffff];
+ const fire=[0x89122c,0xff5b13,0xffdb55], tusk=[0x6c3933,0xe8b368,ivory];
+ const torso=new WildSurface(),face=new WildSurface(),chin=new WildSurface();
+ const horns=[],legs=[],knees=[],wings=[],tail=[];
+ const pair=[-1,1];
+ function gaze(s,x,y,z,r){
+  face.bulb([s*x,y,z],[1.34*r,1.27*r,1.34*r],ink);
+  const eye=mesh(sph(r,9,6),eyeMat,s*(x+.57*r),y,z+.61*r);
+  eye.scale.y=.85;head.add(eye);
+  face.bulb([s*(x+1.08*r),y,z+1.31*r],[.31*r,.56*r,.34*r],ink);
+  face.bulb([s*(x+1.15*r),y+.39*r,z+1.36*r],[.2*r,.2*r,.2*r],0xffffff,5);
+ }
+ function trophy(rows){
+  const layer=new WildSurface();layer.sweep(rows,[0,0,1],10);
+  const o=layer.attach(head,mat,'wild-horn'),[x,y,z]=rows[0];
+  o.geometry.translate(-x,-y,-z);o.position.set(x,y,z);o.userData.breakable=true;horns.push(o);
+ }
+ if(boar){
+  torso.sweep([[0,0,-2,.55,.62,deep],[0,.06,-1.58,1.08,1.01,base],[0,.06,-.83,1.24,1.11,base],[0,.23,.16,1.48,1.39,0x593024],[0,.27,.92,1.45,1.42,deep],[0,.15,1.54,1.03,1.12,base],[0,0,2.06,.77,.83,deep]],[0,1,0],12);
+  // A shield of russet bristles runs back from the brow, tipped with dry grass.
+  for(let j=-3;j<=3;j++)for(let i=0;i<9;i++){
+   const x=j*.249,z=1.63-i*.344,y=1.24-.37*x*x-.084*Math.pow(z-.55,2);
+   torso.blade([x,y,z],[x*1.32,y+.98-.096*Math.abs(j)-i*.032+.075*Math.sin(j*9+i*5),z-.85],.22,
+    j===0?[ink,0x5e2926,0xffb65e]:[ink,0x351c28,i%2?0xa74829:0x783726],[0,1,0],.11);
+  }
+  face.sweep([[0,.17,-.92,.83,.88,deep],[0,.19,-.28,1.04,.921,base],[0,.1,.36,.925,.711,0x994b28],[0,-.037,.89,.616,.506,base],[0,-.15,1.35,.547,.4,0xbf7951],[0,-.16,1.54,.48,.33,deep]],[0,1,0],12);
+  face.sweep([[0,-.15,1.28,.47,.334,0x48222b],[0,-.15,1.51,.622,.423,0x71343a],[0,-.15,1.654,.568,.364,0xca735d],[0,-.15,1.688,.47,.302,0xac5350]],[0,1,0],12);
+  chin.sweep([[0,.02,-.56,.7,.323,deep],[0,-.107,.35,.727,.3,base],[0,-.168,1,.504,.204,0x965332],[0,-.092,1.25,.392,.119,0xd78a53]]);
+  chin.blade([0,.071,-.16],[0,.038,1.137],.331,[0x44172a,0xb74b4b,0xe6876f],[0,1,0],.065);
+  for(const s of pair){
+   chin.blade([s*.427,.006,.544],[s*.453,.283,.672],.083,tusk,[s,0,0],.037);
+   face.bulb([s*.233,-.139,1.68],[.121,.178,.052],ink);
+   gaze(s,.686,.225,.655,.123);
+   face.blade([s*.201,.288,1.006],[s*1.031,.609,.058],.178,[deep,0x622e22,0xf8c581],[0,1,0],.056);
+   face.blade([s*.623,.464,-.16],[s*1.265,1.237,-.55],.332,dark,[0,0,1],.07);
+   face.blade([s*.711,.594,-.03],[s*1.191,1.15,-.423],.2,[0x301322,0xc05946,0xf59d72],[0,0,1],.04);
+   for(let i=0;i<6;i++){
+    const y=.204-i*.15;
+    face.blade([s*.698,y,.504],[s*(1.314-.03*i),y-.27-i*.053,-.477],.223,i%2?bright:[deep,0x8c4325,0xffc06d],[s,0,0],.19);
+   }
+   trophy([[s*.426,-.39,.907,.213,.247,0x66352d],[s*.673,-.376,1.176,.237,.221,0xb58047],[s*.906,-.228,1.404,.202,.188,0xf1b969],[s*1.049,.051,1.532,.167,.158,ivory],[s*1.065,.425,1.566,.102,.111,ivory],[s*.882,.806,1.427,.002,.002,0xfff6de]]);
+   face.blade([s*.624,-.284,.61],[s*1.217,.022,.967],.109,tusk,[0,1,0],-.063);
+   for(let i=0;i<3;i++){
+    const z=.921-i*.269;
+    torso.blade([s*1.159,.937,z],[s*1.518,.523,z-.208],.057,[0x913938,0xe8a869,0xffdb9e],[s,0,0],.078);
+   }
+   for(let i=0;i<7;i++){
+    const z=1.346-i*.425;
+    for(let j=0;j<3;j++){
+     const x=1.21-.185*Math.pow(z-.24,2)-j*.022;
+     torso.blade([s*x,1-j*.395,z],[s*(x+.36),.178-j*.419,z-.59],.269,(i+j)%3?bright:[deep,0x632d25,0xbc6639],[s,0,0],.193);
+    }
+   }
+  }
+  for(let i=-2;i<=2;i++)face.blade([i*.2,.57,.54],[i*.305,1.323-.092*Math.abs(i),-.46],.218,dark,[0,1,0],.21);
+ }
+ if(frost){
+  torso.sweep([[0,.34,-2.17,.5,.53,deep],[0,.41,-1.43,.979,.885,base],[0,.221,-.621,.817,.674,base],[0,.284,.36,.996,.935,0x6ba3c3],[0,.454,1.17,1.154,1.161,base],[0,.825,1.83,.839,.95,deep],[0,1.183,2.375,.571,.55,0x7896c1]],[0,1,0],12);
+  // The white mask continues into the ruff; the eyes sit in a dark band.
+  face.sweep([[0,0,-.835,.644,.713,base],[0,.117,-.27,.732,.655,0x87b3d3],[0,.078,.333,.567,.493,0xc4f3ff],[0,.022,.678,.37,.315,0x61b2dc],[0,-.068,1.31,.27,.18,0xe6ffff],[0,-.106,1.519,.239,.154,deep]]);
+  face.bulb([0,-.021,1.499],[.242,.167,.16],ink);
+  chin.sweep([[0,.12,-.548,.483,.185,deep],[0,.058,.252,.38,.16,0x7fb4c9],[0,-.002,.94,.231,.11,0xd4ffff],[0,.04,1.183,.152,.085,base]]);
+  for(const s of pair){
+   face.blade([s*.16,.146,.844],[s*.734,.227,-.151],.21,dark,[s,0,0],.052);
+   gaze(s,.466,.198,.49,.091);
+   face.blade([s*.184,.197,.803],[s*.763,.531,-.29],.113,snow,[0,1,0],.076);
+   face.blade([s*.371,.302,-.113],[s*.827,1.163,-.495],.251,dark,[0,0,1],.063);
+   face.blade([s*.415,.419,.022],[s*.784,1.064,-.345],.139,snow,[0,0,1],.04);
+   trophy([[s*.327,.41,.005,.17,.19,0x112a50],[s*.574,.746,-.042,.158,.149,0x328ec8],[s*.63,1.037,-.3,.097,.095,0x85eeff],[s*.52,1.218,-.68,.002,.002,0xffffff]]);
+   for(let i=0;i<4;i++){
+    const y=.01-i*.143;
+    face.blade([s*.417,y+.112,.318],[s*(.99-i*.082),y-.35,-.57],.207,[0x5485b4,0xd1faff,0xffffff],[s,0,0],.134);
+   }
+   for(let i=0;i<5;i++){
+    const z=1.513-i*.687;
+    torso.blade([s*.47,.593,z],[s*1.028,.074,z-.464],.234,i%2?dark:snow,[s,0,0],.229);
+   }
+  }
+  for(let i=0;i<21;i++){
+   const a=i*2*Math.PI/21,x=Math.sin(a),y=Math.cos(a),q=1.376+Math.cos(3*a)*.13;
+   face.blade([x*.474,y*.457,-.377],[x*q,y*q*.91,-1.266-.247*Math.sin(7*a)],.318,i%3?snow:dark,[x,y,0],.116);
+  }
+  for(let j=0;j<8;j++)torso.blade([0,.882,1.55-j*.424],[0,2.28-.134*j,.632-j*.424],.294,j%2?snow:bright,[0,1,0],.16);
+ }
+ if(ember){
+  torso.sweep([[0,-.19,-2.098,.641,.567,deep],[0,.27,-1.226,1.397,1.088,base],[0,.623,-.23,1.526,1.341,0xb54022],[0,.995,.73,1.162,1.346,base],[0,1.495,1.366,.81,1.052,deep],[0,2.11,1.874,.639,.808,base],[0,2.45,2.745,.559,.617,0x622237]],[0,1,0],12);
+  for(let i=0;i<8;i++){
+   const f=i/7;
+   torso.bulb([0,-.572+f*2.66,.324+f*2.175],[.934-f*.483,.335,.591-f*.209],i%2?0xeb7935:0xbd4b22);
+  }
+  for(let i=0;i<10;i++){
+   const y=2.548-.132*i-.009*i*i,z=1.17-.348*i;
+   torso.blade([0,y-.414,z],[0,y+.61-.046*i,z-.69],.313,fire,[0,1,0],.081);
+  }
+  face.sweep([[0,.014,-.945,.525,.436,deep],[0,.084,-.24,.715,.606,0x822132],[0,.09,.403,.633,.448,base],[0,.016,.977,.428,.309,0xbc3f1e],[0,-.025,1.394,.401,.258,0x5b1830],[0,-.078,1.645,.292,.172,deep]]);
+  chin.sweep([[0,.042,-.698,.55,.329,ink],[0,-.048,.136,.591,.229,base],[0,-.087,.83,.341,.139,0x9b3426],[0,-.01,1.32,.299,.133,0xf08428]]);
+  chin.blade([0,.121,-.382],[0,.126,1.28],.25,fire,[0,1,0],.036);
+  face.blade([0,.29,.819],[0,.992,-.45],.187,fire,[0,1,0],.142);
+  for(const s of pair){
+   gaze(s,.54,.19,.61,.132);
+   face.bulb([s*.228,.131,1.397],[.091,.049,.117],ink);
+   face.blade([s*.18,.196,1.011],[s*.821,.667,-.423],.151,fire,[0,1,0],.109);
+   for(let i=0;i<4;i++)face.blade([s*.539,.211-i*.178,.292],[s*(.987-i*.06),.648-i*.289,-.857],.184,i%2?dark:fire,[s,0,0],.131);
+   trophy([[s*.361,.317,-.151,.26,.259,0x251023],[s*.61,.716,-.379,.263,.22,0x5a1729],[s*.777,1.055,-.831,.207,.16,0xa4371f],[s*.78,1.511,-1.105,.129,.127,0xff8c25],[s*.56,1.886,-.91,.002,.002,0xffed83]]);
+   for(let i=0;i<7;i++){
+    const f=i/6;
+    const x=.718-.311*f,y=.423+f*1.998,z=1.59+f*1.115;
+    torso.blade([x*s,y,z],[(x+.274)*s,y-.333,z+.307],.226,i%2?[0x471321,0xaa2726,0xffac44]:fire,[0,0,1],.147);
+   }
+   for(let i=0;i<4;i++){
+    const z=.57-i*.436;
+    torso.blade([1.113*s,1.23,z],[1.569*s,.704,z-.571],.228,[0x35182d,0x8b1d28,0xfb7634],[s,0,0],.159);
+   }
+   // Bat-like radial fan with bowed membranes between the knuckles.
+   const w=G(s*.68,1.7,.1),web=new WildSurface();body.add(w);wings.push(w);
+   const wrist=new THREE.Vector3(s*1.522,1.071,-.134);
+   const tips=[[s*3.82,2.415,-.683],[s*3.633,-.113,-1.263],[s*2.718,-.789,-1.487],[s*1.469,-1.041,-1.516],[0,-.799,-.734]].map(v=>new THREE.Vector3(...v));
+   for(let j=0;j<tips.length-1;j++){
+    const rows=[];
+    for(let i=0;i<=6;i++){
+     const t=.018+.982*i/6,row=[];
+     for(let k=0;k<=6;k++){
+      const f=k/6,sag=Math.sin(f*Math.PI);
+      const pt=wrist.clone().lerp(tips[j].clone().lerp(tips[j+1],f),t*(1-.211*sag*t));
+      pt.z+=.237*sag*Math.sin(t*Math.PI);
+      const col=new THREE.Color(0x341027).lerp(new THREE.Color(0xe94014),sag*.38+t*.43).lerp(new THREE.Color(0xffaf2f),Math.pow(t,6)*(.21+.46*sag));
+      row.push([pt,col]);
+     }
+     rows.push(row);
+    }
+    web.patch(rows,false);
+   }
+   web.sweep([[0,0,0,.29,.26,base],[s*.626,.341,.074,.202,.173,deep],[...wrist.toArray(),.182,.182,base]]);
+   web.blade(wrist.toArray(),[s*1.805,1.62,.221],.145,tusk,[0,0,1],.08);
+   for(let i=0;i<tips.length;i++){
+    const v=tips[i],mid=wrist.clone().lerp(v,.53);
+    web.sweep([[...wrist.toArray(),.141,.132,deep],[...mid.toArray(),.087,.092,i===0?0xca4122:0x481c29],[...v.toArray(),.025,.028,0xffbe4a]]);
+   }
+   web.attach(w,mat,'ember-fan');
+  }
+ }
+ if(!boar)for(const s of pair)for(let i=0;i<5;i++){
+  const x=(ember?.478:.311)-i*(ember?.047:.03),z=.561+i*.229,y=ember?-.18:-.133;
+  face.sweep([[s*x,y,z,.071,.075,0xd88750],[s*x,y-.099,z,.051,.057,ivory],[s*x,y-(i===1?.358:.164),z-.059,.001,.001,0xfff5ce]],[1,0,0],5);
+ }
+ for(const zSide of ember?[-1]:[1,-1])for(const s of pair){
+  const y=boar?-.65:frost?.25:.05,len=d.h+y,z=ember?-1:zSide*d.legZ;
+  const leg=G(s*d.legX,y,z),knee=G(s*.09,-len*.47,boar?0:-.28);
+  body.add(leg);leg.add(knee);legs.push(leg);knees.push(knee);
+  const upper=new WildSurface(),lower=new WildSurface();
+  const r=boar?.43:frost?.347:.526,ankle=boar?.249:frost?.159:.197;
+  const foot=-len*.53;
+  upper.sweep([[-s*.218,r*1.62,-zSide*.236,r*.625,r*.93,deep],[-s*.093,r*.583,0,r*1.16,r*1.24,base],[0,0,0,r,r,base],[s*.09,-len*.46,knee.position.z,r*.73,r*.72,deep]],[0,0,1],9);
+  for(let i=0;i<3;i++)upper.blade([0,.38-i*r*.59,.082],[s*r*1.126,.31-i*r*.581,-r*.735],r*.526,boar?bright:frost?snow:fire,[s,0,0],.147);
+  lower.sweep([[0,.054,0,r*.715,r*.71,deep],[0,foot*.23,0,ankle*1.21,ankle*1.173,base],[0,foot*.69,boar?0:.144,ankle,ankle,deep],[0,foot+(boar?.201:.113),boar?.055:.31,ankle,boar?.168:ankle,ink]],[0,0,1],9);
+  if(boar){
+   for(const t of pair)lower.sweep([[.11*t,foot+.179,-.138,.117,.139,deep],[.138*t,foot+.149,.136,.145,.15,0x3d292c],[.141*t,foot+.112,.399,.128,.11,0x201727],[.166*t,foot+.08,.463,.081,.065,ink]]);
+  }else{
+   lower.bulb([0,foot+.166,.36],[.291,.175,.38],frost?0xcbeaff:base);
+   for(const t of [-1,0,1]){
+    lower.bulb([.178*t,foot+.117,.523],[.122,.121,.203],frost?0xe3faff:deep);
+    lower.sweep([[t*.18,foot+.15,.55,.077,.078,deep],[t*.19,foot+.133,.718,.063,.06,ivory],[t*.209,foot+.03,.844,.002,.002,ink]],[0,1,0],5);
+   }
+  }
+  upper.attach(leg,mat,'wild-haunch');lower.attach(knee,mat,'wild-foot');
+ }
+ const tailRoot=G(0,boar?-.1:frost?.35:-.2,-d.hz*.88),L=d.tailLen/d.tailN;
+ body.add(tailRoot);let last=tailRoot;
+ for(let i=0;i<d.tailN;i++){
+  const seg=G(0,0,i?-L:0),a=new WildSurface(),r=d.tailW*(1-i/d.tailN*.82);
+  last.add(seg);last=seg;tail.push(seg);
+  a.sweep([[0,0,.102,r,r,deep],[0,.036,-L*.44,r*.93,r*.89,base],[0,.03,-L,r*.64,r*.64,deep]]);
+  if(frost || i===d.tailN-1)for(let j=-2;j<=2;j++){
+   const f=j*1.256;
+   a.blade([Math.cos(f)*r*.48,Math.sin(f)*r*.48,0],[Math.cos(f)*r,Math.sin(f)*r,-L*1.51],r*.649,boar?dark:frost?snow:fire,[Math.cos(f),Math.sin(f),0],.09);
+  }
+  if(ember)a.blade([0,r*.561,0],[0,r+.54,-L*.988],.142,fire);
+  a.attach(seg,mat,'wild-tail');
+ }
+ torso.attach(body,mat,'wild-body');face.attach(head,mat,'wild-face');chin.attach(jaw,mat,'wild-jaw');
+ return {root,body,head,jaw,legs,knees,wings,tail,tailRoot,horns,headBaseY:head.position.y,brokenHornMat:M(0xffdda0,{emissive:0xff7a35,emissiveIntensity:.5}),eyeMat,eyeCol};
+}
+
 // size: this hunt's monster size (1 = authored); built in, so floors and sockets stay exact.
 export function buildMonster(id,size=1){
  if(MONSTERS[id]?.actor)return buildMonsterActor(id,MONSTERS[id].dims.h*2*MONSTERS[id].scale*size);
  if (id === 'warrok') return buildWarrok(size);
+ if(['bramble','legacy_frost','legacy_ember'].includes(id))return firstChapterBeast(id,size);
  const d=MONSTERS[id].dims,root=G(),body=G(0,d.h,0);root.add(body);
  const archetype=MONSTERS[id].archetype||id,boar=archetype==='boar',frost=archetype==='frost',ember=archetype==='ember';
  const C=boar?[0x624731,0x352f2a,0xdac49c,0xffd36b]:frost?[0xc4d9e2,0x48667d,0x8ad9ea,0x88eaff]:[0x943e32,0x352f44,0xe6a36b,0xffb23a];
