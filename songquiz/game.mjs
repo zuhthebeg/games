@@ -11,9 +11,14 @@ export class Room{
   const p=this.people.find(p=>p.key===key)
   if(p)p.last=t
  }
- remaining(t){return this.phase==='play'?Math.max(0,Math.ceil((this.until-t)/1000)):0}
+ remaining(t){return this.phase==='count'?Math.max(0,Math.ceil((this.begin-t)/1000)):this.phase==='play'?Math.max(0,Math.ceil((this.until-t)/1000)):0}
  stamp(t){return [this.rev,this.remaining(t),...this.people.map(p=>t-p.last<9000)].join(':')}
  tick(t){
+  if(this.phase==='count'&&t>=this.begin){
+   this.phase='loading'
+   this.waitUntil=t+45000
+   this.rev++
+  }
   if(this.phase==='play'&&t>=this.until)this.finish('')
   if(this.phase==='loading'&&t>=this.waitUntil)this.cancel()
  }
@@ -42,6 +47,11 @@ export class Room{
     this.rev++
     return
    }
+   // A handset may request one advance after settlement, never supply a
+   // deck, impersonate the display, or discard an unanswered question.
+   if(c.op==='next'&&me?.remote&&c.id===this.id&&['skip','result'].includes(this.phase)){
+    return this.command({op:'next'},null,t)
+   }
    if(c.op!=='guess'||!me||this.phase!=='play'||c.id!==this.id)return '지금은 답을 받을 수 없어.'
    if(me.pick!==null||!Number.isInteger(c.pick)||c.pick<0||c.pick>=4)return '한 곡에 한 번만 선택할 수 있어.'
    me.pick=c.pick
@@ -50,6 +60,13 @@ export class Room{
     me.score++
     this.finish(me.name)
    }else if(this.people.every(p=>p.pick!==null))this.finish('')
+   return
+  }
+  if(c.op==='assign'&&this.phase==='lobby'){
+   const target=this.people.find(p=>p.name===c.name)
+   if(c.name!==null&&(!target||t-target.last>=9000))return '연결된 참가자를 선택해 줘.'
+   for(const p of this.people)p.remote=p===target
+   this.rev++
    return
   }
   if(c.op==='reset'){
@@ -84,7 +101,10 @@ export class Room{
   this.winner=''
   for(const p of this.people)p.pick=null
   this.waitUntil=t+45000
-  this.phase='loading'
+  // Give a participating DJ time to look at their phone before the title appears.
+  const countdown=c.op==='start'&&this.people.some(p=>p.remote)
+  this.phase=countdown?'count':'loading'
+  this.begin=t+(countdown?3000:0)
   this.rev++
  }
  view(key,t){
@@ -93,8 +113,8 @@ export class Room{
   const host=key===null
   return {phase:this.phase,topic:this.topic,id:this.id,rev:this.rev,
    done:this.done,goal:this.goal,over:(result||this.phase==='skip')&&(this.done>=this.goal||!this.queue.length),
-   people:this.people.map(p=>({name:p.name,online:t-p.last<9000,score:p.score})),
-   me:me?.name,pick:me?.pick,seconds:this.remaining(t),
+   people:this.people.map(p=>({name:p.name,online:t-p.last<9000,score:p.score,remote:!!p.remote})),
+   me:me?.name,remote:!!me?.remote,pick:me?.pick,seconds:this.remaining(t),
    ...(host&&(active||this.phase==='loading')?{vid:this.current.vid}:{}),
    ...(result||active?{choices:this.current.choices}:{}),
    ...(result?{winner:this.winner,answer:this.current.answer,artist:this.current.artist}:{})}

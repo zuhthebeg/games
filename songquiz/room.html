@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>뮤직버저 · 대결</title>
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <body>
 <header><a href="./">♫ 뮤직버저</a><span id="role"></span></header>
 <main>
@@ -18,7 +18,7 @@
 <div class="tag">01　/　초대</div>
 <img id="qr" alt="참가 QR">
 <button id="share">참가 링크 복사</button>
-<small>참가자들이 입장하면 DJ 화면은 혼자만 봐 줘.</small>
+<small>DJ도 참가하려면 폰으로 QR을 찍고 아래에서 본인 이름을 눌러 줘.</small>
 </section>
 <section class="card">
 <label for="topic" class="tag">02　/　오늘의 주제</label>
@@ -35,7 +35,8 @@
 <div id="media"></div>
 <div id="action"></div>
 </div>
+<small id="remoteHint" hidden></small>
 <div id="people"></div>
 </main>
-<script src="../lib/party/qr.js"></script><script type="module" src="room.js"></script>
+<script src="../lib/party/qr.js"></script><script type="module" src="room.js?v=2"></script>
 </body></html>

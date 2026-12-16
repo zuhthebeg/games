@@ -1,8 +1,8 @@
 # 뮤직버저
 
-DJ: /songquiz/ → 방 만들기. 1–8 phones via QR or share. The DJ sees the
+DJ: /songquiz/ → 방 만들기. 1–8 phones via QR or share. The playback device shows the
 official player (including its video title), so do not mirror that screen
-to contestants. Keep this tab open and visible. No media proxy or downloads.
+to contestants. DJs can join via QR too: select their name on the lobby display to allow that phone to request the next track after settlement. Keep this tab open and visible. No media proxy or downloads.
 
 The browser reads ../voicematch/catalog.json on the DJ device. Genres are
 artist metadata, not per-song labels. Never infer release year from added

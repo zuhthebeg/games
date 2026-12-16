@@ -38,3 +38,7 @@ small{color:var(--muted);display:block;margin-top:12px}
  #qr{width:172px}#lobby .card{padding:14px}
  #action{padding:14px}#action h2{font-size:21px}#action .answer{padding:12px}
 }
+#remoteHint:not([hidden]){margin:18px auto 0;color:var(--lime)}
+#remoteHint:not([hidden])+#people{margin-top:8px}
+#people button{width:auto;max-width:100%;min-height:44px;padding:8px 16px;border-radius:22px}
+#people button[aria-pressed=true]{background:var(--lime);color:#211637}

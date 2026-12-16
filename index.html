@@ -287,11 +287,18 @@
             color: var(--text-secondary); 
         }
     </style>
+    <meta name="theme-color" content="#162741">
+    <link rel="stylesheet" href="portal/home.css?v=1">
+    <script type="module" src="portal/home.js?v=1"></script>
 </head>
 <body>
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MV8KQGJF" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <header class="header">
-        <h1>🎮 Game Portal</h1>
+        <div id="landscape" aria-hidden="true"></div>
+        <h1><svg aria-hidden="true" viewBox="0 0 36 26" fill="currentColor">
+            <path d="M10 2Q4 2 2 12L1 19Q0 25 6 25Q9 25 14 19H22Q27 25 30 25Q36 25 35 19L34 12Q32 2 26 2Z"/>
+            <path stroke="#122236" stroke-width="2.6" d="M7 11h9M11.5 6.5v9"/><circle fill="#122236" cx="24" cy="13" r="2"/><circle fill="#122236" cx="28" cy="9" r="2"/>
+        </svg>COCY Games</h1>
         <div class="auth-area">
             <div class="gold-display" id="goldDisplay" style="display:none;">💰 <span id="goldAmt">0</span></div>
             <button class="auth-btn" id="langBtn" onclick="toggleLang()" title="언어 / 語言">🌐 繁中</button>
@@ -304,10 +311,12 @@
             </div>
             <button class="auth-btn" id="authBtn" onclick="handleAuth()">로그인</button>
         </div>
+        <div class="season"><span id="monthName"></span><strong id="sceneName"></strong></div>
     </header>
 
     <div class="tabs">
         <button class="tab active" data-filter="all">전체</button>
+        <button class="tab" data-filter="tv">📺 TV 파티</button>
         <button class="tab" data-filter="hot">🔥 인기</button>
         <button class="tab" data-filter="new">🆕 신규</button>
         <button class="tab" data-filter="multi">👥 멀티</button>
@@ -320,6 +329,7 @@
 
     <div class="container">
         <p id="hotInfo" hidden style="margin:0 0 12px;color:#a1a1aa;font-size:.875rem"></p>
+        <p id="partyInfo" hidden></p>
         <div class="grid" id="appGrid"></div>
         <div class="empty" id="emptyState" style="display:none;">표시할 게임이 없습니다</div>
     </div>
@@ -333,7 +343,7 @@
         let hotSnapshot = null;
         const HOT_MAX_AGE = 48*3600000;
         const HOT_CACHE_KEY = 'portal_hot_visits_v1';
-        let currentFilter = 'all';
+        let currentFilter = new URLSearchParams(location.search).get('tab')==='tv' ? 'tv' : 'all';
         let currentUser = null;
 
         // ── i18n (한국어 / 繁體中文 / English) ──
@@ -344,11 +354,11 @@
             return 'en'; })();
         const PORTAL_I18N = {
             ko: { login:'로그인', logout:'로그아웃', logoutConfirm:'로그아웃 하시겠습니까?', empty:'표시할 게임이 없습니다', hotEmpty:'표시할 인기 게임이 없습니다.', hotInfo:'최근 완료된 24시간 방문 수 기준 상위 5개', profile:'내 프로필',
-                  langBtn:'🌐 繁中', tabs:{ all:'전체', hot:'🔥 인기', new:'🆕 신규', multi:'👥 멀티', board:'♟️ 보드', card:'🃏 카드', puzzle:'🧩 퍼즐', arcade:'🕹️ 아케이드', tool:'🛠️ 도구' } },
+                  langBtn:'🌐 繁中', partyInfo:'한 대로 방을 열고 각자 폰으로 QR을 찍어 참가해.', enter:'게임 열기', tabs:{ all:'전체', tv:'📺 TV 파티', hot:'🔥 인기', new:'🆕 신규', multi:'👥 멀티', board:'♟️ 보드', card:'🃏 카드', puzzle:'🧩 퍼즐', arcade:'🕹️ 아케이드', tool:'🛠️ 도구' } },
             'zh-TW': { login:'登入', logout:'登出', logoutConfirm:'確定要登出嗎？', empty:'沒有可顯示的遊戲', hotEmpty:'目前沒有可顯示的熱門遊戲。', hotInfo:'按最近完整 24 小時的造訪次數排列，最多 5 款', profile:'我的檔案',
-                  langBtn:'🌐 EN', tabs:{ all:'全部', hot:'🔥 熱門', new:'🆕 新作', multi:'👥 多人', board:'♟️ 棋盤', card:'🃏 紙牌', puzzle:'🧩 益智', arcade:'🕹️ 街機', tool:'🛠️ 工具' } },
+                  langBtn:'🌐 EN', partyInfo:'用一台裝置開房，再各自用手機掃描 QR 碼加入。', enter:'開啟遊戲', tabs:{ all:'全部', tv:'📺 電視派對', hot:'🔥 熱門', new:'🆕 新作', multi:'👥 多人', board:'♟️ 棋盤', card:'🃏 紙牌', puzzle:'🧩 益智', arcade:'🕹️ 街機', tool:'🛠️ 工具' } },
             en: { login:'Log in', logout:'Log out', logoutConfirm:'Log out?', empty:'No games to show', hotEmpty:'No popular games to show right now.', hotInfo:'Top 5 by visits over the latest completed 24 hours', profile:'My Profile',
-                  langBtn:'🌐 한국어', tabs:{ all:'All', hot:'🔥 Hot', new:'🆕 New', multi:'👥 Multi', board:'♟️ Board', card:'🃏 Card', puzzle:'🧩 Puzzle', arcade:'🕹️ Arcade', tool:'🛠️ Tools' } }
+                  langBtn:'🌐 한국어', partyInfo:'Open a room on one device. Everyone joins by scanning its QR code on their phone.', enter:'Open game', tabs:{ all:'All', tv:'📺 TV Party', hot:'🔥 Hot', new:'🆕 New', multi:'👥 Multi', board:'♟️ Board', card:'🃏 Card', puzzle:'🧩 Puzzle', arcade:'🕹️ Arcade', tool:'🛠️ Tools' } }
         };
         function tt(k){ return (PORTAL_I18N[LANG]||PORTAL_I18N.ko)[k]; }
         // 게임 카드 번체중국어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
@@ -428,7 +438,13 @@
         }
         function applyLang(){
             document.documentElement.lang = (LANG==='zh-TW') ? 'zh-Hant' : (LANG==='en' ? 'en' : 'ko');
-            document.querySelectorAll('.tab').forEach(tab=>{ const lbl=tt('tabs')[tab.dataset.filter]; if(lbl) tab.textContent=lbl; });
+            document.querySelectorAll('.tab').forEach(tab=>{ const lbl=tt('tabs')[tab.dataset.filter]; if(!lbl)return;
+                const symbol=document.createElement('span');
+                symbol.className='symbol';
+                symbol.setAttribute('aria-hidden','true');
+                const split=lbl.indexOf(' ');
+                symbol.textContent=split<0?'▦':lbl.slice(0,split);
+                tab.replaceChildren(symbol,' '+lbl.slice(split+1)); });
             const empty=document.getElementById('emptyState'); if(empty) empty.textContent=tt('empty');
             const lb=document.getElementById('langBtn'); if(lb) lb.textContent=tt('langBtn');
             if(typeof updateAuthUI==='function') updateAuthUI();
@@ -437,7 +453,24 @@
         function toggleLang(){ const order=['ko','zh-TW','en']; LANG = order[(order.indexOf(LANG)+1+order.length)%order.length] || 'ko'; try{ localStorage.setItem('portal_lang',LANG); }catch(_){}; applyLang(); }
 
         // 카테고리 매핑 (URL 기반)
+        const partyGames = {
+            flagtrip: {path:'/flagtrip/party/', ko:['국기특급','TV · 2~8명','함께 국기를 외우고 각자 폰에서 기억나는 국기를 찾아.'],en:['Flag Express','TV · 2–8 players','Memorize flags on TV, then pick the ones you saw on your phone.'],'zh-TW':['國旗特快車','大螢幕 · 2–8 人','一起看大螢幕記國旗，再用手機選出看過的旗子。']},
+            pockettable: {path:'/pockettable/',ko:['포켓 테이블','TV · 2~8명','공용 카드는 TV에, 내 패는 폰에. 마지막 한 명까지 홀덤 대결!'],en:['Pocket Table','TV · 2–8 players · KO','Community cards on TV, private hands on phones. Last player standing wins.'],'zh-TW':['口袋牌桌','大螢幕 · 2–8 人 · 韓文','公牌看大螢幕，底牌看手機。德州撲克淘汰賽！']},
+            songquiz: {path:'/songquiz/',dj:true,ko:['뮤직버저','음악 · 1~8명','DJ도 폰으로 참가해. 제목이 보일 수 있으니 재생 화면 대신 각자 폰을 봐!'],en:['Music Buzzer','Music · 1–8 players · KO','The DJ can play too! Look at your phones, not the video title.'],'zh-TW':['音樂搶答','音樂 · 1–8 人 · 韓文','DJ 也能參加！別看影片標題，聽音樂用手機搶答。']}
+        };
+        function partyCard(id,icon) {
+            const game=partyGames[id];
+            const [title,role,desc]=game[LANG] || game.ko;
+            return `<a class="card" href="${game.path}">
+                <img class="card-icon" src="${icon}" alt="">
+                <span class="role${game.dj?' dj':''}">${role}</span>
+                <span class="card-title">${title}</span>
+                <span class="card-desc">${desc}</span>
+                <span class="enter">${tt('enter')}</span>
+            </a>`;
+        }
         const categories = {
+            tv: Object.keys(partyGames),
             multi: ['songquiz', 'flagtrip', 'pockettable', 'arpg', 'spudsquad', 'pingtan', 'blackjack', 'connect4', 'gomoku', 'gostop', 'mahjong', 'ppingpae', 'enhance'],
             board: ['pingtan', 'connect4', 'gomoku', 'ppingpae'],
             card: ['pockettable', 'blackjack', 'jokerrun', 'gostop', 'mahjong'],
@@ -492,9 +525,11 @@
 
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
-                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-                tab.classList.add('active');
                 currentFilter = tab.dataset.filter;
+                const next = new URL(location.href);
+                if(currentFilter==='tv')next.searchParams.set('tab','tv');
+                else next.searchParams.delete('tab');
+                if(next.href!==location.href)history.replaceState(history.state,'',next);
                 renderApps();
             });
         });
@@ -505,6 +540,16 @@
             const grid = document.getElementById('appGrid');
             const empty = document.getElementById('emptyState');
             
+            const party = currentFilter==='tv';
+            document.querySelectorAll('.tab').forEach(tab=>{
+                const on=tab.dataset.filter===currentFilter;
+                tab.classList.toggle('active',on);
+                tab.setAttribute('aria-pressed',String(on));
+            });
+            grid.classList.toggle('party',party);
+            const partyInfo=document.getElementById('partyInfo');
+            partyInfo.hidden=!party;
+            partyInfo.textContent=tt('partyInfo');
             const info = document.getElementById('hotInfo');
             const hotTab = currentFilter==='hot';
             const now = Date.now();
@@ -512,8 +557,9 @@
             info.hidden = !hotTab;
             info.textContent = tt('hotInfo');
             const filtered = apps.map(app=>({...app,hotRank:hot.indexOf(getGameId(app.url)),isNew:app.registeredAt*1000<=now && now-app.registeredAt*1000<14*86400000}))
-                .filter(app => matchCategory(app, currentFilter)).sort((a,b)=>
-                    (currentFilter==='new'?0:((a.hotRank<0?999:a.hotRank)-(b.hotRank<0?999:b.hotRank))) || b.registeredAt-a.registeredAt);
+                .filter(app => matchCategory(app, currentFilter)).sort((a,b)=>party
+                    ? categories.tv.indexOf(getGameId(a.url))-categories.tv.indexOf(getGameId(b.url))
+                    : (currentFilter==='new'?0:((a.hotRank<0?999:a.hotRank)-(b.hotRank<0?999:b.hotRank))) || b.registeredAt-a.registeredAt);
             empty.textContent=tt(hotTab?'hotEmpty':'empty');
 
             if (filtered.length === 0) {
@@ -524,6 +570,7 @@
 
             empty.style.display = 'none';
             grid.innerHTML = filtered.map((app, i) => {
+                if(party)return partyCard(getGameId(app.url),app.icon);
                 const txt = appText(app);
                 const delay = (-(i * 0.37) % 3.2).toFixed(2);
                 return `

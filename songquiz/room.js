@@ -1,6 +1,6 @@
 import {connect} from '../lib/party/link.js?v=lang2'
 import {catalog,select,deck} from './topics.mjs'
-import {Room} from './game.mjs'
+import {Room} from './game.mjs?v=2'
 
 const $=id=>document.getElementById(id)
 const dj=!location.hash.startsWith('#p=')
@@ -117,11 +117,20 @@ function render(force=false){
  $('lobby').hidden=!(dj&&phase==='lobby')
  $('join').hidden=dj||!!s.me||phase!=='lobby'
  $('stage').hidden=phase==='lobby'&&(dj||!s.me)
+ const canAssign=dj&&phase==='lobby'
+ const remote=s.people.find(p=>p.remote&&p.online)
+ $('role').textContent=dj?'DJ　/　음악 재생':s.remote?'DJ　/　참가 중':'PLAYER'
+ $('remoteHint').hidden=!canAssign||!s.people.length
+ $('remoteHint').textContent=remote?'DJ 폰: '+remote.name+' · 첫 곡은 3초 뒤 재생, 다음 곡부터 폰으로 진행':'DJ 폰 지정 · 이름을 누르면 그 폰으로 다음 곡도 넘길 수 있어.'
  $('people').replaceChildren()
  const ranking=[...s.people].sort((a,b)=>b.score-a.score)
  for(const p of ranking){
-  const item=node('span',(p.name===s.me?'● ':'')+p.name+' ',p.online?'':'away')
-  item.append(node('b',p.score+'점'))
+  const label=(p.remote?'DJ · ':'')+(p.name===s.me?'● ':'')+p.name+' '
+  const item=canAssign?button(label,()=>link.send({op:'assign',name:p.remote?null:p.name})):node('span',label,p.online?'':'away')
+  if(canAssign){
+   item.disabled=!p.online
+   item.setAttribute('aria-pressed',String(p.remote))
+  }else item.append(node('b',p.score+'점'))
   $('people').append(item)
  }
  if(phase==='lobby'&&dj){update();return}
@@ -131,6 +140,12 @@ function render(force=false){
  const tip=txt=>box.append(node('p',txt))
  $('track').textContent=phase==='lobby'?'참가 완료':s.topic+'　'+(s.done+(phase==='result'||s.over?0:1))+' / '+s.goal
  if(!dj&&!s.me){title('이미 시작한 게임이야');tip('다음 게임에서 참가해 줘.');return}
+ if(phase==='count'){
+  title('잠시 후 첫 곡이 시작돼!')
+  tip('곡명이 나올 수 있으니 이제 각자 폰을 봐 줘.')
+  return
+ }
+ if(phase==='lobby'&&s.remote){title('DJ도 같이 플레이!');tip('첫 곡은 재생 기기에서 시작해. 정답이 공개되면 이 폰으로 다음 곡을 틀 수 있어.');return}
  if(phase==='lobby'){title(s.me+'님, 준비 완료!');tip('음악이 들리면 제목을 골라. 한 곡에 한 번, 첫 정답만 1점이야.');return}
  if(active||waiting){
   if(dj){
@@ -142,7 +157,10 @@ function render(force=false){
     if(active||!ready){link.send({op:'skip',id:s.id});return}
     play(s)
    }
-  }else if(waiting)title('귀 기울여 봐…')
+  }else if(waiting){
+   title('귀 기울여 봐…')
+   if(s.remote)tip('소리가 안 나면 재생 기기의 ▶ 버튼을 확인해 줘.')
+  }
   else{
    title(s.pick==null?'지금 나오는 노래는?':'아쉽다! 다른 친구의 차례야.')
    s.choices.forEach((label,i)=>{
@@ -169,6 +187,13 @@ function render(force=false){
   if(!s.done)title('출제할 곡이 남지 않았어.')
   else if(!ranking[0]?.score)title('게임 종료 · 득점자 없음')
   else title('🏆 '+ranking.filter(p=>p.score===ranking[0].score).map(p=>p.name).join(' · '),'hit')
+ }
+ if(!dj&&s.remote&&!s.over){
+  const next=button(phase==='skip'?'다른 곡 재생　▶':'다음 곡 재생　▶',()=>{
+   if(!link.busy&&link.send({op:'next',id:s.id}))next.disabled=true
+  },'cta')
+  next.id='advance'
+  box.append(next)
  }
  if(dj){
   if(!s.over){
