@@ -1,12 +1,11 @@
 [
   {
-    "title": "포켓 테이블 · 오프라인 홀덤",
+    "title": "포켓 테이블 · 파티 홀덤",
     "icon": "https://game.cocy.io/pockettable/dealer.svg",
     "url": "https://game.cocy.io/pockettable/",
     "desc": "TV에 고양이 딜러를 띄우고 내 패는 폰으로! 친구 2~8명이 모여 즐기는 가상 칩 홀덤 탈락전.",
     "platforms": [
-      "Windows",
-      "Linux"
+      "WEB"
     ],
     "languages": [
       "🇰🇷"

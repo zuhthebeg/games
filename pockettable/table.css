@@ -61,3 +61,6 @@ dialog::backdrop{background:#020e0dcc}#amount{color:#ffce7c;font-size:2em}
 .offline:after{content:"연결을 복구하고 있어요…"}
 @media(max-height:620px){.phone{padding-top:12px}.phone h2,.identity{margin:.55em auto}.phone p{margin:.55em 0}.phone .cat{width:66px;margin:.7em auto}.phone button{padding:.6em}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#share{background:#143f38;color:white;padding:.55em;width:auto}
+#connection:not(:empty){position:fixed;bottom:4px;left:0;width:100%;background:#933d23;padding:8px}
+@media(max-width:650px){.hall{display:block;font-size:15px;padding:12px}.hall .cat{display:none}.hall aside{margin-bottom:16px;padding:.75em}.hall .qr{width:42vw}.hall h1,.hall h2,.hall p{margin:.3em auto}.hall .guest{min-height:3em}.hall .brand{display:none}}
