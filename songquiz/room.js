@@ -1,5 +1,5 @@
 import {connect} from '../lib/party/link.js?v=lang2'
-import {catalog,select,deck} from './topics.mjs'
+import {catalog,select,deck,shelves,priority} from './topics.mjs?v=3'
 import {Room} from './game.mjs?v=2'
 
 const $=id=>document.getElementById(id)
@@ -23,18 +23,28 @@ function pool(){
 }
 function update(){
  if(!tracks)return
- const n=pool().length
+ const songs=pool(),n=songs.length
+ const featured=songs.filter(s=>priority(s)>0).length
+ for(const item of $('examples').children)item.setAttribute('aria-pressed',String(item.textContent===$('topic').value.trim()))
  const count=state?.people.filter(p=>p.online).length||0
- $('count').textContent=n<4?'곡이 4개 이상 필요해. 추천 주제나 가수 이름을 골라 봐.':(/(10|20)년대|2010s|2020s/.test($('topic').value)?'걸그룹 선곡 · ':'')+n+'곡 중 최대 '+Math.min(10,n)+'문제 · '+count+'/8명 참가'
+ const mix=featured===n?'':featured>=10?' · 대표곡 우선':' · 수록곡 포함'
+ $('count').textContent=n<4?'4곡 이상 있어야 해. 다른 주제나 가수 이름을 골라 봐.':n+'곡 중 '+Math.min(10,n)+'문제'+mix+' · '+count+'/8명 참가'
  $('start').disabled= !ready||n<4||!count
  if(ready)$('note').textContent=count?'재생 중엔 이 탭을 열어 둬.':'폰으로 한 명 이상 입장하면 시작해.'
 }
 function setup(){
  $('qr').src=link.qr
  $('topic').oninput=update
- for(const topic of ['걸그룹','2000년대','2000년대 걸그룹','2010년대 걸그룹','2020년대 걸그룹','발라드','트로트','힙합','아이유','랜덤']){
-  $('examples').append(button(topic,()=>{$('topic').value=topic;update()}))
+ function browse(name){
+  for(const tab of $('shelves').children)tab.setAttribute('aria-pressed',String(tab.textContent===name))
+  $('examples').replaceChildren(...shelves[name].map(topic=>button(topic,()=>{
+   $('topic').value=topic
+   update()
+  })))
+  update()
  }
+ for(const name of Object.keys(shelves))$('shelves').append(button(name,()=>browse(name)))
+ browse('추천')
  fetch('../voicematch/catalog.json').then(r=>r.json()).then(data=>{
   tracks=catalog(data)
   update()

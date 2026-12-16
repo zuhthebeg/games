@@ -42,3 +42,14 @@ small{color:var(--muted);display:block;margin-top:12px}
 #remoteHint:not([hidden])+#people{margin-top:8px}
 #people button{width:auto;max-width:100%;min-height:44px;padding:8px 16px;border-radius:22px}
 #people button[aria-pressed=true]{background:var(--lime);color:#211637}
+#shelves{display:grid;grid-template-columns:repeat(6,1fr);margin:0 0 12px;border-bottom:1px solid var(--rim)}
+#shelves button{border:0;border-radius:0;border-bottom:3px solid transparent;background:none;padding:6px 0;min-height:44px;font-size:14px;color:var(--muted)}
+#shelves button[aria-pressed=true]{color:var(--lime);border-color:var(--lime)}
+#examples{justify-content:flex-start;gap:6px}
+#examples button{min-height:40px;padding:5px 11px;font-size:13px;line-height:1.25}
+#examples button[aria-pressed=true]{border-color:var(--hot);background:#613745;color:#fff0ea}
+#count{font-size:14px;margin:12px 0}
+#topic{margin:10px 0 2px}
+#lobby .card{min-width:0}
+@media(min-width:701px){#lobby .card{padding:20px}#lobby{gap:14px;grid-template-columns:1fr 1.45fr}}
+@media(max-width:390px){#shelves button{font-size:13px}#examples button{font-size:12px;padding:5px 9px}}

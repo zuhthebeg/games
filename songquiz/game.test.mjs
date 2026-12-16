@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {catalog,select,deck} from './topics.mjs'
+import {catalog,select,deck,priority,shelves} from './topics.mjs'
 import {Room} from './game.mjs'
 const songs=catalog(JSON.parse(readFileSync(new URL('../voicematch/catalog.json',import.meta.url))))
 test('themes intersect, not catalog ingestion year or artist gender',()=>{
@@ -13,7 +13,10 @@ test('themes intersect, not catalog ingestion year or artist gender',()=>{
  }
  assert.ok(!girls.some(s=>['akmu','abba'].includes(s.slug)))
  const old=select(songs,'2000년대 노래')
- assert.equal(old.length,30)
+ assert.ok(old.length>=62)
+ const original='ORHR-ZA4RyM YhMFInv1Clc LPNbBsoPlF8 Ev7m870Xwng uoGn6D8C5vU uNgg_uBYZkw uD3Onv4N828 aq4_0vH2728 _2zMo-Rhk54 OpTKLNjUdwQ sHqLlyBlmQI qdr0fZbuffY K057AvbW0PM IJRo4GJqTfE JQTX7qDniZg SgmJ5Yk89-0 uoMn9LjFvhE SXW6dworjAE KpH6fdTIBZU m4LGuu5b57c G5hbOrbfSRY UyEkTQ0OVXw I1OzfxybATE 12OHeq-qYwI RZwxxqmhA7c Cy-S58Q0SiY 9r1lvcI-D6k hrc0KWEkifE _GhqtSit0Vk LuqRkCDTMBY'.split(' ')
+ assert.equal(original.length,30)
+ assert.ok(original.every(v=>old.some(s=>s.vid===v)))
  const both=select(songs,'2000년대 걸그룹 노래 틀어줘')
  assert.ok(both.length>=10&&both.every(s=>girls.includes(s)&&old.includes(s)))
  assert.ok(select(songs,'2000년대 발라드').length>=4)
@@ -111,4 +114,37 @@ test('DJ plays on an ordinary phone, can only advance the settled track, and rec
  assert.equal(resumed.id,2)
  resumed.command({op:'next',id:2},'a',3202)
  assert.equal(resumed.id,3)
+})
+test('every displayed theme deals distinct choices, never outside its pool',()=>{
+ for(const topic of new Set(Object.values(shelves).flat())){
+  const pool=select(songs,topic)
+  assert.ok(pool.length>=4,topic)
+  const queue=deck(pool)
+  assert.equal(queue.length,Math.min(pool.length,40),topic)
+  assert.equal(new Set(queue.map(q=>q.vid)).size,queue.length,topic)
+  const byID=new Map(pool.map(s=>[s.vid,s.title]))
+  const labels=new Set(byID.values())
+  for(const q of queue){
+   assert.equal(q.choices.length,4)
+   assert.equal(new Set(q.choices).size,4)
+   assert.ok(q.choices.every(t=>labels.has(t)),topic)
+   assert.equal(q.choices[q.answer],byID.get(q.vid))
+  }
+  const priorities=queue.slice(0,10).map(q=>priority(pool.find(s=>s.vid===q.vid)))
+  const lead=pool.filter(s=>priority(s)===2)
+  if(lead.length>=8)assert.ok(priorities.filter(v=>v===2).length>=8,topic)
+  if(pool.filter(s=>priority(s)>0).length>=10)assert.ok(priorities.every(Boolean),topic)
+ }
+})
+test('title shelf uses only selected singles and first ten are ten different artists',()=>{
+ const leads=select(songs,'타이틀·싱글')
+ assert.ok(leads.length>=190&&leads.every(s=>priority(s)===2))
+ for(let i=0;i<100;i++){
+  const first=deck(leads).slice(0,10)
+  assert.equal(new Set(first.map(s=>s.artist)).size,10)
+ }
+ assert.ok(select(songs,'걸그룹 타이틀곡').every(s=>priority(s)===2))
+ assert.ok(select(songs,'아이유 노래').length>=4)
+ assert.ok(select(songs,'2000년대 걸그룹').length>=10)
+ assert.deepEqual(select(songs,'달나라 음악'),[])
 })
