@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261216bh94",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261216bh95",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261216bh94",
- "bh/data":"./js/data.js?v=20261216bh94",
- "bh/models":"./js/models.js?v=20261216bh94",
- "bh/audio":"./js/audio.js?v=20261216bh94",
- "bh/input":"./js/input.js?v=20261216bh94",
- "bh/i18n":"./js/i18n.js?v=20261216bh94",
- "bh/game":"./js/game.js?v=20261216bh94"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261216bh95",
+ "bh/data":"./js/data.js?v=20261216bh95",
+ "bh/models":"./js/models.js?v=20261216bh95",
+ "bh/audio":"./js/audio.js?v=20261216bh95",
+ "bh/input":"./js/input.js?v=20261216bh95",
+ "bh/i18n":"./js/i18n.js?v=20261216bh95",
+ "bh/game":"./js/game.js?v=20261216bh95"
 }}
 </script>
 <style>
@@ -467,6 +467,17 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 #questNav:not([hidden])+#panelQuest{border-top-right-radius:0}
 @media (min-width:761px) and (min-aspect-ratio:23/20){#questNav:not([hidden]){grid-template-columns:1fr 1.5fr 1fr}#questFilter{grid-column:1/-1}}
 @media (max-width:360px),(max-height:520px){#questNav>*{font-size:12px;min-height:32px}#questNav small{font-size:10px;margin-left:2px}}
+#mpl-lobby .mpl-room{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:1px 6px;padding:8px 10px}
+#mpl-lobby .mpl-room b{grid-column:1;overflow-wrap:anywhere;font-size:1.04rem;letter-spacing:1px}
+#mpl-lobby #mpl-copy,#bh-qr{grid-row:1/3;min-height:44px;padding:6px 9px!important}
+#mpl-lobby #mpl-copy{grid-column:2}
+#bh-qr{grid-column:3;border:1px solid #f6d486;background:#ffd68a;color:#26190b;border-radius:11px;font:bold 15px system-ui;min-width:46px;cursor:pointer}
+#bh-qr-sheet{width:min(90vw,360px);max-height:94dvh;margin:auto;box-sizing:border-box;border:1px solid #ac8b58;border-radius:18px;background:#192131;color:#fff5d7;padding:18px;text-align:center;font:700 18px system-ui}
+#bh-qr-sheet::backdrop{background:#070912de}
+#bh-qr-sheet img{display:block;width:min(100%,54dvh);height:auto;margin:12px auto;border-radius:10px;image-rendering:pixelated}
+#bh-qr-sheet b{display:block;overflow-wrap:anywhere;letter-spacing:3px;color:#ffd68a}
+#bh-qr-sheet div{display:flex;gap:10px}
+#bh-qr-sheet button{min-height:44px}
 </style>
 </head>
 <body>
@@ -550,11 +561,12 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
   <div id="settings" class="overlay" hidden><div class="card"><div id="setTitle" class="pauseTitleLike"></div><div class="set" id="setForm"></div><p id="setNote"></p><button class="btn" id="setClose"></button></div></div>
 </div>
 <script src="/lib/multiplayer.js?v=20260927rt"></script>
-<script src="/lib/mp-lobby.js?v=20260927"></script>
+<script defer src="/lib/party/qr.js?v=1"></script>
+<script src="/lib/mp-lobby.js?v=20261216qr1"></script>
 <script src="/lib/shared-wallet.js?v=20261125a11y2"></script>
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261216bh94&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261216bh95&ui=20261117roster1"></script>
 </body>
 </html>

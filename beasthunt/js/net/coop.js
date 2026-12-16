@@ -2,15 +2,51 @@ import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
 import {PAIR,pairOpen,FORGE,QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261216bh94';
-import {profileTrophy} from '../trophy.js?v=20261216bh94';
-import {petOf} from '../pets.js?v=20261216bh94';
+import {wornDye} from '../dye.js?v=20261216bh95';
+import {profileTrophy} from '../trophy.js?v=20261216bh95';
+import {petOf} from '../pets.js?v=20261216bh95';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261216bh94';
-import {SpectatorSession} from './spectator.js?v=20261216bh94';
-import {WorkerHost} from './worker-host.js?v=20261216bh94';
+import {GuestSession} from './guest.js?v=20261216bh95';
+import {SpectatorSession} from './spectator.js?v=20261216bh95';
+import {WorkerHost} from './worker-host.js?v=20261216bh95';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261216bh94';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261216bh95';
+
+// The dialog belongs to this lobby instance so a departure removes it too.
+function mountInvite(overlay, url, code) {
+  const row = overlay.querySelector('.mpl-room');
+  const button = document.createElement('button');
+  button.id = 'bh-qr'; button.type = 'button'; button.textContent = 'QR';
+  button.setAttribute('aria-label', t('qr_invite'));
+  button.setAttribute('aria-haspopup', 'dialog');
+  row.append(button);
+  const dialog = document.createElement('dialog');
+  dialog.id = 'bh-qr-sheet';
+  dialog.setAttribute('aria-labelledby', 'bh-qr-heading');
+  dialog.innerHTML = '<strong id="bh-qr-heading"></strong><img alt="QR" hidden><b></b><div><button class="mpl-btn sec"></button><button class="mpl-btn" autofocus></button></div>';
+  dialog.querySelector('strong').textContent = t('qr_invite');
+  dialog.querySelector('b').textContent = code;
+  const [copy, close] = dialog.querySelectorAll('button');
+  copy.textContent = t('copy_link');
+  copy.onclick = () => navigator.clipboard?.writeText
+    ? navigator.clipboard.writeText(url).then(() => { copy.textContent = '✓'; }, () => prompt(t('copy_link'), url))
+    : prompt(t('copy_link'), url);
+  close.textContent = t('close');
+  close.onclick = () => dialog.close();
+  dialog.onclick = e => { if (e.target === dialog && !dialog.matches(':hover')) dialog.close(); };
+  overlay.append(dialog);
+  const img = dialog.querySelector('img');
+  button.onclick = () => {
+    copy.textContent = t('copy_link');
+    if (!img.src && window.qrcode) {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(url); qr.make();
+      img.src = qr.createDataURL(9); img.hidden = false;
+    }
+    if (!img.src) { prompt(t('copy_link'), url); return; }
+    dialog.showModal();
+  };
+}
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
@@ -28,7 +64,7 @@ export class Coop {
     this.done=new Set();this.offer=null;this.offerSeen=null;this.accepted=null;this.autoJoin=false;this.kicked=new Set();
     this.onWatchKey=e=>{if(!this.watching||e.repeat)return;if(e.key==='ArrowRight'||e.key==='e'||e.key==='E')this.cycleWatch(1);else if(e.key==='ArrowLeft'||e.key==='q'||e.key==='Q')this.cycleWatch(-1);};
     addEventListener('keydown',this.onWatchKey);
-    this.lobby=safeLobby(new MultiplayerLobby({gameType:'beasthunt',gameName:'BEAST HUNT',minPlayers:2,maxPlayers:4,
+    this.lobby=safeLobby(new MultiplayerLobby({localInvite:mountInvite,gameType:'beasthunt',gameName:'BEAST HUNT',minPlayers:2,maxPlayers:4,
       room:new URLSearchParams(location.search).get('room')||sessionStorage.getItem('bh_room')||undefined,
       workerBase:'wss://relay-do-poc.zuhejbeg.workers.dev',userId:this.uid,getPlayerData:()=>this.profile(),
       onLeave:()=>this.close(),onLocal:()=>this.close(),
