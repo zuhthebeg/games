@@ -35,7 +35,8 @@ test('frost mane charm spends less stamina on a roll; ember horn heals more per 
  const roll=(save)=>{const s=new Sim(Q('q9'),save,1);s.startRoll(0);return 100-s.p.st;};
  assert.ok(Math.abs(roll(wear('mane'))-roll(base)*C.CHARM.stamina)<1e-9);
  const heal=(save)=>{const s=new Sim(Q('q9'),save,1);s.p.hp=10;s.p.maxHp=500;for(let i=0;i<600;i++)s.step({p1:{potion:i===0}});return Math.round(s.p.hp-10);};
- assert.equal(heal(base),50);assert.equal(heal(wear('ember')),50*C.CHARM.potion);
+ // Potions heal 40% of max HP since 2026-12-16 (500 max HP: 200).
+ assert.equal(heal(base),200);assert.equal(heal(wear('ember')),200*C.CHARM.potion);
 });
 test('storm plume charm stretches the roll window past the plain invulnerability',()=>{
  const at=(save)=>{const s=new Sim(Q('q9'),save,1);s.startRoll(0);s.p.t=.43;s.p.inv=0;const hp=s.p.hp;s.hurt(20,0,5,false);return s.p.hp<hp;};

@@ -533,6 +533,13 @@ export const MAX_CARTS = 3;
 // Coop: the third party faint leaves that hunter down to watch the others; the fourth fails the hunt.
 export const COOP_FAINTS = 4;
 export const POTIONS = 5;
+// Potion scaling (2026-12-16, user request #34632): a potion heals a share of max HP,
+// never less than the old flat 50, and the heal flows in proportionally faster so a
+// tougher hunter refills the same share in the same time (45 HP/s at 100 max HP).
+// The amount is fixed at the sip; a hit still cancels what has not flowed in yet.
+export const POTION = Object.freeze({ min: 50, frac: .4, rate: .45 });
+export const potionHeal = (maxHp) => Math.max(POTION.min, Math.round(POTION.frac * (Number(maxHp) || 0)));
+export const healRate = (maxHp) => POTION.rate * Math.max(100, Number(maxHp) || 0);
 
 export function rollLoot(q, broke, rnd = Math.random) {
   const p = PREFIX[q.mon], out = {};
