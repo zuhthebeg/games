@@ -1,8 +1,9 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh87';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh87';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh87';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh87';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh88';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261216bh88';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh88';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh88';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh88';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -546,7 +547,8 @@ export class Sim {
       case 'stun': if (p.t >= 1.25) {p.state = 'idle';delete p.guardBroken;} break;
       case 'dead': if (!recovery && p.t >= 2.3 && !this.over && !p.out) { p.state = 'idle'; p.hp = p.maxHp; p.st = 100; p.potions = POTIONS; p.x = 0; p.z = -34; p.yaw = 0; p.inv = 2.5; this.emit('respawn', { playerId: p.id }); } break;
     }
-    if (p.stDelay <= 0 && p.state !== 'roll' && p.state !== 'charge' && p.state !== 'guard') p.st = Math.min(100, p.st + 26 * dt);
+    if (!recovery) this.updGather(p, dt);
+    if (p.stDelay <= 0 && p.state !== 'roll' && p.state !== 'charge' && p.state !== 'guard') p.st = Math.min(100, p.st + 26 * dt * dewRegen(p, this.clock));
     p.st = Math.max(0, p.st);
     // body collision with the monster
     const m = this.m;
@@ -556,6 +558,21 @@ export class Sim {
     }
     pushOut(p, pillarSpots(this.q), this.pd, .6);
     this.clampArena(p, R_ARENA);
+  }
+  // Arena gathering spots (gather.js): stand on a ready one for GATHER.need s while free to act.
+  updGather(p, dt) {
+    if (p.dew !== undefined && p.dew <= this.clock) delete p.dew;
+    if (p.ore !== undefined && p.ore <= this.clock) delete p.ore;
+    const sp = gatherSpots(this.q), i = sp.length && !this.over && p.state === 'idle' ? gatherAt(sp, p, this.clock) : -1;
+    if (i < 0) { delete p.gp; return; }
+    if (!p.gp || p.gp.i !== i) p.gp = { i, t: 0 };
+    p.gp.t += dt; if (p.gp.t < GATHER.need - 1e-9) return;
+    delete p.gp; (p.gat ||= {})[i] = this.clock + GATHER.back;
+    const k = sp[i].k;
+    if (k === 'herb') { p.healLeft += GATHER.heal; this.burst('heal', p.x, 1.2, p.z, 10, 2, .7, -2); }
+    else if (k === 'dew') { p.st = 100; p.dew = this.clock + GATHER.dew; this.burst('spark', p.x, 1.2, p.z, 10, 3, .5, -1); }
+    else { p.ore = this.clock + GATHER.ore; this.burst('dust', p.x, 1, p.z, 10, 3, .5, 0); }
+    this.emit('gather', { playerId: p.id, i, k }); this.sound('potion'); this.toast('gat_' + k, 'good');
   }
   advance(v) { const p = this.p; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; }
   startRoll(yaw) { const p = this.p;const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * charmStamina(p); p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
@@ -673,6 +690,7 @@ export class Sim {
     if(rolling)dmg=Math.max(1,Math.round(dmg*ROLL_HIT_MULT));
     if (p.charm === 'web' && (chip === 'poison' || this.psnHit)) dmg = Math.max(1, Math.round(dmg * CHARM.poison));
     if (p.petGuard > this.clock) dmg = Math.max(1, Math.round(dmg * (1 - PET.heal.guard.cut)));
+    if (p.ore > this.clock) dmg = Math.max(1, Math.round(dmg * GATHER.oreCut));
     let guarded=false,broken=false;
     if(chip){
       p.hp -= dmg; this.burst(chip, p.x, 1.1, p.z, 5, 2, .45, -1); this.emit('flash', { playerId: p.id });

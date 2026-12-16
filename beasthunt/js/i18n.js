@@ -397,6 +397,10 @@ Object.assign(D['zh-TW'], { mon_stag: '苔角鹿', m_j: '苔角鹿',
   part_head_stag: '鹿角', part_arms_stag: '樹皮脛甲', part_tail_stag: '尾毛', brk_head_stag: '鹿角破壞', brk_arms_stag: '樹皮脛甲破壞', brk_tail_stag: '尾毛破壞',
   tro: '狩獵戰利品', tro_none: '無', tro_make: '製作', tro_wear: '戴上', tro_off: '取下', tro_lock: '擊敗{m}後開放', tro_hint: '用擊敗魔物的素材製作一次後即可隨時更換，協力隊友也看得到。', tro_lance: '長槍獵人不戴戰利品。',
   tro_tusks: '荊牙獠牙頭帶', tro_antlers: '苔角之冠', tro_plume: '風暴羽飾', tro_crown: '晶鐮魔王冠' });
+// Arena gathering spots (2026-12-16): toasts when a hunter picks one
+Object.assign(D.ko, { gat_herb: '약초를 캤어요! 체력 회복', gat_dew: '이슬꽃을 땄어요! 스태미나 가득, 30초 동안 빨리 차요', gat_ore: '단단 광석을 캤어요! 30초 동안 받는 피해 -20%', gat_hint: '빛나는 채집 포인트에 잠깐 서 있으면 캐요' });
+Object.assign(D.en, { gat_herb: 'Herb picked! HP restored', gat_dew: 'Dew flower picked! Full stamina, faster refill for 30s', gat_ore: 'Hard ore mined! 20% less damage for 30s', gat_hint: 'Stand on a glowing spot for a moment to gather it' });
+Object.assign(D['zh-TW'], { gat_herb: '採到藥草！恢復體力', gat_dew: '採到露珠花！耐力全滿，30秒內回復加快', gat_ore: '挖到堅硬礦石！30秒內受到傷害 -20%', gat_hint: '在發光的採集點站一下就能採集' });
 // Hunt charms (2026-12-16): one charm slot in the bag tab
 Object.assign(D.ko, { chm: '사냥 부적', chm_none: '없음', chm_make: '만들기', chm_wear: '착용', chm_off: '빼기', chm_lock: '{m}을(를) 잡으면 열려요',
   chm_hint: '부적은 하나만 지닐 수 있어요. 이긴 몬스터의 소재로 한 번 만들면 언제든 바꿔 낄 수 있고, 협동 사냥에서도 효과가 나요.',
