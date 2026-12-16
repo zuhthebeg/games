@@ -1,20 +1,20 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh78';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh79';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261216bh78';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261216bh78';
-import { buildDualBlade } from './db-blade.js?v=20261216bh78';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261216bh78';
-import { syncHunterHammer } from './hammer-motion.js?v=20261216bh78';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261216bh78';
-import { attachArmorKit } from './armor-kit.js?v=20261216bh78';
-import { attachScarf } from './dye.js?v=20261216bh78';
-import { attachTrophy } from './trophy.js?v=20261216bh78';
-import { dressBow } from './bow-look.js?v=20261216bh78';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261216bh79';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261216bh79';
+import { buildDualBlade } from './db-blade.js?v=20261216bh79';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261216bh79';
+import { syncHunterHammer } from './hammer-motion.js?v=20261216bh79';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261216bh79';
+import { attachArmorKit } from './armor-kit.js?v=20261216bh79';
+import { attachScarf } from './dye.js?v=20261216bh79';
+import { attachTrophy } from './trophy.js?v=20261216bh79';
+import { dressBow } from './bow-look.js?v=20261216bh79';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -263,6 +263,7 @@ export function buildHunterHammer(wTier,aTier,dye,tro) {
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>source.clone());if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   attachArmorKit(model,aTier,'maria',ARMOR_COL[aTier-1]);attachScarf(model,'maria',dye);attachTrophy(model,'maria',tro);
   const hammer=buildHammer(wcol(wTier),aTier>=5?0xe8c35a:0xc6a77b);
+  if(tro==='plume')plumeCrest(hammer);
   H.gs=createGSMotion(model,asset.animations,hammer,{maria:true,slamLen:2.05,slamFloor:.42});
   for(const c of [...H.root.children]){H.root.remove(c);c.traverse(o=>{o.geometry?.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());});}
   H.root.add(model); return H;
@@ -642,4 +643,29 @@ function paladinMaterial(source,tier){
  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat gray=dot(diffuseColor.rgb,vec3(.299,.587,.114));float sat=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));float mask=(1.-smoothstep(.07,.2,sat))*smoothstep(.65,1.05,armorPosition.y)*(1.-smoothstep(1.38,1.49,armorPosition.y));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(gray*.65+.18)*(.35+armorTint*2.2),mask*.82);');
  shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat chargeRim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);totalEmissiveRadiance+=gsChargeColor*chargeRim*gsCharge;');
  };m.customProgramCacheKey=()=> 'paladin-armor-charge-rim';return m;
+}
+
+// Faceted, swept vanes grafted onto the drum, not the contact plates or grip.
+export function plumeCrest(hammer){
+ const pos=[],rgb=[];
+ function tri(a,b,c,hex){
+   pos.push(...a,...b,...c);
+   const col=new THREE.Color(hex);
+   for(let k=0;k<3;k++)rgb.push(col.r,col.g,col.b);
+ }
+ for(const side of [-1,1])for(const face of [-1,1])for(let k=0;k<3;k++){
+   const point=(x,y,z)=>[side*x,-2+y,face*z];
+   const x=.095+k*.095,y=.05*k,z=.235-.018*k;
+   const base=point(x-.08,y,z),tip=point(x+.29-k*.065,.43+.078*k,z+.055);
+   const left=point(x-.026,y+.19,z+.015),right=point(x+.25,y+.12,z+.012);
+   const spine=point(x+.1,y+.19,z+.074);
+   tri(base,left,spine,0x164280);tri(base,spine,right,0x2675ac);
+   tri(left,tip,spine,0x5fe2ff);tri(spine,tip,right,0x318fcd);
+   tri(base,point(x+.08,y+.18,z+.079),tip,0xffc459);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.computeVertexNormals();
+ const crest=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,metalness:.24,roughness:.45}));
+ crest.name='gale-crest';hammer.add(crest);
 }

@@ -190,21 +190,21 @@ Object.assign(D.en, { look_next: 'Next look', look_2: 'Shoulder plates', look_3:
 Object.assign(D['zh-TW'], { look_next: '下一階外觀', look_2: '肩甲', look_3: '鋼製護腕與鑲邊', look_4: '疊層肩甲與護頸', look_5: '金飾與寶石', look_6: '肩部尖刺', look_7: '發光紋樣', look_8: '頭飾', look_9: '巨型肩甲與第三根尖刺', look_10: '隨身環繞的燈火精靈' });
 // Weapon tree (2026-12-13): element lines, node names and the forge's words.
 Object.assign(D.ko, { el_none: '속성 없음', el_raw: '무속성', el_poison: '독', el_ice: '얼음', el_thunder: '번개', el_fire: '불', el_crystal: '수정',
-  rank_n: '{n}단계', f_now: '지금', f_forge: '만들기', f_strong: '효과 좋은 상대', f_raw_all: '모든 몬스터에 피해 +5%', f_iron: '속성 없는 기본 무기', f_need_prev: '{n}단계 무기가 먼저 필요해요',
+  rank_n: '{n}단계', f_now: '지금', f_forge: '만들기', f_strong: '효과 좋은 상대', f_raw_all: '모든 몬스터에 피해 +{n}%', f_iron: '속성 없는 기본 무기', f_need_prev: '{n}단계 무기가 먼저 필요해요',
   f_tree_hint: '한 단계 아래 무기만 있으면 어느 속성 갈래로든 만들 수 있어요. 만든 무기는 그대로 남아서 사냥감에 맞게 바꿔 낄 수 있어요. 약점 속성은 피해 +30%, 내성 속성은 −20%.',
   qi_elem: '약점 속성', qi_resist: '내성 속성', qi_el_good: '속성 유리', qi_el_bad: '속성 불리', qi_rec_up: '이상', r_elem: '속성 적중',
   st_thunder: '마비!', st_thunder3: '낙뢰! 하늘에서 벼락', st_poison: '독!', st_poison3: '맹독 구름!', st_fire: '폭발!', st_fire3: '메테오!', st_ice: '둔화!', st_ice3: '완전 빙결!', st_crystal: '수정 공명! 부위 파괴 쉬워짐', st_crystal3: '수정 가시 폭발!',
   g_1: '하급', g_2: '상급', g_3: '최고급', fx: '속성 효과', fx_top: '최고급(11단계~)', fx_big: '한 방 {p}% 확률', fx_bigp: '한 방 확률', doom_on: '맹독! 즉사 카운트다운 시작', doom_kill: '독이 온몸에 퍼졌다! 즉사', doom_hud: '즉사', r_doom: '독 즉사로 끝나 재료를 절반만 얻었어요', r_procs: '속성 발동',
   fx_thunder: '쌓이면 몬스터가 마비돼요', fx3_thunder: '마비 + 하늘에서 벼락이 떨어져요', fx_poison: '쌓이면 독으로 계속 피해를 줘요', fx3_poison: '맹독 구름 + 즉사 카운트다운', fx_fire: '쌓이면 폭발해요', fx3_fire: '폭발 + 하늘에서 메테오가 떨어져요', fx_ice: '쌓이면 몬스터가 느려져요', fx3_ice: '몬스터를 통째로 얼려 멈춰요', fx_crystal: '쌓이면 부위 파괴가 쉬워져요', fx3_crystal: '땅에서 수정 가시가 솟아 부위를 부숴요', fx_up: '상급은 효과가 더 강하고 더 빨리 쌓여요' });
 Object.assign(D.en, { el_none: 'No element', el_raw: 'Raw', el_poison: 'Poison', el_ice: 'Ice', el_thunder: 'Thunder', el_fire: 'Fire', el_crystal: 'Crystal',
-  rank_n: 'Rank {n}', f_now: 'now', f_forge: 'Forge', f_strong: 'Strong against', f_raw_all: '+5% damage against every monster', f_iron: 'The plain starting weapon', f_need_prev: 'Needs a rank {n} weapon first',
+  rank_n: 'Rank {n}', f_now: 'now', f_forge: 'Forge', f_strong: 'Strong against', f_raw_all: '+{n}% damage against every monster', f_iron: 'The plain starting weapon', f_need_prev: 'Needs a rank {n} weapon first',
   f_tree_hint: 'Any weapon one rank lower can be forged into any element line. Forged weapons stay, so you can switch to suit the hunt. A weak element deals +30%, a resisted one -20%.',
   qi_elem: 'Weak to', qi_resist: 'Resists', qi_el_good: 'Element fits', qi_el_bad: 'Element resisted', qi_rec_up: 'or higher', r_elem: 'Element hits',
   st_thunder: 'Paralyzed!', st_thunder3: 'Skyfall bolt!', st_poison: 'Poisoned!', st_poison3: 'Venom cloud!', st_fire: 'Blast!', st_fire3: 'Meteor!', st_ice: 'Slowed!', st_ice3: 'Frozen solid!', st_crystal: 'Crystal resonance! Parts break easier', st_crystal3: 'Crystal spikes!',
   g_1: 'Low', g_2: 'High', g_3: 'Top', fx: 'Element effect', fx_top: 'Top grade (rank 11+)', fx_big: 'Big hit, {p}% chance', fx_bigp: 'Big-hit chance', doom_on: 'Venom! Death countdown started', doom_kill: 'The venom took it! Instant death', doom_hud: 'Doom', r_doom: 'The venom finished it, so only half the materials dropped', r_procs: 'Element procs',
   fx_thunder: 'Builds up to paralyze the monster', fx3_thunder: 'Paralysis + a bolt from the sky', fx_poison: 'Builds up to poison it over time', fx3_poison: 'A venom cloud + a death countdown', fx_fire: 'Builds up to explode', fx3_fire: 'Blast + a meteor from the sky', fx_ice: 'Builds up to slow the monster', fx3_ice: 'Freezes the monster solid', fx_crystal: 'Builds up to make parts break easier', fx3_crystal: 'Crystal spikes burst up and break parts', fx_up: 'High grade is stronger and builds up faster' });
 Object.assign(D['zh-TW'], { el_none: '無屬性', el_raw: '物理', el_poison: '毒', el_ice: '冰', el_thunder: '雷', el_fire: '火', el_crystal: '晶',
-  rank_n: '{n}階', f_now: '目前', f_forge: '鍛造', f_strong: '有效對象', f_raw_all: '對所有魔物傷害 +5%', f_iron: '無屬性的基本武器', f_need_prev: '需要先有{n}階武器',
+  rank_n: '{n}階', f_now: '目前', f_forge: '鍛造', f_strong: '有效對象', f_raw_all: '對所有魔物傷害 +{n}%', f_iron: '無屬性的基本武器', f_need_prev: '需要先有{n}階武器',
   f_tree_hint: '只要有低一階的武器，就能鍛造任何屬性分支。打造過的武器會保留，可依獵物隨時更換。弱點屬性傷害 +30%，抗性屬性 -20%。',
   qi_elem: '弱點屬性', qi_resist: '抗性屬性', qi_el_good: '屬性有利', qi_el_bad: '屬性不利', qi_rec_up: '以上', r_elem: '屬性命中',
   st_thunder: '麻痺！', st_thunder3: '天降落雷！', st_poison: '中毒！', st_poison3: '劇毒雲！', st_fire: '爆炸！', st_fire3: '隕石！', st_ice: '減速！', st_ice3: '完全冰凍！', st_crystal: '水晶共鳴！部位更易破壞', st_crystal3: '水晶尖刺爆發！',
@@ -489,3 +489,7 @@ Object.assign(D['zh-TW'], {
   n_y_hide:'月蝕蛾鱗粉',n_y_fang:'月蝕蛾鐮顎',n_y_horn:'月蝕蛾羽角',n_y_blade:'月蝕蛾月鱗',n_y_tail:'月蝕蛾月絲',n_y_gem:'月光石',
   part_head_moth:'羽角',part_arms_moth:'翅眼紋',part_tail_moth:'尾翅',brk_head_moth:'羽角破壞',brk_arms_moth:'眼紋破壞',brk_tail_moth:'尾翅斬斷',dye_eclipse:'月蝕',weave_moon:'月蝕染色'
 });
+
+Object.assign(D.ko,{pair:'연속 수렵',pair_next:'2차 출발',equipment_pick:'무기 교체',plume_hm:'폭풍깃 해머'});
+Object.assign(D.en,{pair:'Double hunt',pair_next:'Second hunt',equipment_pick:'Change weapon',plume_hm:'Gale hammer'});
+Object.assign(D['zh-TW'],{pair:'連續狩獵',pair_next:'第二場',equipment_pick:'更換武器',plume_hm:'暴風羽錘'});

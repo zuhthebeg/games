@@ -532,7 +532,7 @@ export function lootTable(q) {
 // target is weak to.
 export const ELEMS = Object.freeze(['raw', 'poison', 'ice', 'thunder', 'fire', 'crystal']);
 export const ELEM_COL = Object.freeze({ raw: null, poison: 0x9be35a, ice: 0x8fe0ff, thunder: 0xffe25a, fire: 0xff7a3a, crystal: 0xc79bff });
-// Damage factor of a weapon element against a monster. Raw (after iron) is a steady +5%;
+// Damage factor of a weapon element against a monster. Raw (after iron) is +5%, rising to +20% over ranks 11–15;
 // an element is +30% where the monster is weak, +15% on a second weakness, -20% where it
 // resists, otherwise even. Iron ('none') is always 1.
 export const RAW_BONUS = 1.05;
@@ -560,9 +560,9 @@ export const ELEM_WEAK = Object.freeze({
   moth: { fire: 1.35, thunder: 1.1, crystal: .75 },
   golem: { thunder: 1.3, fire: 1.15, crystal: .8 },
 });
-export function elemMult(mon, elem) {
+export function elemMult(mon, elem, tier = 1) {
   if (!elem || elem === 'none') return 1;
-  if (elem === 'raw') return RAW_BONUS;
+  if (elem === 'raw') return RAW_BONUS + Math.max(0, Math.min(5, tier - 10)) * .03;
   return ELEM_WEAK[mon]?.[elem] ?? 1;
 }
 // Element status (2026-12-14). Every hit of an element weapon builds that element on the
@@ -763,3 +763,7 @@ export const eliteOpen = (q, clears = {}) => !!q?.elite && eliteUnlocked(clears)
 export function eliteStones(broke, size) {
   return 2 + ['head', 'arms', 'tail'].filter((k) => broke?.[k]).length + (Number.isFinite(size) && size >= SIZE.king ? 1 : 0);
 }
+
+// Two settled elite hunts. The route is not a quest ID and never enters saves.
+export const PAIR = Object.freeze(['q20e','q21e']);
+export const pairOpen = clears => PAIR.every(id => eliteOpen(questById(id), clears));

@@ -1,20 +1,21 @@
 import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
-import {QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
+import {PAIR,pairOpen,FORGE,QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261216bh78';
-import {profileTrophy} from '../trophy.js?v=20261216bh78';
-import {petOf} from '../pets.js?v=20261216bh78';
+import {wornDye} from '../dye.js?v=20261216bh79';
+import {profileTrophy} from '../trophy.js?v=20261216bh79';
+import {petOf} from '../pets.js?v=20261216bh79';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261216bh78';
-import {SpectatorSession} from './spectator.js?v=20261216bh78';
-import {WorkerHost} from './worker-host.js?v=20261216bh78';
+import {GuestSession} from './guest.js?v=20261216bh79';
+import {SpectatorSession} from './spectator.js?v=20261216bh79';
+import {WorkerHost} from './worker-host.js?v=20261216bh79';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261216bh78';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261216bh79';
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
-  constructor({save,quest,start,leave}) {
+  constructor({save,quest,start,leave,pair=false,equip}) {
+    this.pair=pair;this.equip=equip;
     Object.assign(this,{save,quest,start,leave});
     this.profiles=new Map();this.actions=new Map();this.remotes=new Map();
     this.roster={players:[]};this.owner=null;this.world=null;this.plan=null;
@@ -79,6 +80,39 @@ export class Coop {
     if(this.owner && ws._ws?.readyState>=2)this.lostHost();
     this.announceModelReady();
   }
+  changeGear(k,id){
+    const s=this.save,n=FORGE[id];
+    if(this.owner||this.locked||this.watch||(!this.isHost()&&this.lobby._iAmReady)||
+       !Object.hasOwn(WTYPES,k)||!n||!s.wo?.[k]?.includes(id))return false;
+    s.weapon=k;s.we[k]=id;s.w[k]=n.rank;
+    this.equip?.();this.autoAt=0;
+    const profile=this.profile();this.profiles.set(this.uid,profile);
+    this.lobby._ws?.sendRt({bhHello:profile});
+    return true;
+  }
+  gearMenu(card){
+    let menu=card.querySelector('#bh-loadout');
+    if(!menu){
+      menu=document.createElement('select');menu.id='bh-loadout';
+      menu.setAttribute('aria-label',t('equipment_pick'));
+      for(const k of Object.keys(WTYPES)){
+        const group=document.createElement('optgroup');group.label=t('w_'+k);
+        const owned=(this.save.wo?.[k]||[]).filter(id=>FORGE[id]).slice().sort((a,b)=>FORGE[b].rank-FORGE[a].rank);
+        for(const id of owned){
+          const n=FORGE[id],o=document.createElement('option'),plus=this.save.wp?.[k]?.[id];
+          o.value=k+':'+id;
+          o.textContent=t('w_'+k)+' · '+(n.src?t('m_'+n.src):t('t_iron'))+' '+(n.elem==='none'?'':t('el_'+n.elem))+(plus?' +'+plus:'');
+          group.append(o);
+        }
+        if(owned.length)menu.append(group);
+      }
+      menu.onchange=()=>{this.changeGear(...menu.value.split(':'));this.decorate();};
+      card.querySelector('.mpl-room').after(menu);
+    }
+    menu.value=this.save.weapon+':'+this.save.we?.[this.save.weapon];
+    menu.hidden=this.watch;
+    menu.disabled=!!(this.owner||this.locked||this.autoAt||(!this.isHost()&&this.lobby._iAmReady));
+  }
   decorate(){
     const mode=document.querySelector('#mpl-mode');if(mode){
       mode.querySelector('.mpl-sub').textContent=t('coop');
@@ -105,11 +139,19 @@ export class Coop {
     for(const e of card.querySelectorAll('.mpl-host'))e.textContent=' 👑'+t('host');
     if(this.locked){card.querySelector('#mpl-ready').disabled=true;card.querySelector('#mpl-start').disabled=true;this.status('hunt_locked');return;}
     card.querySelector('#mpl-solo-start').hidden=true;
+    if(this.save?.wo)this.gearMenu(card);
     // Quest selection is visible only to the host; guests may join any quest.
     let pick=card.querySelector('#bh-quest');
     if(!pick){pick=document.createElement('select');pick.id='bh-quest';pick.setAttribute('aria-label',t('tab_quest'));
-      for(const q of [...QUESTS,...ELITE_QUESTS]){if(q.elite?!eliteOpen(q,this.save.clears):!questOpen(q,this.save.clears))continue;const o=document.createElement('option');o.value=q.id;o.textContent=(q.elite?t('elite_pre'):'')+t('mon_'+q.mon)+' · '+t('ch'+q.ch);pick.append(o);}pick.value=this.selectedQuest||this.quest();this.selectedQuest=pick.value;pick.onchange=()=>{this.selectedQuest=pick.value;if(this.done?.size)this.propose(pick.value);};card.querySelector('.mpl-room').after(pick);}
-    pick.hidden=this.roster.hostUser!==this.uid;if(this.selectedQuest&&pick.value!==this.selectedQuest)pick.value=this.selectedQuest;
+      for(const q of [...QUESTS,...ELITE_QUESTS]){if(q.elite?!eliteOpen(q,this.save.clears):!questOpen(q,this.save.clears))continue;const o=document.createElement('option');o.value=q.id;o.textContent=(q.elite?t('elite_pre'):'')+t('mon_'+q.mon)+' · '+t('ch'+q.ch);pick.append(o);}
+      if(pairOpen(this.save.clears)){
+        const route=document.createElement('option');route.value='pair';
+        route.textContent=t('pair')+' · '+PAIR.map(id=>t('mon_'+questById(id).mon)).join(' → ');pick.prepend(route);
+      }else this.pair=false;
+      pick.value=this.pair?'pair':this.selectedQuest||this.quest();
+      this.selectedQuest=this.pair?PAIR[0]:pick.value;
+      pick.onchange=()=>{this.pair=pick.value==='pair';this.selectedQuest=this.pair?PAIR[0]:pick.value;if(this.done?.size)this.propose(this.selectedQuest,this.pair);};card.querySelector('.mpl-room').after(pick);}
+    pick.hidden=this.roster.hostUser!==this.uid;if(this.selectedQuest)pick.value=this.pair?'pair':this.selectedQuest;
     const compatible=this.roster.players.every(p=>this.profiles.get(p.user)?.v===VERSION);
     const hunters=this.hunters(),watchers=this.roster.players.length-hunters.length;
     const start=card.querySelector('#mpl-start');start.disabled=!(compatible && this.roster.hostUser===this.uid && hunters.length>=2 && hunters.filter(p=>p.user!==this.uid).every(p=>p.ready));if(compatible)this.lobby._setStatus(this.offerNote&&amHost?t(this.offerNote):t('party')+': '+Math.min(4,hunters.length)+'/4'+(watchers||hunters.length>4?' · '+t('watch_tag')+' '+(watchers+Math.max(0,hunters.length-4)):''));if(!compatible){start.disabled=true;this.status(this.roster.players.some(p=>this.profiles.has(p.user)&&this.profiles.get(p.user).v!==VERSION)?'version_mismatch':'connecting');}
@@ -133,7 +175,7 @@ export class Coop {
     this.offer=null;this.offerNote=null;this.autoAt=0;
     if(players.length<2 || players.length>4 || players.some(p=>this.profiles.get(p.user)?.v!==VERSION)){this.status('version_mismatch');this.lobby.goToWaitingRoom();return;}
     const roster=Object.fromEntries(players.map(p=>[p.user,{name:p.nick||p.user,save:this.profiles.get(p.user).save}]));
-    const plan={v:VERSION,id:crypto.randomUUID(),host:this.uid,quest:this.selectedQuest||this.quest(),roster,seed:crypto.getRandomValues(new Uint32Array(1))[0],size:rollSize(Math.random(),Math.random())};
+    const plan={v:VERSION,id:crypto.randomUUID(),host:this.uid,paired:!!this.pair,quest:this.selectedQuest||this.quest(),roster,seed:crypto.getRandomValues(new Uint32Array(1))[0],size:rollSize(Math.random(),Math.random())};
     this.ws.sendAction({type:'BH_BEGIN',from:this.uid,plan,__snapshot:plan});this.begin(plan);
   }
   event(e){
@@ -156,6 +198,7 @@ export class Coop {
     // A terminal full after refresh reuses settled loot before Sim.result can roll.
     try {const stored=sessionStorage.getItem('bh_reward:'+plan.id);if(stored&&stored!=='1')this.owner.sim.cachedResult=JSON.parse(stored).result;}catch(_) { /* legacy or unavailable storage */ }
     this.owner.seq=Date.now()*1000;
+    this.owner.paired=!!plan.paired;
     this.owner.render=(h,dt)=>this.render(h,dt);
     this.modelIsReady=false;this.modelsReady=new Set();this.worldOptions=this.uid===plan.host?{quest,roster:plan.roster,seed:plan.seed,hunt:plan.id,host:plan.host}:null;
     /* Authority is not spawned until every current participant has its actor. */
@@ -173,6 +216,7 @@ export class Coop {
     this.stop();this.plan=plan;this.locked=false;this.actions.clear();this.frames=[];
     this.owner=new SpectatorSession({quest,save:this.save,hunt:plan.id,host:plan.host,uid:this.uid,
       request:()=>this.relay?.sendState(SpectatorSession.resyncPacket(plan.id))});
+    this.owner.paired=!!plan.paired;
     this.owner.render=(h,dt)=>this.render(h,dt);
     this.lobby._hideLobby();this.lobby._hideResult();this.start(plan.quest,this.owner);
   }
@@ -294,9 +338,9 @@ export class Coop {
     if(this.offerSeen&&this.offerSeen.id!==this.accepted)this.offered(this.offerSeen,true);
   }
   // Host: offer the party the next hunt. A new pick replaces the old offer and asks again.
-  propose(quest){
+  propose(quest,pair=false){
     if(!this.isHost())return;
-    this.selectedQuest=quest;this.offer={id:crypto.randomUUID().slice(0,8),quest};this.offerSent=0;this.autoAt=0;this.offerNote='offer_sent';
+    this.pair=pair;this.selectedQuest=quest;this.offer={id:crypto.randomUUID().slice(0,8),quest};this.offerSent=0;this.autoAt=0;this.offerNote='offer_sent';
     const pick=document.getElementById('bh-quest');if(pick)pick.value=quest;this.decorate();
   }
   pickNext(){if(this.isHost()){this.offerNote='offer_pick';this.decorate();}}

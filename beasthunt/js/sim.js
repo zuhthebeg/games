@@ -1,7 +1,7 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh78';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh78';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh78';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh79';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh79';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh79';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -582,7 +582,8 @@ export class Sim {
     else if (p.st >= h.cost) { p.st -= h.cost; p.stDelay = .8; this.startAtk(h, 0, -1, myaw, hasMv); }
   }
   meleeHit(a) {
-    const p = this.p; if (this.m.state === 'dead' || this.m.air || this.m.under) return false;
+    if (!(a?.reach>0 && a.arc>0))return false;
+    const p = this.p; if (this.m.state === 'dead' || this.m.under || (this.m.air && this.m.ak !== 'skydive')) return false;
     const [lo, hi] = this.swingBand(a), aim = this.lock ? this.aimPart(p)?.n : null; let best = null, bd = 1e9, by = 0;
     for (const c of this.mParts()) {
       const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz); if (d > a.reach + c.r) continue;
@@ -731,7 +732,7 @@ export class Sim {
   }
 
   // Weapon element against this monster (weapon tree, 2026-12-13). Iron is 'none' (1).
-  elemFactor(p) { return elemMult(this.q.mon, p?.elem); }
+  elemFactor(p) { return elemMult(this.q.mon, p?.elem, p?.tier); }
   // Damage-number class for an element hit: el-<elem> when it bites, el-res when resisted.
   elemCls(p, em) { const e = p?.elem; return !e || e === 'none' || e === 'raw' ? '' : em > 1 ? ' el el-' + e : em < 1 ? ' el-res' : ''; }
 
@@ -965,6 +966,9 @@ export class Sim {
   hitMonster(part, raw, x, z, mv, moveId, actionTick, hy, meta) {
     if (this.network?.role === 'owner') return this.claimHit(part,raw,x,z,mv,moveId,actionTick,hy,meta);
     const m = this.m, d = this.def; if (m.state === 'dead') return;
+    const dive = m.state === 'atk' && m.ak === 'skydive' && m.flag < 2 && m.y > .1;
+    const rolling = m.state === 'atk' && m.ak === 'roll' && m.flag === 1;
+    const counter = this.wt !== 'bow' && (rolling || dive && m.y <= 5.3);
     const mult = d.parts[part] * (m.state === 'topple' ? 1.1 : 1) * (m.guard ? (m.broke.tail ? .6 : .2) : 1), em = this.elemFactor(this.p), dmg = Math.max(1, Math.round(raw * mult * em * (.95 + this.random() * .1)));
     m.hp -= dmg; this.dmgDealt += dmg; this.p.lastDamageTick = this.tick; this.p.contribution += dmg; if (this.players.length > 1) addThreat(this.p, dmg, this.tick); m.stag += dmg; const y = hy ?? this.hitY(part), weak = mult >= 1.2;
     this.emit('hit', { x, y: y + .6, z, damage: dmg, cls: (weak ? 'weak' : mult < .9 ? 'dull' : '') + this.elemCls(this.p, em), playerId: this.p.id,comboStage:meta?.comboStage??this.p.comboStage,finisher:meta?.finisher??!!this.p.cur?.finisher });
@@ -974,13 +978,14 @@ export class Sim {
     if (m.state === 'idle') this.monRoar(false);
     const spinHit=moveId==='spin'||this.p.spinContact;
     if(!spinHit)this.elemBuild(this.p, dmg);
-    if(spinHit){if(m.hp<=0)this.monDie();return;}
+    if(spinHit){if(m.hp<=0)this.monDie();else if(counter)this.trip(dive);return;}
     const hrk = this.hr.hp * (this.network?.role === 'world' ? COOP_HP_SCALE[(this.network.partySize ?? 1)-1] : 1); let newlyBroken = false;
     if (part !== 'legs' && d.brk[part] != null) {
       if (!m.broke[part]) { m.brk[part] += dmg * this.cryBoost(); if (m.brk[part] >= d.brk[part] * hrk) { this.breakPart(part); newlyBroken = true; } }
     } else if (part === 'legs' && d.brk.legs != null && m.hp > 0) { m.brk.legs += dmg * this.cryBoost(); if (m.brk.legs >= m.legTh && m.state !== 'topple') { m.brk.legs = 0; m.legTh *= 1.35; return this.setMon('topple', 4.6, 'topple'); } }
     if (m.hp <= 0) return this.monDie();
     if (d.atks2 && !m.phase && m.hp / m.maxHp < .5) { m.phase = 2; m.rageQ = true; }
+    if (counter && m.state !== 'topple') return this.trip(dive);
     // Hammer bat (released spin): the blow sends the beast sliding away to the swing's
     // side and staggers it; a full-power bat knocks it over, at most once per BAT.cd.
     if (this.wt === 'hm' && this.p.combo === -2 && !m.guard && !m.air && !m.under && m.state !== 'topple') {
@@ -1013,7 +1018,20 @@ export class Sim {
     if (m.hp > 1) m.hp = Math.max(1, m.hp - Math.round(m.maxHp * PILLAR.dmg));
     this.setMon('topple', PILLAR.down, 'wall_slam');
   }
-  setMon(state, dur, toast, hold) { const m = this.m; delete m.petAt; m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); this.sound('stomp'); } this.emitMonsterState(); }
+  trip(dive) {
+    const m=this.m;
+    m.stag=0; m.moving=0;
+    this.burst(dive?'feather':'dust',m.x,.5,m.z,18,6,.65,2);
+    this.setMon('topple',dive?3.2:2.6,'topple');
+  }
+  diveTarget(x,z) {
+    const m=this.m, dx=x-m.x, dz=z-m.z;
+    const t=m.broke.arms?Math.min(1,10/(Math.hypot(dx,dz)||1)):1;
+    m.tx=m.x+t*dx; m.tz=m.z+t*dz;
+  }
+  setMon(state, dur, toast, hold) { const m = this.m; delete m.petAt;
+    if(m.ak==='roll'){delete m.leg;delete m.ryaw;delete m.aims;}
+    m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); this.sound('stomp'); } this.emitMonsterState(); }
   monRoar(rage) { this.emit('roar', { rage }); const m = this.m; this.setMon('roar', 1.75); m.roared = false; if (rage) { m.enr = true; m.enrT = 40; m.rageQ = false; this.toast('enrage', 'bad'); } this.emitMonsterState(); }
   monDie() { this.emit('death'); const m = this.m; m.hp = 0; this.setMon('dead', 0); this.slow = 1.3; this.toast('slain', 'good'); this.sound('hitBig'); this.projs.length = 0; delete m.zones; this.finish(true, 4.2); }
   hideTele() { this.emit('hideTele'); }
@@ -1177,7 +1195,7 @@ export class Sim {
     else if (k === 'pool') { m.tx = p.x; m.tz = p.z; this.showTele('circle', m.tx, m.tz, 0, 3.2 * s, 3.2 * s, wk); }
     else if (k === 'hop') { m.x -= Math.sin(m.yaw) * 3 * s * dt / W; m.z -= Math.cos(m.yaw) * 3 * s * dt / W; m.tx = p.x; m.tz = p.z; this.showTele('circle', m.tx, m.tz, 0, 3.6 * s, 3.6 * s, wk); }
     else if (k === 'gust') this.showTele('breath', hx, hz, m.yaw, 12, 12, wk);
-    else if (k === 'skydive') { const H = m.broke.arms ? 3 : 8; m.y = ease(wk) * H; if (!m.broke.arms && wk > .4) m.air = 1; this.showTele('circle', p.x, p.z, 0, 4.5 * s, 4.5 * s, wk * .5); }
+    else if (k === 'skydive') { const H = m.broke.arms ? 3 : 8; m.y = ease(wk) * H; if (!m.broke.arms && wk > .4) m.air = 1; this.diveTarget(p.x,p.z); this.showTele('circle', m.tx, m.tz, 0, (m.broke.arms ? 3 : 4.5) * s, (m.broke.arms ? 3 : 4.5) * s, wk * .5); }
     else if (k === 'feathers') m.y = ease(wk) * 3.2;
     else if (k === 'burrow') { m.y = -ease(wk) * dm.h * s * 2.2; if (wk > .55) m.under = 1; }
     else if (k === 'quake') this.showTele('rect', m.x, m.z, m.yaw, 4.6 * s, 22, wk);
@@ -1242,7 +1260,7 @@ export class Sim {
       else if (k === 'pool') { this.zone({ k: 'pool', x: m.tx, z: m.tz, sx: hx, sz: hz, r: 3.2 * s, d: A.a, life: 5, dmg: A.dmg, tick: 0, fx: 'poison' }); this.sound('swing'); this.hideTele(); }
       else if (k === 'hop') { const t = { x: m.tx, z: m.tz }; this.clampArena(t, R_ARENA - 3); m.tx = t.x; m.tz = t.z; m.yaw = Math.atan2(m.tx - m.x, m.tz - m.z); this.sound('swingH'); }
       else if (k === 'gust') { this.hurtPlayers(q => Math.hypot(q.x - hx, q.z - hz) < 12 && Math.abs(angDiff(Math.atan2(q.x - hx, q.z - hz), m.yaw)) < .55, A.dmg, hx, hz, true); for (let i = 0; i < 6; i++) this.jet('feather', hx, dm.h * s * .7, hz, m.yaw, 18, .7, 1.0); this.sound('swingH'); this.emit('shake', { amount: .5 }); this.hideTele(); }
-      else if (k === 'skydive') { m.tx = p.x; m.tz = p.z; this.sound('roar'); }
+      else if (k === 'skydive') { this.diveTarget(p.x,p.z); this.sound('roar'); }
       else if (k === 'quake') { this.burst('sand', m.x, .3, m.z, 20, 7, .6); this.sound('stomp'); this.emit('shake', { amount: .6 }); this.hideTele();
         for (let i = 0; i < 5; i++) this.zone({ k: 'quake', x: m.x + Math.sin(m.yaw) * (3.6 + i * 3.8), z: m.z + Math.cos(m.yaw) * (3.6 + i * 3.8), r: 2.6 * s, d: .12 + i * .2, dmg: A.dmg, heavy: true, fx: 'sand' }); }
       else if (k === 'shell') { m.guard = 1; this.sound('stomp'); }
@@ -1298,7 +1316,7 @@ export class Sim {
     if (k === 'hop') { m.x = lerp(m.fx, m.tx, ak); m.z = lerp(m.fz, m.tz, ak); m.y = Math.sin(ak * PI) * 3.2; this.showTele('circle', m.tx, m.tz, 0, 3.6 * s, 3.6 * s, .6 + ak * .4); }
     else if (k === 'skydive') {
       const H = m.broke.arms ? 3 : 8, hover = .85;
-      if (tA < hover) { m.tx = lerp(m.tx, p.x, Math.min(1, 2.5 * dt)); m.tz = lerp(m.tz, p.z, Math.min(1, 2.5 * dt)); m.yaw = turn(m.yaw, Math.atan2(m.tx - m.x, m.tz - m.z), 4 * dt); this.showTele('circle', m.tx, m.tz, 0, 4.5 * s, 4.5 * s, .5 + tA / hover * .5); }
+      if (tA < hover) { m.tx = lerp(m.tx, p.x, Math.min(1, 2.5 * dt)); m.tz = lerp(m.tz, p.z, Math.min(1, 2.5 * dt)); this.diveTarget(m.tx,m.tz); m.yaw = turn(m.yaw, Math.atan2(m.tx - m.x, m.tz - m.z), 4 * dt); this.showTele('circle', m.tx, m.tz, 0, (m.broke.arms ? 3 : 4.5) * s, (m.broke.arms ? 3 : 4.5) * s, .5 + tA / hover * .5); }
       else { const f = ease(Math.min(1, (tA - hover) / (A.a - hover))); if (f > .5) delete m.air; m.x = lerp(m.fx, m.tx, f); m.z = lerp(m.fz, m.tz, f); m.y = H * (1 - f); }
     }
     else if (k === 'feathers') {
@@ -1471,7 +1489,7 @@ export class Sim {
   newEnd(k) {
     const m = this.m, s = this.def.scale, A = m.atk; this.hideTele();
     if (k === 'hop') { m.y = 0; m.x = m.tx; m.z = m.tz; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 3.6 * s, A.dmg, m.x, m.z, true); this.burst('water', m.x, .3, m.z, 22, 8, .7); this.sound('stomp'); this.emit('shake', { amount: .7 }); }
-    else if (k === 'skydive') { delete m.air; m.y = 0; m.x = m.tx; m.z = m.tz; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 4.5 * s, A.dmg, m.x, m.z, true); this.burst('dust', m.x, .3, m.z, 34, 11, .8); this.burst('feather', m.x, 1.5, m.z, 14, 6, 1.1, 2); this.sound('stomp'); this.emit('shake', { amount: 1 }); }
+    else if (k === 'skydive') { delete m.air; m.y = 0; m.x = m.tx; m.z = m.tz; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < (m.broke.arms ? 3 : 4.5) * s, A.dmg, m.x, m.z, true); this.burst('dust', m.x, .3, m.z, 34, 11, .8); this.burst('feather', m.x, 1.5, m.z, 14, 6, 1.1, 2); this.sound('stomp'); this.emit('shake', { amount: 1 }); }
     else if (k === 'burrow') { delete m.under; m.y = 0; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 4.2 * s, A.dmg, m.x, m.z, true); this.burst('sand', m.x, .4, m.z, 44, 12, .9); this.sound('stomp'); this.emit('shake', { amount: 1 }); }
     else if (k === 'shell') { delete m.guard; m.spin = 0; }
     else if (k === 'tongue') delete m.tl;

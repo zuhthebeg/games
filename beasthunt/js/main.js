@@ -1,21 +1,22 @@
-import {storyRows, dailyRows} from './quest-board.js?v=20261216bh78';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh78';
+import {PAIR,pairOpen} from 'bh/data';
+import {storyRows, dailyRows} from './quest-board.js?v=20261216bh79';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh79';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261216bh78';
+import { Coop } from './net/coop.js?v=20261216bh79';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh78';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh79';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh78';
-import { tradeQuote, buyQuote } from './trade.js?v=20261216bh78';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh78';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh78';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261216bh78';
-import { attachHuntDebug } from './hunt-debug.js?v=20261216bh78';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh78';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh78';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh79';
+import { tradeQuote, buyQuote } from './trade.js?v=20261216bh79';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh79';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh79';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261216bh79';
+import { attachHuntDebug } from './hunt-debug.js?v=20261216bh79';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh79';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh79';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -209,7 +210,7 @@ function fxLine(n, plus = 0) {
 }
 function nodeDetail(k, id) {
   const n = FORGE[id], own = save.wo[k], owned = own.includes(id), eq = save.we[k] === id;
-  const vs = n.elem === 'none' ? t('f_iron') : n.elem === 'raw' ? t('f_raw_all') : strongVs(n.elem).map((m) => t('mon_' + m)).join(', ') || t('none');
+  const vs = n.elem === 'none' ? t('f_iron') : n.elem === 'raw' ? t('f_raw_all').replace('{n}',Math.round((elemMult('', 'raw', n.rank)-1)*100)) : strongVs(n.elem).map((m) => t('mon_' + m)).join(', ') || t('none');
   const cost = owned ? '' : need(n.mats).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}">${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= n.shards ? 'ok' : 'no'}">${n.shards} ${t('currency')}</span>`;
   const act = eq ? `<span class="mx">${t('equipped')}</span>` : owned ? `<button class="up" data-equip="${id}">${t('equip')}</button>`
     : canForgeFrom(own, id) ? `<button class="up" data-forge="${id}" ${payable(n) ? '' : 'disabled'}>${t('f_forge')}</button>` : `<span class="mx lk">${t('f_need_prev').replace('{n}', n.rank - 1)}</span>`;
@@ -282,7 +283,7 @@ function trophyRow() {
   const card = (tr) => {
     const have = own.includes(tr.id), open = trophyOpen(tr, save.clears), ok = canMakeTrophy(save, tr);
     const cost = Object.entries(tr.mats).map(([k, n]) => `<span class="${(save.mats[k] || 0) >= n ? 'ok' : 'no'}">${matName(k)} ${save.mats[k] || 0}/${n}</span>`).join('') + `<span class="${save.shards >= tr.shards ? 'ok' : 'no'}">${t('currency')} ${tr.shards.toLocaleString()}</span>`;
-    return `<div class="trc ${cur === tr.id ? 'on' : ''} ${have ? 'own' : ''}"><i class="tri tri-${tr.id}"></i><b>${t('tro_' + tr.id)}</b>`
+    return `<div class="trc ${cur === tr.id ? 'on' : ''} ${have ? 'own' : ''}"><i class="tri tri-${tr.id}"></i><b>${t(tr.id==='plume' && save.weapon==='hm'?'plume_hm':'tro_' + tr.id)}</b>`
       + (have ? `<button class="tbtn" data-tro="${cur === tr.id ? 'off' : tr.id}">${cur === tr.id ? t('tro_off') : t('tro_wear')}</button>`
         : !open ? `<small>🔒 ${t('tro_lock').replace('{m}', t('mon_' + tr.mon))}</small>`
         : `<small class="trm">${cost}</small><button class="tbtn" data-trom="${tr.id}" ${ok ? '' : 'disabled'}>${t('tro_make')}</button>`) + '</div>';
@@ -361,7 +362,7 @@ function questInfo(q) {
   const brk = ['head', 'arms', 'tail'].filter((k) => d.brk[k] != null).map((k) => partName(q.mon, k));
   const atks = Object.entries(d.atks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => attackName(d, k));
   const low = save.w[save.weapon] < rec || save.armor < rec;
-  const el = monsterElems(q.mon), myEl = FORGE[save.we[save.weapon]]?.elem, em = elemMult(q.mon, myEl);
+  const el = monsterElems(q.mon), myEl = FORGE[save.we[save.weapon]]?.elem, em = elemMult(q.mon, myEl, save.w[save.weapon]);
   const elTag = el.weak.length ? `<span class="tg el"><em>${t('qi_elem')}</em>${el.weak.map((e) => EL_ICON[e] + ' ' + elName(e)).join(', ')}</span>` : '';
   const fit = myEl && myEl !== 'none' && myEl !== 'raw' ? (em > 1 ? `<span class="tg good">${EL_ICON[myEl]} ${t('qi_el_good')}</span>` : em < 1 ? `<span class="tg lo">${EL_ICON[myEl]} ${t('qi_el_bad')}</span>` : '') : '';
   const drops = lootTable(q).map((x) => `<span class="mt">${matName(x.k)}${x.cond ? `<small>${t(x.cond)}</small>` : ''}</span>`).join('');
@@ -462,7 +463,7 @@ function readBoard() {
   const daily = dailyRows(list, mask), open = QUESTS.filter(unlocked);
   const rowsFor = mode => storyRows(mode, open, save.clears, questStars);
   const rows = boardMode === 'daily' ? daily.map(b => b.q)
-    : boardMode === 'elite' ? ELITE_QUESTS.filter(unlocked) : boardMode === 'all' ? open : rowsFor(boardMode);
+    : boardMode === 'pair' ? (pairOpen(save.clears)?[questById(PAIR[0])]:[]) : boardMode === 'elite' ? ELITE_QUESTS.filter(unlocked) : boardMode === 'all' ? open : rowsFor(boardMode);
   if (!rows.length) { boardMode = 'recent'; rows.push(...rowsFor('recent')); }
   let pick = rows.find(q => q.id === sel) || rows[0];
   if (boardMode === 'daily') {
@@ -489,11 +490,19 @@ function renderBoard({rows, rowsFor, daily, mask}) {
     + option('all', t('board_all'), true)
     + levels.map(n => option('rank'+n, '★ '+n, rowsFor('rank'+n).length)).join('')
     + levels.map(n => option('ch'+n, t('ch'+n), rowsFor('ch'+n).length)).join('')
-    + option('elite', t('ch6'), ELITE_QUESTS.some(unlocked));
-  filter.value = /^(rank|ch|elite|all)/.test(boardMode) ? boardMode : '';
+    + option('elite', t('ch6'), ELITE_QUESTS.some(unlocked))
+    + (pairOpen(save.clears) ? option('pair', t('pair'), true) : '');
+  filter.value = /^(rank|ch|elite|all|pair)/.test(boardMode) ? boardMode : '';
   filter.classList.toggle('on', !!filter.value);
   const cards = $('quests');
   if (boardMode === 'daily') { cards.innerHTML = bountyCards(daily, mask); return; }
+  if (boardMode === 'pair') {
+    cards.innerHTML = PAIR.map((id,i)=>{
+      const q=questById(id);
+      return `<div class="q ${i?'':'sel'}"><b>${i+1}/2 · ${t('mon_'+q.mon)}</b><span>${t('qi_weak')} · ${elName(i?'ice':'fire')}</span></div>`;
+    }).join('');
+    return;
+  }
   if (boardMode === 'elite') { cards.innerHTML = eliteList(); return; }
   const visible = boardMode === 'all' ? QUESTS : rows;
   cards.innerHTML = visible.map((q, i) => {
@@ -530,6 +539,10 @@ function renderHub() {
   $('heroStars').innerHTML = '★'.repeat(curStars) + '<i>' + '★'.repeat(5 - curStars) + '</i>'; $('heroStars').title = t('qi_diff');
   $('heroStory').textContent = cur.elite ? t('qs_elite').replace('{m}', t('mon_' + cur.mon)) : t('qs_' + cur.id); $('heroGoals').innerHTML = heroGoals(cur) + (cur.elite ? '' : heroBounties(cur));
   $('helpBtn').textContent = t('controls'); $('setBtn').textContent = t('settings'); $('menuBtn').title = t('sys_menu'); shell?.hints(); $('helpTitle').textContent = t('controls'); $('helpClose').textContent = t('close');
+  if (boardMode==='pair') {
+    $('heroCh').textContent=t('pair')+' · 1/2';
+    $('heroStory').textContent=PAIR.map(id=>t('mon_'+questById(id).mon)).join(' → ');
+  }
   renderBoard(board);
   $('hero').style.setProperty('--biome', getComputedStyle($('quests').querySelector('.q.sel') || document.body).getPropertyValue('--b').trim() || 'rgba(233,196,106,.35)');
   // Keep the picked quest in view: the newest unlock sits low in a long list.
@@ -626,13 +639,13 @@ $('helpClose').onclick = () => { $('help').hidden = true; sfx('ui'); };
 $('help').onclick = (e) => { if (e.target.id === 'help') $('help').hidden = true; };
 $('heroStory').onclick = () => $('heroStory').classList.toggle('full');
 $('qinfo').addEventListener('toggle', (e) => { if (e.target.classList?.contains('qmore')) { moreOpen = e.target.open; focus = null; } }, true);
-$('depart').onclick = () => { if (shell) shell.go(() => startHunt(sel)); else startHunt(sel); };
+$('depart').onclick = () => { if (shell) shell.go(() => startHunt(sel,null,null,boardMode==='pair')); else startHunt(sel,null,null,boardMode==='pair'); };
 $('practiceEntry').onclick = () => startPractice();
 $('practiceSkip').onclick = () => endHunt();
 $('practiceRetry').onclick = () => startPractice();
-$('loadRetry').onclick = () => {if(practice)startPractice();else if(hunt){const qid=hunt.q.id,session=hunt.session;startHunt(qid,session);}};
+$('loadRetry').onclick = () => {if(practice)startPractice();else if(hunt){const qid=hunt.q.id,session=hunt.session;startHunt(qid,session,null,hunt.paired);}};
 $('loadLeave').onclick = () => {if(hunt?.session){coop?.close();return;}endHunt();};
-$('coop').onclick = () => { if (coop || practice) return; coop = new Coop({save, quest:()=>sel, start:startHunt, leave:()=>{coop=null;endHunt();}}); };
+$('coop').onclick = () => { if (coop || practice) return; coop = new Coop({save, pair:boardMode==='pair', equip:()=>{persist();makePreview();renderHub();}, quest:()=>sel, start:startHunt, leave:()=>{coop=null;endHunt();}}); };
 
 // ---------- hunt HUD ----------
 const ui = {
@@ -699,13 +712,14 @@ function updatePractice(){if(!practice)return;$('practiceInstruction').textConte
 function finishPractice(){if(!practice||hunt!==practice.owner)return;hunt.stopAudio();clearPracticeInput(input,$('touch'));if(document.pointerLockElement)document.exitPointerLock();hunt.sim.clearInputs();input.enabled=false;input.releaseAll?.();$('touch').hidden=true;updatePractice();}
 // Size as the hunter reads it: "112%", or "King size 121%" for a crown size.
 function sizeLabel(size) { const s = sizeRules(size).size, c = sizeClass(s); return (c ? t('size_' + c) + ' ' : '') + Math.round(s * 100) + '%'; }
-function startHunt(qid, session = null, debugOptions = null) {
+function startHunt(qid, session = null, debugOptions = null, paired = false) {
   if(practice && session)return;
   const q = questById(qid); if (!q || (!session && !unlocked(q))) return;
   if (hunt) endHunt();
   ++petGreeting; initAudio(); sfx('ui'); clearCombatUI();
   // Each solo hunt rolls its own monster size; a coop session brings the plan's.
   const owner=new Hunt(renderer,session?q:{...q,size:rollSize(Math.random(),Math.random())},save,ui,input,res=>deliverHuntResult(hunt,owner,practice,res,onHuntEnd,()=>finishPractice()),session);hunt=owner;
+  hunt.paired = session ? !!session.paired : paired;
   attachGSChargePresentation(hunt);
   attachBowChargePresentation(hunt);
   attachHuntDebug(hunt, {search:location.search, mount:$('stage'), initial:debugOptions, restart:options=>startHunt(qid,null,options)});
@@ -790,6 +804,17 @@ function onHuntEnd(res) {
   // Co-op host: offer the party the same monster again, or go pick another one to offer.
   const offer = !!hunt?.session && !!coop?.isHost?.();
   $('resAgain').hidden = !offer; $('resOther').hidden = !offer; $('resAgain').textContent = t('res_again'); $('resOther').textContent = t('res_other');
+  const route = hunt.paired && res.win && q.id===PAIR[0] && (offer||!hunt.session) && pairOpen(save.clears);
+  const follow=$('resPair');
+  follow.hidden=!route;
+  if(route)follow.textContent=t('pair_next')+' · '+t('mon_'+questById(PAIR[1]).mon);
+  if(route){ $('resForge').hidden=true; $('resAgain').hidden=true; $('resBack').className='btn alt'; }
+  follow.onclick=route?()=>{
+    if(follow.hidden)return;
+    follow.hidden=true;
+    if(offer)coopNext(()=>coop?.propose(PAIR[1]));
+    else startHunt(PAIR[1],null,null,true);
+  }:null;
   if (offer) $('resBack').className = 'btn alt';
   $('resWait').hidden = !hunt?.session || offer; $('resWait').textContent = t('res_wait');
   $('result').hidden = false; $('touch').hidden = true;

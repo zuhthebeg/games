@@ -1,12 +1,12 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261216bh78';
-import {attachHeadCrest} from './monster-break.js?v=20261216bh78';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261216bh78';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261216bh79';
+import {attachHeadCrest} from './monster-break.js?v=20261216bh79';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261216bh79';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261216bh78';
-import {deathPace} from './death-pace.js?v=20261216bh78';
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261216bh79';
+import {deathPace} from './death-pace.js?v=20261216bh79';
 export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
 const GLB_V={CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261213spg1',FrostTusk:'20261213ft1',MagmaHydra:'20261214mh1',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
@@ -46,6 +46,10 @@ export function buildMonsterActor(id,height){
     const tips = w.breaks.parts[part]?.tips;
     if (tips && !tips.includes(o)) tips.push(o);
   });
+  const wings=[];
+  if(id==='gale')model.traverse(o=>{
+   if(o.isBone && /^UpperArm[._]?[LR]$/.test(o.name)) wings.push({bone:o,base:null});
+  });
   const moons = [];
   if (id === 'moth') model.traverse(o => {
     if (o.isMesh && o.material.name === 'Eclipse') moons.push([o.material, o.material.emissiveIntensity]);
@@ -54,6 +58,7 @@ export function buildMonsterActor(id,height){
   const support=(MONSTER_SUPPORTS[name]||[]).map(([mi,i])=>[meshes[mi],i]);
   w.ground=()=>{model.position.set(0,0,0);root.updateMatrixWorld(true);if(hips){root.worldToLocal(hips.getWorldPosition(v));model.position.x=-v.x;model.position.z=-v.z;if(w.baseHipY===undefined)w.baseHipY=v.y;if(w.inPlaceLeap)model.position.y=-Math.max(0,v.y-w.baseHipY);root.updateMatrixWorld(true);}let min=Infinity;for(const [mesh,i] of support){mesh.getVertexPosition(i,v);min=Math.min(min,v.applyMatrix4(mesh.matrixWorld).y-root.position.y);}if(!Number.isFinite(min))throw new Error('Invalid monster support');model.position.y+=Math.max(0,-min+.015);root.updateMatrixWorld(true);w.weapon?.sync();return min;};
   w.sync=(m,dt)=>{
+   for(const wing of wings)if(wing.base)wing.bone.quaternion.copy(wing.base);
    w.inPlaceLeap=m.state==='atk'&&m.ak==='leap';
    let want='idle',one=false,dur=0;
    if(m.state==='atk'&&m.atk){want=ATTACK[m.ak]||m.ak;one=true;const er=m.enr?.85:1;dur=m.atk.w*er+m.atk.a+m.atk.r*er;}
@@ -73,7 +78,18 @@ export function buildMonsterActor(id,height){
      const charge = m.state === 'atk' && m.ak === 'eclipse' && !m.broke?.arms;
      mat.emissiveIntensity = base * (charge ? 1 + 3 * Math.sin(Math.PI * Math.min(1,m.t / m.atk.w)) : 1);
    }
-   mixer.update(0);w.ground();w.breaks?.glow(!!m.enr,m.state==='dead');
+   mixer.update(0);
+   for(const wing of wings){
+     const bone=wing.bone;
+     (wing.base??=new THREE.Quaternion()).copy(bone.quaternion);
+     if(m.state==='dead'||m.state==='topple'||!m.broke?.arms||!bone.name.endsWith('L'))continue;
+     // Bend toward the floor in model space, independent of the animated shoulder roll.
+     const parent=bone.parent.getWorldQuaternion(new THREE.Quaternion());
+     const down=new THREE.Vector3(0,-1,0).applyQuaternion(parent.invert());
+     const axis=new THREE.Vector3(0,1,0).applyQuaternion(bone.quaternion).cross(down);
+     if(axis.lengthSq()>.001)bone.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(),.24));
+   }
+   w.ground();w.breaks?.glow(!!m.enr,m.state==='dead');
   };
   w.sync({state:'idle',t:0},0);actor.status='ready';return actor;
  }).catch(e=>{if(!disposed){actor.status='failed';actor.error=String(e);}return actor;});
