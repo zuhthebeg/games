@@ -426,9 +426,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <div class="load-s" id="ana-s"></div>
       <div class="spin"></div>
     </div>
+    <figure style="margin:18px auto;text-align:center" id="take-preview" hidden>
+      <canvas id="take-wave" width="600" height="96" style="width:min(100%,300px);height:48px" aria-hidden="true"></canvas>
+      <figcaption id="take-duration" style="font-size:13px;color:var(--mut)"></figcaption>
+    </figure>
     <p class="tip" id="t-tipfirst"></p>
   </section>
 
+  <aside id="vm-banner" aria-label="Advertisements" style="margin:32px auto;text-align:center" hidden>
+    <ins class="adsbygoogle" style="display:inline-block;width:320px;height:50px" data-ad-client="ca-pub-6634731722045607" data-ad-slot="3392153236"></ins>
+  </aside>
   <!-- 결과 -->
   <!-- 마이크 권한 사전 안내: 브라우저 팝업이 뜨기 전에 왜 필요한지·어디로도 안 나간다는 걸 먼저 말한다.
        한번 거부당하면 iOS는 설정에 들어가야 복구돼서 사실상 영구 이탈이라, 거부 자체를 줄이는 게 목적. -->
@@ -501,6 +508,52 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <script src="i18n.js?v=20261201r15"></script>
 <script>
 const $=id=>document.getElementById(id);
+// One placement per document. Enable after the AdSense section exclusion is live.
+const bannerEnabled=true;
+function setupBanner(){
+  const box=$('vm-banner');
+  if(!bannerEnabled||!box||!window.IntersectionObserver)return;
+  const slot=box.querySelector('ins');
+  let requested=false;
+  const observer=new IntersectionObserver(entries=>{
+    if(requested||document.hidden||!entries.some(e=>e.isIntersecting)||!box.offsetWidth)return;
+    requested=true;observer.disconnect();
+    const loader=document.createElement('script');
+    loader.crossOrigin='anonymous';loader.async=true;
+    loader.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+slot.dataset.adClient;
+    loader.onerror=()=>{box.remove()};
+    document.head.append(loader);
+    (window.adsbygoogle=window.adsbygoogle||[]).push({});
+  });
+  const sync=()=>{
+    const width=box.parentElement.clientWidth;
+    box.hidden=width<300||($('s-intro').classList.contains('hidden')&&$('s-ana').classList.contains('hidden'));
+    if(!box.hidden&&!requested){
+      if(box.clientWidth<300){box.hidden=true;return;}
+      slot.style.width=box.clientWidth<320?'300px':'320px';
+      observer.observe(box);
+    }
+  };
+  const changes=new MutationObserver(sync);
+  for(const id of ['s-intro','s-ana'])changes.observe($(id),{attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize',sync);sync();
+}
+function drawTake(pcm,rate){
+  const panel=$('take-preview'),canvas=$('take-wave');
+  if(!panel||!canvas||!pcm?.length||!(rate>0))return;
+  const ctx=canvas.getContext('2d');if(!ctx)return;
+  ctx.clearRect(0,0,600,96);ctx.fillStyle='#b8ef72';
+  for(let i=0;i<100;i++){
+    let peak=0;
+    for(let j=Math.floor(i*pcm.length/100);j<Math.floor((i+1)*pcm.length/100);j++)peak=Math.max(peak,Math.abs(pcm[j]));
+    const h=Math.max(2,Math.round(92*Math.sqrt(Math.min(peak,1))));
+    ctx.fillRect(i*6,48-h/2,4,h);
+  }
+  $('take-duration').textContent=({ko:'내 녹음',ja:'録音',tw:'我的錄音',pt:'Minha gravação',es:'Mi grabación',id:'Rekaman saya'})[LANG]||'My recording';
+  $('take-duration').textContent+=' · '+(pcm.length/rate).toFixed(1)+' s';
+  panel.hidden=false;
+}
+document.addEventListener('DOMContentLoaded',setupBanner,{once:true});
 const show=id=>{['s-intro','s-rec','s-ana','s-result','s-err'].forEach(s=>$(s).classList.toggle('hidden',s!==id));};
 $('roomno').textContent='NO. '+String(Math.floor(1000+Math.random()*9000));
 
@@ -936,6 +989,7 @@ async function analyzePcm(pcm,rate,append,sourceDay=dailyDayUTC()){
   const day=append&&dailyAudioDay?dailyAudioDay:sourceDay;
   clearDailyResult();
   try{
+    try{drawTake(pcm,rate);}catch{}
     await loadModel();
     $('ana-bar').style.width='75%';$('ana-t').textContent=t('judging2');$('ana-s').textContent=t('analyzeSub');
     const state=workerState;
