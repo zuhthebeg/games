@@ -397,6 +397,22 @@ Object.assign(D['zh-TW'], { mon_stag: '苔角鹿', m_j: '苔角鹿',
   part_head_stag: '鹿角', part_arms_stag: '樹皮脛甲', part_tail_stag: '尾毛', brk_head_stag: '鹿角破壞', brk_arms_stag: '樹皮脛甲破壞', brk_tail_stag: '尾毛破壞',
   tro: '狩獵戰利品', tro_none: '無', tro_make: '製作', tro_wear: '戴上', tro_off: '取下', tro_lock: '擊敗{m}後開放', tro_hint: '用擊敗魔物的素材製作一次後即可隨時更換，協力隊友也看得到。', tro_lance: '長槍獵人不戴戰利品。',
   tro_tusks: '荊牙獠牙頭帶', tro_antlers: '苔角之冠', tro_plume: '風暴羽飾', tro_crown: '晶鐮魔王冠' });
+// Hunt charms (2026-12-16): one charm slot in the bag tab
+Object.assign(D.ko, { chm: '사냥 부적', chm_none: '없음', chm_make: '만들기', chm_wear: '착용', chm_off: '빼기', chm_lock: '{m}을(를) 잡으면 열려요',
+  chm_hint: '부적은 하나만 지닐 수 있어요. 이긴 몬스터의 소재로 한 번 만들면 언제든 바꿔 낄 수 있고, 협동 사냥에서도 효과가 나요.',
+  chm_tusk: '엄니 부적', chm_web: '독그물 부적', chm_antler: '이끼뿔 부적', chm_mane: '서리갈기 부적', chm_plume: '폭풍깃 부적', chm_ember: '잿불뿔 부적', chm_scythe: '수정낫 부적',
+  chd_tusk: '내 공격의 부위 파괴 누적 +20%', chd_web: '독 공격 피해 절반 (독 웅덩이·꽃 고리·가시 뿌리 등)', chd_antler: '발 묶임 시간 절반, 쓰러져도 빨리 일어남',
+  chd_mane: '구르기·강공격·달리기 스태미나 소모 -20%', chd_plume: '구르기 무적 시간 +0.08초 (완벽 회피가 쉬워짐)', chd_ember: '회복약 회복량 +40%', chd_scythe: '최대 체력 +30' });
+Object.assign(D.en, { chm: 'Hunt charm', chm_none: 'None', chm_make: 'Make', chm_wear: 'Wear', chm_off: 'Remove', chm_lock: 'Opens after you beat the {m}',
+  chm_hint: 'You carry one charm at a time. Make each once from a beaten monster\'s parts, then swap any time. It works in co-op hunts too.',
+  chm_tusk: 'Tusk charm', chm_web: 'Web charm', chm_antler: 'Mossback charm', chm_mane: 'Frost mane charm', chm_plume: 'Storm plume charm', chm_ember: 'Ember horn charm', chm_scythe: 'Reaper charm',
+  chd_tusk: 'Part-break buildup from your blows +20%', chd_web: 'Half damage from poison attacks (pools, flower rings, thorn roots)', chd_antler: 'Root binding lasts half as long; get up faster when knocked down',
+  chd_mane: 'Rolls, heavy attacks and sprinting use 20% less stamina', chd_plume: 'Roll invulnerability +0.08 s (easier perfect dodges)', chd_ember: 'Potions heal 40% more', chd_scythe: 'Max HP +30' });
+Object.assign(D['zh-TW'], { chm: '狩獵護符', chm_none: '無', chm_make: '製作', chm_wear: '配戴', chm_off: '取下', chm_lock: '擊敗{m}後開放',
+  chm_hint: '一次只能配戴一個護符。用擊敗魔物的素材製作一次後即可隨時更換，協力狩獵也有效。',
+  chm_tusk: '獠牙護符', chm_web: '毒網護符', chm_antler: '苔角護符', chm_mane: '霜鬃護符', chm_plume: '風暴羽護符', chm_ember: '燼角護符', chm_scythe: '晶鐮護符',
+  chd_tusk: '自己攻擊的部位破壞累積 +20%', chd_web: '毒性攻擊傷害減半（毒池、花環、刺根等）', chd_antler: '束縛時間減半，倒地後更快起身',
+  chd_mane: '翻滾、重擊與衝刺的耐力消耗 -20%', chd_plume: '翻滾無敵時間 +0.08 秒（更容易完美迴避）', chd_ember: '回復藥回復量 +40%', chd_scythe: '最大體力 +30' });
 // Hub tabs and bag (2026-12-15)
 Object.assign(D.ko, { tab_pet: '펫', tab_bag: '가방', bag_other: '기타', bag_empty: '아직 모은 소재가 없어요. 사냥에서 이기면 소재를 얻어요.', bag_note: '소재는 대장간에서 무기·방어구를 만들고 강화하는 데 써요.', pr_tab: '탭 전환' });
 Object.assign(D.en, { tab_pet: 'Pets', tab_bag: 'Bag', bag_other: 'Other', bag_empty: 'No materials yet. Win a hunt to collect some.', bag_note: 'Materials are spent at the forge to craft and upgrade gear.', pr_tab: 'Tabs' });

@@ -1,22 +1,23 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261216bh82';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh82';
+import {storyRows, dailyRows} from './quest-board.js?v=20261216bh83';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh83';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261216bh82';
+import { Coop } from './net/coop.js?v=20261216bh83';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh82';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh83';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh82';
-import { tradeQuote, buyQuote } from './trade.js?v=20261216bh82';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh82';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh82';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261216bh82';
-import { attachHuntDebug } from './hunt-debug.js?v=20261216bh82';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh82';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh82';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh83';
+import { tradeQuote, buyQuote } from './trade.js?v=20261216bh83';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh83';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh83';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261216bh83';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261216bh83';
+import { attachHuntDebug } from './hunt-debug.js?v=20261216bh83';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh83';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh83';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -59,6 +60,8 @@ function load() {
       if ('pets' in migrated && (!migrated.pets || typeof migrated.pets !== 'object')) delete migrated.pets;
       // Daily bounties: bty = { d: day, m: paid mask, pool: optional story quest ids }.
       // Hunt trophies: tro = { own: [trophy ids], on: worn id or '' }.
+      // Hunt charms: chm = { own: [charm ids], on: worn id or '' }.
+      if ('chm' in migrated && (!migrated.chm || !Array.isArray(migrated.chm.own) || typeof migrated.chm.on !== 'string')) delete migrated.chm;
       if ('tro' in migrated && (!migrated.tro || !Array.isArray(migrated.tro.own) || typeof migrated.tro.on !== 'string')) delete migrated.tro;
       if ('bty' in migrated && (!migrated.bty || typeof migrated.bty.d !== 'string' || !Number.isInteger(migrated.bty.m))) delete migrated.bty;
       localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
@@ -445,6 +448,19 @@ function petPanel() {
       + `<button class="up" data-pet="${on ? 'none' : k}">${t(on ? 'pet_off' : 'pet_on')}</button></div>`;
   }).join('') + `<p class="pnote">${t('pet_note')}</p></div>`;
 }
+// Hunt charms (2026-12-16): one slot at the top of the bag, made once from a beaten monster's parts.
+function charmPanel() {
+  const own = ownedCharms(save), cur = wornCharm(save);
+  const card = (c) => {
+    const have = own.includes(c.id), open = charmOpen(c, save.clears), ok = canMakeCharm(save, c);
+    const cost = Object.entries(c.mats).map(([k, n]) => `<span class="${(save.mats[k] || 0) >= n ? 'ok' : 'no'}">${matName(k)} ${save.mats[k] || 0}/${n}</span>`).join('') + `<span class="${save.shards >= c.shards ? 'ok' : 'no'}">${t('currency')} ${c.shards.toLocaleString()}</span>`;
+    return `<div class="trc chc ${cur === c.id ? 'on' : ''} ${have ? 'own' : ''}"><i class="chi chi-${c.id}"></i><b>${t('chm_' + c.id)}</b><small class="chd">${t('chd_' + c.id)}</small>`
+      + (have ? `<button class="tbtn" data-chm="${cur === c.id ? 'off' : c.id}">${cur === c.id ? t('chm_off') : t('chm_wear')}</button>`
+        : !open ? `<small>🔒 ${t('chm_lock').replace('{m}', t('mon_' + c.mon))}</small>`
+        : `<small class="trm">${cost}</small><button class="tbtn" data-chmm="${c.id}" ${ok ? '' : 'disabled'}>${t('chm_make')}</button>`) + '</div>';
+  };
+  return `<div class="dye tro chm"><h5>${t('chm')}<em>${cur ? t('chm_' + cur) : t('chm_none')}</em></h5><div class="trs">${CHARMS.map(card).join('')}</div><p>${t('chm_hint')}</p></div>`;
+}
 // ---------- bag (2026-12-15): materials grouped by the monster they come from ----------
 const BAG_ORDER = [...new Set(QUESTS.map((q) => q.mon))];
 function bagPanel() {
@@ -455,7 +471,7 @@ function bagPanel() {
   const groups = mons.map((m) => `<div class="bg b-${MONSTERS[m].biome}"><h5>${t('mon_' + m)}</h5><div class="bis">${chips(byP[PREFIX[m]], m)}</div></div>`)
     .concat(Object.keys(byP).filter((p) => !known.has(p)).map((p) => `<div class="bg"><h5>${t('bag_other')}</h5><div class="bis">${chips(byP[p], null)}</div></div>`));
   const st = save.mats[STONE] || 0;
-  return `<div class="bag"><div class="btop"><span class="bc"><em>${t('currency')}</em><b>${save.shards.toLocaleString()}</b></span><span class="bc stone"><em>✦ ${matName(STONE)}</em><b>${st}</b></span></div>`
+  return `<div class="bag"><div class="btop"><span class="bc"><em>${t('currency')}</em><b>${save.shards.toLocaleString()}</b></span><span class="bc stone"><em>✦ ${matName(STONE)}</em><b>${st}</b></span></div>` + charmPanel()
     + (groups.length ? groups.join('') : `<p class="pnote">${t('bag_empty')}</p>`) + `<p class="pnote">${t('bag_note')}</p></div>`;
 }
 function readBoard() {
@@ -586,6 +602,8 @@ $('hub').addEventListener('click', (e) => {
   else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.pet) { const k = b.dataset.pet, greeting = ++petGreeting; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; void preloadPet(k).then(()=>{ if (greeting===petGreeting && save.pet===k && !hunt && !document.hidden) sfx('pet_'+k,{volume:.45}); }); } sfx('ui'); persist(); renderHub(); }
   else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
+  else if (b.dataset.chmm) { if (!makeCharm(save, b.dataset.chmm)) return; sfx('medal'); persist(); renderHub(); }
+  else if (b.dataset.chm !== undefined) { const id = b.dataset.chm === 'off' ? NO_CHARM : b.dataset.chm; if (!wearCharm(save, id)) return; sfx('ui'); persist(); renderHub(); }
   else if (b.dataset.trom) { if (!makeTrophy(save, b.dataset.trom)) return; sfx('medal'); persist(); makePreview(); renderHub(); }
   else if (b.dataset.tro !== undefined) { const id = b.dataset.tro === 'off' ? NO_TROPHY : b.dataset.tro; if (!wearTrophy(save, id)) return; sfx('ui'); persist(); makePreview(); renderHub(); }
   else if (b.dataset.weave === 'moon') {

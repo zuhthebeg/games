@@ -1,7 +1,8 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh82';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh82';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh82';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh83';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh83';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh83';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh83';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -197,7 +198,7 @@ export class Sim {
     // Opt-in only: solo snapshots and execution remain byte-identical to R3.
     if (network) this.network = { ...network };
     this.q = { ...quest }; this.applyRules();
-    const d = this.def, aplus = armorPlus(save), maxHp = 100 + ARMOR[save.armor - 1].hp + aplus * PLUS.hp;
+    const d = this.def, aplus = armorPlus(save), charm = charmOfSave(save), maxHp = 100 + ARMOR[save.armor - 1].hp + aplus * PLUS.hp + charmHp(charm);
     const player = { x: 0, z: -30, yaw: 0, hp: maxHp, maxHp, st: 100, stDelay: 0, state: 'idle', t: 0, inv: 0, walk: 0, moving: 0, potions: POTIONS, cur: null, hits: 0, combo: 0, mv: 1, kbx: 0, kbz: 0, clv: 0, healLeft: 0, spin: 0 };
     Object.assign(player, { id: 'p1', weapon: save.weapon, tier: save.w[save.weapon], armor: save.armor, lock: true, input: neutralInput(), buffer: {}, lastDamageTick: -100000, contribution: 0 });
     // Weapon element (tree, 2026-12-13): only stored when the hunter carries one, so iron
@@ -205,6 +206,8 @@ export class Sim {
     { const elem = elemOfSave(save); if (elem !== 'none') player.elem = elem; }
     // Plus upgrades (2026-12-14): stored only when present, like the element.
     { const wp = weaponPlus(save); if (wp) player.plus = wp; if (aplus) player.aplus = aplus; }
+    // Hunt charm (2026-12-16): stored only when one is worn, like the element.
+    if (charm) player.charm = charm;
     if(player.weapon==='ln'){player.shellAmmo=shellCapacity(player);player.shellReloadAt=0;}
     this.players = [player]; this.activeId = player.id;
     // Hunting companion (2026-12-15), only when the save brings one, so pet-less hunts keep
@@ -460,7 +463,7 @@ export class Sim {
     }
     switch (p.state) {
       case 'idle': {
-        const sprint = inp.sprint && hasMv && p.st > 1; if (sprint) { p.st -= 11 * dt; p.stDelay = .5; }
+        const sprint = inp.sprint && hasMv && p.st > 1; if (sprint) { p.st -= 11 * dt * charmStamina(p); p.stDelay = .5; }
         walk(W.speed * (sprint ? 1.45 : 1));
         if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
         if (this.take('potion') && p.potions > 0 && p.hp < p.maxHp) { this.clearCombo();delete p.bPending; p.potions--; p.state = 'drink'; p.t = 0; this.sound('potion'); break; }
@@ -527,9 +530,9 @@ export class Sim {
         if (p.t >= .62) {p.state = 'idle';delete p.rollShot;}
         break;
       }
-      case 'drink': if (recovery) { p.state = 'idle'; p.drank = false; break; } if (p.t > .55 && !p.drank) { p.drank = true; p.healLeft += 50; this.burst('heal', p.x, 1.2, p.z, 10, 2, .7, -2); } if (p.t >= 1.25) { p.state = 'idle'; p.drank = false; } break;
+      case 'drink': if (recovery) { p.state = 'idle'; p.drank = false; break; } if (p.t > .55 && !p.drank) { p.drank = true; p.healLeft += 50 * charmPotion(p); this.burst('heal', p.x, 1.2, p.z, 10, 2, .7, -2); } if (p.t >= 1.25) { p.state = 'idle'; p.drank = false; } break;
       case 'hit': p.x += p.kbx * dt; p.z += p.kbz * dt; p.kbx *= .9; p.kbz *= .9; if (p.t >= .42) p.state = 'idle'; break;
-      case 'down': p.x += p.kbx * dt; p.z += p.kbz * dt; p.kbx *= .92; p.kbz *= .92; if (p.t >= 1.15) { p.state = 'idle'; p.inv = .7; } break;
+      case 'down': p.x += p.kbx * dt; p.z += p.kbz * dt; p.kbx *= .92; p.kbz *= .92; if (p.t >= 1.15 * (p.charm === 'antler' ? CHARM.getUp : 1)) { p.state = 'idle'; p.inv = .7; } break;
       case 'stun': if (p.t >= 1.25) {p.state = 'idle';delete p.guardBroken;} break;
       case 'dead': if (!recovery && p.t >= 2.3 && !this.over && !p.out) { p.state = 'idle'; p.hp = p.maxHp; p.st = 100; p.potions = POTIONS; p.x = 0; p.z = -34; p.yaw = 0; p.inv = 2.5; this.emit('respawn', { playerId: p.id }); } break;
     }
@@ -545,7 +548,7 @@ export class Sim {
     this.clampArena(p, R_ARENA);
   }
   advance(v) { const p = this.p; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; }
-  startRoll(yaw) { const p = this.p;const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost; p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
+  startRoll(yaw) { const p = this.p;const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * charmStamina(p); p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
   perfectDodge(sx, sz) {
     const p = this.p; p.justRoll = true; p.just = JUST_WINDOW; p.dodgeSafe = JUST_SAFE; p.st = Math.min(100, p.st + JUST_STAMINA);
     // Solo only: a coop owner never bends its own fixed clock.
@@ -579,7 +582,7 @@ export class Sim {
     }
     const p = this.p, h = this.W.heavy;
     if (h.charge > 0) this.beginCharge(myaw,hasMv);
-    else if (p.st >= h.cost) { p.st -= h.cost; p.stDelay = .8; this.startAtk(h, 0, -1, myaw, hasMv); }
+    else if (p.st >= h.cost) { p.st -= h.cost * charmStamina(p); p.stDelay = .8; this.startAtk(h, 0, -1, myaw, hasMv); }
   }
   meleeHit(a) {
     if (!(a?.reach>0 && a.arc>0))return false;
@@ -630,12 +633,13 @@ export class Sim {
   hurt(dmg, sx, sz, heavy, chip) {
     if (this.network?.role === 'world' || (this.network && this.activeId !== this.network.localId)) return false;
     const p = this.p;
-    if (!chip && !this.over && p.state === 'roll' && p.t <= ROLL_IFRAME + 1e-9) { if (!p.justRoll) this.perfectDodge(sx, sz); return false; }
+    if (!chip && !this.over && p.state === 'roll' && p.t <= ROLL_IFRAME + charmIframe(p) + 1e-9) { if (!p.justRoll) this.perfectDodge(sx, sz); return false; }
     if (p.inv > 0 || p.dodgeSafe > 0 || p.state === 'dead' || p.state === 'down' || this.over) return false;
     const rolling=p.state==='roll';
     const keepBreak=this.wt==='gs' && p.state==='stun' && p.guardBroken, breakT=p.t;
     dmg = Math.max(1, Math.round(dmg * this.def.dmg * this.hr.dmg * (this.m.enr ? 1.2 : 1) * 80 / (80 + this.arm.def)));
     if(rolling)dmg=Math.max(1,Math.round(dmg*ROLL_HIT_MULT));
+    if (p.charm === 'web' && (chip === 'poison' || this.psnHit)) dmg = Math.max(1, Math.round(dmg * CHARM.poison));
     if (p.petGuard > this.clock) dmg = Math.max(1, Math.round(dmg * (1 - PET.heal.guard.cut)));
     let guarded=false,broken=false;
     if(chip){
@@ -981,7 +985,7 @@ export class Sim {
     if(spinHit){if(m.hp<=0)this.monDie();else if(counter)this.trip(dive);return;}
     const hrk = this.hr.hp * (this.network?.role === 'world' ? COOP_HP_SCALE[(this.network.partySize ?? 1)-1] : 1); let newlyBroken = false;
     if (part !== 'legs' && d.brk[part] != null) {
-      if (!m.broke[part]) { m.brk[part] += dmg * this.cryBoost(); if (m.brk[part] >= d.brk[part] * hrk) { this.breakPart(part); newlyBroken = true; } }
+      if (!m.broke[part]) { m.brk[part] += dmg * this.cryBoost() * charmBrk(this.p); if (m.brk[part] >= d.brk[part] * hrk) { this.breakPart(part); newlyBroken = true; } }
     } else if (part === 'legs' && d.brk.legs != null && m.hp > 0) { m.brk.legs += dmg * this.cryBoost(); if (m.brk.legs >= m.legTh && m.state !== 'topple') { m.brk.legs = 0; m.legTh *= 1.35; return this.setMon('topple', 4.6, 'topple'); } }
     if (m.hp <= 0) return this.monDie();
     if (d.atks2 && !m.phase && m.hp / m.maxHp < .5) { m.phase = 2; m.rageQ = true; }
@@ -1511,6 +1515,7 @@ export class Sim {
     const m = this.m, Z = m.zones, active = this.activeId;
     for (let i = Z.length - 1; i >= 0; i--) {
       const z = Z[i]; z.t += dt; if (z.t < z.d) continue;
+      if (z.fx === 'poison') this.psnHit = true; else delete this.psnHit;
       if (z.k === 'umbra' || z.k === 'pupil') {
         const outer = z.k === 'umbra';
         if (outer || !m.broke.arms) {
@@ -1547,12 +1552,13 @@ export class Sim {
         if (r >= z.rmax) Z.splice(i, 1);
       } else {
         if (!z.done) { z.done = 1;
-          if (z.root) { for (const q of this.players) { if (q.state === 'dead' || Math.hypot(q.x - z.x, q.z - z.z) >= z.r) continue; this.activeId = q.id; if (this.hurt(z.dmg, z.x, z.z, z.heavy)) q.snare = z.root; } this.activeId = active; }
+          if (z.root) { for (const q of this.players) { if (q.state === 'dead' || Math.hypot(q.x - z.x, q.z - z.z) >= z.r) continue; this.activeId = q.id; if (this.hurt(z.dmg, z.x, z.z, z.heavy)) q.snare = z.root * (q.charm === 'antler' ? CHARM.snare : 1); } this.activeId = active; }
           else this.hurtPlayers(q => Math.hypot(q.x - z.x, q.z - z.z) < z.r, z.dmg, z.x, z.z, z.heavy);
           this.burst(z.fx, z.x, .4, z.z, 16, 7, .6); this.sound('stomp'); this.emit('shake', { amount: z.root ? .15 : .35 }); }
         if (z.t >= z.d + (z.k === 'spike' ? .8 : .35)) Z.splice(i, 1);
       }
     }
+    delete this.psnHit;
     if (!Z.length) delete m.zones;
   }
 
