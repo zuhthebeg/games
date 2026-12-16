@@ -1,20 +1,21 @@
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh85';
+import {fitFox} from './fox-hunter.js?v=20261216bh86';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh86';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261216bh85';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261216bh85';
-import { buildDualBlade } from './db-blade.js?v=20261216bh85';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261216bh85';
-import { syncHunterHammer } from './hammer-motion.js?v=20261216bh85';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261216bh85';
-import { attachArmorKit } from './armor-kit.js?v=20261216bh85';
-import { attachScarf } from './dye.js?v=20261216bh85';
-import { attachTrophy } from './trophy.js?v=20261216bh85';
-import { dressBow } from './bow-look.js?v=20261216bh85';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261216bh86';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261216bh86';
+import { buildDualBlade } from './db-blade.js?v=20261216bh86';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261216bh86';
+import { syncHunterHammer } from './hammer-motion.js?v=20261216bh86';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261216bh86';
+import { attachArmorKit } from './armor-kit.js?v=20261216bh86';
+import { attachScarf } from './dye.js?v=20261216bh86';
+import { attachTrophy } from './trophy.js?v=20261216bh86';
+import { dressBow } from './bow-look.js?v=20261216bh86';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -233,7 +234,7 @@ export function buildHunterDb(wTier,aTier,dye,tro,single=false) {
   const model=cloneSkeleton(asset.scene);
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>arissa?source.clone():paladinMaterial(source,aTier));if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   model.updateMatrixWorld(true);
-  if(arissa){attachArmorKit(model,aTier,'arissa',ARMOR_COL[aTier-1]);attachScarf(model,'arissa',dye);attachTrophy(model,'arissa',tro);}
+  if(!single){if(arissa){attachArmorKit(model,aTier,'arissa',ARMOR_COL[aTier-1]);attachScarf(model,'arissa',dye);attachTrophy(model,'arissa',tro);}}
   const db={};
   for(const side of ['Right','Left']){
    // Curved diamond-section blade with guard and pommel (tip along -Y).
@@ -243,6 +244,7 @@ export function buildHunterDb(wTier,aTier,dye,tro,single=false) {
   const next=createDbMotion(model,asset.animations,db,{arissa});
   H.db?.mixer.stopAllAction();if(H.db)H.db.mixer.uncacheRoot(H.db.model);
   releaseHunterTree(H.root);H.root.clear();H.db=next;H.root.add(model);
+  if(single && arissa)next.fox=fitFox(H,aTier,dye,tro,ARMOR_COL[aTier-1]);
   H.skin=arissa?'arissa':'paladin';return H;
  };
  if(dbAsset){upgrade(dbAsset,true);H.skinState='ready';H.ready=Promise.resolve(H);}
