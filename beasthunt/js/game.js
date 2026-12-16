@@ -1,35 +1,35 @@
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh89';
-import { ComboHUD } from './combo-hud.js?v=20261216bh89';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh90';
+import { ComboHUD } from './combo-hud.js?v=20261216bh90';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh89';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh90';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261216bh89';
+import { VERSION } from './net/protocol.js?v=20261216bh90';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh89';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh90';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh89';
-import { hammerSwingAt } from './hammer-timing.js?v=20261216bh89';
-import { lanceTipPair } from './lance-motion.js?v=20261216bh89';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh90';
+import { hammerSwingAt } from './hammer-timing.js?v=20261216bh90';
+import { lanceTipPair } from './lance-motion.js?v=20261216bh90';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261216bh89';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh89';
+import { GSSoundView } from './gs-sound.js?v=20261216bh90';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh90';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh89';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh90';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261216bh89';
-import { pickWeather, applyWeather } from './weather.js?v=20261216bh89';
-import { wornDye } from './dye.js?v=20261216bh89';
-import { wornTrophy } from './trophy.js?v=20261216bh89';
-import { PetSoundView } from './pet-sound.js?v=20261216bh89';
-import { PetView } from './pet-view.js?v=20261216bh89';
-import { PillarView } from './pillar-view.js?v=20261216bh89';
-import { pillarSpots } from './pillars.js?v=20261216bh89';
-import { GatherView } from './gather-view.js?v=20261216bh89';
-import { gatherSpots } from './gather.js?v=20261216bh89';
+import { ElemFx } from './elem-fx.js?v=20261216bh90';
+import { pickWeather, applyWeather } from './weather.js?v=20261216bh90';
+import { wornDye } from './dye.js?v=20261216bh90';
+import { wornTrophy } from './trophy.js?v=20261216bh90';
+import { PetSoundView } from './pet-sound.js?v=20261216bh90';
+import { PetView } from './pet-view.js?v=20261216bh90';
+import { PillarView } from './pillar-view.js?v=20261216bh90';
+import { pillarSpots } from './pillars.js?v=20261216bh90';
+import { GatherView } from './gather-view.js?v=20261216bh90';
+import { gatherSpots } from './gather.js?v=20261216bh90';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -93,7 +93,7 @@ export class Hunt {
     this.ticker = new FixedClock(); this.previous = this.sim.snapshot();
     this.restoreGeneration = session?.restoreGeneration ?? 0;
     const d = this.def;
-    const sc = this.scene = new THREE.Scene(), ar = this.arena = buildArena(d.biome, R_ARENA); sc.add(ar.group);
+    const sc = this.scene = new THREE.Scene(), ar = this.arena = buildArena(d.biome, this.sim.R); sc.add(ar.group);
     // Arena pillars: charge a monster into one and it goes down (sim owns which still stand).
     if (!practice) this.pillars = new PillarView(sc, d.biome, pillarSpots(this.q));
     // Gathering spots between the pillars: herb, dew flower, hard ore (the sim picks them).

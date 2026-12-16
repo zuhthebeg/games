@@ -432,8 +432,12 @@ MONSTERS.moth = {
 // over; the four old dusk repeats (q4–q6, q8) are retired and fold into their dawn quest.
 // hp/dmg are this quest's own targets; the sim gets them as `scale` on the monster's base
 // stats (break thresholds scale with hp, so breaks stay proportionate).
+// Hunting-ground radius in metres for every live quest (2026-12-16: 42 to 50, so the gathering
+// spots sit out past the pillars). Records without it, such as the frozen trace fixtures and
+// practice, keep the sim's original 42 (R_ARENA in sim.js).
+export const HUNT_ARENA = 50;
 const quest = (id, mon, ch, stars, hp, dmg, spd, shards, gold, gem = false) => Object.freeze({
-  id, mon, ch, stars, shards, gold, gem,
+  id, mon, ch, stars, shards, gold, gem, arena: HUNT_ARENA,
   scale: Object.freeze({ hp: hp / MONSTERS[mon].hp, dmg: dmg / MONSTERS[mon].dmg, spd }),
 });
 export const QUESTS = Object.freeze([
@@ -817,7 +821,7 @@ export const ELITE = Object.freeze({ hp: 30000, hpMul: 1.3, dmg: 4.0, dmgMul: 1.
 export const ELITE_OPEN = 'q22';
 export const ELITE_QUESTS = Object.freeze(QUESTS.map((q) => {
   const d = MONSTERS[q.mon], hp = Math.max(ELITE.hp, q.scale.hp * d.hp * ELITE.hpMul), dmg = Math.max(ELITE.dmg, q.scale.dmg * d.dmg * ELITE.dmgMul);
-  return Object.freeze({ id: q.id + 'e', base: q.id, mon: q.mon, ch: 6, stars: 5, elite: true, gem: q.gem,
+  return Object.freeze({ id: q.id + 'e', base: q.id, mon: q.mon, ch: 6, stars: 5, elite: true, gem: q.gem, arena: q.arena,
     shards: Math.max(ELITE.shards, Math.round(q.shards * ELITE.reward / 100) * 100), gold: q.gold * 2,
     scale: Object.freeze({ hp: hp / d.hp, dmg: dmg / d.dmg, spd: Math.max(ELITE.spdMin, q.scale.spd) * ELITE.spd }) });
 }));

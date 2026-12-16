@@ -101,9 +101,10 @@ test('thunder roll: each leg turns to a hunter again, and it bounces off the are
  const {s,hits}=party('q19',[[0,12]]);const yaws=new Set();s.startMonAtk('roll');
  for(let i=0;i<T_ATK('roll')&&s.m.state==='atk';i++){s.step({});if(s.m.ryaw!==undefined)yaws.add(s.m.ryaw.toFixed(2));}
  assert.ok(yaws.size>=2,[...yaws].join());assert.ok(hits.p1>=2,'hit '+hits.p1);assert.equal(s.m.y,0);assert.equal(s.m.leg,undefined);
- const w=party('q19',[[0,36]]);w.s.m.z=30;let flipped=false;w.s.startMonAtk('roll');
+ // The wall sits at the quest's own arena radius (live hunting grounds: data.js HUNT_ARENA).
+ const R=party('q19',[[0,0]]).s.R,w=party('q19',[[0,R-6]]);w.s.m.z=R-12;let flipped=false;w.s.startMonAtk('roll');
  for(let i=0;i<Math.ceil(MA.roll.w*60)+45;i++){w.s.step({});if(w.s.m.ryaw!==undefined&&Math.cos(w.s.m.ryaw)<-.5&&w.s.m.leg===0)flipped=true;}
- assert.ok(flipped);assert.ok(Math.hypot(w.s.m.x,w.s.m.z)<=40);
+ assert.ok(flipped);assert.ok(Math.hypot(w.s.m.x,w.s.m.z)<=R-2);
 });
 
 test('bolt storm: every hunter gets the first strike, only the far one keeps getting struck',()=>{
