@@ -84,3 +84,25 @@ test('GS neutral and repeat B wind up; each A routes to its own single finish',(
   assert.deepEqual([6,3,4,5].map(n=>move(n).h0),[.62,.36,.44,.60]);
   assert.deepEqual([6,3,4,5].map(n=>move(n).mv),[1.25,1.25,1.8,2.65]);
 });
+
+test('body drives the steel: grounded front foot and loaded pelvis through the catch',async()=>{
+ const h=await hunter('gs');
+ for(const n of [6,5]){
+  const a=move(n), read=name=>h.root.worldToLocal(h.gs.bones[name].getWorldPosition(V()));
+  sample(h,frame(n,0),1/60);
+  sample(h,frame(n,a.h0*.48),1/60);
+  const load=read('Hips'),high=read('Head');
+  sample(h,frame(n,a.h0*1.09),1/60);
+  const plant=read('LeftFoot');
+  assert.ok(read('Hips').z-load.z>.23);
+  assert.ok(high.y-read('Head').y>.30);
+  assert.ok(plant.z>.39&&plant.y<.19);
+  sample(h,frame(n,a.h1),1/60);
+  assert.ok(plant.distanceTo(read('LeftFoot'))<.025);
+  for(let i=0;i<20;i++){
+   sample(h,frame(n,a.h1+(a.dur-a.h1)*i/20),1/60);
+   assert.ok(Math.min(read('LeftFoot').y,read('RightFoot').y)>.162);
+  }
+ }
+ h.dispose();
+});

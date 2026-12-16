@@ -1,6 +1,6 @@
-import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261217bh98';
-import { strokeId, poseFlow, holdFlow, rememberFlow } from './gs-flow.js?v=20261217bh98';
-import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261217bh98';
+import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261217bh99';
+import { strokeId, poseFlow, holdFlow, rememberFlow } from './gs-flow.js?v=20261217bh99';
+import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261217bh99';
 import * as THREE from 'three';
 import { createChargeWalk, applyChargeWalk, resetChargeWalk } from './gs-charge-walk.js?v=20261117mt1';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
@@ -67,11 +67,11 @@ function rotateWorld(bone, from, to) {
  bone.quaternion.copy(parent.invert().multiply(delta.multiply(world)));bone.updateWorldMatrix(false,true);
 }
 // Rigid two-link solve, retaining authored elbow pole and wrist orientation.
-function solveArm(upper,lower,hand,goal){
+function solveArm(upper,lower,hand,goal,kneePole=null,weight=0){
  const a=upper.getWorldPosition(V()),b=lower.getWorldPosition(V()),c=hand.getWorldPosition(V()),w=hand.getWorldQuaternion(Q());
  const l1=a.distanceTo(b),l2=b.distanceTo(c),axis=goal.clone().sub(a).normalize();
  const d=THREE.MathUtils.clamp(a.distanceTo(goal),Math.abs(l1-l2)+.00001,l1+l2-.00001);
- const pole=b.clone().sub(a);pole.addScaledVector(axis,-pole.dot(axis));
+ const pole=b.clone().sub(a);if(kneePole)pole.normalize().lerp(kneePole,weight);pole.addScaledVector(axis,-pole.dot(axis));
  if(pole.lengthSq()<1e-10)pole.set(0,0,1).addScaledVector(axis,-axis.z);pole.normalize();
  const x=(l1*l1+d*d-l2*l2)/(2*d),y=Math.sqrt(Math.max(0,l1*l1-x*x));
  const e=a.clone().addScaledVector(axis,x).addScaledVector(pole,y);
@@ -274,7 +274,7 @@ export function syncHunterGS(p,H,dt,clock=0) {
  for(const m of gs.chargeMats){m.userData.gsCharge.value=gs.low?0:ratio*(.18+pulse*.65);m.userData.gsChargeColor.value.setHex(tierColor);}
  // Micro vibration about the handle axis, not a tip/grip displacement.
  const vibration=stage===3&&!gs.low&&!gs.reduced?Math.sin(clock*55)*.009:0;
- if(flow)holdFlow(gs,H,flow,bladeAxes(gs).basisT,arm);
+ if(flow)holdFlow(gs,H,flow,bladeAxes(gs).basisT,arm,solveArm);
  const slam=!flow&&gs.maria&&name==='heavy'&&p.state==='atk'&&slamBlade(gs,H,p);
  if(gs.ikEnabled){if(gs.maria)mariaContact(gs);else solveLeftArm(gs);}else gs.ikDistance=0;
  // A legacy spin can dip below the ground even with both hands attached.

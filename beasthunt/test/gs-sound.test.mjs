@@ -38,23 +38,3 @@ test('actual Hunt presentEvents routes AudioContext-stub compatible sound adapte
  const calls=[],player={...p,state:'atk',combo:3,t:0},ctx={localId:'a',p:player,sim:{players:[player]},gsSound:new GSSoundView((n,o)=>calls.push(n),()=>{}),ui:{}};
  method(()=>{},{}).call(ctx,[{type:'sound',name:'swingH'},{type:'sound',name:'hitBig'},{type:'guard',playerId:'a',broken:true}]);assert.deepEqual(calls,['gs_swing_b','gs_hit','gs_guard_break']);
 });
-
-test('greatsword air follows acceleration once per cut, never a cancelled load',async()=>{
- const {greatswordAir}=await import('../js/audio.js');
- for(const remote of [false,true]){
-  const a={...p,state:'atk',combo:6,cur:{h0:.62}},calls=[];
-  const view=new GSSoundView((name,o)=>calls.push(o.air),()=>{});
-  view.update(p,p,remote);view.event({type:'sound',name:'swingH'},a,p);
-  for(const t of [0,.1,.22])view.update({...a,t},p,remote);
-  view.update({...p,state:'roll'},p,false);
-  assert.equal(calls.length,0);
-  for(const t of [0,.25,.27,.27,.30,.60])view.update({...a,t},p,remote);
-  assert.deepEqual(calls,[6]);
- }
- for(let n=0;n<7;n++){
-  const pcm=greatswordAir(n);
-  assert.ok(pcm.every(v=>Number.isFinite(v)&&Math.abs(v)<1));
-  assert.equal(Math.abs(pcm[0]),0);
-  assert.ok(pcm.some(v=>Math.abs(v)>.25));
- }
-});

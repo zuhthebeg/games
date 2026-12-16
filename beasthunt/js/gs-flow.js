@@ -132,13 +132,66 @@ export function poseFlow(gs,p,n,restart) {
   const enter=smooth(Math.min(1,t/(a.h0*.26)));
   if(f.fromPalm)palm.lerp(f.fromPalm,1-enter);
   if(f.fromQ)local.slerp(f.fromQ,1-enter);
-  return {local,palm,plant:(n===5||n===6) && t>=a.h0 && t<=a.h1};
+  return {local,palm,n,t,a,plant:(n===5||n===6) && t>=a.h0 && t<=a.h1};
+}
+
+// Pose in metres in the hunter frame. Anchor the feet independently of the
+// sampled torso: the source clips turn in place and carry no forward root travel.
+function plantWeight(gs,root,flow,solve) {
+  const {n,t,a,palm}=flow,B=gs.bones,hips=B.Hips,spine=B.Spine;
+  const clamp=x=>smooth(T.MathUtils.clamp(x,0,1));
+  const big=n===5||n===6,up=n===3,wide=n===1||n===4;
+  const u=t/a.h0,enter=clamp(u/.46),recover=clamp((t-a.h1)/(a.dur-a.h1));
+  const w=enter*(1-recover);
+  if(w<1e-7)return;
+  const drive=clamp((u-.35)/.60),land=clamp((u-.62)/.49);
+  const brace=clamp((t-a.h0)/.12),settle=clamp((t-a.h0-.12)/.26);
+  const torque=wide?(n===1?1:-1):n===3?1:-1;
+  const shift=(big?.30:wide?.20:.22)*drive-(big?.14:.10)+.03*brace;
+  const height=up?.73+.22*land:big?.89-.22*land-.035*brace+.06*settle:wide?.82-.055*land:.89-.13*land;
+  const lean=up?.34-.51*land:wide?.12+.13*land:-.10+(big?.67:.43)*land-.08*settle;
+  const twist=torque*(wide?.58:big?.21:.32)*(1-2*clamp((u-.29)/.80));
+  // Keep the ankle orientation in the idle frame, not the rolling combat clip.
+  if(!gs.stance){
+    const idle=sample(gs,'idle',0), saved=idle.map(([b])=>[b,b.position.clone(),b.quaternion.clone()]);
+    for(const [b,v,q] of idle){b.position.copy(v);b.quaternion.copy(q);}
+    root.updateMatrixWorld(true);
+    gs.stance={};
+    for(const key of ['LeftFoot','RightFoot','Hips'])
+      gs.stance[key]=root.getWorldQuaternion(Q()).invert().multiply(B[key].getWorldQuaternion(Q()));
+    for(const [b,v,q] of saved){b.position.copy(v);b.quaternion.copy(q);}
+    root.updateMatrixWorld(true);
+  }
+  const world=root.getWorldQuaternion(Q()),frame=world.clone().invert();
+  const goal=(x,y,z)=>root.localToWorld(new T.Vector3(x,y,z));
+  const hipAt=hips.getWorldPosition(V()).lerp(goal(.065*(drive*2-1),height,shift),w);
+  hips.position.copy(hips.parent.worldToLocal(hipAt));
+  const hipQ=world.clone().multiply(Q().setFromAxisAngle(new T.Vector3(0,1,0),twist*.55)).multiply(gs.stance.Hips);
+  hips.quaternion.slerp(hips.parent.getWorldQuaternion(Q()).invert().multiply(hipQ),w);
+  hips.updateWorldMatrix(false,true);
+  const pivot=Q().setFromEuler(new T.Euler(lean*w,twist*w*.56,0,'YXZ'));
+  const rot=world.clone().multiply(pivot).multiply(frame).multiply(spine.getWorldQuaternion(Q()));
+  spine.quaternion.copy(spine.parent.getWorldQuaternion(Q()).invert().multiply(rot));
+  for(const side of ['Left','Right']){
+    const front=side==='Left',foot=B[side+'Foot'],knee=B[side+'Leg'],thigh=B[side+'UpLeg'];
+    const stride=clamp((u-.18)/.53),lift=Math.sin(Math.PI*stride);
+    const ankle=goal(front?.245:-.24,.17+(front?.10*lift:0),front?.18+.30*stride:-.28+.06*land);
+    const effector=foot.getWorldPosition(V()).lerp(ankle,w);
+    effector.y=Math.max(effector.y,root.position.y+.166);
+    const pole=new T.Vector3(front?.43:-.58,0,1).applyQuaternion(world);
+    solve(thigh,knee,foot,effector,pole,w);
+    foot.quaternion.slerp(foot.parent.getWorldQuaternion(Q()).invert().multiply(world.clone().multiply(gs.stance[side+'Foot'])),w);
+  }
+  // The hand leads the edge; keep it beyond the bent knee in the catch.
+  palm.z+=w*drive*(big?.28:.16); palm.y-=w*(up?.09*(1-land):big?.12*land:.07);
+  root.updateMatrixWorld(true);
 }
 
 // Aim in the character's frame, then convert into the animated hand socket.
-export function holdFlow(gs,H,flow,basisT,reach) {
+export function holdFlow(gs,H,flow,basisT,reach,solve) {
   const root=H.root, socket=gs.socket;
   root.updateMatrixWorld(true);
+  plantWeight(gs,root,flow,solve);
   const goal=root.localToWorld(flow.palm);
   const wrist=gs.bones.RightHand.getWorldPosition(V());
   reach(gs,'Right',goal.add(wrist).sub(socket.getWorldPosition(V())));
