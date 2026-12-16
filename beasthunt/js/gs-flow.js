@@ -1,0 +1,158 @@
+// Greatsword choreography in hunter space. The render clock is the action's
+// elapsed time, never a frame counter. Combat, root travel and hit windows
+// are owned by Sim. A late remote can enter at any point in the stroke.
+import * as T from 'three';
+
+const rad = Math.PI / 180;
+const V = () => new T.Vector3();
+const Q = () => new T.Quaternion();
+const smooth = u => u*u*(3-2*u);
+
+// Each row is [phase, azimuth, elevation, edge bank, palm x,y,z].
+// Phase 0..1 loads, 1..2 is contact, 2..3 carries to the first legal link,
+// 3..4 recovers if the hunter did not link. Hands lead the blade.
+const guard = [4,-24,39,-12,-.06,.99,.40];
+const paths = [
+  [ // left shoulder -> low across the body
+    [0,-24,39,-12,-.06,.99,.40],[.32,-40,65,0,-.29,1.31,.31],
+    [.56,-36,113,2,-.29,1.68,.18],[.69,-31,95,6,-.18,1.61,.36],
+    [1,-12,15,23,.02,1.19,.56],[1.42,7,-16,30,.22,.87,.36],
+    [2,19,-20,41,.34,.84,.19],[3,33,-17,54,.40,.91,.16],
+    [3.5,17,8,21,.23,1.01,.31],guard],
+  [ // let the low tip swing wide before drawing the cut across
+    [0,33,-17,54,.40,.91,.16],[.38,75,-9,19,.47,1.11,.16],
+    [.7,104,5,-45,.48,1.25,.15],[1,49,5,-83,.33,1.09,.31],
+    [1.5,-18,2,-92,-.07,1.01,.48],[2,-78,6,-102,-.34,1.11,.26],
+    [3,-110,17,-111,-.39,1.22,.08],[3.5,-78,30,-61,-.28,1.05,.29],guard],
+  [ // the backswing becomes a higher, steeper diagonal
+    [0,-110,17,-111,-.39,1.22,.08],[.32,-101,52,-64,-.38,1.44,.05],
+    [.64,-54,139,8,-.25,1.77,.17],[.78,-32,118,17,-.14,1.69,.28],
+    [1,-8,13,21,.07,1.17,.55],[1.45,9,-19,26,.22,.86,.35],
+    [2,18,-21,32,.32,.82,.21],[3,30,-19,51,.36,.89,.16],
+    [3.48,24,6,26,.23,1.05,.32],guard],
+  [ // quick rising cut: independent low coil, lift, overrun and settle
+    [0,33,-17,54,.40,.91,.16],[.45,54,-18,113,.44,.88,.16],
+    [.75,41,-16,156,.37,.94,.31],[1,17,3,155,.20,1.16,.5],
+    [1.55,-9,43,161,-.02,1.42,.49],[2,-31,83,136,-.16,1.57,.29],
+    [3,-62,112,86,-.28,1.54,.17],[3.54,-55,73,31,-.23,1.27,.34],guard],
+  [ // broad return from the left after AA
+    [0,-110,17,-111,-.39,1.22,.08],[.49,-133,2,-200,-.44,1.01,.02],
+    [1,-67,-5,-267,-.39,.95,.31],[1.53,16,1,-271,.09,1.08,.49],
+    [2,85,9,-277,.44,1.15,.17],[3,119,21,-292,.44,1.27,.05],
+    [3.5,63,50,-323,.26,1.24,.32],[4,-24,39,-372,-.06,.99,.40]],
+  [ // finisher: wide right-hand pickup, high suspension, plant, slow extraction
+    [0,30,-19,51,.36,.89,.16],[.23,87,-6,65,.45,1.22,.11],
+    [.44,79,74,40,.29,1.67,.16],[.60,16,145,5,.02,1.84,.12],
+    [.69,3,138,0,0,1.83,.23],[.83,0,86,0,0,1.62,.40],
+    [1,0,-19,0,0,.88,.53],[1.29,0,-19,0,0,.80,.38],
+    [2,0,-19,0,0,.82,.32],[3,3,-17,0,.06,.93,.32],
+    [3.48,4,19,-7,.02,1.10,.42],guard]
+];
+
+// Pose references (clip, seconds) from the original rig. Reuse the planted
+// stance, not the old blade rotations. The rising cut is not a reversed chop.
+const poses = [
+  [[.56,'v',.47],[1.04,'v',.63],[1.75,'v',.79],[3,'v',.87]],
+  [[.57,'h',.64],[.97,'h',.79],[1.88,'h',1.06],[3,'h',1.16]],
+  [[.34,'v',.33],[.68,'v',.51],[1.04,'v',.63],[1.76,'v',.79],[3,'v',.89]],
+  [[.56,'h',.79],[1.05,'h',.89],[1.85,'h2',.52],[3,'v',.46]],
+  [[.49,'h2',.54],[1,'h2',.75],[2,'h2',1.05],[3,'h2',1.16]],
+  [[.29,'h',.59],[.58,'heavy',1.02],[.71,'heavy',1.10],[1.08,'v',.75],[2,'v',.79],[3,'v',.86]]
+];
+function sample(gs, clip, time) {
+  const cache=gs.flowSamples ||= new Map(), key=clip+':'+time;
+  if (cache.has(key)) return cache.get(key);
+  const tracks=gs.actions[clip].getClip().tracks, map=new Map();
+  for (const tr of tracks) {
+    const [name,prop]=tr.name.split('.');
+    if (prop==='scale') continue;
+    const v=tr.createInterpolant().evaluate(time);
+    if (!map.has(name)) map.set(name,{});
+    map.get(name)[prop]=(prop==='quaternion'?Q():V()).fromArray(v);
+  }
+  const pose=Object.values(gs.bones).map(b=>[b,map.get(b.name)?.position||b.position.clone(),map.get(b.name)?.quaternion||b.quaternion.clone()]);
+  cache.set(key,pose);return pose;
+}
+function timeAt(u,a) {
+  const link=Math.max(a.h1,a.dur*.7);
+  if(u<=1)return u*a.h0;
+  if(u<=2)return a.h0+(u-1)*(a.h1-a.h0);
+  if(u<=3)return a.h1+(u-2)*(link-a.h1);
+  return link+(u-3)*(a.dur-link);
+}
+// Monotone Hermite tangents: no extra backswing at a turning point.
+function velocity(path,i,k) {
+  if(i<=0 || i>=path.length-1)return 0;
+  const a=path[i-1],b=path[i],c=path[i+1];
+  const l=(b[k]-a[k])/(b[0]-a[0]),r=(c[k]-b[k])/(c[0]-b[0]);
+  return l*r>0?2*l*r/(l+r):0;
+}
+function value(path,i,t,k) {
+  const a=path[i],b=path[i+1],dt=b[0]-a[0],u=(t-a[0])/dt;
+  return a[k]+(b[k]-a[k])*smooth(u)+dt*u*(1-u)*((1-u)*velocity(path,i,k)-u*velocity(path,i+1,k));
+}
+export function strokeId(p) {
+  if (p.weapon!=='gs'||p.state!=='atk'||!(p.cur?.h0>0)||p.cur.charge>0)return -1;
+  const n=p.combo;
+  return Number.isInteger(n)&&n>=0&&n<paths.length&&p.cur.sw===['v','h','v','up','h','v'][n]?n:-1;
+}
+export function poseFlow(gs,p,n,restart) {
+  if(n<0){gs.stroke=null;return null;}
+  const a=p.cur,t=T.MathUtils.clamp(p.t||0,0,a.dur);
+  if(restart||!gs.stroke||gs.stroke.n!==n){
+    const prev=gs.mariaLastFinal;
+    const from=prev||sample(gs,'idle',0);
+    const path=paths[n].map(([u,...coords])=>[timeAt(u,a),...coords]);
+    const body=[[0,from],...poses[n].map(([u,c,s])=>[timeAt(u,a),sample(gs,c,s)]),[a.dur,sample(gs,'idle',0)]];
+    gs.stroke={n,path,body,fromQ:prev?gs.flowLastQ?.clone():null,fromPalm:prev?gs.flowLastPalm?.clone():null};
+  }
+  const f=gs.stroke;
+  let i=0;
+  while(i<f.body.length-2 && f.body[i+1][0]<t)i++;
+  const [ta,A]=f.body[i],[tb,B]=f.body[i+1],u=(t-ta)/(tb-ta);
+  for(let j=0;j<A.length;j++){
+    const [bone,pos,rot]=A[j], [,endPos,endRot]=B[j];
+    // The hips move first; the upper body follows through.
+    const k=smooth(/Hips|UpLeg/.test(bone.name)?u+.15*u*(1-u):u);
+    bone.position.lerpVectors(pos,endPos,k);
+    bone.quaternion.slerpQuaternions(rot,endRot,k);
+  }
+  let j=0;
+  while(j<f.path.length-2 && f.path[j+1][0]<t)j++;
+  const at=k=>value(f.path,j,t,k);
+  const palm=new T.Vector3(at(4),at(5),at(6));
+  const local=Q().setFromEuler(new T.Euler(-at(2)*rad,at(1)*rad,at(3)*rad,'YXZ'));
+  const enter=smooth(Math.min(1,t/(a.h0*.42)));
+  if(f.fromPalm)palm.lerp(f.fromPalm,1-enter);
+  if(f.fromQ)local.slerp(f.fromQ,1-enter);
+  return {local,palm,plant:n===5 && t>=a.h0 && t<=a.h1};
+}
+
+// Aim in the character's frame, then convert into the animated hand socket.
+export function holdFlow(gs,H,flow,basisT,reach) {
+  const root=H.root, socket=gs.socket;
+  root.updateMatrixWorld(true);
+  const goal=root.localToWorld(flow.palm);
+  const wrist=gs.bones.RightHand.getWorldPosition(V());
+  reach(gs,'Right',goal.add(wrist).sub(socket.getWorldPosition(V())));
+  const world=root.getWorldQuaternion(Q()).multiply(flow.local);
+  const d=new T.Vector3(0,0,1).applyQuaternion(world);
+  const down=T.MathUtils.clamp((.055-socket.getWorldPosition(V()).y)/gs.slamLen,-.95,0);
+  if (flow.plant||d.y<down) {
+    const dir=d.clone().setY(0).normalize().multiplyScalar(Math.sqrt(1-down*down)).setY(down);
+    world.premultiply(Q().setFromUnitVectors(d,dir));
+  }
+  const rotation=new T.Matrix4().makeBasis(new T.Vector3(0,0,1),new T.Vector3(0,-1,0),new T.Vector3(1,0,0));
+  world.multiply(Q().setFromRotationMatrix(rotation.multiply(basisT)));
+  socket.quaternion.copy(socket.parent.getWorldQuaternion(Q()).invert().multiply(world));
+  socket.updateWorldMatrix(false,true);
+}
+export function rememberFlow(gs,H) {
+  const blade=gs.sword.getObjectByName('hunter-blade');
+  if(!blade)return;
+  const d=new T.Vector3(0,0,1).transformDirection(blade.matrixWorld);
+  const x=new T.Vector3(-1,0,0).transformDirection(blade.matrixWorld);
+  const q=Q().setFromRotationMatrix(new T.Matrix4().makeBasis(d.clone().cross(x),x.negate(),d));
+  gs.flowLastQ=H.root.getWorldQuaternion(gs.flowLastQ||Q()).invert().multiply(q);
+  gs.flowLastPalm=H.root.worldToLocal(gs.socket.getWorldPosition(gs.flowLastPalm||V()));
+}
