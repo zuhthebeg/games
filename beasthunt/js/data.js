@@ -741,6 +741,23 @@ export function weaponPlus(save, k = save?.weapon) {
 }
 export const armorPlus = (save) => (save?.armor === ARMOR.length ? clampPlus(save?.ap) : 0);
 export const plusAtk = (tier, plus) => (plus ? Math.round(ATK[tier - 1] * (1 + PLUS.atk * plus)) : ATK[tier - 1]);
+// A deliberate hub tap chooses within this weapon type only. Prefer actual
+// weaknesses, not raw's unconditional bonus. Compare direct hits, not proc RNG.
+export function huntWeapon(save, kind, mon) {
+  const current = save.we[kind];
+  let best = null, bestWeak = false, score = -1;
+  for (const id of save.wo[kind] || []) {
+    const n = FORGE[id];
+    if (!n?.rank) continue;
+    const weak = (ELEM_WEAK[mon]?.[n.elem] ?? 1) > 1;
+    const hit = plusAtk(n.rank, clampPlus(save.wp?.[kind]?.[id])) * elemMult(mon, n.elem, n.rank);
+    if ((weak && !bestWeak) || (weak === bestWeak && (hit > score || (hit === score && id === current)))) {
+      best = n; bestWeak = weak; score = hit;
+    }
+  }
+  return best || FORGE[IRON];
+}
+
 export const ARMOR_PLUS_SRC = 'o';
 
 // Elite hunts: every monster has an elite version that opens once the story's last quest
