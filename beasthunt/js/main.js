@@ -1,23 +1,23 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261216bh91';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh91';
+import {storyRows, dailyRows} from './quest-board.js?v=20261216bh92';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh92';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261216bh91';
+import { Coop } from './net/coop.js?v=20261216bh92';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh91';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh92';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh91';
-import { tradeQuote, buyQuote } from './trade.js?v=20261216bh91';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh91';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh91';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261216bh91';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261216bh91';
-import { attachHuntDebug } from './hunt-debug.js?v=20261216bh91';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh91';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh91';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh92';
+import { tradeQuote, buyQuote } from './trade.js?v=20261216bh92';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh92';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh92';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261216bh92';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261216bh92';
+import { attachHuntDebug } from './hunt-debug.js?v=20261216bh92';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh92';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh92';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -596,8 +596,8 @@ function renderHub() {
   if (tab === 'bag') $('bag').innerHTML = bagPanel();
   // controls
   const C = input.isTouch
-    ? [['c_move', t('k_stick')], ['c_sprint', t('k_stickfar')], ['c_cam', t('k_drag')], ['c_atk', '⚔'], ['c_heavy', '✦'], ['c_roll', '➤'], ['c_potion', '✚'], ['c_lock', '◎']]
-    : [['c_move', 'WASD'], ['c_cam', t('k_mouse')], ['c_atk', t('k_lmb') + ' / J'], ['c_heavy', t('k_rmb') + ' / K'], ['c_roll', 'Space'], ['c_sprint', 'Shift'], ['c_potion', 'E'], ['c_lock', 'Q']];
+    ? [['c_move', t('k_stick')], ['c_sprint', t('k_stickfar')], ['c_cam', t('k_drag')], ['c_atk', '⚔'], ['c_heavy', '✦'], ['c_roll', '➤'], ['c_potion', '✚'], ['c_spirit', '🔥'], ['c_lock', '◎']]
+    : [['c_move', 'WASD'], ['c_cam', t('k_mouse')], ['c_atk', t('k_lmb') + ' / J'], ['c_heavy', t('k_rmb') + ' / K'], ['c_roll', 'Space'], ['c_sprint', 'Shift'], ['c_potion', 'E'], ['c_spirit', 'F / R'], ['c_lock', 'Q']];
   if (['hm','ln','kt','db'].includes(save.weapon)) C.forEach(r => { if (r[0] === 'c_heavy') r[0] = 'c_heavy_' + save.weapon; else if (r[0] === 'c_atk' && save.weapon === 'ln') r[0] = 'c_atk_ln'; });
   $('controls').innerHTML = C.map(([k, v]) => `<span><em>${t(k)}</em><b>${v}</b></span>`).join('');
   $('resBack').textContent = t('back'); $('pauseTitle').textContent = t('paused'); $('resume').textContent = t('resume'); $('abandon').textContent = t('abandon');

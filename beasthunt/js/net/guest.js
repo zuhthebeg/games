@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261216bh91';
-import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261216bh91';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261216bh91';
+import {Sim,FIXED_DT} from '../sim.js?v=20261216bh92';
+import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261216bh92';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261216bh92';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261216bh91';
+import {GuestReplication} from './replication.js?v=20261216bh92';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -184,7 +184,7 @@ export class GuestSession {
     const s=this.sim;
     if(this.recovery && !s.over){
       const r=this.recovery;
-      this.recoveryMetrics.suppressedInputs+=Object.entries(input).filter(([k,v])=>['light','heavy','dodge','potion','heavyHeld','attackHeld','moveX','moveZ'].includes(k)&&v).length;
+      this.recoveryMetrics.suppressedInputs+=Object.entries(input).filter(([k,v])=>['light','heavy','dodge','potion','spirit','heavyHeld','attackHeld','moveX','moveZ'].includes(k)&&v).length;
       s.clearInputs();
       if(r.phase==='active'&&!this.hidden){
         // Same local neutral owner updater before contact, with explicit command

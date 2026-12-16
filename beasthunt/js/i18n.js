@@ -578,3 +578,7 @@ Object.assign(D['zh-TW'],{
 Object.assign(D.ko,{ tro_stinger:'모래꼬리 독침 장식' });
 Object.assign(D.en,{ tro_stinger:'Sand-tail sting crest' });
 Object.assign(D['zh-TW'],{ tro_stinger:'沙尾蠍毒針飾' });
+// Hunter spirit (2026-12-16): a third bar that fills from blows and perfect dodges.
+Object.assign(D.ko, { spirit: '투지 해방!', spirit_full: '투지가 가득 찼어요 — 해방하면 10초 동안 버텨요', spirit_key: 'F 해방', spirit_key_t: '🔥 해방', c_spirit: '투지 해방' });
+Object.assign(D.en, { spirit: 'Spirit Unleashed!', spirit_full: 'Spirit is full: unleash it to stand firm for 10 s', spirit_key: 'F unleash', spirit_key_t: '🔥 unleash', c_spirit: 'Unleash spirit' });
+Object.assign(D['zh-TW'], { spirit: '鬥志解放！', spirit_full: '鬥志已滿：解放後 10 秒內屹立不倒', spirit_key: 'F 解放', spirit_key_t: '🔥 解放', c_spirit: '解放鬥志' });

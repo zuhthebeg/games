@@ -1,9 +1,10 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh91';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261216bh91';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh91';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh91';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh91';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh92';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261216bh92';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh92';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261216bh92';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh92';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh92';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -310,6 +311,8 @@ export class Sim {
         if(!p.buffer.heavy && !p.bPending && !p.comboNext){delete p.heavyPressAt;delete p.heavyReleasedAfter;}
       }
       if (p.input.lock) this.toggleLock();
+      if (p.input.spirit) this.releaseSpirit();
+      if (p.spT !== undefined) { if (!spiritOn(p, this.clock)) delete p.spT; else if (this.tick % SPIRIT.pulse === 0) this.burst('counter', p.x, 1, p.z, 3, 1.6, .45, 2); }
     }
     let dt = FIXED_DT;
     if (this.network?.role === 'world') { this.stop = 0; this.slow = 0; }
@@ -481,7 +484,7 @@ export class Sim {
     }
     switch (p.state) {
       case 'idle': {
-        const sprint = inp.sprint && hasMv && p.st > 1; if (sprint) { p.st -= 11 * dt * charmStamina(p); p.stDelay = .5; }
+        const sprint = inp.sprint && hasMv && p.st > 1; if (sprint) { p.st -= 11 * dt * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .5; }
         walk(W.speed * (sprint ? 1.45 : 1));
         if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
         if (this.take('potion') && p.potions > 0 && p.hp < p.maxHp) { this.clearCombo();delete p.bPending; p.potions--; p.state = 'drink'; p.t = 0; this.sound('potion'); break; }
@@ -512,7 +515,7 @@ export class Sim {
         walk(W.speed * (spinning ? W.spinMove : W.chargeMove ?? .35)); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, this.aimYawAt(p), 8 * dt);
         const fr = clamp(p.t / (W.dance?.charge || W.heavy.charge), 0, 1), lv = spinning ? 4 : Math.floor(fr * 3 + .001); if (lv > p.clv) { p.clv = lv; this.sound('charge'); this.burst('spark', p.x, 1.4, p.z, spinning ? 10 : 5, spinning ? 5 : 3, .3, 0); }
         if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
-        if (spinning) { p.st = Math.max(0, p.st - W.heavy.spinCost * dt); p.stDelay = .8;
+        if (spinning) { p.st = Math.max(0, p.st - W.heavy.spinCost * dt * spiritStamina(p, this.clock)); p.stDelay = .8;
           if((p.spinSpent||0)<.2-1e-9 && p.t >= (p.spinNext??1.7)){p.spinNext=p.t+.35;const f=clamp((p.t-W.heavy.spinAt)/W.bat.spinFull,0,1),mv=lerp(W.bat.mv0,W.bat.mv1,Math.pow(f,1.3))*.05,old=p.mv;p.mv=mv;p.spinContact=true;const hit=this.meleeHit(W.spinHit);delete p.spinContact;p.mv=old;if(hit){p.spinSpent=Math.min(.2,(p.spinSpent||0)+.05);p.spinRawSpent=(p.spinRawSpent||0)+mv;}}
         }
         if (spinning && (!inp.heavyHeld || p.st <= 1e-9)) this.startAtk(W.bat, clamp((p.t - W.heavy.spinAt) / W.bat.spinFull, 0, 1), -2, myaw, false);
@@ -591,9 +594,18 @@ export class Sim {
     this.emit('gather', { playerId: p.id, i, k }); this.sound('potion'); this.toast('gat_' + k, 'good');
   }
   advance(v) { const p = this.p; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; }
-  startRoll(yaw) { const p = this.p;const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * charmStamina(p); p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
+  startRoll(yaw) { const p = this.p;const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
+  // Hunter spirit (2026-12-16): spirit.js. Releasing never touches state or timing, it
+  // only starts the stand; a light stagger is shrugged off on the spot.
+  gainSpirit(n) { const p = this.p; if (addSpirit(p, n, this.clock)) { this.emit('spiritFull', { playerId: p.id }); this.toast('spirit_full', 'good'); } }
+  releaseSpirit() {
+    const p = this.p; if (!canRelease(p, this.clock)) return false;
+    p.sp = 0; p.spT = this.clock + SPIRIT.dur; if (p.state === 'hit') { p.state = 'idle'; p.t = 0; } p.inv = Math.max(p.inv, .3);
+    this.emit('spirit', { playerId: p.id, x: p.x, z: p.z }); this.sound('counter'); this.burst('counter', p.x, 1.1, p.z, 18, 6, .5, 3);
+    return true;
+  }
   perfectDodge(sx, sz) {
-    const p = this.p; p.justRoll = true; p.just = JUST_WINDOW; p.dodgeSafe = JUST_SAFE; p.st = Math.min(100, p.st + JUST_STAMINA);
+    const p = this.p; this.gainSpirit(SPIRIT.just); p.justRoll = true; p.just = JUST_WINDOW; p.dodgeSafe = JUST_SAFE; p.st = Math.min(100, p.st + JUST_STAMINA);
     // Solo only: a coop owner never bends its own fixed clock.
     if (!this.network) this.slow = Math.max(this.slow, JUST_SLOW);
     this.emit('just', { playerId: p.id, x: p.x, z: p.z, sx, sz }); this.sound('just');
@@ -615,7 +627,7 @@ export class Sim {
     const p=this.p,W=this.W,full=fr>=1-1e-8 && p.st>=W.dance.cost;
     const move=full?W.dance:W.heavy;
     if(p.st<move.cost){p.state='idle';p.t=0;return;}
-    p.st-=move.cost*charmStamina(p);p.stDelay=.8;
+    p.st-=move.cost*charmStamina(p) * spiritStamina(p, this.clock);p.stDelay=.8;
     this.startAtk(move,full?1:0,full?-3:-1,myaw,hasMv);
   }
   startHeavy(myaw, hasMv) {
@@ -635,7 +647,7 @@ export class Sim {
       const rule=this.W.parry;
       if(p.st<rule.cost){p.state='idle';p.t=0;return;}
       delete p.just;
-      p.st-=rule.cost*charmStamina(p);p.stDelay=.85;
+      p.st-=rule.cost*charmStamina(p) * spiritStamina(p, this.clock);p.stDelay=.85;
       p.state='guard';p.t=0;p.spin=0;p.kbx=p.kbz=0;
       if(hasMv)p.yaw=myaw;else if(this.lock)p.yaw=this.aimYawAt(p);
       return;
@@ -647,7 +659,7 @@ export class Sim {
       return;
     }
     if (h.charge > 0) this.beginCharge(myaw,hasMv);
-    else if (p.st >= h.cost) { p.st -= h.cost * charmStamina(p); p.stDelay = .8; this.startAtk(h, 0, -1, myaw, hasMv); }
+    else if (p.st >= h.cost) { p.st -= h.cost * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .8; this.startAtk(h, 0, -1, myaw, hasMv); }
   }
   meleeHit(a) {
     if (!(a?.reach>0 && a.arc>0))return false;
@@ -707,6 +719,7 @@ export class Sim {
     if (p.charm === 'web' && (chip === 'poison' || this.psnHit)) dmg = Math.max(1, Math.round(dmg * CHARM.poison));
     if (p.petGuard > this.clock) dmg = Math.max(1, Math.round(dmg * (1 - PET.heal.guard.cut)));
     if (p.ore > this.clock) dmg = Math.max(1, Math.round(dmg * GATHER.oreCut));
+    const stand = spiritOn(p, this.clock); if (stand) dmg = Math.max(1, Math.round(dmg * SPIRIT.cut));
     let guarded=false,broken=false;
     if(chip){
       p.hp -= dmg; this.burst(chip, p.x, 1.1, p.z, 5, 2, .45, -1); this.emit('flash', { playerId: p.id });
@@ -742,7 +755,7 @@ export class Sim {
       // A glancing contact must not turn the remaining dodge into hit/down.
       // Reuse the existing 250ms light-hit grace, without restarting roll time.
       p.inv=Math.max(p.inv,.25);
-    } else { p.state = broken ? 'stun' : guarded ? 'guard' : heavy ? 'down' : 'hit'; p.t = 0; const s = guarded ? 2 : heavy ? 13 : 6; p.kbx = dx * s; p.kbz = dz * s; if (broken || !heavy && !guarded) p.inv = .25;
+    } else { const knock = heavy && !stand; p.state = broken ? 'stun' : guarded ? 'guard' : knock ? 'down' : 'hit'; p.t = 0; const s = guarded ? 2 : knock ? 13 : 6; p.kbx = dx * s; p.kbz = dz * s; if (broken || !knock && !guarded) p.inv = .25;
       if(broken)p.guardBroken=true;
       else if(keepBreak){p.state='stun';p.t=breakT;} }
     return true;
@@ -758,7 +771,7 @@ export class Sim {
     if (p.t <= G.just + 1e-9) {
       // Charge: the hold jumps to full. Guard: the next attack or heavy is a free full dash.
       if (guard) p.just = JUST_WINDOW; else { p.t = Math.max(p.t, W.heavy.charge); p.clv = 3; }
-      p.st = Math.min(100, p.st + JUST_STAMINA);
+      p.st = Math.min(100, p.st + JUST_STAMINA); this.gainSpirit(SPIRIT.just);
       if (!this.network) this.slow = Math.max(this.slow, JUST_SLOW * .7);
       this.emit('guard', { playerId: p.id, broken: false, damage: 0, cost: 0, just: true }); this.emit('shake', { amount: .2 }); this.sound('just');
       this.burst('spark', p.x + Math.sin(p.yaw) * .9, 1.3, p.z + Math.cos(p.yaw) * .9, 14, 6, .35);
@@ -1043,6 +1056,7 @@ export class Sim {
   // Hit height for effects: the middle of the part's band, unless the blow says.
   hitY(part) { const [y0, y1] = this.partBand(part); return (y0 + Math.min(y1, y0 + 2.4)) / 2; }
   hitMonster(part, raw, x, z, mv, moveId, actionTick, hy, meta) {
+    if (this.network?.role !== 'world' && this.m.state !== 'dead') this.gainSpirit(spiritGain(mv));
     if (this.network?.role === 'owner') return this.claimHit(part,raw,x,z,mv,moveId,actionTick,hy,meta);
     const m = this.m, d = this.def; if (m.state === 'dead') return;
     const dive = m.state === 'atk' && m.ak === 'skydive' && m.flag < 2 && m.y > .1;

@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261216bh91",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261216bh92",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261216bh91",
- "bh/data":"./js/data.js?v=20261216bh91",
- "bh/models":"./js/models.js?v=20261216bh91",
- "bh/audio":"./js/audio.js?v=20261216bh91",
- "bh/input":"./js/input.js?v=20261216bh91",
- "bh/i18n":"./js/i18n.js?v=20261216bh91",
- "bh/game":"./js/game.js?v=20261216bh91"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261216bh92",
+ "bh/data":"./js/data.js?v=20261216bh92",
+ "bh/models":"./js/models.js?v=20261216bh92",
+ "bh/audio":"./js/audio.js?v=20261216bh92",
+ "bh/input":"./js/input.js?v=20261216bh92",
+ "bh/i18n":"./js/i18n.js?v=20261216bh92",
+ "bh/game":"./js/game.js?v=20261216bh92"
 }}
 </script>
 <style>
@@ -309,6 +309,13 @@ html[lang=en] #tTag{letter-spacing:.24em}
 #hpFill{background:linear-gradient(#8be28f,#3fae56)}#hpHeal{background:#c9584a;opacity:.0}
 #hpHeal{background:rgba(160,255,170,.45);opacity:1}
 .bar.st{height:8px;margin-top:3px;width:88%}#stFill{background:linear-gradient(#ffe27a,#e0a52c)}
+/* Hunter spirit (2026-12-16): fills from blows, glows when full, burns down while released. */
+.bar.sp{position:relative;height:5px;margin-top:3px;width:70%;overflow:visible}#spFill{background:linear-gradient(90deg,#ff8a3d,#ffd36b);transition:width .15s}
+#spBar.full{box-shadow:0 0 8px 1px #ffc43a;animation:spGlow .9s ease-in-out infinite alternate}#spBar.on #spFill{background:linear-gradient(90deg,#fff3b0,#ffc43a)}
+#spKey{position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);font:700 11px/1 sans-serif;text-decoration:none;color:#ffd36b;white-space:nowrap;display:none}#spBar.full #spKey{display:block}
+@keyframes spGlow{from{box-shadow:0 0 4px 0 #ffc43a}to{box-shadow:0 0 12px 2px #ffb03a}}
+.tb[data-act=spirit]{right:24px;bottom:calc(198px + env(safe-area-inset-bottom));width:48px;height:48px;font-size:20px;border-color:#ffb03a;opacity:.3}.tb[data-act=spirit].ready{opacity:1;box-shadow:0 0 12px #ffb03a}
+@media (prefers-reduced-motion:reduce){#spBar.full{animation:none}}
 .row{display:flex;gap:12px;margin-top:6px;font-size:14px;text-shadow:0 1px 3px #000}.row b{color:var(--gold)}
 .mn{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(40vw,420px);text-align:center}
 .mname{font-family:"Black Han Sans",sans-serif;font-size:16px;letter-spacing:.12em;text-shadow:0 2px 3px #000;margin-bottom:3px}
@@ -518,6 +525,7 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
     <div class="pl">
       <div class="bar hp"><i id="hpHeal"></i><i id="hpFill"></i></div>
       <div class="bar st"><i id="stFill"></i></div>
+      <div class="bar sp" id="spBar"><i id="spFill"></i><u id="spKey"></u></div>
       <div class="row"><span>✚ <b id="potions"></b></span><span>♥ <b id="carts"></b></span><span>⏱ <b id="timer"></b></span></div>
     </div>
     <div class="mn"><div class="mname"><span id="monName"></span><span id="wxTag" hidden></span><span id="rage" hidden></span><span id="doomTag" hidden></span></div><div class="bar mon"><i id="monFill"></i></div><div id="elb" hidden><b id="elIco"></b><div class="bar elg"><i id="elFill"></i></div></div></div>
@@ -533,6 +541,7 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
     <button class="tb" data-act="heavy">✦</button>
     <button class="tb" data-act="roll">➤</button>
     <button class="tb" data-act="potion">✚</button>
+    <button class="tb" data-act="spirit">🔥</button>
   </div>
 
   <div id="result" class="overlay" hidden><div class="card"><h2 id="resTitle"></h2><div id="resRows"></div><div id="resGoals"></div><div id="resLoot"></div><div id="resNext"></div><p id="resWait" class="res-wait" hidden></p><button id="resPair" class="btn" hidden></button><button class="btn" id="resAgain" hidden></button><button class="btn alt" id="resOther" hidden></button><button class="btn" id="resForge" hidden></button><button class="btn" id="resBack"></button></div></div>
@@ -546,6 +555,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261216bh91&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261216bh92&ui=20261117roster1"></script>
 </body>
 </html>

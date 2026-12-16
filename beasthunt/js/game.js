@@ -1,35 +1,36 @@
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh91';
-import { ComboHUD } from './combo-hud.js?v=20261216bh91';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh92';
+import { ComboHUD } from './combo-hud.js?v=20261216bh92';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh91';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh92';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261216bh91';
+import { VERSION } from './net/protocol.js?v=20261216bh92';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh91';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh92';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh91';
-import { hammerSwingAt } from './hammer-timing.js?v=20261216bh91';
-import { lanceTipPair } from './lance-motion.js?v=20261216bh91';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh92';
+import { hammerSwingAt } from './hammer-timing.js?v=20261216bh92';
+import { lanceTipPair } from './lance-motion.js?v=20261216bh92';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261216bh91';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh91';
+import { GSSoundView } from './gs-sound.js?v=20261216bh92';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh92';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh91';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh92';
+import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261216bh92';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261216bh91';
-import { pickWeather, applyWeather } from './weather.js?v=20261216bh91';
-import { wornDye } from './dye.js?v=20261216bh91';
-import { wornTrophy } from './trophy.js?v=20261216bh91';
-import { PetSoundView } from './pet-sound.js?v=20261216bh91';
-import { PetView } from './pet-view.js?v=20261216bh91';
-import { PillarView } from './pillar-view.js?v=20261216bh91';
-import { pillarSpots } from './pillars.js?v=20261216bh91';
-import { GatherView } from './gather-view.js?v=20261216bh91';
-import { gatherSpots } from './gather.js?v=20261216bh91';
+import { ElemFx } from './elem-fx.js?v=20261216bh92';
+import { pickWeather, applyWeather } from './weather.js?v=20261216bh92';
+import { wornDye } from './dye.js?v=20261216bh92';
+import { wornTrophy } from './trophy.js?v=20261216bh92';
+import { PetSoundView } from './pet-sound.js?v=20261216bh92';
+import { PetView } from './pet-view.js?v=20261216bh92';
+import { PillarView } from './pillar-view.js?v=20261216bh92';
+import { pillarSpots } from './pillars.js?v=20261216bh92';
+import { GatherView } from './gather-view.js?v=20261216bh92';
+import { gatherSpots } from './gather.js?v=20261216bh92';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -257,6 +258,7 @@ export class Hunt {
         case 'telegraph': this.showTele(...e.args); break;
         case 'respawn': if (e.playerId === this.localId) this.cy = 0; break;
         case 'just': if (e.playerId === this.localId) this.justFx(e); break;
+        case 'spirit': if (e.playerId === this.localId) this.spiritFx(e); break;
         case 'counter': if (e.playerId === this.localId) this.counterFx(e); break;
         case 'petHeal': this.petView?.field(e); break;
         case 'petRevive': this.burst('heal', e.x, 1.2, e.z, 18, 4, .8, -2); break;
@@ -301,6 +303,24 @@ export class Hunt {
     this.ui.dmg(new THREE.Vector3(p.x, 2.4, p.z).project(this.cam), tr(e.parry?'kt_block':'just'), 'just'); this.ui.toast(p.weapon==='kt'?'kt_reply':'just_hint', 'good');
     this.fovPunch = Math.max(this.fovPunch || 0, 2.2); this.shake = Math.max(this.shake, .15);
     this.counterUntil = this.clock + 2.2;
+  }
+  // Hunter spirit (2026-12-16): the bar under stamina, its key hint, the touch button,
+  // and the release burst. The stand's aura sparks come from the sim (spirit.js).
+  spiritHud(p) {
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+    const bar = this.spBar ??= document.getElementById('spBar'), fill = this.spFill ??= document.getElementById('spFill');
+    if (!bar?.classList || !fill?.style) return;
+    const on = spiritOn(p, this.sim.clock), full = !on && spiritFull(p);
+    fill.style.width = (on ? (p.spT - this.sim.clock) / SPIRIT.dur * 100 : (p.sp || 0) / SPIRIT.max * 100) + '%';
+    bar.classList.toggle('on', on); bar.classList.toggle('full', full);
+    if (full) { const k = this.spKey ??= document.getElementById('spKey'); if (k) k.textContent = tr(this.spTouch ??= !!globalThis.matchMedia?.('(pointer:coarse)').matches ? 'spirit_key_t' : 'spirit_key'); }
+    const b = this.spBtn ??= document.querySelector?.('.tb[data-act=spirit]'); b?.classList?.toggle('ready', full);
+  }
+  spiritFx(e) {
+    const p = this.p; screenTint('counter');
+    this.rings?.spawn(p.x, .1, p.z, FX_COL.counter, 4.2, .6); this.rings?.spawn(p.x, .1, p.z, 0xfff3b0, 2.4, .4);
+    this.ui.dmg(new THREE.Vector3(p.x, 2.8, p.z).project(this.cam), tr('spirit'), 'counter');
+    this.fovPunch = Math.max(this.fovPunch || 0, 2.4); this.shake = Math.max(this.shake, .3);
   }
   counterFx(e) {
     const p = this.p; screenTint('counter');
@@ -834,7 +854,7 @@ export class Hunt {
   updHud() {
     const p = this.p, m = this.m, e = this.ui.el, left = Math.max(0, this.practice ? 180 - this.practice.elapsed : TIME_LIMIT - this.time);
     e.hp.style.width = (p.hp / p.maxHp * 100) + '%'; e.hpHeal.style.width = (Math.min(p.maxHp, p.hp + p.healLeft) / p.maxHp * 100) + '%';
-    e.st.style.width = p.st + '%'; e.mon.style.width = ((this.session?.displayHp ?? m.hp) / m.maxHp * 100) + '%';
+    e.st.style.width = p.st + '%'; this.spiritHud(p); e.mon.style.width = ((this.session?.displayHp ?? m.hp) / m.maxHp * 100) + '%';
     e.timer.textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
     e.potions.textContent = p.potions; e.carts.textContent = Math.max(0, (this.session ? COOP_FAINTS : MAX_CARTS) - this.carts);
     e.rage.hidden = !m.enr; e.lock.classList.toggle('on', this.lock);
