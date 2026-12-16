@@ -54,3 +54,6 @@ Games are organized in the portal by category:
 - Games should support dark mode via `prefers-color-scheme: dark`
 - Badge types: NEW, HOT, DEV (for in-development)
 - All games are client-side only with localStorage for persistence
+
+## Beasthunt: several tools at once
+Other tools also push Beasthunt changes to `main`. Before any Beasthunt work, read `docs/plans/beasthunt-collab.md` and claim your work in `docs/plans/beasthunt-claims.md`.
