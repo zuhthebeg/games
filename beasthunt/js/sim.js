@@ -1,11 +1,11 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh96';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261216bh96';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261216bh96';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh96';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261216bh96';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh96';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh96';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh97';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh97';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh97';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh97';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh97';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh97';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh97';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -424,7 +424,7 @@ export class Sim {
     delete p.guardArm; delete p.guardRelease; delete p.bPending; delete p.rollShot;
     if (this.network) p.attackTick = Math.round(this.network.viewTick ?? this.tick);
     delete p.counter; delete p.bite; p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
-    p.comboStage = comboIdx<0?0:comboIdx===5?4:comboIdx>=3?comboIdx-1:comboIdx+1;
+    p.comboStage = this.wt==='gs'&&comboIdx===6?1:comboIdx<0?0:comboIdx===5?4:comboIdx>=3?comboIdx-1:comboIdx+1;
     this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:move.branch||'normal',finisher:!!move.finisher});
     p.mv = move.mv !== undefined ? move.mv : move.mv0 + (move.mv1 - move.mv0) * Math.pow(frac, 1.3); p.frac = frac; if(this.wt==='hm'&&comboIdx===-2)p.mv=Math.max(0,p.mv-(p.spinRawSpent||0));
     const dm = Math.hypot(m.x - p.x, m.z - p.z), toM = Math.atan2(m.x - p.x, m.z - p.z);
@@ -471,7 +471,7 @@ export class Sim {
           const b = p.bPending; delete p.bPending;
           if (p.state === 'idle' || this.canLink()) {
             if (!inp.heavyHeld && (Number.isFinite(inp.heavyHoldMs)?inp.heavyHoldMs/1000:b.time) <= .18 + 1e-9) {
-              const node=b.toNode??(p.state==='atk'&&p.combo>=0?W.combo.next[p.combo][1]:3);
+              const node=b.toNode??(p.state==='atk'&&p.combo>=0?W.combo.next[p.combo][1]:6);
               this.startAtk(W.light[node]||W.combo.moves[node],0,node,myaw,hasMv);
             } else this.beginCharge(myaw,hasMv);
           }
@@ -535,6 +535,11 @@ export class Sim {
         const a = p.cur, n = a.multi || 1;
         if (a.sw === 'spin') { if (p.t > a.h0 && p.t < a.h1) this.advance(a.lunge / (a.h1 - a.h0) * dt); p.spin = clamp((p.t - a.h0) / (a.h1 - a.h0), 0, 1) * TAU * 2; }
         else if (a.dash) { if (p.t < a.h1) this.advance(lerp(a.dash[0], a.dash[1], p.frac) / a.h1 * dt); }
+        else if (this.wt==='gs' && p.combo>=3 && a.lunge && p.t-dt<a.h0) {
+          // Brace, then transfer weight with the cut. Integrate across contact.
+          const step=t=>{const u=clamp((t/a.h0-.42)/.58,0,1);return u*u*(3-2*u);};
+          this.advance(a.lunge*(step(p.t)-step(p.t-dt)));
+        }
         else if (a.lunge && p.t < a.h0) this.advance(a.lunge / a.h0 * dt);
         if(a.riposte && p.t>a.h1 && p.t<=.61){
           const step=dt*8;
@@ -619,7 +624,7 @@ export class Sim {
   }
   startCombo(button,myaw,hasMv) {
     const p=this.p,W=this.W,linked=p.combo>=0&&(p.state==='atk'||p.comboGrace>0);
-    let node=W.combo ? (linked?W.combo.next[p.combo][button]:button===0?0:3) : linked?(p.combo+1)%W.light.length:0;
+    let node=W.combo ? (linked?W.combo.next[p.combo][button]:button===0?0:this.wt==='gs'?6:3) : linked?(p.combo+1)%W.light.length:0;
     if(this.wt==='ln' && button===1 && !(p.shellAmmo>0))node=7;
     this.startAtk(W.light[node] || W.combo?.moves[node],0,node,myaw,hasMv);
   }
@@ -633,7 +638,7 @@ export class Sim {
   }
   startHeavy(myaw, hasMv) {
     if(this.wt!=='gs' && !(this.wt==='hm'&&this.p.combo>=3) && this.W.combo && this.p.combo>=0 && (this.p.state==='atk'||this.p.comboGrace>0))return this.startCombo(1,myaw,hasMv);
-    const branchNode=this.p.combo>=0&&(this.p.state==='atk'||this.p.comboGrace>0)?this.W.combo?.next[this.p.combo]?.[1]:3;
+    const branchNode=this.p.combo>=0&&(this.p.state==='atk'||this.p.comboGrace>0)?this.W.combo?.next[this.p.combo]?.[1]:this.wt==='gs'?6:3;
     this.clearCombo();
     if(this.wt==='gs'){
       const p=this.p,age=p.heavyPressAt===undefined?0:Math.max(0,this.clock-p.heavyPressAt),released=p.heavyReleasedAfter;

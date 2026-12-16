@@ -178,9 +178,9 @@ test('bow legitimate different-stage release can arrive before an older in-fligh
 test('GS AA-B sweep real first contact does not truncate remaining active interval or repeat contact on linking',()=>{
  const s=sim();s.mParts=()=>[{n:'body',x:0,z:1,r:.5}];s.p.x=s.p.z=0;
  s.startAtk(WTYPES.gs.combo.moves[4],0,4,0,false);let contacts=0;
- for(let i=0;i<39;i++){
+ for(let i=0;i<Math.ceil(WTYPES.gs.combo.moves[4].dur*.7*60)-1;i++){
   s.p.input=neutralInput();if(i===25)s.p.buffer.attack=1;s.updPlayer(FIXED_DT);
-  contacts+=s.drainEvents().filter(e=>e.type==='hit').length;assert.equal(s.p.combo,4,'before 665ms');
+  contacts+=s.drainEvents().filter(e=>e.type==='hit').length;assert.equal(s.p.combo,4,'before link window');
  }
  assert.equal(contacts,1);s.updPlayer(FIXED_DT);assert.equal(s.p.combo,0);assert.equal(s.p.t,0);assert.equal(s.p.hits,0);
 });

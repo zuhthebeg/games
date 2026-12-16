@@ -18,7 +18,7 @@ function frame(n,t,yaw=0){
 }
 for(const fps of [24,60,120])test('greatsword carries the previous grip and edge through all branches at '+fps+'Hz',async()=>{
   const h=await hunter('gs');
-  for(const path of [[0,1,2,5],[0,3],[0,1,4]]){
+  for(const path of [[0,1,2,5],[0,3],[0,1,4],[6],[6,6]]){
     const yaw=path.length*.47;
     let prev=sample(h,pose('gs','idle',0,{yaw}),1/fps);
     for(const n of path){
@@ -38,14 +38,14 @@ for(const fps of [24,60,120])test('greatsword carries the previous grip and edge
 });
 test('late entry uses elapsed time, quick cut ascends, finisher stays planted, interruption clears flow',async()=>{
   const h=await hunter('gs'),remote=await hunter('gs');
-  for(const n of [0,1,2,3,4,5]){
+  for(const n of [0,1,2,3,4,5,6]){
     const a=move(n);
     for(let i=0;i/60<a.h0;i++)sample(h,frame(n,i/60),1/60);
     const at=sample(h,frame(n,a.h0),1/60);
     assert.ok(at.distanceTo(sample(remote,frame(n,a.h0),0))<.001,'contact '+n);
     const end=sample(h,frame(n,a.h1),1/60);
     if(n===3)assert.ok(end.y-at.y>1.4);
-    if(n===5)assert.ok(at.y<.1&&end.y<.1);
+    if(n===5||n===6)assert.ok(at.y<.1&&end.y<.1);
   }
   for(const state of ['roll','hit','stun','charge','dead']){
     syncs.gs(frame(0,.24),h,1/60);
@@ -77,4 +77,10 @@ test('legacy spin clears the ground and the old charge carry releases completely
     }
     A.dispose();B.dispose();
   }
+});
+
+test('GS neutral and repeat B wind up; each A routes to its own single finish',()=>{
+  assert.deepEqual(W.combo.next.map(x=>x[1]),[3,4,5,6,6,6,6]);
+  assert.deepEqual([6,3,4,5].map(n=>move(n).h0),[.62,.36,.44,.60]);
+  assert.deepEqual([6,3,4,5].map(n=>move(n).mv),[1.25,1.25,1.8,2.65]);
 });

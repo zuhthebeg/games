@@ -143,6 +143,14 @@ for (const [weapon,W] of Object.entries(WTYPES)) {
   { ...W.light[1],dur:gs?.95:db?.75:.85,h0:.28,h1:db?.56:.48,mv:gs?1.8:db?.25:ln?1.05:1.55,multi:db?4:1,arc:ln?.7:Math.PI*1.4,sw:ln?'thrustHi':gs?'h':'spin',branch:'sweep'},
   { ...last,dur:gs?1.28:db?1.12:1.15,h0:gs?.5:db?.20:.45,h1:db?.86:gs?.68:.62,mv:gs?2.65:db?.32:ln?1.35:2.45,multi:db?6:1,sw:ln?'thrustHi':db?'spin':'v',finisher:true,branch:'finish'}];
  W.combo={next:[[1,3],[2,4],[0,5],[0,3],[0,3],[0,3]],moves};
+ if(gs){
+   // A tap from neutral isn't a shortcut to the rising combo ender.
+   Object.assign(moves[3],{h0:.36,h1:.53,dur:.99});
+   Object.assign(moves[4],{h0:.44,h1:.68,dur:1.18});
+   Object.assign(moves[5],{h0:.60,h1:.81,dur:1.46});
+   moves[6]={...W.light[0],sw:'v',branch:'chop',mv:1.25,h0:.62,h1:.80,dur:1.32,lunge:2.2};
+   for(const i of [3,4,5,6]) W.combo.next[i]=[0,6];
+ }
  if(weapon==='hm'){
    Object.assign(moves[3],{h0:.35,h1:.48,dur:.78,mv:1.03});
    Object.assign(moves[4],{h0:.41,h1:.61,dur:.98});

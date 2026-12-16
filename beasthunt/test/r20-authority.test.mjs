@@ -71,7 +71,7 @@ test('accepted claim from another owner cannot prove a chain',()=>{
 });
 test('GS B entry and legal B/A branch predecessor retain exact authority path',()=>{
  const f=fixture('gs');f.at(110);const send=(node,t,seq)=>f.host.receive('a',envelope('hit','auth',seq,{seq,hostTick:t,part:'body',raw:(WTYPES.gs.light[node]||WTYPES.gs.combo.moves[node]).mv*30,moveId:'light:'+node}));
- assert.equal(send(3,110,1),true);f.at(152);assert.equal(send(1,152,2),false);assert.equal(send(0,152,3),true);f.at(200);assert.equal(send(3,200,4),true);assert.equal(f.host.claims.accepted,3);
+ assert.equal(send(3,110,0),false);assert.equal(send(6,110,1),true);f.at(152);assert.equal(send(1,152,2),false);assert.equal(send(0,152,3),true);f.at(200);assert.equal(send(3,200,4),true);assert.equal(f.host.claims.accepted,3);
 });
 for(const weapon of ['gs','db','bow'])test(weapon+' host-observed legal actions prove a missed predecessor without granting forged stages',()=>{
  const f=fixture(weapon);let seq=100;const action=(node,t)=>f.host.receive('a',envelope('hunterAction','auth',seq++,{id:'a',state:'atk',startTick:t,moveId:'light:'+node}));

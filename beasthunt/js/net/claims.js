@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261216bh96';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261217bh97';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -76,7 +76,7 @@ export class HitClaims {
     const actions=(this.actions.get(key)||[]).filter(a=>a.tick>=sim.tick-180);
     if(actions.some(a=>tick-a.tick<Math.floor(a.move.dur*.65*60)))return false;
     const prev=this.actionChains.get(key),delta=prev?tick-prev.tick:Infinity;
-    if(node>0 && !(player.weapon==='gs'&&node===3)){
+    if(node>0 && !(player.weapon==='gs'&&node===6)){
       const next=prev&&(W.combo?W.combo.next[prev.node]:[(prev.node+1)%W.light.length]);
       if(!prev||!next.includes(node)||delta<Math.floor(prev.move.dur*.65*60)||
         delta>Math.ceil(prev.move.dur*60)+biteTicks(player.weapon,prev.node)+CHAIN_GRACE+CHAIN_SLACK)return false;
@@ -228,7 +228,7 @@ export class HitClaims {
     const chain=(this.chains.get(key)||[]).filter(e=>e.tick>=sim.tick-180);
     const prev=chain.filter(e=>e.tick<actionTick).at(-1);
     // GS B's initial other-arm strike (3) is legal without a prior A strike.
-    const gated=node>0 && !(player.weapon==='gs'&&node===3);
+    const gated=node>0 && !(player.weapon==='gs'&&node===6);
     // Existing reliable hunterAction messages also prove chains whose previous
     // attack missed. Never trust an action's stage without validating its own
     // predecessor and weapon-wide start cadence above.
@@ -252,6 +252,6 @@ export class HitClaims {
     }
     entries.push({tick:actionTick,moveId,move,...(action?{start:action.tick}: {})});this.moves.set(key,entries.slice(-32));
     if(move.shot)this.shots.set(key,[...(this.shots.get(key)||[]).filter(t=>t>=sim.tick-180),actionTick].slice(-16));
-    this.accepted++;return {ok:true,part:c.part,raw:c.raw,x:part.x,z:part.z,mv:c.raw/attack,moveId,actionTick:exact?.tick??c.actionTick,comboStage:action?.rollshot?(action.stage===3?4:action.stage+1):node===5?4:node>=3?node-1:node+1,finisher:!!move.finisher||!!action?.rollshot&&action.stage===3,...(exact?.charge?{frac:Math.pow(Math.max(0,Math.min(1,(c.raw/attack+exact.charge.spent-W.bat.mv0)/(W.bat.mv1-W.bat.mv0))),1/1.3)}: {})};
+    this.accepted++;return {ok:true,part:c.part,raw:c.raw,x:part.x,z:part.z,mv:c.raw/attack,moveId,actionTick:exact?.tick??c.actionTick,comboStage:action?.rollshot?(action.stage===3?4:action.stage+1):player.weapon==='gs'&&node===6?1:node===5?4:node>=3?node-1:node+1,finisher:!!move.finisher||!!action?.rollshot&&action.stage===3,...(exact?.charge?{frac:Math.pow(Math.max(0,Math.min(1,(c.raw/attack+exact.charge.spent-W.bat.mv0)/(W.bat.mv1-W.bat.mv0))),1/1.3)}: {})};
   }
 }
