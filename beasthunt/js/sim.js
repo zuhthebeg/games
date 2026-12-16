@@ -1,9 +1,9 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh88';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261216bh88';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh88';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh88';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh88';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh89';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261216bh89';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh89';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh89';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh89';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -120,6 +120,7 @@ export const MA = {
   // shards wheeling round it, swinging out wide and back in close.
   cage: { w: .9, a: 1.9, r: 1.0, min: 0, max: 30, ang: 9, dmg: 34, heavy: 1 },
   fist: { w: .8, a: 1.6, r: .9, min: 4, max: 26, ang: 1.0, dmg: 30, heavy: 1 },
+  highwater: { w: 1.92, a: .32, r: 1.36, min: 0, max: 22, ang: 9, dmg: 24, heavy: 1 },
   twinpeck: { w: 1.35, a: .88, r: .97, min: 0, max: 6.4, ang: 1.35, dmg: 22 },
   eclipse: { w: 1.15, a: 1.85, r: .90, min: 0, max: 32, ang: 9, dmg: 25, heavy: 1 },
   shuttle: { w: .95, a: 1.35, r: .8, min: 3, max: 28, ang: 1.4, dmg: 21, heavy: 1 },
@@ -133,7 +134,7 @@ export const MA = {
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
   tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, roots: 2, bloom: 0 };
-const NEW_ATK = new Set(['twinpeck', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+const NEW_ATK = new Set(['highwater', 'twinpeck', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -182,6 +183,8 @@ export const ORBIT = { n: 4, n2: 6, w: 2.2, r0: 3.5, r1: 11.5, period: 3, r: 1.4
 // of dims.h, before scale; bipeds stand 2h tall) and every swing reaches a band
 // of heights. Where the hunter aims picks the column, the swing picks the height:
 // overheads and rising thrusts reach heads, sweeps and spins take legs and bellies.
+// The lighthouse adds height to the silhouette, not to melee targets.
+const REEF_BAND = { head:[.15,.85], body:[.14,1.03], arms:[.06,.69], legs:[0,.43], tail:[.1,.5] };
 const PART_BAND = {
   quad: { head: [.55, 1.45], body: [.45, 1.55], legs: [0, .75], tail: [.25, 1.15], arms: [.3, 1.3] },
   biped: { head: [1.55, 2.1], body: [.95, 1.75], arms: [.85, 1.8], legs: [0, 1.05], tail: [.2, 1.1] },
@@ -364,7 +367,7 @@ export class Sim {
   sweepR() { const d = this.def.dims; return (d.sweepR ?? (d.hz + (this.m.broke.tail ? 1.4 : d.tailLen) + .6)) * this.def.scale; }
   // Height band of a part right now (metres, world).
   partBand(n) {
-    const d = this.def, H = d.dims.h * d.scale, f = (d.biped ? PART_BAND.biped : PART_BAND.quad)[n] || [.3, 1.3], k = POSE_LOW[this.m.state] || 1, lift = this.m.y || 0;
+    const d = this.def, H = d.dims.h * d.scale, f = (this.q.mon==='atlas' ? REEF_BAND : d.biped ? PART_BAND.biped : PART_BAND.quad)[n] || [.3, 1.3], k = POSE_LOW[this.m.state] || 1, lift = this.m.y || 0;
     return [f[0] * H * k + lift, f[1] * H * k + lift];
   }
   swingBand(a) {
@@ -1105,7 +1108,7 @@ export class Sim {
     const atks = (m.phase && d.atks2) || d.atks;
     for (const k in atks) {
       const A = MA[k], f = A.melee ? s : 1; if (dist < A.min * f || dist > A.max * f || Math.abs(ad) > A.ang) continue;
-      let w = atks[k]; if (k === m.last) w *= .3; if (k === 'sweep') w *= Math.abs(ad) > 1.6 ? 3 : dist > 4.5 * s ? .35 : 1; if (!A.melee && dist < 12) w *= .6;
+      let w = atks[k]; if (k === 'highwater' && m.zones?.some(z=>z.tide)) continue; if (k === m.last) w *= .3; if (k === 'sweep') w *= Math.abs(ad) > 1.6 ? 3 : dist > 4.5 * s ? .35 : 1; if (!A.melee && dist < 12) w *= .6;
       c.push([k, w]); tot += w;
     }
     if (!c.length) return false; let r = this.random() * tot;
@@ -1245,7 +1248,10 @@ export class Sim {
   zone(z) { const t = { x: z.x, z: z.z }; this.clampArena(t, R_ARENA - 1); (this.m.zones ||= []).push({ t: 0, d: 0, ...z, x: t.x, z: t.z }); }
   newWind(k, wk, W, dt, p, hx, hz) {
     const m = this.m, s = this.def.scale, dm = this.def.dims;
-    if(k==='twinpeck')this.showTele('rect',m.x,m.z,m.yaw,2.4*s,5.3*s,wk);
+    if(k==='highwater'){
+      this.burst('water',m.x,9.45*s/1.8,m.z,2,3,.32,1);
+    }
+    else if(k==='twinpeck')this.showTele('rect',m.x,m.z,m.yaw,2.4*s,5.3*s,wk);
     else if (k === 'eclipse' || k === 'shuttle') {
       // Fix the shadow early enough to walk out. Clamp once, before showing its centre.
       if (wk < .45 || !Number.isFinite(m.tx)) {
@@ -1292,6 +1298,19 @@ export class Sim {
   }
   newAct(k, tA, dt, p, hx, hz, toP) {
     const m = this.m, d = this.def, s = d.scale, dm = d.dims, A = m.atk, ak = tA / A.a, first = !m.flag;
+    if(k==='highwater'){
+      if(!first)return;
+      m.flag=1;
+      // One travelling wave. Its return keeps the impact centre even if the beast moves.
+      this.zone({k:'ring',tide:true,x:m.x,z:m.z,r:2.6,v:13,rmax:24,d:0,
+        dmg:A.dmg,heavy:true,hit:{},fx:'water',c:0x37e7ff});
+      this.sound('stomp');this.emit('shake',{amount:.58});
+      for(const side of [-1,1]){
+        const [x,z]=this.mPt(side*dm.armX,dm.armZ);
+        this.burst('water',x,.25,z,26,8,.55,2);
+      }
+      return;
+    }
     if(k==='twinpeck'){
       // Each beat is a single contact, not a continuous damage volume.
       const second=tA>=.6;
@@ -1622,10 +1641,17 @@ export class Sim {
           q.x = z.cx + ex * t; q.z = z.cz + ez * t; }
         if (z.t >= z.d + z.life) Z.splice(i, 1);
       } else if (z.k === 'ring') {
+        if(z.tide && z.v<0 && m.broke.arms){Z.splice(i,1);continue;}
         const r = z.r + (z.t - z.d) * z.v;
         for (const q of this.players) { if (z.hit[q.id]) continue; if (Math.abs(Math.hypot(q.x - z.x, q.z - z.z) - r) < .9) { this.activeId = q.id; if (this.hurt(z.dmg, z.x, z.z, z.heavy)) z.hit[q.id] = 1; } }
         this.activeId = active;
-        if (r >= z.rmax) Z.splice(i, 1);
+        if(z.tide && z.v<0){
+          if(r<=2.6)Z.splice(i,1);
+        }else if(r>=z.rmax){
+          if(z.tide && !m.broke.arms){
+            Object.assign(z,{r:z.rmax,v:-13,t:0,d:.48,c:0xffa440,hit:{},heavy:false});
+          }else Z.splice(i,1);
+        }
       } else {
         if (!z.done) { z.done = 1;
           if (z.root) { for (const q of this.players) { if (q.state === 'dead' || Math.hypot(q.x - z.x, q.z - z.z) >= z.r) continue; this.activeId = q.id; if (this.hurt(z.dmg, z.x, z.z, z.heavy)) q.snare = z.root * (q.charm === 'antler' ? CHARM.snare : 1); } this.activeId = active; }

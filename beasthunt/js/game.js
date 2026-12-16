@@ -1,35 +1,35 @@
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh88';
-import { ComboHUD } from './combo-hud.js?v=20261216bh88';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261216bh89';
+import { ComboHUD } from './combo-hud.js?v=20261216bh89';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh88';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh89';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261216bh88';
+import { VERSION } from './net/protocol.js?v=20261216bh89';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh88';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh89';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh88';
-import { hammerSwingAt } from './hammer-timing.js?v=20261216bh88';
-import { lanceTipPair } from './lance-motion.js?v=20261216bh88';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh89';
+import { hammerSwingAt } from './hammer-timing.js?v=20261216bh89';
+import { lanceTipPair } from './lance-motion.js?v=20261216bh89';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261216bh88';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh88';
+import { GSSoundView } from './gs-sound.js?v=20261216bh89';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh89';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh88';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh89';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261216bh88';
-import { pickWeather, applyWeather } from './weather.js?v=20261216bh88';
-import { wornDye } from './dye.js?v=20261216bh88';
-import { wornTrophy } from './trophy.js?v=20261216bh88';
-import { PetSoundView } from './pet-sound.js?v=20261216bh88';
-import { PetView } from './pet-view.js?v=20261216bh88';
-import { PillarView } from './pillar-view.js?v=20261216bh88';
-import { pillarSpots } from './pillars.js?v=20261216bh88';
-import { GatherView } from './gather-view.js?v=20261216bh88';
-import { gatherSpots } from './gather.js?v=20261216bh88';
+import { ElemFx } from './elem-fx.js?v=20261216bh89';
+import { pickWeather, applyWeather } from './weather.js?v=20261216bh89';
+import { wornDye } from './dye.js?v=20261216bh89';
+import { wornTrophy } from './trophy.js?v=20261216bh89';
+import { PetSoundView } from './pet-sound.js?v=20261216bh89';
+import { PetView } from './pet-view.js?v=20261216bh89';
+import { PillarView } from './pillar-view.js?v=20261216bh89';
+import { pillarSpots } from './pillars.js?v=20261216bh89';
+import { GatherView } from './gather-view.js?v=20261216bh89';
+import { gatherSpots } from './gather.js?v=20261216bh89';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -162,6 +162,10 @@ export class Hunt {
     const zm = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
     const disc = flat(new THREE.CircleGeometry(1, 40)), ring = flat(new THREE.RingGeometry(.86, 1, 64)), edge = flat(new THREE.RingGeometry(.93, 1, 48));
     this.zonePool = [];
+    if (this.sim.q.mon === 'atlas') {
+      const wave=new THREE.Mesh(flat(new THREE.RingGeometry(.5,1,112)),zm());
+      wave.visible=false;wave.frustumCulled=false;sc.add(wave);this.tide=wave;
+    }
     if (this.sim.q.mon === 'moth') {
       const band = new THREE.Mesh(flat(new THREE.RingGeometry(.4,1,80)), zm());
       band.visible = false; band.renderOrder = 2; sc.add(band); this.umbra = band;
@@ -491,6 +495,7 @@ export class Hunt {
     if (!this.zonePool) return;
     const m = this.m, Z = m.zones || [], now = performance.now() / 1000;
     if (this.umbra) this.umbra.visible = false;
+    if (this.tide) this.tide.visible=false;
     this.zonePool.forEach((z, i) => {
       const q = Z[i]; z.d.visible = z.e.visible = z.r.visible = z.b.visible = z.sp.visible = false; if (!q) return;
       const col = q.c ?? ZONE_COL[q.k] ?? 0xff2a1a, k = clamp(q.t / Math.max(.01, q.d), 0, 1);
@@ -505,6 +510,19 @@ export class Hunt {
         return;
       }
       if (q.k === 'pupil' && m.broke.arms) return;
+      if(q.tide && this.tide){
+        // Keep both foam edges exactly 0.9 m from the damaging centreline.
+        const wave=this.tide, pos=wave.geometry.attributes.position, uv=wave.geometry.attributes.uv;
+        const r=q.r+Math.max(0,q.t-q.d)*q.v;
+        for(let j=0;j<pos.count;j++){
+          const x=uv.getX(j)-.5,y=uv.getY(j)-.5,len=Math.hypot(x,y);
+          const f=(r+(len<.375?-.9:.9))/len;
+          pos.setXYZ(j,x*f,0,-y*f);
+        }
+        pos.needsUpdate=true;wave.position.set(q.x,.29,q.z);wave.visible=true;
+        wave.material.color.setHex(col);wave.material.opacity=q.t<q.d?.38:.79;
+        return;
+      }
       if (q.k === 'ring') {
         if (q.t < q.d) return; const r = q.r + (q.t - q.d) * q.v;
         z.r.visible = true; z.r.position.set(q.x, .3, q.z); z.r.scale.set(r, 1, r); z.r.material.color.setHex(col); z.r.material.opacity = .85 * (1 - r / q.rmax * .6); return;
@@ -784,14 +802,19 @@ export class Hunt {
     // Spectating (coop): follow the watched hunter; lock-on does not steer the view.
     const watch = this.watch, p = watch || this.p, m = this.m, lk = this.in.takeLook(), view = this.view || {}, sens = (this.in.isTouch ? .0052 : .0026) * (view.sens ?? 1);
     this.cy -= lk.x * sens; this.cp = clamp(this.cp + lk.y * sens * (view.invertY ? -1 : 1), .06, 1.15);
+    const reef=this.sim?.q?.mon==='atlas';
     let dist = this.cd;
+    if(reef){
+      const fit=clamp(1/this.cam.aspect,1,2.7);
+      dist+=Math.max(0,(9.8+5*fit)*this.def.scale/1.8-dist);
+    }
     if (this.lock && !watch && m.state !== 'dead') { const dm = Math.hypot(m.x - p.x, m.z - p.z), c = this.sim.aimPart(p, this.cy, this.cp) || m; if (dm > 2.5) this.cy = turn(this.cy, Math.atan2(c.x - p.x, c.z - p.z), 3.2 * dt * (Math.abs(lk.x) > 0 ? 0 : 1)); dist += clamp(dm * .12, 0, 3.5); }
     const tk = snap ? 1 : 1 - Math.exp(-11 * dt); this.ct.x = lerp(this.ct.x, p.x, tk); this.ct.z = lerp(this.ct.z, p.z, tk);
     const fx = Math.sin(this.cy), fz = Math.cos(this.cy), ch = Math.cos(this.cp), sh = this.shake * (view.shake ?? 1); this.shake = Math.max(0, this.shake - (this.impactStop>0?0:dt) * 2.4);
     this.cam.position.set(this.ct.x - fx * dist * ch + (Math.random() - .5) * sh * .5, 1.7 + dist * Math.sin(this.cp) + (Math.random() - .5) * sh * .5, this.ct.z - fz * dist * ch);
     this.fovPunch=Math.max(0,(this.fovPunch||0)-(this.impactStop>0?0:dt)*15);
-    const fov=58-this.fovPunch;if(this.cam.fov!==fov){this.cam.fov=fov;this.cam.updateProjectionMatrix();}
-    this.cam.lookAt(this.ct.x + fx * 2.5, 1.9, this.ct.z + fz * 2.5);
+    const fov=(reef?64:58)-this.fovPunch;if(this.cam.fov!==fov){this.cam.fov=fov;this.cam.updateProjectionMatrix();}
+    this.cam.lookAt(this.ct.x + fx * 2.5, reef?3.8:1.9, this.ct.z + fz * 2.5);
     this.sun.target.position.set(p.x, 0, p.z); this.sun.position.set(p.x + 16, 30, p.z + 10);
     this.updAimMark?.();
   }
