@@ -74,3 +74,7 @@ Original art made for this game, no third-party mesh, texture or animation. Buil
 
 Original mesh, vertex colors, rig and animation made for Beast Hunt in Blender 5.3
 with `tools/monster-kit/moth.py` and the shared kit. No third-party textures or mesh.
+
+## DuneScorpion.glb (2026-12-16)
+
+Original art made for this game, no third-party mesh, texture or animation. Built headless by `tools/monster-kit/scorp.py` with Blender 5.3: metaball scorpion body (head shield, three belly plates, underside) → voxel remesh → sand and umber vertex colours → 41-bone rig (hips, chest, head, five tail bones and a sting bone, two four-bone pincers, eight three-bone legs) → rigid hard parts (spine crests, eye cluster, fangs, brow spikes, pincer fingers, leg segments, tail segments, amber venom bulb and barb) → 13 keyframed clips. A low-poly draft for the Astra hand-off; part names, clips, size and floor point are in the script header.

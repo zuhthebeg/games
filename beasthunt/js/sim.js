@@ -1,9 +1,9 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh90';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261216bh90';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh90';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh90';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh90';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh91';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261216bh91';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261216bh91';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh91';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh91';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -130,11 +130,15 @@ export const MA = {
   // round the stag: safe right against it or well away.
   roots: { w: .9, a: 1.4, r: .9, min: 0, max: 22, ang: 9, dmg: 20 },
   bloom: { w: 1.0, a: .5, r: 1.1, min: 0, max: 14, ang: 9, dmg: 24, heavy: 1 },
+  // Sand-tail Scorpion: the sting stabs far forward over its head and leaves a venom puddle,
+  // and the tail drills into the sand to open a whirlpool that drags hunters to its centre.
+  sting: { w: .85, a: .3, r: .9, min: 0, max: 10, ang: .9, dmg: 30, heavy: 1 },
+  whirl: { w: 1.0, a: .4, r: 1.0, min: 0, max: 26, ang: 9, dmg: 28, heavy: 1 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, roots: 2, bloom: 0 };
-const NEW_ATK = new Set(['highwater', 'twinpeck', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, whirl: 0, roots: 2, bloom: 0 };
+const NEW_ATK = new Set(['highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -176,6 +180,13 @@ export const GEYSER = { waves: 3, every: .55, r0: 4.5, step: 4.2, n0: 6, dn: 3, 
 // from the stag, bursting `d` s after they show; in phase 2 a second ring at R2, `gap2` later.
 export const ROOTS = { n: 7, gap: 2.4, step: .17, turn: .45, lead: .45, r: 1.35, hold: 1.6 };
 export const BLOOM = { n: 8, broken: 6, R: 5.8, R2: 10.2, r: 2.0, d: .75, gap2: .45 };
+// Sand-tail Scorpion: the sting reaches `reach` m (`reach2` in phase 2, `broken` once the barb
+// breaks) in a strip `w` m either side; an unbroken barb leaves a venom puddle of radius `pool`
+// for `life` s that deals `tick` of the strike every .6 s. The whirlpool pulls hunters within
+// `pr` m toward its centre at `pull` m/s for `d` s, then bursts within `r` m of the centre;
+// in phase 2 a second one opens `gap2` s later (on another hunter, or `side` m to the side).
+export const STING = { reach: 8.5, reach2: 10, broken: 6, w: 1.1, pool: 2.6, life: 4.5, tick: .25 };
+export const WHIRL = { pr: 5.5, pull: 3.2, d: 1.6, r: 2.4, gap2: .6, side: 7 };
 export const CAGE = { n: 10, R: 4.2, pr: 1.4, gap: 2, rise: .15, life: 1.9, boom: 1.6, max: 3 };
 export const FIST = { reach: 18, out: .6, back: .75, side: 4, r: 1.6, lag: .3 };
 export const ORBIT = { n: 4, n2: 6, w: 2.2, r0: 3.5, r1: 11.5, period: 3, r: 1.4 };
@@ -1247,6 +1258,7 @@ export class Sim {
 
   // ---------- later monsters' patterns (web … nova) ----------
   arand(i) { let h = (this.m.seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  stingReach() { const m = this.m; return m.broke.tail ? STING.broken : m.phase ? STING.reach2 : STING.reach; }
   zone(z) { const t = { x: z.x, z: z.z }; this.clampArena(t, this.R - 1); (this.m.zones ||= []).push({ t: 0, d: 0, ...z, x: t.x, z: t.z }); }
   newWind(k, wk, W, dt, p, hx, hz) {
     const m = this.m, s = this.def.scale, dm = this.def.dims;
@@ -1285,6 +1297,9 @@ export class Sim {
     else if (k === 'geyser') this.showTele('circle', m.x, m.z, 0, GEYSER.r0 * s, GEYSER.r0 * s, wk);
     else if (k === 'cage') this.showTele('circle', p.x, p.z, 0, CAGE.R, CAGE.R, wk);
     else if (k === 'roots') this.showTele('rect', hx, hz, m.yaw, ROOTS.r * 2 * s, ROOTS.gap * 3, wk * .6);
+    else if (k === 'sting') this.showTele('rect', m.x, m.z, m.yaw, STING.w * 2 * s, this.stingReach() * s, wk);
+    else if (k === 'whirl') { if (wk < .6 || !Number.isFinite(m.tx)) { const t = { x: p.x, z: p.z }; this.clampArena(t, this.R - 2); m.tx = t.x; m.tz = t.z; }
+      this.showTele('circle', m.tx, m.tz, 0, WHIRL.pr * s, WHIRL.pr * s, wk); }
     else if (k === 'fist') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('rect', hx, hz, m.yaw, FIST.r * 2, FIST.reach, wk); }
     else if (k === 'orbit') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('circle', m.x, m.z, 0, ORBIT.r1, ORBIT.r1, wk); }
   }
@@ -1351,6 +1366,18 @@ export class Sim {
         }
       }
       else if (k === 'roots') { m.rx = hx; m.rz = hz; m.ryaw = toP; this.sound('stomp'); this.hideTele(); }
+      else if (k === 'sting') { this.hideTele(); this.sound('swingH');
+        // A long, narrow stab straight ahead; an unbroken barb leaves venom where it lands.
+        const L = this.stingReach() * s, sx = Math.sin(m.yaw), sz = Math.cos(m.yaw), W = STING.w * s;
+        this.hurtPlayers(q => { const x = q.x - m.x, z = q.z - m.z, f = x * sx + z * sz; return f >= 0 && f <= L && Math.abs(x * sz - z * sx) <= W; }, A.dmg, m.x, m.z, true);
+        const tx = m.x + sx * L * .85, tz = m.z + sz * L * .85; this.burst('sand', tx, .3, tz, 18, 7, .6); this.emit('shake', { amount: .45 });
+        if (!m.broke.tail) { this.zone({ k: 'pool', x: tx, z: tz, r: STING.pool * s, d: .15, life: STING.life, dmg: A.dmg * STING.tick, tick: 0, fx: 'poison' }); this.burst('poison', tx, .4, tz, 14, 5, .6); } }
+      else if (k === 'whirl') { this.hideTele(); this.sound('stomp'); this.emit('shake', { amount: .6 }); this.burst('sand', m.x, .4, m.z, 26, 9, .7);
+        const at = [[m.tx, m.tz]];
+        if (m.phase) { // A second whirlpool: on another hunter well away from the first, else beside it.
+          const far = this.players.find(q => q.state !== 'dead' && Math.hypot(q.x - m.tx, q.z - m.tz) > WHIRL.pr * 2 * s);
+          if (far) at.push([far.x, far.z]); else { const a = Math.atan2(m.tx - m.x, m.tz - m.z) + PI / 2; at.push([m.tx + Math.sin(a) * WHIRL.side * s, m.tz + Math.cos(a) * WHIRL.side * s]); } }
+        at.forEach(([x, z], j) => this.zone({ k: 'whirl', x, z, r: WHIRL.r * s, pr: WHIRL.pr * s, pull: WHIRL.pull, d: WHIRL.d + j * WHIRL.gap2, dmg: A.dmg, heavy: true, fx: 'sand', c: 0xffc060 })); }
       else if (k === 'bloom') { this.hideTele(); this.sound('roar'); this.emit('shake', { amount: .5 }); this.burst('poison', m.x, .4, m.z, 24, 7, .6);
         // A gap opens in the ring where an antler tine used to be: fewer blooms once they break.
         const rings = m.phase ? 2 : 1, n = m.broke.head ? BLOOM.broken : BLOOM.n, a0 = this.arand(3) * TAU;
@@ -1595,6 +1622,7 @@ export class Sim {
     else if (k === 'shell') { delete m.guard; m.spin = 0; }
     else if (k === 'tongue') delete m.tl;
     else if (k === 'roots') { delete m.rx; delete m.rz; delete m.ryaw; }
+    else if (k === 'whirl') { m.tx = 0; m.tz = 0; }
     else if (k === 'roll') { m.y = 0; delete m.leg; delete m.ryaw; delete m.aims; }
     else if (k === 'chain') delete m.chain;
     else if (k === 'fan') { delete m.b0; delete m.bd; }
@@ -1611,7 +1639,15 @@ export class Sim {
   updZones(dt) {
     const m = this.m, Z = m.zones, active = this.activeId;
     for (let i = Z.length - 1; i >= 0; i--) {
-      const z = Z[i]; z.t += dt; if (z.t < z.d) continue;
+      const z = Z[i]; z.t += dt;
+      if (z.k === 'whirl' && z.t < z.d) {
+        // The sand drains toward the centre: hunters inside slide in, never past the middle.
+        for (const q of this.players) { if (q.state === 'dead') continue; const dx = z.x - q.x, dz = z.z - q.z, d = Math.hypot(dx, dz);
+          if (d > z.pr || d < .3) continue; const v = Math.min(d - .3, z.pull * dt); q.x += dx / d * v; q.z += dz / d * v; }
+        this.emit('chanceBurst', { chance: .5, args: ['sand', z.x, .2, z.z, 2, 5, .5, 0] });
+        continue;
+      }
+      if (z.t < z.d) continue;
       if (z.fx === 'poison') this.psnHit = true; else delete this.psnHit;
       if (z.k === 'umbra' || z.k === 'pupil') {
         const outer = z.k === 'umbra';

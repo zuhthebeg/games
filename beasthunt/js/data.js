@@ -391,6 +391,22 @@ MONSTERS.stag = {
   atkLabel: { bite: 'bite_antler', stomp: 'stomp_hooves', sweep: 'sweep_antler' },
 };
 
+// Sand-tail Scorpion (2026-12-16, assets/monsters/DuneScorpion.glb, tools/monster-kit/scorp.py):
+// the gatekeeper at the edge of the dunes, before the Dune Wyrm. It snaps and slams with its
+// pincers, rakes its tail round, stabs the sting far forward (the strike leaves a puddle of
+// venom) and drives the tail into the sand to open a whirlpool that drags hunters toward its
+// centre before it bursts (two at once below half health). Breaking the sting barb shortens
+// the stab and leaves no venom. Fangs (head), pincer fingers (arms) and sting (tail) break.
+MONSTERS.scorp = {
+  hp: 12000, scale: 1.2, speed: 6.4, turn: 2.3, dmg: 2.62, biome: 'dune', proj: null, actor: 'DuneScorpion', loot: 'parts', fx: 'sand',
+  dims: { h: 1.6, bw: .7, bh: .8, hz: .9, headZ: 1.25, tailLen: 1.3, tailN: 2, tailW: .45, legX: 1.3, legZ: .2, armX: 1.0, armZ: 1.7, sweepR: 4.8, projectileY: 2.6, legCoords: [[1, .4], [-1, .4], [1, -.3], [-1, -.3]] },
+  parts: { head: 1.25, body: .85, legs: .9, arms: 1.1, tail: 1.2 },
+  brk: { head: 1050, arms: 950, tail: 900, legs: 1200 },
+  atks: { bite: 2.6, stomp: 1.6, sweep: 2, charge: 1.6, sting: 2.4, whirl: 1.6 },
+  atks2: { bite: 2.2, stomp: 1.6, sweep: 2, charge: 1.8, sting: 2.8, whirl: 2.4 },
+  atkLabel: { bite: 'bite_pincer', stomp: 'stomp_claws', sweep: 'sweep_tail' },
+};
+
 // An optional coda. q22 still opens elite hunts even on a pre-moth save.
 // Tide Atlas: 11.34 m includes the lighthouse; the animal itself stays reachable.
 MONSTERS.atlas = {
@@ -454,6 +470,8 @@ export const QUESTS = Object.freeze([
   quest('q3', 'ember', 2, 4, 8650, 2.15, 1.05, 5600, 150, true),
   quest('q7', 'warrok', 3, 5, 11550, 2.55, 1.1, 7000, 200, true),
   // Chapter 4, the source: the light did not start with Warrok; it rises from deeper down.
+  // The dunes' gatekeeper (2026-12-16) waits before the Dune Wyrm.
+  quest('q27', 'scorp', 4, 5, 12000, 2.62, 1.1, 7600, 215, true),
   quest('q15', 'wyrm', 4, 5, 12500, 2.7, 1.1, 8000, 230, true),
   quest('q16', 'crab', 4, 5, 14000, 2.85, 1.1, 9000, 260, true),
   quest('q17', 'lantern', 4, 5, 16000, 3.0, 1.15, 10000, 300, true),
@@ -509,7 +527,7 @@ export function sizeRules(size) {
 export const sizeClass = (s) => !Number.isFinite(s) ? '' : s >= SIZE.king ? 'king' : s <= SIZE.mini ? 'mini' : '';
 // Every monster has its own material prefix (2026-12-13): Maw, Mutant and Pumpkinhulk used to
 // share the beasts' b/f/e, so a Maw dropped Bramble hide. They now drop m/u/h.
-export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', stag: 'j', moth: 'y', crane: 'r', atlas: 't' };
+export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', stag: 'j', moth: 'y', crane: 'r', atlas: 't', scorp: 's' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 // Coop: the third party faint leaves that hunter down to watch the others; the fourth fails the hunt.
@@ -548,7 +566,7 @@ function partLoot(q, broke, rnd, p, out, add) {
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q23: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q24: 15, q25: 15, q26: 15 });
+export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q23: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q27: 7, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q24: 15, q25: 15, q26: 15 });
 // Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
   if (q.stars) return q.stars;
@@ -589,6 +607,7 @@ export const RAW_BONUS = 1.05;
 export const ELEM_WEAK = Object.freeze({
   bramble: { fire: 1.3 },
   stag: { fire: 1.3, ice: 1.15, poison: .8 },
+  scorp: { ice: 1.3, thunder: 1.15, poison: .8 },
   weaver: { fire: 1.3, poison: .8 },
   legacy_frost: { fire: 1.3, ice: .8 },
   gale: { poison: 1.3, ice: 1.15, thunder: .8 },

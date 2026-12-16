@@ -10,6 +10,7 @@ export const TROPHIES = Object.freeze([
   { id: 'antlers', mon: 'stag', q: 'q23', shards: 300, mats: { j_horn: 2, j_hide: 2 } },
   { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
+  { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
 ]);
 export const NO_TROPHY = '';
 export const trophyById = (id) => TROPHIES.find((x) => x.id === id) || null;
@@ -99,6 +100,15 @@ const BUILD = {
       const a = (i / 7) * Math.PI * 2, x = Math.sin(a) * rx * 1.04, z = dz + Math.cos(a) * rz * 1.04, tall = i === 0 ? .075 : .04 + (i % 2) * .015;
       const c = new THREE.Mesh(new THREE.OctahedronGeometry(.014), crystal); c.scale.set(.8, tall / .028, .8); c.position.set(x, h + tall * .5, z); c.name = 'trophy-piece'; g.add(c);
     }
+  },
+  // Sand-tail sting: a scorpion tail rising from the back of the head and curling forward
+  // over it, banded sand plates ending in a glowing amber bulb and a dark barb.
+  stinger(g, [h, rx, rz, dz]) {
+    const sand = mat(0xc9a56a, { roughness: .55 }), dark = mat(0x3a2414, { roughness: .4, metalness: .2 }), amber = mat(0xffb347, { emissive: 0xff8a1a, emissiveIntensity: 1.2, roughness: .3 });
+    const pts = [[0, h - .01, dz - rz * .8], [0, h + .045, dz - rz * 1.25], [0, h + .11, dz - rz * 1.15], [0, h + .15, dz - rz * .55], [0, h + .145, dz + rz * .05]];
+    for (let i = 0; i < pts.length - 1; i++) { rod(g, pts[i], pts[i + 1], .016 - i * .0025, .014 - i * .0025, i % 2 ? dark : sand, 6); dot(g, pts[i + 1], .012 - i * .0018, dark); }
+    const bulb = dot(g, [0, h + .135, dz + rz * .2], .02, amber); bulb.scale.set(.85, .8, 1.15);
+    rod(g, [0, h + .125, dz + rz * .32], [0, h + .095, dz + rz * .5], .007, .001, dark, 5);
   },
 };
 

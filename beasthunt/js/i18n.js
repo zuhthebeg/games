@@ -555,3 +555,26 @@ Object.assign(D['zh-TW'],{
  part_head_atlas:'珊瑚角',part_arms_atlas:'前爪水晶',part_tail_atlas:'錨尾',brk_head_atlas:'珊瑚角破壞',brk_arms_atlas:'前爪水晶破壞',brk_tail_atlas:'錨尾切斷',
  n_t_hide:'海樓龜甲',n_t_fang:'海樓龜喙',n_t_horn:'海樓龜珊瑚角',n_t_blade:'海樓龜前爪水晶',n_t_tail:'海樓龜錨尾',n_t_gem:'海樓龜燈芯石'
 });
+
+// Sand-tail Scorpion (q27, 2026-12-16)
+Object.assign(D.ko,{
+ mon_scorp:'모래꼬리 전갈',m_s:'모래꼬리 전갈',qs_q27:'모래굴뱀이 사는 사막 어귀를 거대한 전갈이 지키고 있다. 집게로 물고 내려찍고, 꼬리를 휘두르며, 독침을 머리 위로 넘겨 멀리 찌른다. 찔린 자리에는 독 웅덩이가 남는다. 꼬리를 모래에 박으면 소용돌이가 열려 가운데로 끌려가는데, 가운데가 터지기 전에 걸어서 빠져나와야 한다. 독침을 부러뜨리면 찌르기가 짧아지고 독이 남지 않는다.',
+ a_sting:'독침 찌르기',a_whirl:'모래 소용돌이',
+ part_head_scorp:'독니',part_arms_scorp:'집게',part_tail_scorp:'독침',brk_head_scorp:'독니 파괴',brk_arms_scorp:'집게 파괴',brk_tail_scorp:'독침 절단',
+ n_s_hide:'모래꼬리 등판',n_s_fang:'모래꼬리 독니',n_s_horn:'모래꼬리 이마가시',n_s_blade:'모래꼬리 집게날',n_s_tail:'모래꼬리 독침',n_s_gem:'모래꼬리 호박독'
+});
+Object.assign(D.en,{
+ mon_scorp:'Sand-tail Scorpion',m_s:'Sand-tail Scorpion',qs_q27:'A giant scorpion guards the edge of the dunes where the Dune Wyrm lives. It bites and slams with its pincers, rakes its tail round and whips the sting over its head to stab far ahead, leaving a puddle of venom. When it drives its tail into the sand a whirlpool opens and drags you toward the middle: walk out before the middle bursts. Break the sting and the stab gets shorter and leaves no venom.',
+ a_sting:'Sting stab',a_whirl:'Sand whirlpool',
+ part_head_scorp:'Fangs',part_arms_scorp:'Pincers',part_tail_scorp:'Sting',brk_head_scorp:'Fangs broken',brk_arms_scorp:'Pincers broken',brk_tail_scorp:'Sting cut',
+ n_s_hide:'Sand-tail Plate',n_s_fang:'Sand-tail Fang',n_s_horn:'Sand-tail Brow Spike',n_s_blade:'Sand-tail Pincer',n_s_tail:'Sand-tail Sting',n_s_gem:'Sand-tail Amber Venom'
+});
+Object.assign(D['zh-TW'],{
+ mon_scorp:'沙尾蠍',m_s:'沙尾蠍',qs_q27:'沙穴蛇棲息的沙漠入口，由一隻巨蠍把守。牠用螯夾咬、重砸，甩尾橫掃，還會把毒針越過頭頂遠遠刺出，刺中處會留下毒池。牠把尾巴插進沙中時會出現流沙漩渦，把人拖向中心，要在中心爆開前走出去。折斷毒針後刺擊變短，也不再留下毒液。',
+ a_sting:'毒針突刺',a_whirl:'流沙漩渦',
+ part_head_scorp:'毒牙',part_arms_scorp:'螯',part_tail_scorp:'毒針',brk_head_scorp:'毒牙破壞',brk_arms_scorp:'螯破壞',brk_tail_scorp:'毒針切斷',
+ n_s_hide:'沙尾蠍背甲',n_s_fang:'沙尾蠍毒牙',n_s_horn:'沙尾蠍額刺',n_s_blade:'沙尾蠍螯刃',n_s_tail:'沙尾蠍毒針',n_s_gem:'沙尾蠍琥珀毒'
+});
+Object.assign(D.ko,{ tro_stinger:'모래꼬리 독침 장식' });
+Object.assign(D.en,{ tro_stinger:'Sand-tail sting crest' });
+Object.assign(D['zh-TW'],{ tro_stinger:'沙尾蠍毒針飾' });

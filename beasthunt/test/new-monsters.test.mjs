@@ -67,14 +67,14 @@ test('GaleWing GLB: 13 clips named for its attacks, grounded, crest/wing blades/
 });
 
 test('Dune Wyrm opens chapter 4 after Warrok; old saves keep everything and gain no free quest',()=>{
- const ids=QUESTS.map((q)=>q.id),q=Q('q15');assert.equal(ids.indexOf('q15'),ids.indexOf('q7')+1);
- assert.equal(q.mon,'wyrm');assert.equal(q.ch,4);assert.equal(questOpen(q,{}),false);assert.equal(questOpen(q,{q7:{n:1}}),true);
+ const ids=QUESTS.map((q)=>q.id),q=Q('q15');assert.equal(ids.indexOf('q15'),ids.indexOf('q7')+2,'the sand-tail scorpion (q27, 2026-12-16) stands between');
+ assert.equal(q.mon,'wyrm');assert.equal(q.ch,4);assert.equal(questOpen(q,{}),false);assert.equal(questOpen(q,{q7:{n:1},q27:{n:1}}),true);
  const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q15')>hp('q7'));assert.ok(Q('q15').shards>Q('q7').shards);
  const d=MONSTERS.wyrm;assert.equal(d.actor,'DuneWyrm');assert.equal(d.biome,'dune');assert.ok(BIOMES.dune);assert.equal(d.proj,'sand');assert.equal(PREFIX.wyrm,'d');assert.equal(QUEST_REC.q15,7);
  assert.ok(MONSTER_SUPPORTS.DuneWyrm.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^d_/);
  assert.ok(Object.keys(FORGE.raw8.mats).includes('d_blade'));assert.ok(Object.keys(UPG[7].a).includes('d_hide'));for(const k of Object.keys(d.atks))assert.ok(MA[k],k);
- // A cleared-everything save from before chapter 4 now sees q15 open (it follows Warrok), nothing else changes.
- assert.equal(questOpen(q,{q7:{n:3}},['q9','q13','q10','q11','q12','q1','q2','q3','q7']),true);
+ // A cleared-everything save from before chapter 4 now sees q27 open first, then q15, nothing else changes.
+ const old=['q9','q13','q10','q11','q12','q1','q2','q3','q7'];assert.equal(questOpen(Q('q27'),{q7:{n:3}},old),true);assert.equal(questOpen(q,{q7:{n:3}},old),false,'q15 now waits for the scorpion');assert.equal(questOpen(q,{q7:{n:3},q27:{n:1}},[...old,'q27']),true);
 });
 test('wyrm spits sand, not ice or fire',()=>{
  const s=arena('q15');const kinds=new Set();play(s,'spit',T_ATK('spit'),(s)=>{for(const p of s.projs)kinds.add(p.kind);});assert.deepEqual([...kinds],['sand']);
