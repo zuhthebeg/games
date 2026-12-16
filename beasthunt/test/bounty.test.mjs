@@ -53,3 +53,19 @@ test('every bounty text exists in all languages', () => {
   const src = fs.readFileSync(new URL('../js/i18n.js', import.meta.url), 'utf8');
   for (const k of ['bty', 'bty_fast', 'bty_topple', 'bty_weapon', 'bty_parts', 'bty_done', 'bty_paid']) assert.equal(src.split(k + ':').length - 1, 3, k);
 });
+
+test('a displayed daily stays payable after a story unlock, reload and duplicate result', () => {
+  const day = '2026-12-16', open = QUESTS.slice(0, 1), expanded = QUESTS.slice(0, 2);
+  let save = { shards: 0, mats: {} };
+  const board = B.bountyBoard;
+  const listed = board(save, day, open), b = listed.find((x) => x.kind === 'topple');
+  save = JSON.parse(JSON.stringify(save));
+  const res = { win: true, quest: b.q, time: B.BOUNTY.fast + 1, broke: {} };
+  assert.deepEqual(B.payBounties(save, day, board(save, day, expanded), res, { topples: 2 }), [b]);
+  assert.deepEqual(board(save, day, expanded), listed);
+  assert.equal(B.paidMask(save, day), 1 << b.i);
+  assert.equal(B.payBounties(save, day, board(save, day, expanded), res, { topples: 2 }).length, 0);
+  const tomorrow = '2026-12-17';
+  assert.deepEqual(board(save, tomorrow, expanded), B.dailyBounties(tomorrow, expanded));
+  assert.equal(B.paidMask(save, tomorrow), 0);
+});

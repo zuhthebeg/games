@@ -13,7 +13,7 @@ export const GS_UP = { low: .82, hit: .62, top: .32, gather: .5 };
 export const gsSwingAt = a => (a?.h0 || 0) * .62;
 export function gsClipName(p) {
   if(p.state==='guard') return 'guard';
-  if (p.state === 'atk' && (p.combo === -1 || p.cur?.charge > 0 && !p.cur?.shot)) return 'heavy';
+  if (p.state === 'atk' && (p.combo === -1 || p.cur?.finisher || p.cur?.charge > 0 && !p.cur?.shot)) return 'heavy';
   // The rising cut plays the overhead chop backwards (2026-12-14).
   if (p.state === 'atk') return p.cur?.sw === 'up' ? 'v' : ['v','h','h2','spin'].includes(p.cur?.sw) ? p.cur.sw : 'other';
   return p.state === 'idle' ? (p.moving ? 'walk' : 'idle') : Object.hasOwn(GS_STATE_SECONDS, p.state) ? p.state : 'idle';

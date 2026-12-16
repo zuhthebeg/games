@@ -1,8 +1,8 @@
 import { createBowChargeWalk, restoreBowChargeWalk, applyBowChargeWalk } from './bow-charge-walk.js?v=20261117mt1';
-import { normalRestart, restoreNormalPose, blendNormalPose } from './normal-pose.js?v=20261215bh72';
+import { normalRestart, restoreNormalPose, blendNormalPose } from './normal-pose.js?v=20261216bh73';
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { BowPose } from './bow-pose.js?v=20261215bh72';
+import { BowPose } from './bow-pose.js?v=20261216bh73';
 // Baked source markers (seconds), left-hand-local bow axes and right-hand
 // nock samples. Generated from tmp/beasthunt-mixamo-bow/clips.json.
 export const BOW_CLIPS = {"idle":{"duration":3.7666666666666666,"impact":null},"walkF":{"duration":1.2,"impact":null},"walkB":{"duration":1.4666666666666666,"impact":null},"walkL":{"duration":1.2,"impact":null},"walkR":{"duration":1.3,"impact":null},"shot":{"duration":1.0666666666666667,"impact":[0.4,0.4]},"charge":{"duration":3.066666666666667,"impact":null,"drawEnd":0.5},"release":{"duration":0.4666666666666667,"impact":[0.06666666666666667,0.1]},"roll":{"duration":1.6333333333333333,"impact":null},"drink":{"duration":3.033333333333333,"impact":null},"hit":{"duration":1.2,"impact":null},"stun":{"duration":1.6666666666666667,"impact":null},"down":{"duration":2.0,"impact":null},"dead":{"duration":2.6,"impact":null}};
@@ -31,6 +31,7 @@ export function createBowMotion(model, clips, bow, { erika = false } = {}) {
 }
 
 function bowClipName(p) {
+  if (p.state === 'roll' && p.rollShot) return 'release';
   if (p.state === 'atk') return (p.cur?.charge > 0 || p.combo === -1) ? 'release' : 'shot';
   if (p.state === 'charge') return 'charge';
   if (p.state === 'idle') return p.moving ? 'walk' : 'idle';
@@ -39,7 +40,7 @@ function bowClipName(p) {
 function bowClipTime(p, name, meta) {
   const end = meta.duration;
   if (p.state === 'idle') return ((p.moving ? (p.walk || 0) / 2.6 : (p.t || 0)) % end + end) % end;
-  if (p.state === 'atk' && p.cur) {
+  if ((p.state === 'atk' || p.state === 'roll' && p.rollShot) && p.cur) {
     const a = p.cur, t = clamp(p.t, 0, a.dur), [r0, r1] = meta.impact || [.4, .4];
     if (t <= a.h0) return r0 * (t / Math.max(a.h0, 1e-8));
     if (t <= a.h1 && a.h1 > a.h0) return r0 + (r1 - r0) * (t - a.h0) / (a.h1 - a.h0);
@@ -82,8 +83,8 @@ function updateString(b, p) {
   const palm = b.bones.RightHand.getWorldPosition(V()).add(b.bones.RightHandMiddle1.getWorldPosition(V())).multiplyScalar(.5);
   const hand = sock.worldToLocal(palm);
   const releaseAt = p.cur?.h0 ?? 0;
-  const released = p.state === 'atk' && p.t >= releaseAt;
-  const held = !released && ['idle','charge','atk'].includes(p.state);
+  const released = (p.state === 'atk' || p.state === 'roll' && p.rollShot) && p.t >= (p.rollShot?.at ?? releaseAt);
+  const held = !released && (['idle','charge','atk'].includes(p.state) || p.state==='roll' && p.rollShot);
   const nock = held ? hand : TIP_M;
   b.nockPos = nock.clone(); b.stringHeld = held;
   b.draw = held ? clamp(TIP_M.distanceTo(nock) / DRAW_FULL,0,1) : 0;
@@ -162,7 +163,7 @@ export function syncHunterBow(p, H, dt, clock = 0) {
   const z = x.clone().cross(y).normalize(); y.copy(z).cross(x).normalize();
   const world = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
   b.socket.quaternion.copy(b.bones.LeftHand.getWorldQuaternion(Q()).invert().multiply(world));
-  b.bow.visible = !UNARMED.includes(p.state);
+  b.bow.visible = !UNARMED.includes(p.state) || p.state==='roll' && !!p.rollShot;
   if (b.bow.visible) b.bow.userData.tick?.(clock);
   if (b.bow.visible) updateString(b, p);
   return true;

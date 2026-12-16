@@ -1,0 +1,47 @@
+{
+  "gs:1": {
+    "sha256": "eb4a7f111c147b20a970a5c50af12323e24600e62a34f92d26d85fa751f1df8c",
+    "hp": 24,
+    "monsterHP": 1437
+  },
+  "gs:42": {
+    "sha256": "3fde5c99b1cf3b4aad713de51daeeebdec1526d5099ee0a7dfca2e91a6fd1566",
+    "hp": 24,
+    "monsterHP": 1482
+  },
+  "gs:999": {
+    "sha256": "a9cf7019ad0f06bb5835890db84e08d18096dad82034ad8be045a13580d73d11",
+    "hp": 24,
+    "monsterHP": 1466
+  },
+  "db:1": {
+    "sha256": "ed509287c380c69e397be69a893391ce5573c3007c16ddabb98f9552d666b8f2",
+    "hp": 100,
+    "monsterHP": 1675
+  },
+  "db:42": {
+    "sha256": "90c124d9d9472b7c757810df2ea9f612808a03794180c924c2360526d381c8b6",
+    "hp": 100,
+    "monsterHP": 1704
+  },
+  "db:999": {
+    "sha256": "a2ed2649ca1b7f7236638a8a64ec5f099e7bb867f2709c04e8e1c81609936968",
+    "hp": 100,
+    "monsterHP": 1660
+  },
+  "bow:1": {
+    "sha256": "ffdd6d8c496f2226f885f75f1e62264859f0bc07157a033408daa4b37e1e592d",
+    "hp": 100,
+    "monsterHP": 1460
+  },
+  "bow:42": {
+    "sha256": "cccc1833f171c775451e6c58657dbb6303b09c214bf7758752879266cee52b1a",
+    "hp": 100,
+    "monsterHP": 1469
+  },
+  "bow:999": {
+    "sha256": "fa81a5bd346fd0c534dc0e71e3e39601a69389242943871b35b90b1360b4c560",
+    "hp": 50,
+    "monsterHP": 1416
+  }
+}

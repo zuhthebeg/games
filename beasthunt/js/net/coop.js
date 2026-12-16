@@ -2,14 +2,14 @@ import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
 import {QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261215bh72';
-import {petOf} from '../pets.js?v=20261215bh72';
+import {wornDye} from '../dye.js?v=20261216bh73';
+import {petOf} from '../pets.js?v=20261216bh73';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261215bh72';
-import {SpectatorSession} from './spectator.js?v=20261215bh72';
-import {WorkerHost} from './worker-host.js?v=20261215bh72';
+import {GuestSession} from './guest.js?v=20261216bh73';
+import {SpectatorSession} from './spectator.js?v=20261216bh73';
+import {WorkerHost} from './worker-host.js?v=20261216bh73';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261215bh72';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261216bh73';
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
@@ -234,7 +234,8 @@ export class Coop {
       const a=this.actions.get(id)?.filter(a=>a.payload.startTick<=view).at(-1)?.payload;
       const start=a&&a.startTick<=view&&a.state===p.state?a.startTick:p.startTick;
       p.t=Math.max(0,(view-start)/60);p.walk=view/60*6;p.moving=r.last&&Math.hypot(p.x-r.last.x,p.z-r.last.z)>.0001?1:0;p.inv=0;p.clv=Math.min(3,p.t/(WTYPES[p.weapon].heavy.charge||1)*3);
-      const W=WTYPES[p.weapon];p.cur=moveOf(W,a?.moveId);if(a?.moveId==='bat')p.combo=-2;else if(a?.moveId==='heavy')p.combo=-1;
+      const W=WTYPES[p.weapon];p.cur=moveOf(W,a?.moveId);if(a?.moveId==='bat')p.combo=-2;else if(a?.moveId==='heavy')p.combo=-1;else if(/^light:[0-9]+$/.test(a?.moveId||''))p.combo=Number(a.moveId.slice(6));
+      if(a?.moveId==='rollshot'&&p.state==='roll')p.rollShot={yaw:a.shotYaw,stage:3};
       if(!p.cur)p.cur=W.light[0];
       h.syncHunter(p,r.H,dt,r);r.last={x:p.x,z:p.z};rows.push({id,...p});targets.push({id,x:p.x,z:p.z,dead:p.state==='dead'});
       const ndc=new THREE.Vector3(p.x,2.6,p.z).project(h.cam);r.label.hidden=ndc.z>1||Math.abs(ndc.x)>1||Math.abs(ndc.y)>1;

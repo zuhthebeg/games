@@ -43,7 +43,7 @@ function frameAdapter(g,now){
  h.frame=Function('interpolatePose','performance','document','return function '+frameBody)(interpolatePose,{now},{hidden:false});
  return h;
 }
-export function sessionRun(dts,wallDts=dts){let now=0,g;const claims=[];const h=new HostSession({quest:LEGACY_QUESTS[1],roster:{a:{save},b:{save}},hunt:'raw',host:'a',transport:{sendState:p=>g?.receive('a',p,now),sendEvent:p=>g?.receive('a',p,now)}});g=new GuestSession({quest:LEGACY_QUESTS[1],save,hunt:'raw',host:'a',uid:'b',transport:{sendState:p=>{if(p.type==='hit')claims.push(p);h.receive('b',p,now);},sendEvent:p=>h.receive('b',p,now)}});h.initial();
+export function sessionRun(dts,wallDts=dts){let now=0,g;const claims=[];const h=new HostSession({quest:LEGACY_QUESTS[1],roster:{a:{save},b:{save}},hunt:'raw',host:'a',transport:{sendState:p=>g?.receive('a',p,now),sendEvent:p=>g?.receive('a',p,now)}});g=new GuestSession({quest:LEGACY_QUESTS[1],save,hunt:'raw',host:'a',uid:'b',transport:{sendState:p=>{if(p.type==='hit')claims.push(p);h.receive('b',p,now);},sendEvent:p=>{if(p.type==='hit')claims.push(p);h.receive('b',p,now);}}});h.initial();
  const hc=new FixedClock(),adapter=frameAdapter(g,()=>now),history=[{tick:0,m:{...h.sim.m}}],frames=[];
  for(const [index,dt] of dts.entries()){now+=wallDts[index]*1000;hc.advance(wallDts[index],()=>{h.tick();history.push({tick:h.sim.tick,m:{...h.sim.m}});});adapter.frame(dt);
  const m=adapter.G.root.position,vt=g.rep.clock.playTick,at=Math.max(0,(vt??0)-1+adapter.ticker.alpha),lo=Math.min(history.length-1,Math.floor(at)),hi=Math.min(history.length-1,lo+1),ref=interpolatePose(history[lo].m,history[hi].m,at-lo);

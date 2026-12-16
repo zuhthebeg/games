@@ -42,30 +42,35 @@ export class ElemFx {
     return biped ? { x: m.x, z: m.z, y: h * 1.05, rx: w * 2.3, ry: h * 1.3, rz: w * 1.9, yaw: m.yaw } : { x, z, y: h * .6, rx: w * 1.6, ry: h * .85, rz: l * 1.5, yaw: m.yaw };
   }
   sound(name) { if (!this.h.paused && !this.h.over && !document.hidden) sfx(name, { volume: .8 }); }
+  impact(caster, amount) {
+    const H=this.h; if(caster!==H.localId || H.reducedMotion || H.paused || H.over || document.hidden)return;
+    H.shake=Math.max(H.shake||0,Math.min(.18,amount)); H.fovPunch=Math.max(H.fovPunch||0,.55);
+  }
   proc(e) {
     const H = this.h, b = this.body(), c = COL[e.elem] || 0xffffff;
     if (e.dur > 0) this.auras.push({ elem: e.elem, grade: e.grade, left: e.dur, max: e.dur });
+    H.rings?.spawn(b.x, .10, b.z, 0x79e2db, Math.max(b.rx,b.rz)*1.35, .35);
     H.rings?.spawn(b.x, .12, b.z, c, Math.max(b.rx, b.rz) * 1.6, .55);
     H.burst(e.elem, b.x, b.y, b.z, e.grade === 3 ? 26 : 16, 7, .7, 3);
     if (e.elem === 'thunder') this.sound('skill_lightning_cast');
-    if (e.elem === 'thunder' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.skyBolt() });
+    if (e.elem === 'thunder' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.skyBolt(e.playerId) });
     if (e.elem === 'fire' && e.grade !== 3) this.sound('skill_fire_cast');
     if (e.elem === 'ice') this.sound('skill_ice_cast');
-    if (e.elem === 'fire') { if (e.grade === 3) this.meteor(e.delay); else this.ball(b.x, b.y, b.z, Math.max(b.rx, b.rz) * (e.grade === 2 ? 1.5 : 1.2), .45); }
-    if (e.elem === 'crystal' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.spikeRing() });
+    if (e.elem === 'fire') { if (e.grade === 3) this.meteor(e.delay,e.playerId); else this.ball(b.x, b.y, b.z, Math.max(b.rx, b.rz) * (e.grade === 2 ? 1.5 : 1.2), .45); }
+    if (e.elem === 'crystal' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.spikeRing(e.playerId) });
     // High plus: the big strike comes as a volley, half a second apart (the sim's timing).
     for (let i = 1; i < (e.grade === 3 ? Math.min(3, e.n | 0) : 0); i++) {
       const at = e.delay + i * .5;
-      if (e.elem === 'thunder') this.jobs.push({ at, run: () => this.skyBolt() });
-      else if (e.elem === 'fire') this.jobs.push({ at: at - .45, run: () => this.meteor(.45) });
-      else if (e.elem === 'crystal') this.jobs.push({ at, run: () => this.spikeRing() });
+      if (e.elem === 'thunder') this.jobs.push({ at, run: () => this.skyBolt(e.playerId) });
+      else if (e.elem === 'fire') this.jobs.push({ at: at - .45, run: () => this.meteor(.45,e.playerId) });
+      else if (e.elem === 'crystal') this.jobs.push({ at, run: () => this.spikeRing(e.playerId) });
     }
     if (e.elem === 'ice' && e.grade === 3) { this.shellLeft = e.dur; }
     if (e.elem === 'poison' && e.grade === 3) { this.cloudLeft = e.dur; this.cloudMax = e.dur; }
-    H.shake = Math.max(H.shake || 0, e.grade === 3 ? .6 : .25);
+    this.impact(e.playerId,e.grade === 3 ? .12 : .06);
   }
   ball(x, y, z, r, life) { const s = this.balls.find((q) => q.life <= 0) || this.balls[0]; s.o.position.set(x, y, z); s.r = r; s.life = s.max = life; s.o.visible = true; }
-  skyBolt() {
+  skyBolt(caster) {
     this.sound('skill_lightning_impact');
     const H = this.h, b = this.body(); let px = b.x, py = 46, pz = b.z;
     const n = this.bolt.length / 2;
@@ -74,21 +79,21 @@ export class ElemFx {
       for (let j = 0; j < 2; j++) { const o = this.bolt[i * 2 + j], w = j ? .28 : .9; o.position.set((px + x) / 2, (py + y) / 2, (pz + z) / 2); o.lookAt(x, y, z); o.scale.set(w, w, Math.hypot(x - px, y - py, z - pz) + .3); o.visible = true; }
       px = x; py = y; pz = z;
     }
-    this.boltLife = .38; H.ui?.flash?.();
+    this.boltLife = .38;
     H.rings?.spawn(b.x, .12, b.z, 0xffffff, 7, .5); H.rings?.spawn(b.x, .12, b.z, COL.thunder, 10, .7);
     H.burst('thunder', b.x, b.y, b.z, 30, 10, .8, 4); H.burst('spark', b.x, .3, b.z, 20, 8, .5);
-    H.shake = Math.max(H.shake || 0, 1); H.fovPunch = Math.max(H.fovPunch || 0, 2.4);
+    this.impact(caster,.15);
   }
-  meteor(delay) {
+  meteor(delay,caster) {
     this.sound('skill_meteor_cast');
-    const b = this.body(); this.met = { t: 0, d: Math.max(.2, delay), from: new THREE.Vector3(b.x + 14, 40, b.z - 10), to: new THREE.Vector3(b.x, b.y * .6, b.z) };
+    const b = this.body(); this.met = { t: 0, caster, d: Math.max(.04, delay), from: new THREE.Vector3(b.x + 14, 40, b.z - 10), to: new THREE.Vector3(b.x, b.y * .6, b.z) };
     this.rock.position.copy(this.met.from); this.rock.visible = true;
   }
-  spikeRing() {
+  spikeRing(caster) {
     const H = this.h, b = this.body(), R = Math.max(b.rx, b.rz) * 1.05, n = this.spikes.length;
     this.spikes.forEach((o, i) => { const a = i / n * TAU; o.position.set(b.x + Math.sin(a) * R, 0, b.z + Math.cos(a) * R); o.rotation.set(Math.cos(a) * -.45, 0, Math.sin(a) * .45); o.userData.h = b.ry * (1.4 + (i % 3) * .35); o.visible = true; });
     this.spikeLife = 1.4; H.burst('crystal', b.x, .5, b.z, 30, 9, .8, 6); H.rings?.spawn(b.x, .12, b.z, COL.crystal, R * 1.6, .6);
-    H.shake = Math.max(H.shake || 0, .8);
+    this.impact(caster,.12);
   }
   update(dt) {
     const H = this.h; if (!H.m) return;
@@ -117,7 +122,7 @@ export class ElemFx {
         const R = Math.max(b.rx, b.rz) * 2.2; this.ball(b.x, b.y * .5, b.z, R, .7); this.ball(b.x, b.y * .5, b.z, R * .55, .45);
         H.rings?.spawn(b.x, .12, b.z, COL.fire, R * 1.8, .8); H.rings?.spawn(b.x, .12, b.z, 0xffffff, R, .4);
         H.burst('fire', b.x, b.y, b.z, 40, 14, 1, 6); H.burst('dust', b.x, .3, b.z, 24, 9, .9);
-        H.ui?.flash?.(); H.shake = Math.max(H.shake || 0, 1.1); H.fovPunch = Math.max(H.fovPunch || 0, 2.6);
+        this.impact(M.caster,.18);
       }
     }
     for (const s of this.balls) if (s.life > 0) { s.life -= dt; const k = Math.max(0, s.life / s.max); s.o.scale.setScalar(s.r * (1.15 - k * .75)); s.o.material.opacity = .85 * k; if (s.life <= 0) s.o.visible = false; }

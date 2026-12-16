@@ -151,7 +151,12 @@ test('coop: the bat is its own wire move with its own power cap', async () => {
   const s = at('hm'); s.m.z = 3; const v = new HitClaims(); v.record(s);
   const p = { ...s.p, tier: 1 }, part = s.mParts().find(q => q.n === 'head') || s.mParts()[0];
   const raw = ATK[0] * WTYPES.hm.bat.mv1 * DMG_SCALE;
-  assert.equal(v.validate(p.id, { seq: 0, hostTick: s.tick, actionTick: s.tick, moveId: 'bat', part: part.n, raw }, p, s).ok, true);
+  const start=s.tick;
+  assert.equal(v.observeAction(p.id,{id:p.id,state:'charge',moveId:'spin',startTick:start},1,p,s),true);
+  s.tick+=180;const released=s.tick;
+  assert.equal(v.observeAction(p.id,{id:p.id,state:'atk',moveId:'bat',startTick:released},2,p,s),true);
+  s.tick+=25;v.record(s);
+  assert.equal(v.validate(p.id, { seq: 0, hostTick: s.tick, actionTick: released, moveId: 'bat', part: part.n, raw }, p, s).ok, true);
   assert.equal(v.validate(p.id, { seq: 1, hostTick: s.tick, actionTick: s.tick, moveId: 'heavy', part: part.n, raw }, p, s).reason, 'raw');
 });
 
