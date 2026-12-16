@@ -2,14 +2,15 @@ import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
 import {QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261216bh75';
-import {petOf} from '../pets.js?v=20261216bh75';
+import {wornDye} from '../dye.js?v=20261216bh76';
+import {profileTrophy} from '../trophy.js?v=20261216bh76';
+import {petOf} from '../pets.js?v=20261216bh76';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261216bh75';
-import {SpectatorSession} from './spectator.js?v=20261216bh75';
-import {WorkerHost} from './worker-host.js?v=20261216bh75';
+import {GuestSession} from './guest.js?v=20261216bh76';
+import {SpectatorSession} from './spectator.js?v=20261216bh76';
+import {WorkerHost} from './worker-host.js?v=20261216bh76';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261216bh75';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261216bh76';
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
@@ -33,7 +34,7 @@ export class Coop {
       onGameEvent:(type,e)=>{if(type==='event')this.event(e);}}));
     this.timer=setInterval(()=>this.service(),200);
   }
-  profile(){return {v:VERSION,watch:this.watch,acc:this.accepted,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0,...this.petLoadout()}};}
+  profile(){return {v:VERSION,watch:this.watch,acc:this.accepted,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,tro:{on:typeof this.save.tro?.on==='string'?this.save.tro.on:''},wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0,...this.petLoadout()}};}
   // The equipped pet goes along (2026-12-15); only an unlocked one, with its experience.
   petLoadout(){const p=petOf(this.save);return p?{pet:p.kind,pets:{[p.kind]:this.save.pets?.[p.kind]|0}}:{};}
   status(key){this.lobby._setStatus(t(key));}
@@ -228,7 +229,7 @@ export class Coop {
       if(!this.roster.players.some(p=>p.user===id))continue;
       const p=b.sample(view);if(!p)continue;
       let r=this.remotes.get(id);
-      if(!r){const s=this.plan.roster[id].save,H=buildHunter(s.weapon,weaponLook(s,s.weapon),s.armor,wornDye(s));h.scene.add(H.root);
+      if(!r){const s=this.plan.roster[id].save,H=buildHunter(s.weapon,weaponLook(s,s.weapon),s.armor,wornDye(s),profileTrophy(s));h.scene.add(H.root);
         const label=document.createElement('span');label.className='hunter-name';label.textContent=this.plan.roster[id].name;document.getElementById('names').append(label);
         r={H,label};this.remotes.set(id,r);}
       const a=this.actions.get(id)?.filter(a=>a.payload.startTick<=view).at(-1)?.payload;

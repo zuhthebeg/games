@@ -1,7 +1,7 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh75';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh75';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh75';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261216bh76';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh76';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261216bh76';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -121,11 +121,16 @@ export const MA = {
   eclipse: { w: 1.15, a: 1.85, r: .90, min: 0, max: 32, ang: 9, dmg: 25, heavy: 1 },
   shuttle: { w: .95, a: 1.35, r: .8, min: 3, max: 28, ang: 1.4, dmg: 21, heavy: 1 },
   orbit: { w: 1.0, a: 3.0, r: 1.0, min: 0, max: 16, ang: 9, dmg: 22, heavy: 1 },
+  // Mossback Stag: thorny roots running through the ground toward a hunter (each spike turns
+  // a little toward them, a hit roots them in place), and a ring of moss flowers that bursts
+  // round the stag: safe right against it or well away.
+  roots: { w: .9, a: 1.4, r: .9, min: 0, max: 22, ang: 9, dmg: 20 },
+  bloom: { w: 1.0, a: .5, r: 1.1, min: 0, max: 14, ang: 9, dmg: 24, heavy: 1 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7 };
-const NEW_ATK = new Set(['web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, roots: 2, bloom: 0 };
+const NEW_ATK = new Set(['roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -161,6 +166,12 @@ export const GEYSER = { waves: 3, every: .55, r0: 4.5, step: 4.2, n0: 6, dn: 3, 
 // hitting within `r` once each way; in phase 2 the other fist follows `lag` s later at the next
 // hunter. Orbit: `n` shards (`n2` in phase 2) wheel at `w` rad/s, their radius swinging from r0
 // out to r1 and back every `period` s, each hitting a hunter within `r` once.
+// Mossback Stag: `n` root spikes `gap` m apart, one every `step` s, each turning at most
+// `turn` rad toward its hunter, bursting `lead` s after it shows; a hit slows that hunter for
+// `hold` s. The flower ring: `n` blooms (`broken` once the antlers break) of radius r at R
+// from the stag, bursting `d` s after they show; in phase 2 a second ring at R2, `gap2` later.
+export const ROOTS = { n: 7, gap: 2.4, step: .17, turn: .45, lead: .45, r: 1.35, hold: 1.6 };
+export const BLOOM = { n: 8, broken: 6, R: 5.8, R2: 10.2, r: 2.0, d: .75, gap2: .45 };
 export const CAGE = { n: 10, R: 4.2, pr: 1.4, gap: 2, rise: .15, life: 1.9, boom: 1.6, max: 3 };
 export const FIST = { reach: 18, out: .6, back: .75, side: 4, r: 1.6, lag: .3 };
 export const ORBIT = { n: 4, n2: 6, w: 2.2, r0: 3.5, r1: 11.5, period: 3, r: 1.4 };
@@ -1183,6 +1194,7 @@ export class Sim {
     else if (k === 'fan') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('breath', hx, hz, m.yaw, FAN.len, FAN.len, wk); }
     else if (k === 'geyser') this.showTele('circle', m.x, m.z, 0, GEYSER.r0 * s, GEYSER.r0 * s, wk);
     else if (k === 'cage') this.showTele('circle', p.x, p.z, 0, CAGE.R, CAGE.R, wk);
+    else if (k === 'roots') this.showTele('rect', hx, hz, m.yaw, ROOTS.r * 2 * s, ROOTS.gap * 3, wk * .6);
     else if (k === 'fist') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('rect', hx, hz, m.yaw, FIST.r * 2, FIST.reach, wk); }
     else if (k === 'orbit') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('circle', m.x, m.z, 0, ORBIT.r1, ORBIT.r1, wk); }
   }
@@ -1219,6 +1231,13 @@ export class Sim {
           }
         }
       }
+      else if (k === 'roots') { m.rx = hx; m.rz = hz; m.ryaw = toP; this.sound('stomp'); this.hideTele(); }
+      else if (k === 'bloom') { this.hideTele(); this.sound('roar'); this.emit('shake', { amount: .5 }); this.burst('poison', m.x, .4, m.z, 24, 7, .6);
+        // A gap opens in the ring where an antler tine used to be: fewer blooms once they break.
+        const rings = m.phase ? 2 : 1, n = m.broke.head ? BLOOM.broken : BLOOM.n, a0 = this.arand(3) * TAU;
+        for (let j = 0; j < rings; j++) { const R = (j ? BLOOM.R2 : BLOOM.R) * s;
+          for (let i = 0; i < n; i++) { const a = a0 + (i + j * .5) / n * TAU;
+            this.zone({ k: 'bloom', x: m.x + Math.sin(a) * R, z: m.z + Math.cos(a) * R, r: BLOOM.r * s, d: BLOOM.d + j * BLOOM.gap2, dmg: A.dmg, heavy: true, fx: 'poison', c: 0xb8ff6a }); } } }
       else if (k === 'web') { for (const o of [-.24, 0, .24]) this.spawnProj(hx, hz, toP + o, 22, .8, A.dmg, false, 'web'); this.sound('swing'); this.hideTele(); }
       else if (k === 'pool') { this.zone({ k: 'pool', x: m.tx, z: m.tz, sx: hx, sz: hz, r: 3.2 * s, d: A.a, life: 5, dmg: A.dmg, tick: 0, fx: 'poison' }); this.sound('swing'); this.hideTele(); }
       else if (k === 'hop') { const t = { x: m.tx, z: m.tz }; this.clampArena(t, R_ARENA - 3); m.tx = t.x; m.tz = t.z; m.yaw = Math.atan2(m.tx - m.x, m.tz - m.z); this.sound('swingH'); }
@@ -1339,6 +1358,15 @@ export class Sim {
       this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < dm.bw * 1.15 * s + .6, A.dmg, m.x, m.z, true, true);
       this.emit('chanceBurst', { chance: .6, args: ['thunder', m.x, .3, m.z, 1, 3, .35, 0] });
     }
+    else if (k === 'roots') {
+      // Each spike steps on from the last, turning a little toward the hunter it chases.
+      while (m.fired < ROOTS.n && tA >= m.fired * ROOTS.step) {
+        m.fired++; const want = Math.atan2(p.x - m.rx, p.z - m.rz), d = angDiff(want, m.ryaw);
+        m.ryaw += Math.max(-ROOTS.turn, Math.min(ROOTS.turn, d)); m.rx += Math.sin(m.ryaw) * ROOTS.gap; m.rz += Math.cos(m.ryaw) * ROOTS.gap;
+        this.zone({ k: 'spike', x: m.rx, z: m.rz, r: ROOTS.r * s, d: ROOTS.lead, dmg: A.dmg, heavy: false, root: ROOTS.hold, fx: 'poison', c: 0x7bd34a, sc: 0x6b4a2a, se: 0x2f6a10 });
+        if (m.fired % 2) this.sound('stomp');
+      }
+    }
     else if (k === 'stampede') {
       // Three slams: each turns to the target, hits round the front feet and sends a spike line.
       if (m.fired < 3 && tA >= m.fired * A.a / 3) {
@@ -1447,6 +1475,7 @@ export class Sim {
     else if (k === 'burrow') { delete m.under; m.y = 0; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 4.2 * s, A.dmg, m.x, m.z, true); this.burst('sand', m.x, .4, m.z, 44, 12, .9); this.sound('stomp'); this.emit('shake', { amount: 1 }); }
     else if (k === 'shell') { delete m.guard; m.spin = 0; }
     else if (k === 'tongue') delete m.tl;
+    else if (k === 'roots') { delete m.rx; delete m.rz; delete m.ryaw; }
     else if (k === 'roll') { m.y = 0; delete m.leg; delete m.ryaw; delete m.aims; }
     else if (k === 'chain') delete m.chain;
     else if (k === 'fan') { delete m.b0; delete m.bd; }
@@ -1499,7 +1528,10 @@ export class Sim {
         this.activeId = active;
         if (r >= z.rmax) Z.splice(i, 1);
       } else {
-        if (!z.done) { z.done = 1; this.hurtPlayers(q => Math.hypot(q.x - z.x, q.z - z.z) < z.r, z.dmg, z.x, z.z, z.heavy); this.burst(z.fx, z.x, .4, z.z, 16, 7, .6); this.sound('stomp'); this.emit('shake', { amount: .35 }); }
+        if (!z.done) { z.done = 1;
+          if (z.root) { for (const q of this.players) { if (q.state === 'dead' || Math.hypot(q.x - z.x, q.z - z.z) >= z.r) continue; this.activeId = q.id; if (this.hurt(z.dmg, z.x, z.z, z.heavy)) q.snare = z.root; } this.activeId = active; }
+          else this.hurtPlayers(q => Math.hypot(q.x - z.x, q.z - z.z) < z.r, z.dmg, z.x, z.z, z.heavy);
+          this.burst(z.fx, z.x, .4, z.z, 16, 7, .6); this.sound('stomp'); this.emit('shake', { amount: z.root ? .15 : .35 }); }
         if (z.t >= z.d + (z.k === 'spike' ? .8 : .35)) Z.splice(i, 1);
       }
     }

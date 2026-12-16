@@ -1,0 +1,112 @@
+// Hunt trophies (2026-12-16): head pieces the hunter makes at the forge from a beaten
+// monster's parts and wears on Maria, Erika and Arissa (not the lance hunter, like the scarf).
+// Each one costs that monster's materials once; after that it can be worn or taken off
+// freely. View only: no sim data. Co-op partners see each other's trophy through the lobby
+// profile, the same way as the scarf colour.
+import * as THREE from 'three';
+
+export const TROPHIES = Object.freeze([
+  { id: 'tusks', mon: 'bramble', q: 'q9', shards: 200, mats: { b_horn: 1, b_fang: 3 } },
+  { id: 'antlers', mon: 'stag', q: 'q23', shards: 300, mats: { j_horn: 2, j_hide: 2 } },
+  { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
+  { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
+]);
+export const NO_TROPHY = '';
+export const trophyById = (id) => TROPHIES.find((x) => x.id === id) || null;
+// The pieces a save owns, and the one it wears ('' for none, or one it no longer owns).
+export const ownedTrophies = (save) => (Array.isArray(save?.tro?.own) ? save.tro.own : []).filter((id) => trophyById(id));
+export function wornTrophy(save) {
+  const id = save?.tro?.on;
+  return id && trophyById(id) && (save.tro.own || []).includes(id) ? id : NO_TROPHY;
+}
+// A remote profile only sends the id it wears.
+export const profileTrophy = (s) => (typeof s?.tro?.on === 'string' && trophyById(s.tro.on) ? s.tro.on : NO_TROPHY);
+export const trophyOpen = (tr, clears) => !!clears?.[tr.q];
+export function canMakeTrophy(save, tr) {
+  return !!tr && !ownedTrophies(save).includes(tr.id) && trophyOpen(tr, save.clears) && (save.shards | 0) >= tr.shards
+    && Object.entries(tr.mats).every(([k, n]) => (save.mats?.[k] || 0) >= n);
+}
+// Pays and wears it. Returns false (and changes nothing) when it can't be made.
+export function makeTrophy(save, id) {
+  const tr = trophyById(id); if (!canMakeTrophy(save, tr)) return false;
+  save.shards -= tr.shards; for (const [k, n] of Object.entries(tr.mats)) save.mats[k] -= n;
+  save.tro = { own: [...ownedTrophies(save), tr.id], on: tr.id };
+  return true;
+}
+export function wearTrophy(save, id) {
+  if (id !== NO_TROPHY && !ownedTrophies(save).includes(id)) return false;
+  save.tro = { own: ownedTrophies(save), on: id }; return true;
+}
+
+// ---------- view ----------
+// Head ring per skin, in the hunter model's units: [height above the head bone, radius x, radius z, forward].
+const FIT = { maria: [.105, .098, .112, 0], erika: [.088, .1, .128, .012], arissa: [.1, .082, .112, .04] };
+const bonesOf = (model) => { const b = {}; model.traverse((o) => { if (o.isBone) b[o.name.replace('mixamorig:', '').replace('mixamorig', '')] = o; }); return b; };
+function headFrame(model, bone) {
+  const g = new THREE.Group(); g.name = 'hunter-trophy';
+  const mq = model.getWorldQuaternion(new THREE.Quaternion()), bq = bone.getWorldQuaternion(new THREE.Quaternion());
+  g.quaternion.copy(bq.invert().multiply(mq));
+  g.scale.setScalar(model.getWorldScale(new THREE.Vector3()).x / bone.getWorldScale(new THREE.Vector3()).x);
+  bone.add(g); return g;
+}
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .6, metalness: .1, flatShading: true, ...o });
+// A tapered rod from a to b (model units).
+function rod(g, a, b, r0, r1, m, sides = 5) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), len = d.length();
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, sides), m);
+  mesh.position.copy(A).addScaledVector(d, .5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  mesh.castShadow = true; mesh.name = 'trophy-piece'; g.add(mesh); return mesh;
+}
+function dot(g, p, r, m) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); s.position.set(...p); s.name = 'trophy-piece'; g.add(s); return s; }
+
+const BUILD = {
+  // Two bramble-boar tusks curling up at the temples from a leather band.
+  tusks(g, [h, rx, rz, dz]) {
+    const band = mat(0x5a3a22, { roughness: .9 }), ivory = mat(0xe9dcc0, { roughness: .45 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .012, 5, 28), band); ring.rotation.x = Math.PI / 2; ring.scale.set(rx * 1.02, rz * 1.02, 1); ring.position.set(0, h - .02, dz); g.add(ring);
+    for (const s of [-1, 1]) {
+      const x = s * rx * .82, z = dz + rz * .45;
+      rod(g, [x, h - .02, z], [x + s * .03, h + .04, z + .025], .016, .011, ivory);
+      rod(g, [x + s * .03, h + .04, z + .025], [x + s * .02, h + .085, z - .005], .011, .002, ivory);
+    }
+  },
+  // Mossback antlers: two small branching racks with moss and glowing flowers.
+  antlers(g, [h, rx, rz, dz]) {
+    const bone = mat(0xcbb48a, { roughness: .7 }), moss = mat(0x4f7a2a, { roughness: 1 }), flower = mat(0xe8ffd0, { emissive: 0x9cff6a, emissiveIntensity: 1.1 });
+    for (const s of [-1, 1]) {
+      const b0 = [s * rx * .55, h - .01, dz + rz * .15], b1 = [s * rx * 1.05, h + .07, dz - rz * .05], b2 = [s * rx * 1.45, h + .15, dz - rz * .35];
+      rod(g, b0, b1, .009, .007, bone); rod(g, b1, b2, .007, .003, bone);
+      rod(g, b1, [s * rx * 1.0, h + .13, dz + rz * .2], .005, .002, bone);
+      rod(g, [s * rx * 1.25, h + .11, dz - rz * .2], [s * rx * 1.35, h + .19, dz - rz * .1], .004, .0015, bone);
+      dot(g, [s * rx * .95, h + .065, dz - rz * .02], .013, moss); dot(g, [s * rx * 1.0, h + .08, dz], .007, flower);
+      dot(g, [s * rx * 1.38, h + .15, dz - rz * .3], .005, flower);
+    }
+  },
+  // A storm-wing plume rising at the back of the head, three bladed feathers.
+  plume(g, [h, rx, rz, dz]) {
+    const steel = mat(0x8fd8ff, { metalness: .5, roughness: .35, emissive: 0x1a4a6a }), clasp = mat(0xd9b24a, { metalness: .7, roughness: .3 });
+    dot(g, [0, h, dz - rz * .85], .014, clasp);
+    for (const [ax, len] of [[-.35, .1], [0, .14], [.35, .1]]) {
+      const f = rod(g, [0, h, dz - rz * .85], [Math.sin(ax) * len * .5, h + len, dz - rz * .85 - len * .55], .012, .001, steel, 4);
+      f.scale.z = .3;
+    }
+  },
+  // The Crystal Reaper's crown: a ring of violet shards.
+  crown(g, [h, rx, rz, dz]) {
+    const gold = mat(0xc9a24a, { metalness: .75, roughness: .3 }), crystal = mat(0xb48cff, { emissive: 0x6b3ad6, emissiveIntensity: .9, roughness: .2, transparent: true, opacity: .92 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .01, 5, 30), gold); ring.rotation.x = Math.PI / 2; ring.scale.set(rx * 1.04, rz * 1.04, 1); ring.position.set(0, h, dz); g.add(ring);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2, x = Math.sin(a) * rx * 1.04, z = dz + Math.cos(a) * rz * 1.04, tall = i === 0 ? .075 : .04 + (i % 2) * .015;
+      const c = new THREE.Mesh(new THREE.OctahedronGeometry(.014), crystal); c.scale.set(.8, tall / .028, .8); c.position.set(x, h + tall * .5, z); c.name = 'trophy-piece'; g.add(c);
+    }
+  },
+};
+
+export function attachTrophy(model, skin, id) {
+  const fit = FIT[skin], build = BUILD[id], head = bonesOf(model).Head;
+  if (!fit || !build || !head) return null;
+  model.updateMatrixWorld(true);
+  const g = headFrame(model, head); build(g, fit);
+  model.userData.trophy = { group: g, id };
+  return g;
+}

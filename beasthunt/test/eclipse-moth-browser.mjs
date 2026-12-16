@@ -11,7 +11,7 @@ try {
  p.on('response',r=>{if(r.url().includes('EclipseMoth.glb'))console.log('GLB',r.status())});
  await p.addInitScript(clears=>{if (!localStorage.beasthunt_save_v1) localStorage.beasthunt_save_v1=JSON.stringify({v:1,weapon:'gs',w:{gs:15,db:15,bow:15,ln:15,hm:15},armor:15,open:[],clears,mats:{},shards:0})},Object.fromEntries(QUESTS.slice(0,-1).map(q=>[q.id,{n:1,best:61}])));
  await p.goto(base+'?lowfx=1',{waitUntil:'domcontentloaded'});
- await p.tap('#title');await p.waitForSelector('#quests .sel[data-q=q23]');
+ await p.tap('#title');await p.waitForSelector('#quests .sel[data-q=q24]');
  assert.equal(await p.locator('#heroName').textContent(),'월식나방');
  await p.tap('#depart');
  await p.waitForFunction(()=>window.__bh?.hunt?.G?.status==='ready'&&__bh.input.enabled);
@@ -31,7 +31,7 @@ try {
    return poses;
  });
  assert.deepEqual(result,[['eclipse',true,1],['pupil',true],[true,false],['shuttle',false,13]]);
- await p.evaluate(()=>{const z=__bh.save;z.clears.q23={n:1,best:91};z.mats={y_tail:2,y_blade:2,y_gem:1};localStorage.beasthunt_save_v1=JSON.stringify(z)});
+ await p.evaluate(()=>{const z=__bh.save;z.clears.q24={n:1,best:91};z.mats={y_tail:2,y_blade:2,y_gem:1};localStorage.beasthunt_save_v1=JSON.stringify(z)});
  await p.reload({waitUntil:'domcontentloaded'});await p.tap('#tabForge');await p.tap('[data-fk=armor]');
  await p.tap('[data-weave=moon]');await p.waitForSelector('[data-dye=eclipse].on');
  assert.deepEqual(await p.evaluate(()=>{const s=JSON.parse(localStorage.beasthunt_save_v1);return [s.dye,s.moonSilk,s.mats.y_blade,s.mats.y_tail,s.mats.y_gem]}),['eclipse',true,0,0,0]);

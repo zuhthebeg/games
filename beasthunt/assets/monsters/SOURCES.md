@@ -65,3 +65,12 @@ Original art made for this game, no third-party mesh, texture or animation. Buil
 ## PrismColossus.glb (2026-12-14)
 
 Original art made for this game, no third-party mesh, texture or animation. Built headless by `tools/monster-kit/golem.py` with Blender 5.3: upright faceted stone biped (decimated, flat shaded, dark grooved stone vertex colours) with violet and pale crystal growths, a glowing heart crystal and three floating orbs → 21-bone rig (hips, spine, chest, head, two four-bone arms with scalable hands, two three-bone legs, three orbs) → crown crystals, knuckle crystals and back cluster, named `BRK_<part>_<stub|tip>` → 13 clips (idle, walk, run, swipe, smash, spin, cage, fist, orbit, roar, flinch, topple, dead). Floor supports from `test/monster-floor-calibrate.mjs PrismColossus` over all meshes.
+
+## MossStag.glb (2026-12-16)
+
+Original art made for this game, no third-party mesh, texture or animation. Built headless by `tools/monster-kit/stag.py` with Blender 5.3: metaball deer body with a long neck, slim legs and a short tail → voxel remesh → bark-brown and moss-green vertex colours → 18-bone rig (hips, chest, neck, head, two tail bones, two three-bone front legs, two three-bone hind legs) → mossy antler tines with flower buds, bark plates on the forelegs and the tail tuft, named `BRK_<part>_<stub|tip>` → 14 clips (idle, walk, run, swipe, smash, spin, rush, leap, roots, bloom, roar, flinch, topple, dead). Floor supports from `test/monster-floor-calibrate.mjs MossStag` over all meshes.
+
+## EclipseMoth.glb (2026-12-16)
+
+Original mesh, vertex colors, rig and animation made for Beast Hunt in Blender 5.3
+with `tools/monster-kit/moth.py` and the shared kit. No third-party textures or mesh.

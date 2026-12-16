@@ -375,6 +375,28 @@ Object.assign(D['zh-TW'], { t_golem: '水晶巨像', look_15: '第三盞燈與�
   a_bite_backhand: '反手揮擊', a_stomp_fists: '雙拳重擊', a_sweep_arms: '雙臂旋轉', a_cage: '水晶牢籠', a_fist: '火箭拳', a_orbit: '水晶環繞',
   n_o_hide: '巨像水晶岩', n_o_fang: '巨像心晶碎片', n_o_horn: '巨像冠晶', n_o_blade: '巨像水晶拳', n_o_tail: '巨像背晶',
   part_head_golem: '冠晶', part_arms_golem: '水晶拳', part_tail_golem: '背晶', brk_head_golem: '冠晶破壞', brk_arms_golem: '水晶拳破壞', brk_tail_golem: '背晶破壞' });
+// Mossback Stag (q23) and hunt trophies (2026-12-16)
+Object.assign(D.ko, { mon_stag: '이끼뿔 사슴', m_j: '이끼뿔 사슴',
+  qs_q23: '가시엄니가 날뛰는 숲 깊은 곳에 오래된 수호자가 있다. 이끼와 빛나는 꽃이 자란 뿔을 낮추고 돌진하고, 사냥꾼에게 뛰어들며, 땅속으로 가시 뿌리를 보내 쫓아온다. 뿌리에 맞으면 잠깐 발이 묶인다. 앞발을 들어 올리면 주위에 이끼꽃 고리가 터지는데, 사슴에게 바짝 붙거나 멀리 떨어져야 안전하다. 뿔을 부러뜨리면 꽃 고리에 틈이 생긴다.',
+  a_bite_antler: '뿔 들이받기', a_stomp_hooves: '앞발 내리찍기', a_sweep_antler: '뿔 휘두르기', a_roots: '쫓아오는 가시 뿌리', a_bloom: '이끼꽃 고리',
+  n_j_hide: '이끼뿔 털가죽', n_j_fang: '이끼뿔 송곳니', n_j_horn: '이끼뿔 뿔가지', n_j_blade: '이끼뿔 나무껍질 정강이', n_j_tail: '이끼뿔 흰 꼬리털',
+  part_head_stag: '뿔', part_arms_stag: '나무껍질 정강이', part_tail_stag: '꼬리털', brk_head_stag: '뿔 파괴', brk_arms_stag: '나무껍질 정강이 파괴', brk_tail_stag: '꼬리털 파괴',
+  tro: '사냥 트로피', tro_none: '없음', tro_make: '만들기', tro_wear: '쓰기', tro_off: '벗기', tro_lock: '{m}을(를) 잡으면 열려요', tro_hint: '이긴 몬스터의 소재로 한 번 만들면 언제든 바꿔 쓸 수 있어요. 협동 동료에게도 보여요.', tro_lance: '랜스 사냥꾼은 트로피를 쓰지 않아요.',
+  tro_tusks: '가시엄니 엄니 머리띠', tro_antlers: '이끼뿔 관', tro_plume: '폭풍깃 장식', tro_crown: '수정낫 왕관' });
+Object.assign(D.en, { mon_stag: 'Mossback Stag', m_j: 'Mossback Stag',
+  qs_q23: 'Deep in the wood where the bramble boar runs wild lives an old guardian. It lowers antlers grown with moss and glowing flowers and charges, bounds onto hunters, and sends thorny roots through the ground after them; a root that hits holds you in place for a moment. When it rears, a ring of moss flowers bursts around it: stay right against it or well away. Break its antlers and the ring opens up.',
+  a_bite_antler: 'Antler butt', a_stomp_hooves: 'Hoof slam', a_sweep_antler: 'Antler sweep', a_roots: 'Chasing thorn roots', a_bloom: 'Moss flower ring',
+  n_j_hide: 'Mossback Hide', n_j_fang: 'Mossback Tooth', n_j_horn: 'Mossback Tine', n_j_blade: 'Mossback Bark Greave', n_j_tail: 'Mossback Tail Tuft',
+  part_head_stag: 'Antlers', part_arms_stag: 'Bark greaves', part_tail_stag: 'Tail tuft', brk_head_stag: 'Antlers Broken', brk_arms_stag: 'Bark Greaves Broken', brk_tail_stag: 'Tail Tuft Broken',
+  tro: 'Hunt trophy', tro_none: 'None', tro_make: 'Make', tro_wear: 'Wear', tro_off: 'Take off', tro_lock: 'Opens after you beat the {m}', tro_hint: 'Make one once from a beaten monster\'s parts, then swap any time. Co-op partners see it too.', tro_lance: 'The lance hunter does not wear trophies.',
+  tro_tusks: 'Bramble tusk band', tro_antlers: 'Mossback antlers', tro_plume: 'Storm plume', tro_crown: 'Reaper crown' });
+Object.assign(D['zh-TW'], { mon_stag: '苔角鹿', m_j: '苔角鹿',
+  qs_q23: '荊牙橫行的森林深處住著一位古老的守護者。牠低下長滿青苔與發光花朵的鹿角衝鋒、撲向獵人，還會讓帶刺的樹根從地下追來，被根刺中會被短暫定住。牠抬起前腳時，周圍會爆開一圈苔花，只有緊貼牠或遠離才安全。折斷鹿角後花圈會出現缺口。',
+  a_bite_antler: '鹿角頂撞', a_stomp_hooves: '前蹄重踏', a_sweep_antler: '鹿角橫掃', a_roots: '追擊刺根', a_bloom: '苔花環',
+  n_j_hide: '苔角鹿毛皮', n_j_fang: '苔角鹿牙', n_j_horn: '苔角鹿角枝', n_j_blade: '苔角鹿樹皮脛甲', n_j_tail: '苔角鹿白尾毛',
+  part_head_stag: '鹿角', part_arms_stag: '樹皮脛甲', part_tail_stag: '尾毛', brk_head_stag: '鹿角破壞', brk_arms_stag: '樹皮脛甲破壞', brk_tail_stag: '尾毛破壞',
+  tro: '狩獵戰利品', tro_none: '無', tro_make: '製作', tro_wear: '戴上', tro_off: '取下', tro_lock: '擊敗{m}後開放', tro_hint: '用擊敗魔物的素材製作一次後即可隨時更換，協力隊友也看得到。', tro_lance: '長槍獵人不戴戰利品。',
+  tro_tusks: '荊牙獠牙頭帶', tro_antlers: '苔角之冠', tro_plume: '風暴羽飾', tro_crown: '晶鐮魔王冠' });
 // Hub tabs and bag (2026-12-15)
 Object.assign(D.ko, { tab_pet: '펫', tab_bag: '가방', bag_other: '기타', bag_empty: '아직 모은 소재가 없어요. 사냥에서 이기면 소재를 얻어요.', bag_note: '소재는 대장간에서 무기·방어구를 만들고 강화하는 데 써요.', pr_tab: '탭 전환' });
 Object.assign(D.en, { tab_pet: 'Pets', tab_bag: 'Bag', bag_other: 'Other', bag_empty: 'No materials yet. Win a hunt to collect some.', bag_note: 'Materials are spent at the forge to craft and upgrade gear.', pr_tab: 'Tabs' });
@@ -450,19 +472,19 @@ Object.assign(D['zh-TW'], { pet: '寵物', pet_reaper: '晶鐮幼崽', pet_lante
 
 // The crystal cavern after the Colossus.
 Object.assign(D.ko, {
-  mon_moth:'월식나방', m_y:'월식나방', qs_q23:'수정 거상의 가슴이 갈라진 밤, 천장에 매달린 고치들이 빛을 삼켰다. 날개에 달이 뜨면 고리 안에 서 있다가 바깥으로 빠져라. 눈무늬를 깨면 두 번째 폭발은 없다.',
+  mon_moth:'월식나방', m_y:'월식나방', qs_q24:'수정 거상의 가슴이 갈라진 밤, 천장에 매달린 고치들이 빛을 삼켰다. 날개에 달이 뜨면 고리 안에 서 있다가 바깥으로 빠져라. 눈무늬를 깨면 두 번째 폭발은 없다.',
   a_moth_fang:'턱낫', a_moth_slam:'비늘가루 찍기', a_moth_veil:'날개 휘돌기', a_eclipse:'월식', a_shuttle:'교차 비단실',
   n_y_hide:'월식나방 비늘가루',n_y_fang:'월식나방 턱낫',n_y_horn:'월식나방 빗살더듬이',n_y_blade:'월식나방 달비늘',n_y_tail:'월식나방 비단실',n_y_gem:'월식나방 월장석',
   part_head_moth:'빗살더듬이',part_arms_moth:'날개 눈무늬',part_tail_moth:'꼬리날개',brk_head_moth:'더듬이 파괴',brk_arms_moth:'눈무늬 파괴',brk_tail_moth:'꼬리날개 절단',dye_eclipse:'월식',weave_moon:'월식 염색'
 });
 Object.assign(D.en, {
-  mon_moth:'Eclipse Moth', m_y:'Eclipse Moth', qs_q23:'When the Colossus cracked, cocoons in the vault drank its light. Stand inside the ring, then step out. Shatter the wing eyes to stop the second pulse.',
+  mon_moth:'Eclipse Moth', m_y:'Eclipse Moth', qs_q24:'When the Colossus cracked, cocoons in the vault drank its light. Stand inside the ring, then step out. Shatter the wing eyes to stop the second pulse.',
   a_moth_fang:'Sickle jaws',a_moth_slam:'Dust fall',a_moth_veil:'Veil sweep',a_eclipse:'Eclipse',a_shuttle:'Cross stitch',
   n_y_hide:'Moth Dust',n_y_fang:'Sickle Jaw',n_y_horn:'Feathered Antenna',n_y_blade:'Moon Scale',n_y_tail:'Moon Silk',n_y_gem:'Moonstone',
   part_head_moth:'Antennae',part_arms_moth:'Wing eyes',part_tail_moth:'Streamers',brk_head_moth:'Antennae broken',brk_arms_moth:'Wing eyes broken',brk_tail_moth:'Streamers cut',dye_eclipse:'Eclipse',weave_moon:'Dye Eclipse'
 });
 Object.assign(D['zh-TW'], {
-  mon_moth:'月蝕蛾', m_y:'月蝕蛾', qs_q23:'水晶巨像碎裂那晚，洞頂的繭吞下了餘光。翅上的月亮亮起時，先躲在光環中央，再向外閃。擊碎翅膀的眼紋就不會有第二次爆炸。',
+  mon_moth:'月蝕蛾', m_y:'月蝕蛾', qs_q24:'水晶巨像碎裂那晚，洞頂的繭吞下了餘光。翅上的月亮亮起時，先躲在光環中央，再向外閃。擊碎翅膀的眼紋就不會有第二次爆炸。',
   a_moth_fang:'鐮顎',a_moth_slam:'鱗粉重擊',a_moth_veil:'迴旋翅',a_eclipse:'月蝕',a_shuttle:'交織絲線',
   n_y_hide:'月蝕蛾鱗粉',n_y_fang:'月蝕蛾鐮顎',n_y_horn:'月蝕蛾羽角',n_y_blade:'月蝕蛾月鱗',n_y_tail:'月蝕蛾月絲',n_y_gem:'月光石',
   part_head_moth:'羽角',part_arms_moth:'翅眼紋',part_tail_moth:'尾翅',brk_head_moth:'羽角破壞',brk_arms_moth:'眼紋破壞',brk_tail_moth:'尾翅斬斷',dye_eclipse:'月蝕',weave_moon:'月蝕染色'

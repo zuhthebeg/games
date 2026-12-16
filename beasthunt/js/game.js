@@ -1,31 +1,32 @@
-import { ComboHUD } from './combo-hud.js?v=20261216bh75';
+import { ComboHUD } from './combo-hud.js?v=20261216bh76';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261216bh75';
+import {buildMonsterActor} from './monster-actor.js?v=20261216bh76';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261216bh75';
+import { VERSION } from './net/protocol.js?v=20261216bh76';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh75';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261216bh76';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh75';
-import { hammerSwingAt } from './hammer-timing.js?v=20261216bh75';
-import { lanceTipPair } from './lance-motion.js?v=20261216bh75';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261216bh76';
+import { hammerSwingAt } from './hammer-timing.js?v=20261216bh76';
+import { lanceTipPair } from './lance-motion.js?v=20261216bh76';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261216bh75';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh75';
+import { GSSoundView } from './gs-sound.js?v=20261216bh76';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261216bh76';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh75';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261216bh76';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261216bh75';
-import { pickWeather, applyWeather } from './weather.js?v=20261216bh75';
-import { wornDye } from './dye.js?v=20261216bh75';
-import { PetSoundView } from './pet-sound.js?v=20261216bh75';
-import { PetView } from './pet-view.js?v=20261216bh75';
-import { PillarView } from './pillar-view.js?v=20261216bh75';
-import { pillarSpots } from './pillars.js?v=20261216bh75';
+import { ElemFx } from './elem-fx.js?v=20261216bh76';
+import { pickWeather, applyWeather } from './weather.js?v=20261216bh76';
+import { wornDye } from './dye.js?v=20261216bh76';
+import { wornTrophy } from './trophy.js?v=20261216bh76';
+import { PetSoundView } from './pet-sound.js?v=20261216bh76';
+import { PetView } from './pet-view.js?v=20261216bh76';
+import { PillarView } from './pillar-view.js?v=20261216bh76';
+import { pillarSpots } from './pillars.js?v=20261216bh76';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -58,7 +59,7 @@ const PCOL = { spark: 0xffe27a, weak: 0xff9a2a, dust: 0xb9a888, fire: 0xff7a1e, 
   web: 0xe9f2dc, poison: 0x7dff3a, sand: 0xd8b878, feather: 0xc4e4ff, prism: 0xfff0a0, water: 0x8fd8ff, just: 0x9fe8ff, counter: 0xffc43a, thunder: 0xffe25a, crystal: 0xc79bff, bubble: 0x9bff5a };
 // Projectile and zone colours by sim kind (fire/ice predate the later monsters).
 const PROJ_COL = { fire: 0xff8a2a, ice: 0xa8ecff, web: 0xf2f7e6, feather: 0xd2ecff, sand: 0xdcb46e, prism: 0xffe8a0, bubble: 0x9bff5a };
-const ZONE_COL = { pool: 0x58ff2e, bomb: 0x7fd4ff, rain: 0xffe08a, quake: 0xd8a860, ring: 0xfff2b0 };
+const ZONE_COL = { bloom: 0xb8ff6a, pool: 0x58ff2e, bomb: 0x7fd4ff, rain: 0xffe08a, quake: 0xd8a860, ring: 0xfff2b0 };
 
 export class Hunt {
   // Every weapon and remote effect uses the same camera feedback channels.
@@ -102,7 +103,7 @@ export class Hunt {
       c.left = c.bottom = -28; c.right = c.top = 28; c.near = 1; c.far = 100; sun.shadow.bias = -.002;
     }
     this.cam = new THREE.PerspectiveCamera(58, 1, .2, 420);
-    this.H = buildHunter(this.wt, weaponLook(save, this.wt), save.armor, wornDye(save)); sc.add(this.H.root);
+    this.H = buildHunter(this.wt, weaponLook(save, this.wt), save.armor, wornDye(save), wornTrophy(save)); sc.add(this.H.root);
     this.G = practice ? buildMonsterActor('practice',3.7) : buildMonster(quest.mon, sizeRules(this.sim.q.size).size); sc.add(this.G.root); this.petView = new PetView(sc);
     if (!practice && quest.elite) this.eliteAura = eliteAura(sc);
     if (d.biome === 'volcano') { const rim = new THREE.DirectionalLight(0x9ddcff, 2.4); rim.position.set(-12, 9, -8); sc.add(rim); }
@@ -510,7 +511,7 @@ export class Hunt {
       z.d.visible = z.e.visible = true; z.d.position.set(q.x, .05, q.z); z.e.position.set(q.x, .055, q.z);
       const rr = boom ? q.r : q.r * (.25 + .75 * k); z.d.scale.set(rr, 1, rr); z.e.scale.set(q.r, 1, q.r);
       z.d.material.color.setHex(boom ? 0xffffff : 0xff3a22); z.d.material.opacity = boom ? .55 * fade : .14 + .32 * k; z.e.material.color.setHex(col); z.e.material.opacity = boom ? .6 * fade : .7;
-      if (boom && q.k === 'spike') { const u = (q.t - q.d) / .8, h = q.r * 2.6 * Math.min(1, u * 4); z.sp.visible = true; z.sp.position.set(q.x, 0, q.z); z.sp.rotation.set(Math.sin(i * 7.1) * .25, i * 1.3, Math.sin(i * 3.3) * .25); z.sp.scale.set(q.r, h, q.r); z.sp.material.opacity = Math.min(1, (1 - u) * 3);
+      if (boom && q.k === 'spike') { const u = (q.t - q.d) / .8, h = q.r * 2.6 * Math.min(1, u * 4); z.sp.visible = true; z.sp.position.set(q.x, 0, q.z); z.sp.rotation.set(Math.sin(i * 7.1) * .25, i * 1.3, Math.sin(i * 3.3) * .25); z.sp.scale.set(q.r, h, q.r); z.sp.material.opacity = Math.min(1, (1 - u) * 3); z.sp.material.color.setHex(q.sc ?? 0xbfefff); z.sp.material.emissive.setHex(q.se ?? 0x2a6f9a);
         // Ice spikes stay pale blue; a lava geyser (Magma Hydra) is a glowing orange column.
         const lava = q.fx === 'fire', cry = q.fx === 'crystal'; z.sp.material.color.setHex(lava ? 0xff7a2a : cry ? 0xd6b8ff : 0xbfefff); z.sp.material.emissive.setHex(lava ? 0xc03a08 : cry ? 0x5a2aa0 : 0x2a6f9a); }
       if (boom) return;

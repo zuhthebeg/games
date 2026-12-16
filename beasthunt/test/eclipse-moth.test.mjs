@@ -4,7 +4,7 @@ import { T,buildMonsterActor } from './monster-weapon-fixture.mjs';
 const {questById,questOpen,eliteOpen,rollLoot,MONSTERS,lootTable}=await import('../js/data.js');
 const {Sim,MA}=await import('../js/sim.js');
 const dye=await import('../js/dye.js'), i18n=await import('../js/i18n.js');
-const q=questById('q23'),save={v:1,weapon:'gs',w:{gs:15},armor:15,shards:0,mats:{},clears:{}};
+const q=questById('q24'),save={v:1,weapon:'gs',w:{gs:15},armor:15,shards:0,mats:{},clears:{}};
 function sim(){
  const s=new Sim(q,save,517);
  s.addPlayer('p2',save); Object.assign(s.m,{x:0,z:0,yaw:0});
@@ -17,13 +17,14 @@ function cast(s,key){
  assert.ok(s.m.zones);return s.m.zones;
 }
 test('moth coda preserves existing elites, grants its own elite only on victory',()=>{
+ assert.equal(questById("q23").mon,"stag");assert.ok(!questOpen(q,{q23:{n:1}}));
  assert.ok(!questOpen(q,{q21:{n:1}}));assert.ok(questOpen(q,{q22:{n:1}}));
  assert.ok(eliteOpen(questById('q22e'),{q22:{n:1}}));
- assert.ok(!eliteOpen(questById('q23e'),{q22:{n:1}}));
- assert.ok(eliteOpen(questById('q23e'),{q22:{n:1},q23:{n:1}}));
+ assert.ok(!eliteOpen(questById('q24e'),{q22:{n:1}}));
+ assert.ok(eliteOpen(questById('q24e'),{q22:{n:1},q24:{n:1}}));
  for(let i=0;i<3;i++){
   i18n.nextLang();
-  for(const k of ['mon_moth','qs_q23','a_eclipse','a_shuttle','dye_eclipse','weave_moon'])assert.notEqual(i18n.t(k),k);
+  for(const k of ['mon_moth','qs_q24','a_eclipse','a_shuttle','dye_eclipse','weave_moon'])assert.notEqual(i18n.t(k),k);
   for(const {k} of lootTable(q)) assert.doesNotMatch(i18n.matName(k),/m_y|p_gem|undefined/);
  }
 });

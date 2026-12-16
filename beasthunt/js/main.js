@@ -1,20 +1,21 @@
-import {storyRows, dailyRows} from './quest-board.js?v=20261216bh75';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh75';
+import {storyRows, dailyRows} from './quest-board.js?v=20261216bh76';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261216bh76';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261216bh75';
+import { Coop } from './net/coop.js?v=20261216bh76';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh75';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261216bh76';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh75';
-import { tradeQuote, buyQuote } from './trade.js?v=20261216bh75';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh75';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh75';
-import { attachHuntDebug } from './hunt-debug.js?v=20261216bh75';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh75';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh75';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261216bh76';
+import { tradeQuote, buyQuote } from './trade.js?v=20261216bh76';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261216bh76';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261216bh76';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261216bh76';
+import { attachHuntDebug } from './hunt-debug.js?v=20261216bh76';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261216bh76';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261216bh76';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -56,6 +57,8 @@ function load() {
       if ('pet' in migrated && !PETS[migrated.pet]) delete migrated.pet;
       if ('pets' in migrated && (!migrated.pets || typeof migrated.pets !== 'object')) delete migrated.pets;
       // Daily bounties: bty = { d: day, m: paid mask, pool: optional story quest ids }.
+      // Hunt trophies: tro = { own: [trophy ids], on: worn id or '' }.
+      if ('tro' in migrated && (!migrated.tro || !Array.isArray(migrated.tro.own) || typeof migrated.tro.on !== 'string')) delete migrated.tro;
       if ('bty' in migrated && (!migrated.bty || typeof migrated.bty.d !== 'string' || !Number.isInteger(migrated.bty.m))) delete migrated.bty;
       localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
       return migrated;
@@ -101,7 +104,7 @@ function makePreview() {
   const rim = new THREE.DirectionalLight(0x88aaff, .9); rim.position.set(-10, 6, -10); scene.add(rim);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(9, 10, .6, 28), new THREE.MeshStandardMaterial({ color: B.g[0], flatShading: true, roughness: 1 })); disc.position.y = -.3; scene.add(disc);
   const G = buildMonster(q.mon); scene.add(G.root);
-  const H = buildHunter(save.weapon, weaponLook(save, save.weapon), save.armor, wornDye(save, medals())); H.root.position.set(4.6, 0, 4.2); H.root.rotation.y = -2.2; H.armR.rotation.x = -.5; scene.add(H.root);
+  const H = buildHunter(save.weapon, weaponLook(save, save.weapon), save.armor, wornDye(save, medals()), wornTrophy(save)); H.root.position.set(4.6, 0, 4.2); H.root.rotation.y = -2.2; H.armR.rotation.x = -.5; scene.add(H.root);
   const amb = buildAmbience(scene, d.biome, B);
   const cam = new THREE.PerspectiveCamera(42, 1, .2, 200);
   preview = { scene, cam, G, H, d, amb, t: 0 }; resize();
@@ -273,9 +276,23 @@ function heroBounties(q) {
 // Scarf dye: four colours are free, the rest open with hunt medals.
 const medals = () => medalCount(save.clears, QUESTS, MONSTERS);
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+// Hunt trophies (2026-12-16): head pieces made once from a beaten monster's parts.
+function trophyRow() {
+  const own = ownedTrophies(save), cur = wornTrophy(save), lance = save.weapon === 'ln';
+  const card = (tr) => {
+    const have = own.includes(tr.id), open = trophyOpen(tr, save.clears), ok = canMakeTrophy(save, tr);
+    const cost = Object.entries(tr.mats).map(([k, n]) => `<span class="${(save.mats[k] || 0) >= n ? 'ok' : 'no'}">${matName(k)} ${save.mats[k] || 0}/${n}</span>`).join('') + `<span class="${save.shards >= tr.shards ? 'ok' : 'no'}">${t('currency')} ${tr.shards.toLocaleString()}</span>`;
+    return `<div class="trc ${cur === tr.id ? 'on' : ''} ${have ? 'own' : ''}"><i class="tri tri-${tr.id}"></i><b>${t('tro_' + tr.id)}</b>`
+      + (have ? `<button class="tbtn" data-tro="${cur === tr.id ? 'off' : tr.id}">${cur === tr.id ? t('tro_off') : t('tro_wear')}</button>`
+        : !open ? `<small>🔒 ${t('tro_lock').replace('{m}', t('mon_' + tr.mon))}</small>`
+        : `<small class="trm">${cost}</small><button class="tbtn" data-trom="${tr.id}" ${ok ? '' : 'disabled'}>${t('tro_make')}</button>`) + '</div>';
+  };
+  return `<div class="dye tro"><h5>${t('tro')}<em>${cur ? t('tro_' + cur) : t('tro_none')}</em></h5><div class="trs">${TROPHIES.map(card).join('')}</div>`
+    + `<p>${t('tro_hint')}${lance ? '<br>' + t('tro_lance') : ''}</p></div>`;
+}
 function dyeRow() {
   const have = medals(), cur = wornDye(save, have), lance = save.weapon === 'ln';
-  const weave = !save.moonSilk && save.clears.q23?.n ? `<div class="fc">${need(MOON_COST).map(x=>`<span class="${x.have>=x.n?'ok':'no'}">${matName(x.k)} ${x.have}/${x.n}</span>`).join('')}</div><button class="up" data-weave="moon" ${canWeave(save)?'':'disabled'}>${t('weave_moon')}</button>` : '';
+  const weave = !save.moonSilk && save.clears.q24?.n ? `<div class="fc">${need(MOON_COST).map(x=>`<span class="${x.have>=x.n?'ok':'no'}">${matName(x.k)} ${x.have}/${x.n}</span>`).join('')}</div><button class="up" data-weave="moon" ${canWeave(save)?'':'disabled'}>${t('weave_moon')}</button>` : '';
   const sw = (save.moonSilk ? [...DYES,ECLIPSE] : DYES).map((d) => { const open = d === ECLIPSE || dyeOpen(d, have);
     return `<button class="dyb ${cur === d.id ? 'on' : ''} ${d.aurora ? 'aur' : ''}" data-dye="${d.id}" ${open ? '' : 'disabled'} style="--c:${hex(d.col)}" title="${t('dye_' + d.id)}${open ? '' : ' · ' + t('dye_need').replace('{n}', d.need)}">${open ? '' : `<small>${d.need}</small>`}</button>`; }).join('')
     + `<button class="dyb none ${cur === NO_SCARF ? 'on' : ''}" data-dye="${NO_SCARF}" title="${t('dye_none')}">∅</button>`;
@@ -538,7 +555,7 @@ function renderHub() {
   };
   const fk = forgeKind && (forgeKind === 'armor' || WTYPES[forgeKind]) ? forgeKind : save.weapon;
   $('forge').innerHTML = `<div class="fk">${[...Object.keys(WTYPES), 'armor'].map((k) => `<button class="fkb ${fk === k ? 'on' : ''}" data-fk="${k}" title="${k === 'armor' ? t(k) : t('w_' + k)}">${ICON[k]}<b>${k === 'armor' ? t(k) : t('w_' + k)}</b>${k === 'armor' ? `<span>${save.armor}</span>` : `<span>${EL_ICON[FORGE[save.we[k]].elem]}${save.w[k]}</span>`}</button>`).join('')}</div>`
-    + (fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + (save.armor === ARMOR.length ? plusPanel('armor', null) : '') + dyeRow());
+    + (fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + (save.armor === ARMOR.length ? plusPanel('armor', null) : '') + dyeRow() + trophyRow());
   if (tab === 'pet') $('pets').innerHTML = petPanel();
   if (tab === 'bag') $('bag').innerHTML = bagPanel();
   // controls
@@ -556,8 +573,10 @@ $('hub').addEventListener('click', (e) => {
   else if (b.dataset.w) { save.weapon = b.dataset.w; if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.pet) { const k = b.dataset.pet, greeting = ++petGreeting; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; void preloadPet(k).then(()=>{ if (greeting===petGreeting && save.pet===k && !hunt && !document.hidden) sfx('pet_'+k,{volume:.45}); }); } sfx('ui'); persist(); renderHub(); }
   else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
+  else if (b.dataset.trom) { if (!makeTrophy(save, b.dataset.trom)) return; sfx('medal'); persist(); makePreview(); renderHub(); }
+  else if (b.dataset.tro !== undefined) { const id = b.dataset.tro === 'off' ? NO_TROPHY : b.dataset.tro; if (!wearTrophy(save, id)) return; sfx('ui'); persist(); makePreview(); renderHub(); }
   else if (b.dataset.weave === 'moon') {
-    if (!save.clears.q23?.n || !weaveMoon(save)) return;
+    if (!save.clears.q24?.n || !weaveMoon(save)) return;
     persist(); sfx('ui'); makePreview(); renderHub();
   }
   else if (b.dataset.dye) { const id = b.dataset.dye; if (id !== NO_SCARF && !(id === ECLIPSE.id && save.moonSilk) && !dyeOpen(dyeById(id), medals())) return; save.dye = id; sfx('ui'); persist(); makePreview(); renderHub(); }
