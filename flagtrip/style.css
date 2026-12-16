@@ -105,3 +105,4 @@ body[data-play] header{height:38px}
  header,footer{height:33px}
  .board{width:100%}
 }
+.party-link{display:block;padding:12px 0 0;color:#006b60;font-size:15px;font-weight:800}

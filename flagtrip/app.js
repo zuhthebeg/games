@@ -29,7 +29,7 @@ function home(){
  <div class="tear"></div><div class="pad">
  <div class="best">${invite?'같은 문제 초대장 · '+ticket(invitation.seed,mode).split('-')[2].toUpperCase():best()?'최고 기록　'+best()+' / '+m.rounds*5+'점':'1초에 한 장씩 보고, 25개 중 5개 찾기'}</div>
  <button class="primary" id="start">${invite?'같은 문제 도전':'출발하기'}　→</button>
- ${invite?'<button class="quiet" id="fresh">새 문제로 시작</button>':''}</div>`);
+ ${invite?'<button class="quiet" id="fresh">새 문제로 시작</button>':'<a class="party-link" href="party/">같이 타기　·　TV + 폰 2~8대　›</a>'}</div>`);
 }
 function start(fresh){
  seed=(!fresh&&invitation?.mode===mode)?invitation.seed:crypto.getRandomValues(new Uint32Array(1))[0];
