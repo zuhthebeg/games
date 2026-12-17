@@ -61,3 +61,21 @@ test('shelf counters use the same thresholds as gameplay for every chart',()=>{
     assert.deepEqual(counts[id],expected,id);
   }
 });
+
+test('four keys: each thumb is free for the next note, including after a hold',()=>{
+  for(const id of ids){
+    const chart=JSON.parse(fs.readFileSync(file('chart-'+id+'.json')));
+    for(const lv of ['easy','normal','hard']){
+      const free=[0,0], laneFree=[0,0,0,0];
+      for(const n of chart.notes){
+        if(n.s<chart.levels[lv]) continue;
+        const hand=Math.floor(n.lane/2), start=Math.round(n.t*1000);
+        const end=start+Math.round((n.d||0)*1000);
+        assert.ok(start>=free[hand] && start>=laneFree[n.lane],
+          id+' '+lv+' '+n.t+'s: thumb '+hand+' busy on lane '+n.lane);
+        free[hand]=end+(n.d?180:130);
+        laneFree[n.lane]=end+170;
+      }
+    }
+  }
+});

@@ -664,7 +664,7 @@ async function pickSong(s){
   statusLine.textContent='…';
   try{
     if(!chartCache[s.id]){
-      const res=await fetch('chart-'+s.id+'.json?v=6');
+      const res=await fetch('chart-'+s.id+'.json?v=7');
       if(!res.ok)throw Error('chart');
       chartCache[s.id]=await res.json();
     }
