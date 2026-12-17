@@ -1,24 +1,24 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261217bh113';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261217bh113';
+import {storyRows, dailyRows} from './quest-board.js?v=20261217bh114';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261217bh114';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261217bh113';
+import { Coop } from './net/coop.js?v=20261217bh114';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261217bh113';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261217bh114';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261217bh113';
-import { tradeQuote, buyQuote } from './trade.js?v=20261217bh113';
-import { matSources } from './mat-source.js?v=20261217bh113';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261217bh113';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261217bh113';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261217bh113';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261217bh113';
-import { attachHuntDebug } from './hunt-debug.js?v=20261217bh113';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh113';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261217bh113';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261217bh114';
+import { tradeQuote, buyQuote } from './trade.js?v=20261217bh114';
+import { matSources } from './mat-source.js?v=20261217bh114';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261217bh114';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261217bh114';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261217bh114';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261217bh114';
+import { attachHuntDebug } from './hunt-debug.js?v=20261217bh114';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh114';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261217bh114';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -171,6 +171,7 @@ const canPay = (u, kind) => save.shards >= u.shards && need(u[kind]).every((x) =
 const EL_ICON = { none: '⚙️', raw: '⚔️', poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
 const rankN = (n) => t('rank_n').replace('{n}', n);
 const elName = (e) => t('el_' + e);
+const weaknessLabels = mon => monsterElems(mon).weak.map(e => EL_ICON[e] + ' ' + elName(e));
 const nodeName = (id, k) => { const n = FORGE[id]; return n ? (n.src ? t('m_' + n.src) : t('t_iron')) + ' ' + t('w_' + k) + plusTag(save.wp?.[k]?.[id] | 0) : ''; };
 const payable = (n) => save.shards >= n.shards && need(n.mats).every((x) => x.have >= x.n);
 const topRank = (k) => Math.max(...save.wo[k].map((id) => FORGE[id].rank));
@@ -368,7 +369,7 @@ function questInfo(q) {
   const atks = Object.entries(d.atks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => attackName(d, k));
   const low = save.w[save.weapon] < rec || save.armor < rec;
   const el = monsterElems(q.mon), myEl = FORGE[save.we[save.weapon]]?.elem, em = elemMult(q.mon, myEl, save.w[save.weapon]);
-  const elTag = el.weak.length ? `<span class="tg el"><em>${t('qi_elem')}</em>${el.weak.map((e) => EL_ICON[e] + ' ' + elName(e)).join(', ')}</span>` : '';
+  const elTag = el.weak.length ? `<span class="tg el"><em>${t('qi_elem')}</em>${weaknessLabels(q.mon).join(', ')}</span>` : '';
   const fit = myEl && myEl !== 'none' && myEl !== 'raw' ? (em > 1 ? `<span class="tg good">${EL_ICON[myEl]} ${t('qi_el_good')}</span>` : em < 1 ? `<span class="tg lo">${EL_ICON[myEl]} ${t('qi_el_bad')}</span>` : '') : '';
   const drops = lootTable(q).map((x) => `<span class="mt">${matName(x.k)}${x.cond ? `<small>${t(x.cond)}</small>` : ''}</span>`).join('');
   return `<details class="qmore" ${moreOpen ? 'open' : ''}><summary><span class="qtags"><span class="tg wk"><em>${t('qi_weak')}</em><b>${weak.join(', ') || t('none')}</b></span><span class="tg"><em>${t('qi_break')}</em>${brk.join(', ') || t('none')}</span>${elTag}${fit}${d.brk.legs != null ? `<span class="tg"><em>${t('qi_down')}</em>${t('part_legs')}</span>` : ''}${low ? `<span class="tg lo">${t('qi_rec_low')}</span>` : ''}<span class="tg more">${t('more_info')}</span></span></summary>
@@ -695,7 +696,7 @@ $('practiceSkip').onclick = () => endHunt();
 $('practiceRetry').onclick = () => startPractice();
 $('loadRetry').onclick = () => {if(practice)startPractice();else if(hunt){const qid=hunt.q.id,session=hunt.session;startHunt(qid,session,null,hunt.paired);}};
 $('loadLeave').onclick = () => {if(hunt?.session){coop?.close();return;}endHunt();};
-$('coop').onclick = () => { if (coop || practice) return; coop = new Coop({save, pair:boardMode==='pair', equip:()=>{persist();makePreview();renderHub();}, quest:()=>sel, start:startHunt, leave:()=>{coop=null;endHunt();}}); };
+$('coop').onclick = () => { if (coop || practice) return; coop = new Coop({save, weaknessLabels, pair:boardMode==='pair', equip:()=>{persist();makePreview();renderHub();}, quest:()=>sel, start:startHunt, leave:()=>{coop=null;endHunt();}}); };
 
 // ---------- hunt HUD ----------
 const ui = {

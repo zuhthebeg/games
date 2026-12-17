@@ -2,15 +2,15 @@ import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
 import {PAIR,pairOpen,FORGE,QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261217bh113';
-import {profileTrophy} from '../trophy.js?v=20261217bh113';
-import {petOf} from '../pets.js?v=20261217bh113';
+import {wornDye} from '../dye.js?v=20261217bh114';
+import {profileTrophy} from '../trophy.js?v=20261217bh114';
+import {petOf} from '../pets.js?v=20261217bh114';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261217bh113';
-import {SpectatorSession} from './spectator.js?v=20261217bh113';
-import {WorkerHost} from './worker-host.js?v=20261217bh113';
+import {GuestSession} from './guest.js?v=20261217bh114';
+import {SpectatorSession} from './spectator.js?v=20261217bh114';
+import {WorkerHost} from './worker-host.js?v=20261217bh114';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261217bh113';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261217bh114';
 
 // The dialog belongs to this lobby instance so a departure removes it too.
 function mountInvite(overlay, url, code) {
@@ -50,9 +50,9 @@ function mountInvite(overlay, url, code) {
 
 // Game-local adapter: the shared lobby/socket remain unmodified.
 export class Coop {
-  constructor({save,quest,start,leave,pair=false,equip}) {
+  constructor({save,quest,start,leave,pair=false,equip,weaknessLabels}) {
     this.pair=pair;this.equip=equip;
-    Object.assign(this,{save,quest,start,leave});
+    Object.assign(this,{save,quest,start,leave,weaknessLabels});
     this.profiles=new Map();this.actions=new Map();this.remotes=new Map();
     this.roster={players:[]};this.owner=null;this.world=null;this.plan=null;
     this.bytes=0;this.since=performance.now();this.frames=[];
@@ -71,7 +71,7 @@ export class Coop {
       onGameEvent:(type,e)=>{if(type==='event')this.event(e);}}));
     this.timer=setInterval(()=>this.service(),200);
   }
-  profile(){return {v:VERSION,watch:this.watch,acc:this.accepted,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,tro:{on:typeof this.save.tro?.on==='string'?this.save.tro.on:''},chm:{on:typeof this.save.chm?.on==='string'?this.save.chm.on:''},wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0,...this.petLoadout()}};}
+  profile(){return {v:VERSION,...(this.isHost() && this.selectedQuest ? {target:this.pair?'pair':this.selectedQuest}:{}),watch:this.watch,acc:this.accepted,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,tro:{on:typeof this.save.tro?.on==='string'?this.save.tro.on:''},chm:{on:typeof this.save.chm?.on==='string'?this.save.chm.on:''},wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0,...this.petLoadout()}};}
   // The equipped pet goes along (2026-12-15); only an unlocked one, with its experience.
   petLoadout(){const p=petOf(this.save);return p?{pet:p.kind,pets:{[p.kind]:this.save.pets?.[p.kind]|0}}:{};}
   status(key){this.lobby._setStatus(t(key));}
@@ -126,6 +126,39 @@ export class Coop {
     this.lobby._ws?.sendRt({bhHello:profile});
     return true;
   }
+  // Only the host chooses the quest. Resolve IDs against our own catalog,
+  // even when the guest has not unlocked the monster or uses another language.
+  lobbyTargets(){
+    const id=this.isHost() ? (this.pair?'pair':this.selectedQuest) : this.profiles.get(this.roster.hostUser)?.target;
+    return (id==='pair'?PAIR:[id]).map(questById).filter(Boolean);
+  }
+  targetName(q){return (q.elite?t('elite_pre'):'')+t('mon_'+q.mon);}
+  weakness(q){
+    const tags=this.weaknessLabels?.(q.mon);
+    return tags?.length ? t('qi_elem')+' · '+tags.join('  ') : '';
+  }
+  targetMenu(card,pick){
+    let box=card.querySelector('#bh-target');
+    if(!box){
+      box=document.createElement('div');box.id='bh-target';
+      const summary=document.createElement('div');summary.id='bh-target-info';
+      summary.setAttribute('aria-live','polite');
+      pick.before(box);box.append(summary,pick);
+    }
+    const list=this.lobbyTargets(),key=list.map(q=>q.id).join(':');
+    box.hidden=!list.length && !this.isHost();
+    box.classList.toggle('host',this.isHost());
+    const summary=box.firstElementChild;
+    // Lobby heartbeats must not replace focused controls or repeatedly announce the same hunt.
+    if(summary.dataset.target===key)return;
+    summary.dataset.target=key;summary.replaceChildren();
+    for(const q of list){
+      const row=document.createElement('div'),name=document.createElement('b'),weak=document.createElement('span');
+      name.textContent=this.targetName(q);weak.textContent=this.weakness(q);
+      row.append(name,weak);summary.append(row);
+    }
+    if(!list.length)summary.textContent=t('tab_quest');
+  }
   gearMenu(card){
     let menu=card.querySelector('#bh-loadout');
     if(!menu){
@@ -179,15 +212,22 @@ export class Coop {
     // Quest selection is visible only to the host; guests may join any quest.
     let pick=card.querySelector('#bh-quest');
     if(!pick){pick=document.createElement('select');pick.id='bh-quest';pick.setAttribute('aria-label',t('tab_quest'));
-      for(const q of [...QUESTS,...ELITE_QUESTS]){if(q.elite?!eliteOpen(q,this.save.clears):!questOpen(q,this.save.clears))continue;const o=document.createElement('option');o.value=q.id;o.textContent=(q.elite?t('elite_pre'):'')+t('mon_'+q.mon)+' · '+t('ch'+q.ch);pick.append(o);}
+      for(const q of [...QUESTS,...ELITE_QUESTS]){if(q.elite?!eliteOpen(q,this.save.clears):!questOpen(q,this.save.clears))continue;const o=document.createElement('option');o.value=q.id;o.textContent=this.targetName(q)+' · '+this.weakness(q)+' · '+t('ch'+q.ch);pick.append(o);}
       if(pairOpen(this.save.clears)){
         const route=document.createElement('option');route.value='pair';
         route.textContent=t('pair')+' · '+PAIR.map(id=>t('mon_'+questById(id).mon)).join(' → ');pick.prepend(route);
       }else this.pair=false;
       pick.value=this.pair?'pair':this.selectedQuest||this.quest();
       this.selectedQuest=this.pair?PAIR[0]:pick.value;
-      pick.onchange=()=>{this.pair=pick.value==='pair';this.selectedQuest=this.pair?PAIR[0]:pick.value;if(this.done?.size)this.propose(this.selectedQuest,this.pair);};card.querySelector('.mpl-room').after(pick);}
+      pick.onchange=()=>{
+        if(!this.isHost())return;
+        this.pair=pick.value==='pair';this.selectedQuest=this.pair?PAIR[0]:pick.value;
+        if(this.done?.size)this.propose(this.selectedQuest,this.pair);
+        else this.decorate();
+        this.lobby._ws?.sendRt({bhHello:this.profile()});
+      };card.querySelector('.mpl-room').after(pick);}
     pick.hidden=this.roster.hostUser!==this.uid;if(this.selectedQuest)pick.value=this.pair?'pair':this.selectedQuest;
+    this.targetMenu(card,pick);
     const compatible=this.roster.players.every(p=>this.profiles.get(p.user)?.v===VERSION);
     const hunters=this.hunters(),watchers=this.roster.players.length-hunters.length;
     const start=card.querySelector('#mpl-start');start.disabled=!(compatible && this.roster.hostUser===this.uid && hunters.length>=2 && hunters.filter(p=>p.user!==this.uid).every(p=>p.ready));if(compatible)this.lobby._setStatus(this.offerNote&&amHost?t(this.offerNote):t('party')+': '+Math.min(4,hunters.length)+'/4'+(watchers||hunters.length>4?' · '+t('watch_tag')+' '+(watchers+Math.max(0,hunters.length-4)):''));if(!compatible){start.disabled=true;this.status(this.roster.players.some(p=>this.profiles.has(p.user)&&this.profiles.get(p.user).v!==VERSION)?'version_mismatch':'connecting');}
@@ -376,7 +416,7 @@ export class Coop {
   // Host: offer the party the next hunt. A new pick replaces the old offer and asks again.
   propose(quest,pair=false){
     if(!this.isHost())return;
-    this.pair=pair;this.selectedQuest=quest;this.offer={id:crypto.randomUUID().slice(0,8),quest};this.offerSent=0;this.autoAt=0;this.offerNote='offer_sent';
+    this.pair=pair;this.selectedQuest=quest;this.offer={id:crypto.randomUUID().slice(0,8),quest,...(pair?{pair:true}:{})};this.offerSent=0;this.autoAt=0;this.offerNote='offer_sent';
     const pick=document.getElementById('bh-quest');if(pick)pick.value=quest;this.decorate();
   }
   pickNext(){if(this.isHost()){this.offerNote='offer_pick';this.decorate();}}
@@ -410,7 +450,8 @@ export class Coop {
     if(!el){el=document.createElement('div');el.id='bh-offer';el.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99995;width:min(92vw,360px);background:#161d2c;border:1px solid #36507a;border-radius:16px;padding:14px 16px;color:#eef;font-family:system-ui,sans-serif;box-shadow:0 10px 32px rgba(0,0,0,.55);text-align:center';document.body.append(el);}
     const q=questById(o.quest);el.replaceChildren();
     const h=document.createElement('div');h.style.cssText='font-size:.78rem;color:#9fb0cc;margin-bottom:4px';h.textContent=t(waiting?'offer_waiting':'offer_title');
-    const name=document.createElement('div');name.style.cssText='font-size:1.15rem;font-weight:800;color:#ffd76a;margin-bottom:10px';name.textContent=(q.elite?t('elite_pre'):'')+t('mon_'+q.mon);
+    const name=document.createElement('div');name.style.cssText='font-size:1.15rem;font-weight:800;color:#ffd76a;margin-bottom:10px';name.style.whiteSpace='pre-line';
+    name.textContent=(o.pair===true && q.id===PAIR[0]?PAIR.map(questById):[q]).map(mon=>[this.targetName(mon),this.weakness(mon)].filter(Boolean).join(' · ')).join('\n');
     el.append(h,name);
     if(waiting){setTimeout(()=>{if(document.getElementById('bh-offer')===el&&this.accepted===o.id)el.remove();},2600);return;}
     const row=document.createElement('div');row.style.cssText='display:flex;gap:8px';
