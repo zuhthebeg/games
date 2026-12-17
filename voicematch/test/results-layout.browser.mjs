@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=resolve(new URL('../../',import.meta.url).pathname);
 const singers=JSON.parse(await readFile(resolve(root,'voicematch/singers.json'),'utf8'));
+const catalog=JSON.parse(await readFile(resolve(root,'voicematch/catalog.json'),'utf8'));
 const rank=singers.filter(s=>!s.intl).slice(0,4).map((s,i)=>({...s,pct:90-i*3}));
 const fixture={rank,rankAll:rank,rankJp:rank,rankCp:rank,q:rank[0].emb,pitch:{lo:140,hi:420},takes:1,
   genres:[{key:'dance',pct:90},{key:'ballad',pct:85},{key:'rock',pct:80}],
@@ -91,19 +92,42 @@ try{
           scoreBottom:score.getBoundingClientRect().bottom,shareTop:document.getElementById('btn-share').getBoundingClientRect().top};
       });
       assert.equal(layout.next,'r-sharing','sharing immediately follows score');
-      assert.deepEqual(layout.ids,['r-share-actions','r-duetcta','r-groupcta','r-duet','r-group']);
+      assert.deepEqual(layout.ids,['r-share-actions']);
       assert.ok(!layout.positions.some(p=>p==='fixed'||p==='sticky'));
       assert.ok(layout.shareTop>=layout.scoreBottom&&layout.shareTop-layout.scoreBottom<65);
       for(const id of ['r-duet','r-group'])assert.equal(await page.locator('#'+id).isVisible(),false);
       for(const id of ['r-gaxis','r-report','r-addtake','r-rank','r-rankline','r-duetcta','r-groupcta'])assert.equal(await page.locator('#'+id).isVisible(),true,id);
       await noOverflow(page);
       const summaries=[];
-      for(const [id,key,content] of [['r-fantrack','ftCta','a'],['r-setlist','setlist','.sl-row'],['r-req','reqT','.req-row']]){
+      const buttons=page.locator('#r-rank button'),songs=page.locator('#sl-songs .sl-row');
+      assert.equal(await buttons.count(),4);
+      assert.equal(await page.locator('#sl-title').innerText(),await page.evaluate(()=>t('setlist')));
+      await page.waitForFunction(()=>document.querySelector('#sl-songs a')?.hostname==='youtu.be');
+      const original=await page.locator('#r-judge').innerText();
+      for(const i of [0,1,2,3,0,2]){
+        if(i||await buttons.nth(i).getAttribute('aria-pressed')!=='true')await buttons.nth(i).click();
+        assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true');
+        assert.equal(await page.locator('#r-rank [aria-pressed=true]').count(),1);
+        const a=catalog.artists.find(a=>a.slug===rank[i].slug);
+        const expected=[...new Set(a.songs.map(p=>p.vid))].slice(0,5);
+        assert.deepEqual(await songs.evaluateAll(els=>els.map(e=>e.href)),expected.map(v=>'https://youtu.be/'+v));
+        const name=await buttons.nth(i).locator('b').textContent();
+        assert.deepEqual(await songs.locator('.sl-artist').allTextContents(),expected.map(()=>name));
+        assert.equal(await songs.first().isVisible(),true);
+        const link=page.locator('#r-fantrack a');
+        assert.equal(await link.isVisible(),true);
+        assert.ok(new URL(await link.getAttribute('href')).pathname.startsWith('/fantrack/c/'+a.slug+'/'));
+        assert.equal(await link.locator('.ft-t').textContent(),await page.evaluate(n=>t('ftCta')(n),name));
+        assert.equal(await page.locator('#r-judge').innerText(),original);
+        assert.equal(await page.evaluate(()=>lastResult[0].slug),rank[0].slug);
+        await noOverflow(page);
+      }
+      for(const [id,key,content] of [['r-req','reqT','.req-row']]){
         const box=page.locator('#'+id),summary=box.locator(':scope > summary');
         assert.equal(await box.evaluate(e=>e.tagName),'DETAILS');
         assert.equal(await box.evaluate(e=>e.open),false);
         assert.equal(await box.locator(content).first().isVisible(),false);
-        const expected=await page.evaluate(k=>k==='ftCta'?t(k)(singerName(lastResult[0],LANG)):t(k),key);
+        const expected=await page.evaluate(k=>t(k),key);
         assert.equal(await summary.innerText(),expected);summaries.push(expected);
         assert.equal(await summary.isVisible(),true);
         await summary.click();assert.equal(await box.evaluate(e=>e.open),true);
@@ -128,6 +152,7 @@ try{
       await page.locator('#req-b').click();await page.waitForFunction(()=>document.getElementById('req-in').value==='');
       assert.equal(posts.filter(p=>p.path.endsWith('/request')).length,1);
       await page.locator('#btn-pool').click();assert.equal(await page.locator('#r-score').textContent(),'90'+await page.evaluate(()=>t('pts')||'%'));
+      assert.equal(await buttons.first().getAttribute('aria-pressed'),'true');
       await page.locator('#btn-share').click();await page.waitForFunction(()=>window.__shares.length===1);
       assert.deepEqual(await page.evaluate(()=>window.__shares[0].files),['voicematch.png']);
       for(const [id,host] of [['btn-threads','www.threads.com'],['btn-x','twitter.com']]){
@@ -175,7 +200,9 @@ try{
       assert.equal(await page.locator('#r-duet').isVisible(),true);
       assert.equal(await page.locator('#r-group').isVisible(),true);
       assert.equal(await page.locator('#r-groupcta').isVisible(),false);
-      for(const id of ['r-fantrack','r-setlist','r-req'])assert.equal(await page.locator('#'+id).evaluate(e=>e.open),false,'fresh results collapse '+id);
+      assert.equal(await page.locator('#r-req').evaluate(e=>e.open),false);
+      assert.equal(await buttons.first().getAttribute('aria-pressed'),'true');
+      assert.equal(await songs.first().isVisible(),true);
       assert.equal(await page.evaluate(()=>window.__micCalls),0);
       assert.deepEqual(errors,[]);
       await noOverflow(page);

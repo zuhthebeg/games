@@ -112,7 +112,9 @@ body{font-family:Pretendard,sans-serif;background:var(--room);color:var(--txt);
 .judge{text-align:center;font-family:'Black Han Sans';font-size:24px;margin-top:2px;line-height:1.35}
 .judge em{font-style:normal;color:var(--pink)}
 .sub{color:var(--mut);text-align:center;font-size:12px;margin-top:8px;letter-spacing:.5px}
-.rank{margin-top:16px;border-top:1px dashed oklch(0.5 0.08 300/.6);padding-top:12px;display:flex;gap:8px}
+#sl-title{margin:0 0 10px;text-align:center;color:var(--lime);font-size:13px;letter-spacing:.3px}
+.rank{margin:10px 0 8px;display:flex;gap:5px}
+@media(max-width:370px){.rank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rk{flex:1;background:var(--panel);border-radius:8px;text-align:center;padding:10px 4px 9px;font-size:11px;color:var(--mut);min-width:0}
 .rk b{display:block;font-size:12px;font-family:'Black Han Sans';color:var(--txt);letter-spacing:.2px;margin-top:2px;white-space:normal;overflow-wrap:break-word;line-height:1.25}
 .rk .p{color:var(--amber);font-size:11px;font-weight:700}
@@ -173,10 +175,10 @@ body{font-family:Pretendard,sans-serif;background:var(--room);color:var(--txt);
 #r-req button{background:var(--lime);color:#111;font-weight:800;border:0;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}
 #r-req button:disabled{opacity:.5}
 #req-m{font-size:12px;margin-top:6px;min-height:14px;color:var(--lime);text-align:center}
-.sl-row{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:8px;padding:8px 10px;margin-top:5px;
+.sl-row{min-height:44px;display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:8px;padding:8px 10px;margin-top:5px;
   text-decoration:none;color:var(--txt)}
 .sl-row .sl-song{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
-.sl-row .sl-artist{font-size:11px;color:var(--mut);white-space:nowrap;flex-shrink:0}
+.sl-row .sl-artist{max-width:40%;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--mut);white-space:nowrap;flex-shrink:0}
 .sl-row .sl-play{color:var(--pink);font-size:13px;flex-shrink:0}
 #r-rankline button{border:none;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:800;cursor:pointer;
   background:var(--amber);color:oklch(0.3 0.06 85);margin-top:6px}
@@ -227,13 +229,13 @@ body{font-family:Pretendard,sans-serif;background:var(--room);color:var(--txt);
 .reward-btn{display:block;margin-top:16px;border:none;border-radius:9px;padding:12px 0;font-weight:800;background:var(--pink);color:oklch(0.18 0.06 350);cursor:pointer;text-decoration:none}
 .reward-close{width:100%;margin-top:8px;border:none;border-radius:9px;padding:10px 0;font-weight:700;background:var(--panel2);color:var(--txt);cursor:pointer;font-size:12px}
 canvas{display:none}
-.rk-go{cursor:pointer;position:relative}
-.rk-go::after{content:'›';position:absolute;top:6px;right:7px;font-size:13px;color:#e8c66a;font-weight:900}
+.rk-go{cursor:pointer;border:1px solid transparent;font-family:inherit}
+.rk-go[aria-pressed="true"]{border-color:var(--lime);background:oklch(0.3 0.07 145/.52);color:var(--lime)}
+.rk-go:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .rk-go:active{transform:translateY(1px)}
 .ft-modal{position:fixed;inset:0;background:rgba(10,9,20,.8);display:flex;align-items:center;justify-content:center;z-index:80;padding:20px}
 .ft-modal.hidden{display:none}
 .ft-box{background:#1e1b30;border:1px solid #e8c66a;border-radius:16px;padding:22px 18px;max-width:330px;width:100%;text-align:center}
-.ft-q{font-size:12.5px;color:#8f7fa3;font-weight:700}
 .ft-name{font-size:21px;font-weight:800;color:#e8c66a;margin:6px 0 8px}
 .ft-desc{font-size:12px;color:#a8a3c4;line-height:1.5;margin-bottom:16px}
 .ft-go{display:block;background:#e8c66a;color:#1a1020;border-radius:10px;padding:13px;font-size:14px;font-weight:800;text-decoration:none}
@@ -450,16 +452,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
   </div>
 
-  <div class="ft-modal hidden" id="ft-modal">
-    <div class="ft-box">
-      <div class="ft-q" id="ft-q"></div>
-      <div class="ft-name" id="ft-name"></div>
-      <div class="ft-desc" id="ft-desc"></div>
-      <a class="ft-go" id="ft-go" target="_blank" rel="noreferrer"></a>
-      <button class="ft-close" id="ft-close"></button>
-    </div>
-  </div>
-
   <section id="s-result" class="hidden">
     <div class="screen">
       <div class="badge">RESULT</div>
@@ -473,24 +465,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <button class="key" id="btn-x"></button>
           <button class="key" id="btn-save"></button>
         </div>
-        <div id="r-duetcta" class="hidden"></div>
-        <div id="r-groupcta" class="hidden"></div>
-        <div id="r-duet" class="hidden"></div>
-        <div id="r-group" class="hidden"></div>
-      </div>
-      <div class="rank" id="r-rank"></div>
-      <div id="r-poolhint" class="pool-hint hidden"></div>
-      <div class="mode-unit hidden" id="mode-unit-result">
-        <span class="mode-badge" id="mode-badge-result"></span>
-        <button id="btn-pool" class="pool-toggle"></button>
       </div>
       <div id="r-gaxis" class="hidden"></div>
       <div id="r-report" class="hidden"></div>
+      <div role="region" id="r-setlist" aria-labelledby="sl-title">
+        <h2 id="sl-title"></h2>
+        <div id="r-poolhint" class="pool-hint hidden"></div>
+        <div class="mode-unit hidden" id="mode-unit-result">
+          <span class="mode-badge" id="mode-badge-result"></span>
+          <button id="btn-pool" class="pool-toggle"></button>
+        </div>
+        <div class="rank" id="r-rank"></div>
+        <div id="sl-songs" aria-live="polite"></div>
+      </div>
+      <div id="r-fantrack" class="hidden"></div>
+      <div id="r-daily" class="hidden"></div>
+      <div id="r-duetcta" class="hidden"></div>
+      <div id="r-duet" class="hidden"></div>
+      <div id="r-groupcta" class="hidden"></div>
+      <div id="r-group" class="hidden"></div>
       <div id="r-addtake" class="hidden"></div>
       <div id="r-rankline"></div>
-      <div id="r-daily" class="hidden"></div>
-      <details id="r-fantrack" class="result-secondary hidden"></details>
-      <details id="r-setlist" class="result-secondary hidden"></details>
       <details id="r-req" class="result-secondary hidden"></details>
     </div>
     <div class="remote">
@@ -1558,50 +1553,29 @@ function applyRank(rank){
   const top=rank[0];
   $('r-score').innerHTML=top.pct+'<small>'+(t('pts')||'%')+'</small>';
   $('r-judge').innerHTML=t('judge')+' <em>'+singerName(top,LANG)+'</em>';
-  $('r-sub').textContent=`${comment(top)} · ${genreLabel(top.genre,LANG)} · ${t('reco')} "${top.song}"`;
-  $('r-rank').innerHTML=rank.slice(1,4).map((s,i)=>
-    `<div class="rk rk-go" data-slug="${s.slug}">${t('rankN')?(i+2)+t('rankN'):'#'+(i+2)}<b>${singerName(s,LANG)}</b><span class="p">${s.pct}%</span></div>`).join('');
-  $('r-rank').querySelectorAll('.rk-go').forEach(el=>{
-    el.onclick=()=>{ const s=rank.find(x=>x.slug===el.dataset.slug); if(s) openFtModal(s); };
-  });
-  renderFanTrack(top);
-  renderSetlist(rank);
+  $('r-sub').textContent=[comment(top),genreLabel(top.genre,LANG)].filter(Boolean).join(' · ');
+  $('sl-title').textContent=t('setlist');
+  const list=$('r-rank'), singers=rank.slice(0,4);
+  list.innerHTML=singers.map((s,i)=>
+    `<button type="button" class="rk rk-go" aria-controls="sl-songs r-fantrack" aria-pressed="false">`+
+    `${t('rankN')?(i+1)+t('rankN'):'#'+(i+1)}<b>${escHtml(singerName(s,LANG))}</b><span class="p">${s.pct}%</span></button>`).join('');
+  // Browsing songs must not replace the match used for scoring and sharing.
+  function select(i){
+    Array.from(list.children).forEach((button,j)=>button.setAttribute('aria-pressed',String(j===i)));
+    renderFanTrack(singers[i]);
+    renderSetlist(singers[i]);
+  }
+  Array.from(list.children).forEach((button,i)=>button.onclick=()=>select(i));
+  select(0);
 }
 
-// FanTrack 연결 — 매칭된 가수의 활동을 보러 갈 수 있게. 국내 가수만(해외는 FanTrack에 없음).
-// 언어는 그대로 넘긴다. FanTrack은 ko/en/tw/es만 있어서 ja/id는 en으로 보낸다.
 function ftLang(){ return ({ko:'ko',en:'en',tw:'tw',es:'es'})[LANG] || 'en'; }
-// 2~4위도 눌러서 그 가수를 알아볼 수 있게. 해외 가수는 FanTrack에 없으니 제외.
-function ftUrlFor(slug){
-  const l=ftLang();
-  return 'https://page.cocy.io/fantrack/c/'+slug+(l==='ko'?'/':'/'+l+'/')
-    +'?utm_source=voicematch&utm_medium=rank&utm_campaign=voicetwin';
-}
-function openFtModal(s){
-  $('ft-q').textContent=t('ftModalQ');
-  $('ft-name').textContent=singerName(s,LANG);
-  $('ft-desc').textContent=t('ftModalDesc');
-  const go=$('ft-go'); go.textContent=t('ftModalGo'); go.href=ftUrlFor(s.slug);
-  $('ft-close').textContent=t('ftModalClose');
-  $('ft-modal').classList.remove('hidden');
-}
-function closeFtModal(){ $('ft-modal').classList.add('hidden'); }
-document.addEventListener('DOMContentLoaded',()=>{
-  const m=$('ft-modal'); if(!m) return;
-  $('ft-close').onclick=closeFtModal;
-  m.onclick=e=>{ if(e.target===m) closeFtModal(); };   // 배경 탭으로 닫기
-});
-
-function renderFanTrack(top){
-  const box=$('r-fantrack');
-  if(!box) return;
-  if(!top){ box.classList.add('hidden'); box.innerHTML=''; return; }
-  const l=ftLang();
-  const url='https://page.cocy.io/fantrack/c/'+top.slug+(l==='ko'?'/':'/'+l+'/')
+function renderFanTrack(s){
+  const box=$('r-fantrack'),l=ftLang();
+  const url='https://page.cocy.io/fantrack/c/'+encodeURIComponent(s.slug)+(l==='ko'?'/':'/'+l+'/')
     +'?utm_source=voicematch&utm_medium=result&utm_campaign=voicetwin';
-  box.innerHTML='<summary>'+t('ftCta')(singerName(top,LANG))+'</summary>'
-    +'<a class="ft-cta" href="'+url+'" target="_blank" rel="noreferrer" data-ft="1">'
-    +'<span class="ft-t">'+t('ftCta')(singerName(top,LANG))+'</span>'
+  box.innerHTML='<a class="ft-cta" href="'+url+'" target="_blank" rel="noreferrer" data-ft="1">'
+    +'<span class="ft-t">'+escHtml(t('ftCta')(singerName(s,LANG)))+'</span>'
     +'<span class="ft-s">'+t('ftHint')+'</span></a>';
   box.classList.remove('hidden');
 }
@@ -1623,7 +1597,7 @@ $('btn-pool').onclick=()=>{
 };
 function renderResult(rank,rankAll,rankJp,genres,report,rankCp){
   vmEv('result_view');
-  for(const id of ['r-fantrack','r-setlist','r-req'])$(id).open=false;
+  $('r-req').open=false;
   lastRankKr=rank;lastRankAll=rankAll||null;lastRankJp=rankJp||null;lastRankCp=rankCp||null;
   vmView=(poolPref==='all'&&lastRankAll)?'all':(poolPref==='jp'&&lastRankJp)?'jp':(poolPref==='cp'&&lastRankCp)?'cp':'kr';
   lastGenres=genres||null;
@@ -1641,27 +1615,40 @@ function renderResult(rank,rankAll,rankJp,genres,report,rankCp){
   rankFlow(rank[0]);
 }
 
-/* ---- 2단계: 선곡 추천 (top3 가수의 검증곡 → 노래방 셋리스트) ---- */
-let catalogCache=null;
+/* ---- 선택한 가수의 선곡 추천 ---- */
+let catalogCache=null,catalogPending=null,setlistSeq=0;
 const CATALOG_URL='/voicematch/catalog.json?v=20260820g1';
-async function renderSetlist(rank){
-  const box=$('r-setlist');
+function loadCatalog(){
+  if(catalogCache)return Promise.resolve(catalogCache);
+  if(!catalogPending)catalogPending=fetch(CATALOG_URL).then(r=>{
+    if(!r.ok)throw Error('catalog');
+    return r.json();
+  }).then(data=>{
+    if(!Array.isArray(data.artists))throw Error('catalog');
+    return catalogCache=data;
+  }).finally(()=>{catalogPending=null;});
+  return catalogPending;
+}
+async function renderSetlist(s){
+  const seq=++setlistSeq,box=$('sl-songs'),name=singerName(s,LANG);
+  function row(title,url){
+    return `<a class="sl-row" href="${escHtml(url)}" target="_blank" rel="noreferrer">`+
+      `<span class="sl-play">▶</span><span class="sl-song">${escHtml(title)}</span><span class="sl-artist">${escHtml(name)}</span></a>`;
+  }
+  // A saved result may precede the catalog or be opened offline.
+  const fallback=()=>row(s.song||name,'https://www.youtube.com/results?search_query='+encodeURIComponent(name+' '+(s.song||'')));
+  if(!catalogCache)box.innerHTML=fallback();
   try{
-    if(!catalogCache)catalogCache=await fetch(CATALOG_URL).then(r=>r.json());
-    const bySlug={};catalogCache.artists.forEach(a=>bySlug[a.slug]=a);
-    const picks=[];
-    rank.slice(0,3).forEach((s,i)=>{
-      const a=bySlug[s.slug];if(!a||!a.songs)return;
-      a.songs.slice(0,i===0?3:1).forEach(sg=>{
-        if(sg.vid&&sg.title)picks.push({artist:singerName(s,LANG),title:sg.title,vid:sg.vid});
-      });
-    });
-    if(!picks.length){box.classList.add('hidden');return;}
-    box.innerHTML=`<summary>${t('setlist')}</summary>`+picks.slice(0,5).map(p=>
-      `<a class="sl-row" href="https://youtu.be/${p.vid}" target="_blank" rel="noreferrer">`+
-      `<span class="sl-play">▶</span><span class="sl-song">${p.title}</span><span class="sl-artist">${p.artist}</span></a>`).join('');
-    box.classList.remove('hidden');
-  }catch(e){box.classList.add('hidden');}
+    const catalog=catalogCache||await loadCatalog();
+    if(seq!==setlistSeq)return;
+    const songs=catalog.artists.find(a=>a.slug===s.slug)?.songs||[];
+    const seen=new Set();
+    const picks=songs.filter(p=>{
+      if(!p.title||!p.vid||seen.has(p.vid))return false;
+      seen.add(p.vid);return true;
+    }).slice(0,5);
+    box.innerHTML=picks.map(p=>row(p.title,'https://youtu.be/'+encodeURIComponent(p.vid))).join('')||fallback();
+  }catch{if(seq===setlistSeq)box.innerHTML=fallback();}
 }
 
 /* ---- 듀엣 궁합 ----
@@ -1746,7 +1733,7 @@ async function renderDuetSetlist(box){
   const A=DUET.in,singers=window._singersCache;
   if(!A||!lastQ||!singers)return;
   try{
-    if(!catalogCache)catalogCache=await fetch(CATALOG_URL).then(r=>r.json());
+    if(!catalogCache)await loadCatalog();
     const pool0=singers.filter(s=>!s.intl&&(LANG==='ko'||s.gk));
     const pool=pool0.length?pool0:singers;
     const z=q=>{const cs=pool.map(s=>cosv(q,s.emb));const mu=cs.reduce((a,b)=>a+b)/cs.length;
@@ -2248,7 +2235,7 @@ let nameIndex=null;
 function normName(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s._,'’\-()（）]/g,'');}
 async function buildNameIndex(){
   if(nameIndex)return nameIndex;
-  if(!catalogCache)catalogCache=await fetch(CATALOG_URL).then(r=>r.json());
+  if(!catalogCache)await loadCatalog();
   nameIndex={};
   catalogCache.artists.forEach(a=>{
     // 슬러그(영문)·한글명·EN/TW 표기 + catalog의 별칭(한자 등). 요청은 이 중 아무 표기로나 들어온다
@@ -2335,7 +2322,7 @@ async function openArtistList(focusSlug){
   if(btn&&btn.disabled)return;
   if(btn)btn.disabled=true;
   try{
-    if(!catalogCache)catalogCache=await fetch(CATALOG_URL).then(r=>r.json());
+    if(!catalogCache)await loadCatalog();
   }catch(e){if(btn)btn.disabled=false;return;}
   if(btn)btn.disabled=false;
   const arts=catalogCache.artists.slice()
