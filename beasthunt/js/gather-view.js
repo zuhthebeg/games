@@ -2,7 +2,7 @@
 // when the local hunter picked one. A ready spot glows with a soft light shaft so it can be
 // found mid-fight; standing on it fills a ring; a picked spot shows a small sprout regrowing.
 import * as THREE from 'three';
-import { GATHER, gatherWait } from './gather.js?v=20261217bh110';
+import { GATHER, gatherWait } from './gather.js?v=20261217bh111';
 const TAU = Math.PI * 2, TAU6 = TAU / 6, TAU5 = TAU / 5;
 const KIND = { herb: { c: 0x63d65a, e: 0x2f8f2a }, dew: { c: 0x8fe3ff, e: 0x3aa8e0 }, ore: { c: 0xffb347, e: 0xd2661c } };
 export class GatherView {
