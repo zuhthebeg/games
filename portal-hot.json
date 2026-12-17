@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-17T10:00:00Z",
+  "asOf": "2026-12-17T12:00:00Z",
   "hot": [
     "voicematch",
     "beasthunt",
@@ -14,12 +14,12 @@
     "animalface",
     "songquiz",
     "jokerrun",
-    "flagtrip",
     "gostop",
     "pockettable",
+    "flagtrip",
+    "wrongnote",
     "blockblast",
     "party21",
-    "wrongnote",
     "d2r-runewords"
   ]
 }
