@@ -603,6 +603,28 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_forge:'쇳불멧돼지',m_fb:'쇳불멧돼지',qs_q32:'홍련학이 떠난 화산에 쇳불멧돼지가 광맥을 파헤쳤다. 엄니를 찍으면 십자, 퍼올리면 대각선으로 쇳물이 터진다. 첫 불길이 꺼진 자리로 옮겨라. 숨을 고를 때 엄니를 부수면 두 번째 분출이 멎는다.',
+ a_smelting:'십자 쇳물',a_forge_hook:'엄니 걸기',a_forge_crush:'모루찍기',a_forge_rush:'불길 돌진',
+ part_head_forge:'쇳물 엄니',part_arms_forge:'어깨 철갑',part_tail_forge:'꼬리추',part_legs_forge:'뒷다리',
+ brk_head_forge:'대각선 분출 차단',brk_arms_forge:'분출 거리 감소',brk_tail_forge:'쇳물 피해 감소',
+ n_fb_hide:'쇳불 강모피',n_fb_fang:'쇳불 이빨',n_fb_horn:'쇳물 엄니',n_fb_blade:'쇳불 철갑',n_fb_tail:'쇳불 꼬리추',n_fb_gem:'쇳불 노심석',tro_kiln:'쌍엄니 이마관'
+});
+Object.assign(D.en,{
+ mon_forge:'Forge Boar',m_fb:'Forge Boar',qs_q32:'A Forge Boar digs for ore where the Ember Crane once nested. Its tusks drive molten iron in a cross, then fling it along the diagonals. Step onto a cooled spoke. Break the tusks while it pants to stop the second blast.',
+ a_smelting:'Molten cross',a_forge_hook:'Tusk hook',a_forge_crush:'Anvil drop',a_forge_rush:'Furnace charge',
+ part_head_forge:'Smelting tusks',part_arms_forge:'Shoulder plates',part_tail_forge:'Tail weight',part_legs_forge:'Hind legs',
+ brk_head_forge:'No diagonal blast',brk_arms_forge:'Shorter jets',brk_tail_forge:'Weaker molten iron',
+ n_fb_hide:'Forge Boar bristles',n_fb_fang:'Forge Boar tooth',n_fb_horn:'Smelting tusk',n_fb_blade:'Forge Boar plate',n_fb_tail:'Forge Boar tail weight',n_fb_gem:'Furnace core',tro_kiln:'Twin tusk circlet'
+});
+Object.assign(D['zh-TW'],{
+ mon_forge:'熔鐵野豬',m_fb:'熔鐵野豬',qs_q32:'紅蓮鶴離開後，熔鐵野豬開始在火山挖掘礦脈。獠牙砸下時鐵水呈十字噴發，挑起時沿斜線噴發。移到剛冷卻的地方。趁牠喘息時破壞獠牙，就能阻止第二次噴發。',
+ a_smelting:'十字鐵水',a_forge_hook:'獠牙鉤擊',a_forge_crush:'鐵砧重擊',a_forge_rush:'熔爐衝鋒',
+ part_head_forge:'熔鐵獠牙',part_arms_forge:'肩甲',part_tail_forge:'尾錘',part_legs_forge:'後腿',
+ brk_head_forge:'阻止斜向噴發',brk_arms_forge:'噴發距離縮短',brk_tail_forge:'鐵水傷害降低',
+ n_fb_hide:'熔鐵剛毛皮',n_fb_fang:'熔鐵野豬牙',n_fb_horn:'熔鐵獠牙',n_fb_blade:'熔鐵肩甲',n_fb_tail:'熔鐵尾錘',n_fb_gem:'熔爐核心',tro_kiln:'雙牙額冠'
+});
+
+Object.assign(D.ko,{
  mon_rime:'설흔표',m_rl:'설흔표',qs_q31:'서리상아를 쫓던 설흔표가 네 발자국을 잡았다. 방금 밟은 자리부터 거꾸로 얼음이 솟는다. 옆으로 빠져라. 숨을 고를 때 꼬리를 자르면 첫 발자국만 남는다.',
  a_trace:'발자국 사냥',a_rime_fang:'빙아 물기',a_rime_paw:'눈발 내려치기',a_rime_chase:'설원 추격',
  part_head_rime:'얼음 송곳니',part_arms_rime:'앞발 가시',part_tail_rime:'서리꼬리',part_legs_rime:'뒷다리',
