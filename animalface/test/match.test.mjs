@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {measure,compare,parts} from '../js/match.mjs';
+
+const {animals,axisWeight}=JSON.parse(readFileSync(new URL('../animals.json',import.meta.url)));
+const sample={raw:{eyeSize:.084,eyeSlant:.012,eyeGap:.24,faceLength:1.2,jawSharp:.21,noseWidth:.28,lipThick:.12},trust:{}};
+const run=(s=sample,all=false)=>compare([s],animals,axisWeight,all);
+
+test('seven independent measurements; no cheek alias or automatic gender weighting',()=>{
+  assert.deepEqual(Object.keys(run().axes),Object.keys(sample.raw));
+  const edited=animals.map(a=>({...a,fem:42,norm:11,axes:{...a.axes,cheek:0.7}}));
+  const scores=r=>r.ranked.map(s=>[s.a.id,s.pct]);
+  assert.deepEqual(scores(compare([sample],edited,axisWeight)),scores(run()));
+});
+test('scores depend on the photo, not the distance from #1',()=>{
+  const values=new Set();
+  for(const eyeSize of [.035,.054,.072,.082,.094,.10]){
+    const {ranked}=run({...sample,raw:{...sample.raw,eyeSize}});
+    values.add(ranked[0].pct);
+    ranked.forEach(({pct,score},i)=>{
+      assert.equal(pct,Math.round(score*100));
+      assert(pct>=0&&pct<=100&&(!i||score<=ranked[i-1].score));
+    });
+  }
+  assert(values.size>1);
+});
+test('opting into extra animals does not change any existing score',()=>{
+  const basic=run(),all=run(sample,true);
+  assert.equal(basic.ranked.length,30);assert.equal(all.ranked.length,38);
+  assert.deepEqual(all.ranked.filter(s=>s.a.tier!=='funny'),basic.ranked);
+  for(const {id,best} of all.mix){
+    assert(parts[id]);assert.equal(best.fits[id],Math.max(...all.ranked.map(s=>s.fits[id])));
+  }
+});
+test('jaw opening is not lip thickness, expressions lower confidence',()=>{
+  const points=Array.from({length:478},(_,i)=>({x:i/500,y:.4}));
+  for(const [i,y] of [[0,.5],[13,.53],[14,.54],[17,.58]])points[i]={x:.5,y};
+  const closed=measure(points);
+  points[14].y+=.1;points[17].y+=.1;
+  const open=measure(points,[{categoryName:'jawOpen',score:.9}]);
+  assert(Math.abs(closed.raw.lipThick-open.raw.lipThick)<1e-8);
+  assert(open.trust.lipThick<closed.trust.lipThick);
+});
+test('card exports animal artwork without the face or point cloud',()=>{
+  const page=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const share=page.slice(page.indexOf('async function shareCard'),page.indexOf("$('share').onclick"));
+  assert.doesNotMatch(share,/srcImg|LM_DRAW|FRONT3|drawCloud|\bAX\b/);
+  assert.match(share,/mix.map/);
+  assert.doesNotMatch(page,/window\.__(?:raw|lm3?|ax|pfem|front|mat)\b/);
+});

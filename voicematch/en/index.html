@@ -391,7 +391,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 .xpromo .go{flex:0 0 auto;font-size:15px;font-weight:800;color:var(--lime)}
 .xpromo + .xpromo{margin-top:10px}
     </style>
-    <!-- Music Buzzer -->
+    <!-- Animal Face -->
+    <a class="xpromo" id="xpromoAnimal" href="/animalface/" target="_blank" rel="noopener">
+      <img src="/animalface/img/fox.webp" alt="" width="40" height="40" loading="lazy">
+      <span><b id="animal-title"></b><em id="animal-sub"></em></span>
+      <span class="go" aria-hidden="true">↗</span>
+    </a>
     <a class="xpromo" id="xpromo" href="https://game.cocy.io/songquiz/" target="_blank" rel="noopener">
       <img src="https://game.cocy.io/songquiz/icon.svg" alt="" width="40" height="40">
       <span><b id="xpromo-t"></b><em id="xpromo-s"></em></span>
@@ -642,6 +647,19 @@ function applyLang(){
   $('btn-all').textContent=t('alBtn');
   renderEntryRanking();
   renderRecentSingers();
+  const animalCopy={
+    ko:['목소리 다음엔 내 동물상','눈매는 고양이, 얼굴선은 사슴? 내 조합 보기'],
+    en:['What’s your animal mix?','Cat eyes, deer face? Try a photo.'],
+    tw:['聲音測完，換測動物臉！','貓系眼神、鹿系輪廓？看看你的專屬組合'],
+    ja:['声の次は動物顔診断','猫の目元に鹿の輪郭？あなたの組み合わせは？'],
+    es:['¿Qué mezcla de animales eres?','Descúbrelo con una foto · En inglés'],
+    pt:['Qual é a sua mistura de animais?','Descubra com uma foto · Em inglês'],
+    id:['Kombinasi hewan apa yang mirip kamu?','Coba dengan foto · Bahasa Inggris']
+  };
+  const [animalTitle,animalSub]=animalCopy[LANG]||animalCopy.en;
+  $('animal-title').textContent=animalTitle;
+  $('animal-sub').textContent=animalSub;
+  $('xpromoAnimal').href='/animalface/'+(LANG==='ko'?'':LANG==='tw'?'tw/':LANG==='ja'?'ja/':'en/')+'?utm_source=voicematch&utm_medium=banner'+(LANG==='ko'?'&lang=ko':'');
   $('xpromo-t').textContent=t('xpromoT');
   $('xpromo-s').textContent=t('xpromoS');
   $('xpromo2-t').textContent=t('xpromo2T');

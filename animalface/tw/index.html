@@ -12,20 +12,22 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>動物臉診斷 — 我的臉是哪種動物？</title>
-<meta name="description" content="一張照片，實測臉部468個點，從39種動物臉中找出你的那一種。還有相似藝人與表情GIF。照片不會離開你的裝置。">
+<meta name="description" content="一張照片，實測臉部468個點，從38種動物臉中找出你的那一種。還有相似藝人與表情GIF。照片不會離開你的裝置。">
 <meta property="og:title" content="動物臉診斷 — 我的臉是哪種動物？">
-<meta property="og:description" content="一張照片，實測臉部468個點，從39種動物臉中找出你的那一種。還有相似藝人與表情GIF。照片不會離開你的裝置。">
+<meta property="og:description" content="一張照片，實測臉部468個點，從38種動物臉中找出你的那一種。還有相似藝人與表情GIF。照片不會離開你的裝置。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://game.cocy.io/animalface/tw/">
+<meta property="og:image" content="https://game.cocy.io/animalface/img/fox.webp">
+<meta property="og:image:alt" content="동물상 판독기의 여우 이미지">
 <link rel="alternate" hreflang="ko" href="https://game.cocy.io/animalface/">
 <link rel="alternate" hreflang="en" href="https://game.cocy.io/animalface/en/">
 <link rel="alternate" hreflang="ja" href="https://game.cocy.io/animalface/ja/">
 <link rel="alternate" hreflang="zh-Hant" href="https://game.cocy.io/animalface/tw/">
 <link rel="alternate" hreflang="x-default" href="https://game.cocy.io/animalface/">
 <link rel="canonical" href="https://game.cocy.io/animalface/tw/">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="動物臉診斷 — 我的臉是哪種動物？">
-<meta name="twitter:description" content="一張照片，實測臉部468個點，從39種動物臉中找出你的那一種。還有相似藝人與表情GIF。照片不會離開你的裝置。">
+<meta name="twitter:description" content="一張照片，實測臉部468個點，從38種動物臉中找出你的那一種。還有相似藝人與表情GIF。照片不會離開你的裝置。">
 <link rel="icon" href="/animalface/icon.svg" type="image/svg+xml">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"동물상 판독기 Animal Face Reader",
@@ -34,7 +36,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 "operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
 "inLanguage":["ko","en","ja","zh-Hant"],"isAccessibleForFree":true}
 </script>
-<script src="/animalface/js/i18n.js?v=11"></script>
+<script src="/animalface/js/i18n.js?v=12"></script>
 <script>
   // 바 이름은 페이지 언어를 따라간다. shared-wallet은 gameName 옵션을 읽는다(?v= 새 버전 필요).
   window.SharedWalletConfig = window.SharedWalletConfig || {
@@ -128,12 +130,21 @@ h1{font-size:1.5rem;font-weight:900;letter-spacing:-.03em;line-height:1.25;paddi
 .badge.uncommon{color:var(--acc2);border-color:var(--acc2);background:rgba(47,143,137,.09)}
 .badge.common{color:var(--mut);border-color:var(--line);background:#f3ecdd}
 
-.why{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.sexchip{margin-top:10px;background:#f3ecdd;border:1.5px dashed var(--line);border-radius:999px;
-  padding:6px 12px;font-size:.72rem;font-weight:800;color:var(--mut);cursor:pointer;font-family:inherit}
-.sexchip:hover{border-style:solid;color:var(--ink)}
-.why span{font-size:.72rem;font-weight:700;color:var(--acc2);background:rgba(47,143,137,.09);
-  border:1px solid rgba(47,143,137,.25);border-radius:999px;padding:3px 9px}
+.mixTitle{margin:18px 0 9px;font-size:.92rem;font-weight:900}
+.mix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mix button{color:var(--ink);font:inherit;cursor:pointer;background:#faf6ec;border-radius:15px;
+  border:2px solid var(--line);padding:9px 2px;display:grid;justify-items:center;align-content:start;gap:5px}
+.mix button[aria-pressed=true]{border-color:#25706c;background:#e6f4ec;box-shadow:0 3px #25706c}
+.mix button span{color:#635a4e;font-size:.72rem;font-weight:700}
+.mix button b{font-size:.79rem;overflow-wrap:anywhere}
+.mix img{width:min(68px,85%);aspect-ratio:1;object-fit:cover;border-radius:50%}
+#feature{margin:12px 0 6px;padding:11px 16px;background:#f5efdf;border-radius:14px;font-size:.75rem}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 15px;margin-bottom:7px}
+.legend b{color:#12605e}.legend strong{color:#b13818}
+.featureRow{display:grid;grid-template-columns:42% 1fr;gap:8px;align-items:center;min-height:24px}
+.track{height:4px;position:relative;background:#ddd2bc;margin-right:9px;border-radius:8px}
+.track i,.track em{position:absolute;width:10px;height:10px;border-radius:50%;background:#12605e;transform:translate(-50%,-75%)}
+.track em{background:var(--acc);border-radius:1px;transform:translate(-50%,15%) rotate(45deg);width:8px;height:8px}
 .celeb{margin-top:12px;font-size:.78rem;line-height:1.5;color:var(--mut)}
 .celeb .cs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .celeb a,.celeb b{display:inline-block;font-size:.72rem;font-weight:800;color:var(--ink);
@@ -187,7 +198,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <header>
     <button class="lang" id="langBtn">🌐</button>
     <h1 data-i18n="title">🦊 동물상 판독기</h1>
-    <div class="sub" data-i18n="sub">얼굴 468개 점을 실측해서 28종 중에 찾아줍니다</div>
+    <div class="sub" data-i18n="sub">눈매부터 얼굴선까지, 나만의 동물 조합</div>
     <div class="rule"></div>
   </header>
 
@@ -199,6 +210,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   <div class="card">
     <input type="file" id="file" accept="image/*" style="display:none">
+    <label style="display:flex;gap:7px;align-items:center;justify-content:center;margin:0 auto 12px;font-size:.8rem;font-weight:700;cursor:pointer">
+      <input style="width:18px;height:18px;accent-color:var(--acc2)" type="checkbox" id="wild"><span data-i18n="wild">반전 동물 8종도 포함</span>
+    </label>
     <button class="btn" id="pick" data-i18n="pick" disabled>📷 사진 선택</button>
     <div class="row"><button class="btn sec" id="cam" data-i18n="cam" disabled>🎥 카메라로 찍기</button></div>
     <div class="hint" id="privacy" data-i18n="privacy">사진은 이 기기 안에서만 처리됩니다. 서버로 올리지 않습니다.</div>
@@ -222,6 +236,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <button class="btn sec" id="mirror" data-i18n="mirror" disabled>😀 표정 따라하기</button>
       <button class="btn sec" id="rec" data-i18n="gif" style="display:none" disabled>🎞 GIF 만들기</button>
     </div>
+    <div class="mix" id="masks" style="display:none"></div>
     <div id="gifOut"></div>
   </div>
 
@@ -234,7 +249,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   <div class="card" id="axCard" style="display:none">
     <div class="axes" id="axes"></div>
-    <div class="hint" data-i18n="axisHint">사진에서 잰 실제 비율입니다. 별점이나 랜덤이 아닙니다.</div>
+    <div class="hint" data-i18n="axisHint">특징별 상대값이에요. 오른쪽일수록 큰 값이에요.</div>
   </div>
 
   <div class="card" id="distCard" style="display:none">
@@ -248,10 +263,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </div>
 
 <script type="module">
-import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18";
+import { compare, parts, views } from '/animalface/js/match.mjs?v=1';
 
 const $ = id => document.getElementById(id);
-let DATA = null, ANIMALS = [], AXIS_W = {};
+let ANIMALS = [], AXIS_W = {};
 const animImgs = {};
 
 // i18n — 동물 이름/설명은 animals.json(한국어 정본)을 사전으로 덮어쓴다.
@@ -278,7 +293,7 @@ function applyLang() {
   const L = AF_I18N.lang();   // '다음 언어'를 띄우면 지금 언어로 오해한다 — 현재 언어를 보여준다
   $('langBtn').textContent = '🌐 ' + (L === 'tw' ? '繁中' : L.toUpperCase());
   $('langBtn').title = AF_I18N.next().toUpperCase();
-  if (mirroring) $('mirror').textContent = T('mirrorStop');
+  if (mirroring) { $('mirror').textContent = T('mirrorStop'); renderMasks(); }
   if (AX) { renderAxes(); renderResult(); }
   if (LAST_DIST) renderDist(LAST_DIST);
 }
@@ -300,20 +315,21 @@ addEventListener('resize', () => { if (fit() && !mirroring) redraw(); });
 fit();
 function redraw(){
   if (!ranked) return;
-  const aimg = animImgs[ranked[0].a.id];
+  const aimg = animImgs[mirroring ? mask.id : ranked[0].a.id];
   ctx.clearRect(0,0,cv.width,cv.height);
-  if (aimg && aimg.complete) ctx.drawImage(aimg, 0, 0, cv.width, cv.height);
+  if (aimg?.naturalWidth) ctx.drawImage(aimg, 0, 0, cv.width, cv.height);
 }
 
-let srcImg = null, LM = null, LM_DRAW = null, LM3 = null, FRONT3 = null, AX = null, ranked = null;
+let srcImg = null, LM_DRAW = null, AX = null, ranked = null;
 
 // ---- 데이터 ----
-fetch('/animalface/animals.json?v=10').then(r => r.json()).then(d => {
+const catalog = fetch('/animalface/animals.json?v=10').then(r => r.json()).then(d => {
   // 아트가 아직 없는 종은 후보에서 뺀다. 넣어두면 1등으로 뽑혔을 때 깨진 이미지가 보인다.
-  DATA = d; ANIMALS = d.animals.filter(a => a.art !== false);
+  ANIMALS = d.animals.filter(a => a.art !== false);
   AXIS_W = d.axisWeight;
   ANIMALS.forEach(a => { const im = new Image(); im.src = `/animalface/img/${a.id}.webp`; animImgs[a.id] = im; });
-});
+  return ANIMALS.length;
+}).catch(()=>0);
 
 /* 유형별 연예인 — 팬트랙(page.cocy.io) celebrities 테이블에서 뽑아온 정적 스냅샷.
    실시간 조회를 붙이면 이 페이지가 백엔드에 묶인다. 갱신은 ops/fantrack/export-animalface.sh */
@@ -356,29 +372,35 @@ function celebChips(list, n) {
 // ---- MediaPipe ----
 let landmarker = null, runMode = 'IMAGE';
 (async () => {
-  try {
-    const fs = await FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm");
-    landmarker = await FaceLandmarker.createFromOptions(fs, {
-      baseOptions: { modelAssetPath:
-        "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-        delegate: "GPU" },
-      outputFaceBlendshapes: true, runningMode: "IMAGE", numFaces: 1,
-      minFaceDetectionConfidence: 0.7, minFacePresenceConfidence: 0.7, minTrackingConfidence: 0.7
-    });
-    $('pick').disabled = false; $('cam').disabled = false;
-  } catch (e) {
-    $('ph').innerHTML = T('errModel');
+  const options = {
+    baseOptions: { modelAssetPath:
+      'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' },
+    outputFaceBlendshapes: true, runningMode:'IMAGE', numFaces:1,
+    minFaceDetectionConfidence:.7, minFacePresenceConfidence:.7, minTrackingConfidence:.7
+  };
+  for (const version of ['1.4.0','0.10.18']) {
+    const url='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+version;
+    try {
+      const { FaceLandmarker, FilesetResolver } = await import(url+'/vision_bundle.mjs');
+      const fs=await FilesetResolver.forVisionTasks(url+'/wasm');
+      // CPU avoids GPU readback on stills and works without WebGL.
+      landmarker=await FaceLandmarker.createFromOptions(fs,options);
+      break;
+    } catch { /* try the previous runtime on older browsers */ }
   }
+  if (landmarker && await catalog) {
+    $('pick').disabled = false; $('cam').disabled = false;
+  } else $('ph').innerHTML = T('errModel');
 })();
 
-// ---- 8축 실측 ----
+let mix=[], activePart='eyes';
+// ---- 좌표와 품질 검사 ----
 const P = { eyeL_out:33, eyeL_in:133, eyeL_up:159, eyeL_dn:145,
   eyeR_in:362, eyeR_out:263, eyeR_up:386, eyeR_dn:374,
   cheekL:234, cheekR:454, chin:152, forehead:10,
   noseL:129, noseR:358, noseTip:1, lipUp:13, lipDn:14, lipL:61, lipR:291, jawL:172, jawR:397 };
 const d2 = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
-const clamp01 = v => Math.max(0, Math.min(1, v));
+
 
 /* MediaPipe 좌표는 x=가로폭 기준, y=세로높이 기준으로 각각 0~1이다.
    즉 정사각형이 아닌 사진에서는 x와 y의 '1'이 서로 다른 길이라서
@@ -391,161 +413,34 @@ function isoLandmarks(lm, srcW, srcH) {
 }
 const mediaSize = el => [el.naturalWidth || el.videoWidth || el.width,
                          el.naturalHeight || el.videoHeight || el.height];
-/* 구간은 감이 아니라 실측이다. 얼굴 표본 12개(둥근·긴·각진·통통·노년 등)를 재서
-   p10~p90에 여유를 준 값. 감으로 찍었을 때 lipThick를 [0.100,0.400]으로 잡았는데
-   실제 분포는 0.003~0.101이라 전 사용자가 0으로 눌렸다. 표본 재측정 없이 손대지 말 것.
-   보정 도구: ops/verify/af-calib.cjs */
-const RANGE = { eyeSize:[0.035,0.115], eyeSlant:[-0.006,0.050], eyeGap:[0.216,0.304],
-  faceLength:[1.000,1.360], jawSharp:[0.132,0.302], cheek:[1.143,1.425],
-  noseWidth:[0.227,0.343], lipThick:[0.000,0.349] };
-// 표본 81장 실측 union. noseWidth를 [0.250,0.318]로 좁게 잡았더니 실제 분포(0.244~0.320)가
-// 구간 밖으로 삐져나가 대부분의 얼굴이 1.00에 붙었다. lipThick도 상한이 3배 낮았다.
-
-function computeAxes(lm) {
-  const g = i => lm[i];
-  const faceW = d2(g(P.cheekL), g(P.cheekR)), faceH = d2(g(P.forehead), g(P.chin));
-  const eyeH = (d2(g(P.eyeL_up),g(P.eyeL_dn)) + d2(g(P.eyeR_up),g(P.eyeR_dn)))/2;
-  const slant = ((g(P.eyeL_in).y - g(P.eyeL_out).y) + (g(P.eyeR_in).y - g(P.eyeR_out).y))/2;
-  const jawW = d2(g(P.jawL), g(P.jawR));
-  const raw = {
-    eyeSize: eyeH/faceW, eyeSlant: slant/faceW, eyeGap: d2(g(P.eyeL_in),g(P.eyeR_in))/faceW,
-    faceLength: faceH/faceW, jawSharp: 1 - jawW/faceW, cheek: faceW/jawW,
-    noseWidth: d2(g(P.noseL),g(P.noseR))/faceW,
-    lipThick: d2(g(P.lipUp),g(P.lipDn))/d2(g(P.lipL),g(P.lipR)),
-  };
-  window.__raw = raw;              // RANGE 보정용 — 상수를 감으로 찍지 않기 위해 실측값을 노출한다
-  const out = {};
-  for (const k in raw) { const [lo,hi] = RANGE[k]; out[k] = clamp01((raw[k]-lo)/(hi-lo)); }
-  window.__ax = out;               // 동물 축 값 튜닝용(af-tune.cjs)
-  return out;
-}
-
-
-/* ---- 성별 추정 ----
-   추가 모델을 받지 않는다. 이미 재고 있는 8축만으로 로지스틱 회귀를 돌렸다.
-   학습: 성별 라벨이 있는 실제 인물 사진 182장(ops/verify/af-gender-collect.cjs).
-   5-fold 정확도 79.2% (전부 여자로 찍는 기준선 70.3%) — 맞히는 편이지만 확신할 수준은 아니다.
-   그래서 결과를 뒤집지 않고, 확신도에 비례해 후보를 밀어주기만 한다. */
-const G_MU = [0.071636,0.024884,0.256844,1.193856,0.213485,1.272564,0.283982,0.068112];
-const G_SD = [0.015069,0.011670,0.014354,0.082604,0.023359,0.038136,0.016277,0.094986];
-const G_W  = [0.6940,0.8173,0.8509,-0.9930,-0.1783,-0.2305,-0.2704,1.0472];
-const G_B  = 1.2015;
-const G_KEYS = ['eyeSize','eyeSlant','eyeGap','faceLength','jawSharp','cheek','noseWidth','lipThick'];
-
-function femProb(raw) {
-  if (!raw) return 0.5;
-  let z = G_B;
-  for (let i = 0; i < G_KEYS.length; i++) z += G_W[i] * ((raw[G_KEYS[i]] - G_MU[i]) / G_SD[i]);
-  return 1 / (1 + Math.exp(-z));
-}
-let SEX_MODE = 'auto';        // auto | f | m | off — 사용자가 결과에서 바꿀 수 있다
-let PFEM = 0.5;
-function femSignal() {        // -1(남) ~ +1(여). off면 0으로 눌러 가중치를 끈다
-  if (SEX_MODE === 'f') return 1;
-  if (SEX_MODE === 'm') return -1;
-  if (SEX_MODE === 'off') return 0;
-  return 2*PFEM - 1;
-}
-
-// 모드 토글은 뺐다(웃긴 모드가 늘 같은 답을 내서 재미도 없고 쓸모도 없었다).
-// 다만 못생김 라인이 아무에게나 1등으로 뜨면 기분 상하니 뒤로 미는 가중은 남긴다.
-/* funny(못생김·기괴 라인)는 2.2로 강하게 뒤로 민다. 균형 계수로 모든 종을 골고루 띄우려 했더니
-   블롭피시·벌거숭이두더지쥐 같은 종이 멀쩡한 얼굴에 붙어서 "왜 이게 나오는지 맥락이 없다"는 소리를 들었다.
-   별코두더지는 아예 후보에서 뺐다. myth(사신기)도 흔하면 '전설'이 아니라 기본값이 된다. */
-const TIER_MUL = { cute:1, cool:1, funny:2.2, myth:1.45 };
-
-/* 사람 얼굴은 8차원 공간의 아주 좁은 영역에 몰려 있다(다 사람이니까).
-   반면 동물 축은 0~1 전체에 퍼져 있어서, 절대좌표로 거리를 재면
-   '사람 무리 중심에 제일 가까운 동물'이 거의 모든 사람에게 1등이 된다(실측: 별코두더지 7/12).
-   그래서 양쪽을 각자의 분포로 표준화해서 비교한다 —
-   "사람 중에서 유난히 얼굴이 긴 편" ↔ "동물 중에서 유난히 얼굴이 긴 종". */
-const HUMAN_RAW = { eyeSize:[0.0721,0.0182], eyeSlant:[0.0202,0.0107], eyeGap:[0.2563,0.0140],
-  faceLength:[1.1747,0.0842], jawSharp:[0.2104,0.0319], cheek:[1.2686,0.0516],
-  noseWidth:[0.2846,0.0149], lipThick:[0.0188,0.0296] };   // 표본 12개 실측 (af-calib.cjs)
-let ANIMAL_STATS = null;
-function animalStats() {
-  if (ANIMAL_STATS) return ANIMAL_STATS;
-  ANIMAL_STATS = {};
-  for (const k in AXIS_W) {
-    const v = ANIMALS.map(a => a.axes[k]);
-    const m = v.reduce((x,y)=>x+y,0)/v.length;
-    const sd = Math.sqrt(v.reduce((x,y)=>x+(y-m)**2,0)/v.length) || 1;
-    ANIMAL_STATS[k] = [m, sd];
-  }
-  return ANIMAL_STATS;
-}
-
-function match(ax) {
-  const mul = TIER_MUL, raw = window.__raw, AS = animalStats();
-  const rawD = {}; window.__dist = rawD;      // 종별 정규화 계수 산출용(ops/verify/af-norm-collect.cjs)
-  const z = {};
-  for (const k in AXIS_W) {
-    const [m, sd] = HUMAN_RAW[k];
-    // raw가 있으면 실측 원시비율로, 없으면 정규화값으로 폴백
-    z[k] = raw ? (raw[k]-m)/(sd||1) : (ax[k]-0.5)*3;
-    z[k] = Math.max(-2.5, Math.min(2.5, z[k]));
-  }
-  const scored = ANIMALS.map(a => {
-    /* 유클리드 거리로 재면 '사람 평균에 제일 가까운 종'이 거의 전부를 먹는다.
-       실측: 28종 중 12종만 1위가 됐고 호랑이 혼자 48%, 여우·사슴은 한 번도 안 나왔다.
-       그래서 '거리'가 아니라 '패턴'을 본다 — 어느 축이 튀는지의 방향(코사인)이 얼마나 닮았나.
-       바꾼 뒤 26종이 1위로 나온다. */
-    let dotv = 0, n1 = 0, n2 = 0;
-    for (const k in AXIS_W) {
-      const [am, asd] = AS[k];
-      const az = Math.max(-2.5, Math.min(2.5, (a.axes[k]-am)/asd));
-      const w = AXIS_W[k]||1;
-      dotv += w*z[k]*az; n1 += w*z[k]*z[k]; n2 += w*az*az;
-    }
-    const s = 1 - dotv/((Math.sqrt(n1)*Math.sqrt(n2)) || 1e-9);
-    // 여자로 보이면 토끼·사슴 쪽을, 남자로 보이면 늑대·공룡 쪽을 앞으로 당긴다.
-    // 세기는 실측으로 정했다. ±14%에서는 결과가 전혀 안 움직였고(1위 유형 fem 평균 -0.07),
-    // ±32%에서 비로소 여자/남자 사진의 결과가 갈렸다. 확신도가 낮으면 femSignal이 0에 가까워
-    // 자동으로 약해진다 — 애매한 얼굴은 원래대로 기하만 본다.
-    const gb = 1 - 0.32 * (a.fem || 0) * femSignal();
-    const raw = s;
-    rawD[a.id] = raw;
-    /* norm = 그 종이 사람 얼굴 표본(182장)에서 받는 평균 거리.
-       이걸로 나누지 않으면 '사람 평균에 가까운 종'이 전부 1등을 먹는다.
-       실측: 정규화 전에는 28종 중 13종만 1위가 됐고 여우·사슴·구미호는 한 번도 못 나왔다. */
-    return { a, dist: raw / (a.norm || 1) * (mul[a.tier]||1) * gb };
-  }).sort((x,y) => x.dist - y.dist);
-  const top = scored[0].dist;
-  // 절대거리를 그대로 쓰면 전부 40%대로 나와서 재미가 없다 → 1위 기준 상대 스케일
-  // 코사인으로 바꾸면서 값 범위가 달라졌다. 표본 182장의 2위 갭 중앙값(0.0248)으로 다시 잡은 계수다.
-  return scored.map((s,i) => ({ ...s, pct: Math.max(41, Math.round(95 - (s.dist-top)*300 - i*1.2)) }));
-}
-
-function whyText(ax, animal) {
-  return Object.keys(ax)
-    .map(k => ({ k, gap: Math.abs(ax[k]-animal.axes[k])*(AXIS_W[k]||1) }))
-    .sort((a,b) => a.gap-b.gap).slice(0,2)
-    .map(d => AF_I18N.axis(d.k) + ' ' +
-      (ax[d.k] > .55 ? T('big') : ax[d.k] < .45 ? T('small') : T('mid')))
-    .join(' · ');
-}
-
 // ---- 입력 ----
 $('pick').onclick = () => $('file').click();
 $('file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   stopMirror();
+  const token=camSeq;
   const im = new Image();
-  im.onload = () => { srcImg = im; drawBase(); detect(); };
-  im.src = URL.createObjectURL(f);
+  const url = URL.createObjectURL(f);
+  im.onload = () => { URL.revokeObjectURL(url); if(token!==camSeq)return; srcImg = im; drawBase(); detect(); };
+  im.onerror = () => { URL.revokeObjectURL(url); if(token===camSeq)fail('errNoFace'); };
+  im.src = url;
+  e.target.value='';
 };
 // 카메라는 미리보기를 띄우고 사용자가 직접 셔터를 누르게 한다.
 // (예전엔 버튼 누르면 0.7초 뒤 몰래 한 장 찍어서, 언제 찍히는지 알 수 없어 쓰기 불편했다)
 async function openCam() {
+  const token=camSeq; ++revealSeq;
   const v = $('vid');
   if (!v.srcObject) {
     try {
-      v.srcObject = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode:'user', width:{ ideal:1280 } } });
-      await v.play();
-    } catch (e) { $('ph').textContent = T('errCam', { msg: e.message }); return false; }
+      if (token!==camSeq) { stream.getTracks().forEach(t=>t.stop()); return false; }
+      v.srcObject=stream; await v.play();
+      if (token!==camSeq) return false;
+    } catch (e) { if(token!==camSeq)return false; closeCam(true); $('ph').style.display=''; $('ph').textContent = T('errCam', { msg: e.message }); return false; }
   }
-  v.style.display = ''; $('ph').style.display = 'none';
+  v.style.opacity='1'; v.style.display = ''; $('ph').style.display = 'none';
   $('shotRow').style.display = '';
   // 결과 동물이 그려진 캔버스가 video 위를 덮고 있으면 미리보기가 안 보인다.
   // (판독 한 번 하고 카메라를 다시 열면 재현되던 버그)
@@ -571,7 +466,8 @@ $('shot').onclick = () => {
   x.translate(c.width, 0); x.scale(-1, 1);        // 미리보기와 같은 좌우 반전으로 저장
   x.drawImage(v, 0, 0);
   const im = new Image();
-  im.onload = () => { srcImg = im; closeCam(false); drawBase(); detect(); };
+  const token=camSeq; closeCam(true);
+  im.onload = () => { if(token!==camSeq)return; srcImg = im; drawBase(); detect(); };
   im.src = c.toDataURL('image/jpeg', 0.92);
 };
 
@@ -606,8 +502,19 @@ function faceQuality(lm) {
 }
 
 // reason은 i18n 키다. 문자열을 그대로 넘기면 언어 전환에서 한국어가 남는다.
+function clearExports() {
+  for (const node of [$('shareOut'),$('gifOut')]) {
+    const url=node.querySelector('img')?.src;
+    if(url?.startsWith('blob:')) URL.revokeObjectURL(url);
+    node.replaceChildren();
+  }
+}
 function fail(reason) {
-  LM = null; AX = null; ranked = null;
+  ++revealSeq;
+  LM_DRAW = AX = ranked = null;
+  mix=[];
+  $('share').disabled=$('shareLink').disabled=true;
+  clearExports();
   $('mirror').disabled = true; $('rec').disabled = true;
   baseBox = drawBase(0.3);
   $('axCard').style.display = 'none';
@@ -616,33 +523,33 @@ function fail(reason) {
     <div class="hint">${T('errHint')}</div>`;
 }
 
-function detect() {
-  if (!landmarker || !srcImg || !ANIMALS.length) return;
-  if (runMode !== 'IMAGE') { landmarker.setOptions({ runningMode:'IMAGE' }); runMode = 'IMAGE'; }
-  const r = landmarker.detect(srcImg);
-  if (!r.faceLandmarks?.length) return fail('errNoFace');
-  const [iw, ih] = mediaSize(srcImg);
-  const lm = isoLandmarks(r.faceLandmarks[0], iw, ih);   // 사진 비율 보정 후 측정
-  const q = faceQuality(lm);
-  if (!q.ok) return fail(q.reason);
-  LM = lm;
-  LM_DRAW = r.faceLandmarks[0];   // 화면에 점 찍을 땐 보정 안 한 원좌표를 써야 사진과 맞는다
-  window.__lm = lm.map(q => [+q.x.toFixed(5), +q.y.toFixed(5)]);   // 형상 벡터 실험용 덤프
-  // 자세 정규화 실험용: 3D 좌표 + MediaPipe가 주는 머리 자세 행렬.
-  // 같은 사람 사진끼리도 안 뭉치는 원인이 각도라서, 이걸로 정면화한 뒤 다시 잰다.
-  LM3 = r.faceLandmarks[0].map(q => [q.x, q.y, q.z]);
-  FRONT3 = frontalize(LM3);
-  window.__front = FRONT3;   // 정면화 검증용(ops/verify/af-cloudcheck.cjs)
-  window.__lm3 = LM3;
-  window.__mat = r.facialTransformationMatrixes?.[0]?.data || null;
-  AX = computeAxes(LM);
-  PFEM = femProb(window.__raw);
-  window.__pfem = PFEM;
-  baseBox = drawBase();
-  ranked = match(AX);
-  renderAxes(); renderResult();
-  $('mirror').disabled = false;
-  reveal(true);
+async function detect() {
+  const token=camSeq;
+  ++revealSeq;
+  clearExports();
+  try {
+    if (!landmarker || !srcImg || !ANIMALS.length) return;
+    if (runMode !== 'IMAGE') {
+      await landmarker.setOptions({runningMode:'IMAGE'});
+      if (token!==camSeq)return;
+      runMode='IMAGE';
+    }
+    const r = landmarker.detect(srcImg);
+    if (!r.faceLandmarks?.length) return fail('errNoFace');
+    const [iw, ih] = mediaSize(srcImg);
+    const lm = isoLandmarks(r.faceLandmarks[0], iw, ih);   // 사진 비율 보정 후 측정
+    const q = faceQuality(lm);
+    if (!q.ok) return fail(q.reason);
+    LM_DRAW = r.faceLandmarks[0];   // 화면에 점 찍을 땐 보정 안 한 원좌표를 써야 사진과 맞는다
+    const readings=views(srcImg, lm, r, c=>landmarker.detect(c));
+    ({axes:AX,ranked,mix}=compare(readings,ANIMALS,AXIS_W,$('wild').checked));
+    activePart='eyes';
+    $('share').textContent=T('share'); $('share').disabled=$('shareLink').disabled=false;
+    baseBox = drawBase();
+    renderAxes(); renderResult();
+    $('mirror').disabled = false;
+    reveal(true);
+  } catch { return fail('errModel'); }
   submitDist(ranked[0].a.id);   // 분포 집계(동물 종류만) — 사진은 나가지 않는다
 }
 
@@ -661,7 +568,7 @@ function faceBoxPx(box) {
 /* 후보를 한 바퀴 돌리는 룰렛 목록. 마지막 칸은 반드시 정답이라
    감속이 끝나는 순간과 결과가 정확히 맞는다(랜덤으로 두면 마지막에 다른 게 걸린다). */
 function spinReel(winnerId, n) {
-  const pool = ANIMALS.filter(a => a.id !== winnerId && animImgs[a.id]?.complete);
+  const pool = ranked.map(s=>s.a).filter(a => a.id !== winnerId && animImgs[a.id]?.naturalWidth);
   const reel = [];
   for (let i = 0; i < n; i++) reel.push(pool[Math.floor(Math.random()*pool.length)] || null);
   reel.push(ANIMALS.find(a => a.id === winnerId));
@@ -669,68 +576,6 @@ function spinReel(winnerId, n) {
 }
 
 
-/* 얼굴 윤곽선(face oval) 랜드마크. 이 점들만 굵게 찍으면 얼굴이 긴지 둥근지가 눈에 들어온다.
-   468점을 전부 같은 크기로 찍으면 실루엣이 뭉개져서 어떤 얼굴이든 비슷한 원형 덩어리가 된다. */
-const OVAL = new Set([10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,
-  148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]);
-
-/* 468점을 3D로 찍는다. 연출(캔버스)과 공유 카드가 같은 함수를 쓴다 — 두 벌이면 반드시 어긋난다.
-
-   먼저 '정면화'를 한다. 사진 속 얼굴이 이미 3/4로 돌아가 있으면 거기에 회전을 더 얹는 꼴이라
-   스윙 내내 준-측면이 되고, 점이 그냥 흩뿌린 것처럼 보인다(첫 버전이 정확히 이랬다).
-   눈 양끝과 이마-턱으로 얼굴 고유축을 만들어 그 좌표계로 옮긴 뒤에 돌린다. */
-function frontalize(lm3) {
-  const g = i => lm3[i];
-  const sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
-  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
-  const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-  const norm = a => { const n = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/n, a[1]/n, a[2]/n]; };
-  const ex = norm(sub(g(263), g(33)));           // 왼눈 바깥 → 오른눈 바깥
-  const down = norm(sub(g(152), g(10)));         // 이마 → 턱
-  const ez = norm(cross(ex, down));              // 얼굴 정면 법선
-  const ey = cross(ez, ex);
-  const o = g(1);                                // 코끝을 원점으로
-  return lm3.map(q => { const v = sub(q, o); return [dot(v,ex), dot(v,ey), dot(v,ez)]; });
-}
-
-const CLOUD_COLOR = { cute:'#2f8f5e', cool:'#25706c', funny:'#c07a1e', myth:'#6b4fbb' };
-function cloudColor() { return (ranked && CLOUD_COLOR[ranked[0].a.tier]) || '#25706c'; }
-
-function drawCloud(x, front, cx, cy, R, yaw, color, dot) {
-  if (!front || !front.length) return;
-  const cos = Math.cos(yaw), sin = Math.sin(yaw);
-  // 회전 뒤에 다시 중심·크기를 잡는다. 회전 전 기준으로 잡으면 각도가 커질수록 옆으로 밀린다.
-  const pts = new Array(front.length);
-  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
-  for (let i = 0; i < front.length; i++) {
-    const q = front[i];
-    const rx = q[0]*cos + q[2]*sin;
-    const rz = -q[0]*sin + q[2]*cos;
-    const persp = 1 / (1 + rz*0.8);              // 원근은 약하게 — 세게 주면 실루엣이 뭉갠다
-    const px = rx*persp, py = q[1]*persp;
-    pts[i] = [px, py, persp];
-    if (px<minX) minX=px; if (px>maxX) maxX=px;
-    if (py<minY) minY=py; if (py>maxY) maxY=py;
-  }
-  const mx = (minX+maxX)/2, my = (minY+maxY)/2;
-  /* 스케일은 '눈 사이 거리'로 고정한다. 바운딩박스를 원에 꽉 맞추면 얼굴 길이 차이가
-     정규화로 지워져서 누가 넣어도 같은 넙죽한 얼굴이 된다 — 실제로 그런 지적을 받았다.
-     메시 자체는 사람마다 다르다(윤곽점 편차가 눈 거리의 7~11%). 눈 거리를 단위로 쓰면
-     긴 얼굴은 길게, 넓은 얼굴은 넓게 — 실측 비율 그대로 그려진다. */
-  const eyeD = Math.hypot(pts[33][0]-pts[263][0], pts[33][1]-pts[263][1]) || 1;
-  const k = R / (eyeD * 1.25);
-  x.fillStyle = color;
-  for (let i = 0; i < pts.length; i++) {         // 솎지 않는다. 솎으면 눈·입술 링이 끊긴다
-    const q = pts[i], edge = OVAL.has(i);
-    x.globalAlpha = (edge ? 1 : 0.55) * Math.max(.35, Math.min(1, q[2]));  // 깊이는 농도로만
-    x.beginPath();
-    x.arc(cx + (q[0]-mx)*k, cy + (q[1]-my)*k, edge ? dot*1.7 : dot*0.8, 0, 6.283);
-    x.fill();
-  }
-  x.globalAlpha = 1;
-}
-
-// 연출이 겹쳐 돌면(판독 직후 celebs.json 도착, 성별 변경 등) 스캔 위에 결과가 덮여 깜빡인다.
 /* 내 얼굴의 점 → 동물 그림에서 대응하는 자리. 눈 바깥 2점으로 배율을 잡고
    왼눈을 원점으로 평행이동한다(랩과 같은 방식).
    animals.json엔 anchors가 없고 boxes만 있어서 박스 중심을 앵커로 쓴다. */
@@ -879,24 +724,7 @@ function celebLine(winner) {
 }
 
 
-// 성별 추정을 화면에 드러내고, 틀렸으면 사용자가 바로 바꾸게 한다.
-// 숨겨두면 "왜 여자 얼굴에 늑대상이 나왔지"를 설명할 방법이 없다.
-function sexChipLabel() {
-  const key = SEX_MODE === 'f' ? 'sexPickedF' : SEX_MODE === 'm' ? 'sexPickedM'
-    : SEX_MODE === 'off' ? 'sexOff' : (PFEM >= 0.5 ? 'sexAutoF' : 'sexAutoM');
-  return T(key, { pct: Math.round((PFEM >= 0.5 ? PFEM : 1-PFEM) * 100) });
-}
-document.addEventListener('click', e => {
-  if (!e.target.closest || !e.target.closest('#sexChip') || !AX) return;
-  SEX_MODE = SEX_MODE === 'auto' ? (PFEM >= 0.5 ? 'm' : 'f') : SEX_MODE === 'f' ? 'm'
-           : SEX_MODE === 'm' ? 'off' : 'auto';
-  ranked = match(AX);
-  renderResult(true);
-});
-
-/* ---- 동물상 분포(랭킹) ----
-   점수 랭킹을 두지 않는 이유는 서버 라우트 주석에 적어뒀다 — 일치율은 전원 90%대라 순위가 안 갈린다.
-   대신 "내 동물상이 전체에서 얼마나 희귀한가"를 보여준다. */
+// 분포에는 동물 유형만 집계하고 유사도나 얼굴 특징은 전송하지 않는다.
 const RANK_API = 'https://relay.cocy.io/api/rankings/animalface';
 let LAST_DIST = null;
 
@@ -949,7 +777,7 @@ function renderDist(d) {
   } else $('distMine').textContent = '';
 }
 
-function renderResult(doReveal = false) {
+function renderResult() {
   const b = ranked[0];
   $('resultCard').style.display = '';
   const C = 2 * Math.PI * 52;                       // r=52 원둘레 — 게이지 dash 계산용
@@ -966,26 +794,41 @@ function renderResult(doReveal = false) {
        <div>
          ${rarityBadge(b.a)}
          <div class="nm">${NAME(b.a)}</div>
-         <div class="pc">${b.pct}%</div>
+         <div class="pc">${b.pct} / 100</div>
          <div class="ds">${DESC(b.a)}</div>
        </div>
      </div>
-     <div class="why">${whyChips(AX, b.a)}</div>
-     <button class="sexchip" id="sexChip">${sexChipLabel()}</button>
+     ${b.pct-ranked[1].pct<=2 ? `<div class="hint">${T('closeMatch',{name:NAME(ranked[1].a),pct:ranked[1].pct})}</div>` : ''}
+     <div class="mixTitle">${T('mixTitle')}</div>
+     <div class="mix">${mix.map(({id,best})=>
+       `<button type="button" data-part="${id}" aria-pressed="${activePart===id}">
+         <span>${T(id)}</span><img src="/animalface/img/${best.a.id}.webp" alt="">
+         <b>${NAME(best.a)}</b></button>`).join('')}</div>
+     <div id="feature" aria-live="polite"></div>
+     <div class="hint">${T('scoreHint')}</div>
      ${celebLine(b.a)}
      <div class="runner">${ranked.slice(1,4).map(s =>
-       `<div><img src="/animalface/img/${s.a.id}.webp" alt=""><div class="n">${NAME(s.a)}</div><div class="p">${s.pct}%</div></div>`).join('')}
+       `<div><img src="/animalface/img/${s.a.id}.webp" alt=""><div class="n">${NAME(s.a)}</div><div class="p">${s.pct}/100</div></div>`).join('')}
      </div>`;
   // dashoffset을 다음 프레임에 바꿔야 트랜지션이 돈다(같은 프레임에 넣으면 즉시 점프)
   const val = $('result').querySelector('.gauge .val');
   if (val) requestAnimationFrame(() => { val.style.strokeDashoffset = (C * (1 - b.pct/100)).toFixed(1); });
-  // 스캔·룰렛은 첫 판독에서만. 성별을 바꿔 1등이 달라졌을 때만 그림을 조용히 갈아끼운다.
-  if (doReveal && LM) reveal(false);
+  renderFeature();
 }
 
-// 근거는 문장보다 칩이 읽기 쉽다 — 두 축을 각각 하나씩
-function whyChips(ax, animal) {
-  return whyText(ax, animal).split(' · ').map(x => `<span>${x}</span>`).join('');
+$('result').addEventListener('click',e=>{
+  const b=e.target.closest('[data-part]');
+  if (!b||!ranked) return;
+  activePart=b.dataset.part;
+  renderFeature();
+});
+function renderFeature() {
+  const {best}=mix.find(m=>m.id===activePart);
+  $('result').querySelectorAll('[data-part]').forEach(b=>
+    b.setAttribute('aria-pressed',String(b.dataset.part===activePart)));
+  $('feature').innerHTML=`<div class="legend"><b>● ${T('me')}</b> <strong>◆ ${NAME(best.a)}</strong></div>`+
+    parts[activePart].map(k=>`<div class="featureRow"><span>${AF_I18N.axis(k)}</span>
+    <div class="track"><i style="left:${100*AX[k]}%"></i><em style="left:${100*best.target[k]}%"></em></div></div>`).join('');
 }
 
 /* 희귀도 도장 — 분포가 도착하기 전에는 안 붙인다(추정치를 진짜처럼 보여주지 않는다).
@@ -1024,18 +867,6 @@ function roundImg(x, cx, cy, r, img, ring) {
 }
 
 // 글자수로 자르면 영어·일본어가 단어 중간에서 끊긴다(실제로 "…hold a room w"로 나갔다)
-function wrapText(x, text, cx, y, maxW, lh, maxLines) {
-  const words = text.split(/(\s+)/);
-  const lines = []; let cur = '';
-  for (const w of words) {
-    if (x.measureText(cur + w).width > maxW && cur) { lines.push(cur.trim()); cur = w.trim(); }
-    else cur += w;
-    if (lines.length === maxLines) break;
-  }
-  if (lines.length < maxLines && cur.trim()) lines.push(cur.trim());
-  lines.slice(0, maxLines).forEach((l, i) => x.fillText(l, cx, y + i*lh));
-}
-
 async function shareCard() {
   const b = ranked[0], A = b.a;
   const S = 1080, c = document.createElement('canvas');
@@ -1050,57 +881,40 @@ async function shareCard() {
   x.textAlign = 'center';
   x.fillText(T('title'), S/2, 96);
 
-  /* 얼굴 사진은 카드에 넣지 않는다 — 내 얼굴이 박힌 이미지를 SNS에 올릴 사람은 거의 없다.
-     대신 판독에 실제로 쓴 468점을 3D로 살짝 틀어서 그린다. 이쪽이 공유도 쉽고 그림도 산다. */
-  roundImg(x, 300, 380, 170, null, cloudColor());
-  drawCloud(x, FRONT3, 300, 380, 150, 0.38, cloudColor(), 3.4);
-  roundImg(x, 780, 380, 170, animImgs[A.id], '#e2532f');
-  x.fillStyle = '#e2532f';
-  x.font = '900 64px -apple-system, system-ui, sans-serif';
-  x.fillText('=', S/2, 400);
-
-  x.fillStyle = '#241f1a';
-  x.font = '900 76px -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif';
-  x.fillText(NAME(A), S/2, 660);
-  x.fillStyle = '#e2532f';
-  x.font = '900 56px -apple-system, system-ui, sans-serif';
-  x.fillText(b.pct + '%', S/2, 730);
-
-  // 희귀도는 분포가 있을 때만 — 없는 수치를 지어내지 않는다
-  const badge = LAST_DIST && LAST_DIST.total
-    ? (LAST_DIST.rows.find(r => r.animal === A.id)) : null;
-  if (badge) {
-    const share = badge.count * 100 / LAST_DIST.total;
-    const key = share < 2 ? 'rarityLegend' : share < 5 ? 'rarityRare'
-      : share < 12 ? 'rarityUncommon' : 'rarityCommon';
-    const label = T('rarityOf', { label: T(key), share: share.toFixed(1) });
-    x.font = '800 34px -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif';
-    const w = x.measureText(label).width + 56;
-    x.fillStyle = '#f3ecdd'; x.strokeStyle = '#ded2ba'; x.lineWidth = 3;
-    const bx = S/2 - w/2, by = 772;
-    x.beginPath(); x.roundRect(bx, by, w, 62, 31); x.fill(); x.stroke();
-    x.fillStyle = '#6b6255';
-    x.fillText(label, S/2, by + 42);
+  // Only animal art is exported. No photo or landmark mesh in shared files.
+  const all=[A,...mix.map(m=>m.best.a)];
+  await Promise.all(all.map(a=>animImgs[a.id].decode().catch(()=>{})));
+  function portrait(a,cx,cy,r,ring) {
+    const im=animImgs[a.id];
+    roundImg(x,cx,cy,r,im.naturalWidth?im:null,ring);
   }
-
-  x.fillStyle = '#6b6255';
-  x.font = '700 32px -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif';
-  wrapText(x, DESC(A), S/2, 880, S - 160, 40, 2);
-  x.fillStyle = '#6b6255';
-  x.font = '700 26px -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif';
-  x.fillText(T('shareNote'), S/2, 952);
-  x.fillStyle = '#241f1a';
-  x.font = '800 30px ui-monospace, monospace';
-  x.fillText('game.cocy.io/animalface', S/2, 1010);
+  portrait(A,540,314,176,'#e2532f');
+  x.font='900 72px system-ui,sans-serif';
+  x.fillText(NAME(A),540,580,950);
+  x.fillStyle='#b13818';
+  x.font='900 46px system-ui,sans-serif';
+  x.fillText(b.pct+' / 100',540,646);
+  all.slice(1).forEach((a,i)=>{
+    const cx=218+322*i;
+    portrait(a,cx,790,88,'#25706c');
+    x.fillStyle='#25706c'; x.font='700 30px system-ui,sans-serif';
+    x.fillText(T(Object.keys(parts)[i]),cx,927,302);
+    x.fillStyle='#241f1a'; x.font='900 39px system-ui,sans-serif';
+    x.fillText(NAME(a),cx,980,300);
+  });
+  x.fillStyle='#68594b'; x.font='700 27px monospace';
+  x.fillText('game.cocy.io/animalface',540,1041);
   return new Promise(res => c.toBlob(res, 'image/png'));
 }
 
 $('share').onclick = async () => {
   if (!ranked) return;
+  const reading=ranked;
   const btn = $('share'), label = T('share');
   btn.disabled = true; btn.textContent = T('shareMaking');
   try {
     const blob = await shareCard();
+    if (reading!==ranked) return;
     const name = NAME(ranked[0].a);
     const file = new File([blob], 'animalface.png', { type: 'image/png' });
     const text = T('shareText', { name, pct: ranked[0].pct });
@@ -1241,37 +1055,61 @@ const GLW = (() => { try {
 })();
 
 // ---- 표정 미러링 ----
-let mirroring = false, camStream = null;
-function stopMirror(){
-  mirroring = false;
-  $('mirror').textContent = T('mirror');
-  $('rec').style.display = 'none';
-  if ($('shotRow').style.display === 'none') $('vid').style.display = 'none';
+let mirroring=false, camSeq=0, mask=null;
+function renderMasks() {
+  const choices=[ranked[0].a,...mix.map(m=>m.best.a)];
+  const unique=[...new Set(choices)];
+  const box=$('masks');
+  box.style.cssText='display:grid;margin-top:12px;grid-template-columns:repeat('+unique.length+',minmax(0,1fr))';
+  box.innerHTML=unique.map(a=>`<button type="button" data-mask="${a.id}" aria-pressed="${a===mask}">
+    <img src="/animalface/img/${a.id}.webp" alt=""><b>${NAME(a)}</b></button>`).join('');
 }
-
+$('masks').onclick=e=>{
+  const b=e.target.closest('[data-mask]');
+  if (!mirroring||!b) return;
+  mask=ANIMALS.find(a=>a.id===b.dataset.mask);
+  for(const el of $('masks').children) el.setAttribute('aria-pressed',String(el===b));
+  redraw();
+};
+function stopMirror(){
+  ++camSeq;
+  mirroring=false;
+  closeCam(true);
+  $('mirror').textContent=T('mirror');
+  $('masks').style.display='none';
+  $('rec').style.display='none'; $('rec').textContent=T('gif');
+}
+addEventListener('pagehide',stopMirror);
 $('mirror').onclick = async () => {
-  if (mirroring) { stopMirror(); if (ranked) redraw(); return; }
+  if (mirroring) { stopMirror(); redraw(); return; }
   if (!ranked) return;
-  const v = $('vid');
-  if (!v.srcObject) {
-    try {
-      camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:640 } });
-      v.srcObject = camStream; await v.play();
-    } catch (e) {
-      $('gifOut').innerHTML = `<div class="hint err">${T('errCam', { msg: e.message })}</div>`;
-      return;
+  stopMirror();
+  const token=camSeq, v=$('vid');
+  try {
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640}});
+    if(token!==camSeq){stream.getTracks().forEach(t=>t.stop());return;}
+    v.style.opacity='0'; v.style.display=''; v.srcObject=stream; await v.play();
+    if(token!==camSeq)return;
+    if(runMode!=='VIDEO'){
+      await landmarker.setOptions({runningMode:'VIDEO'});
+      runMode='VIDEO';
     }
+    if(token!==camSeq)return;
+  } catch (e) {
+    if(token!==camSeq)return;
+    stopMirror();
+    $('gifOut').textContent=T('errCam',{msg:e.message});
+    return;
   }
-  // 숨긴 video는 브라우저가 프레임 갱신을 늦출 수 있다 → 보이게 두고 캔버스로 덮는다
-  v.style.display = ''; $('shotRow').style.display = 'none';
-  mirroring = true;
-  $('mirror').textContent = T('mirrorStop');
-  $('rec').disabled = false; $('rec').style.display = '';
-  if (runMode !== 'VIDEO') { landmarker.setOptions({ runningMode:'VIDEO' }); runMode = 'VIDEO'; }
-  const A = ranked[0].a, aimg = animImgs[A.id], bx = A.boxes;
-  let last = -1;
+  ++revealSeq;
+  mask=ranked[0].a; mirroring=true;
+  $('mirror').textContent=T('mirrorStop');
+  $('rec').disabled=false; $('rec').style.display='';
+  renderMasks();redraw();
+  let last=-1;
   (function frame(){
-    if (!mirroring) return;
+    if (!mirroring||token!==camSeq) return;
+    const A=mask,aimg=animImgs[A.id],bx=A.boxes;
     if (v.currentTime !== last) {
       last = v.currentTime;
       const cats = landmarker.detectForVideo(v, performance.now())?.faceBlendshapes?.[0]?.categories;
@@ -1301,6 +1139,7 @@ $('mirror').onclick = async () => {
 $('rec').onclick = async () => {
   if (!mirroring) { $('gifOut').innerHTML = `<div class="hint">${T('gifNeedMirror')}</div>`; return; }
   const btn = $('rec'); btn.disabled = true;
+  const token=camSeq;
   const SIZE = 320, FPS = 9, SEC = 3;   // 360·10fps는 1.2MB라 공유용으로 무겁다
   try {
     // gif.js(MIT)를 자체 호스팅한다. Worker는 동일 출처여야 해서
@@ -1319,6 +1158,7 @@ $('rec').onclick = async () => {
     const tctx = tmp.getContext('2d');
     const total = FPS*SEC;
     for (let i = 0; i < total; i++) {
+      if (token!==camSeq) return;
       btn.textContent = T('gifRec', { i: i+1, n: total });
       tctx.drawImage(cv, 0, 0, SIZE, SIZE);
       gif.addFrame(tctx, { copy:true, delay:1000/FPS });
@@ -1326,11 +1166,12 @@ $('rec').onclick = async () => {
     }
     btn.textContent = T('gifMaking');
     const blob = await new Promise(res => { gif.on('finished', res); gif.render(); });
+    if (token!==camSeq) return;
     const url = URL.createObjectURL(blob);
-    const name = ranked ? NAME(ranked[0].a) : 'animalface';
+    const name = NAME(mask);
     $('gifOut').innerHTML =
       `<div class="hint">${T('gifHint', { kb: (blob.size/1024).toFixed(0) })}</div>
-       <img src="${url}" style="width:100%;border-radius:12px;margin-top:6px">
+       <img src="${url}" alt="${T('mirror')} GIF" style="width:100%;border-radius:12px;margin-top:6px">
        <a class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-top:8px"
           href="${url}" download="${name}.gif">${T('gifSave')}</a>`;
   } catch (e) {

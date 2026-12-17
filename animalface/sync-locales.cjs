@@ -16,13 +16,13 @@ const SITE = 'https://game.cocy.io/animalface/';
 const LOCALES = {
   en: { htmlLang: 'en', ogLocale: 'en_US',
     title: 'Animal Face Reader — which animal is your face?',
-    desc: 'One photo, 468 facial points measured on your device. Find your animal face among 39 types, see look-alike celebrities, and share a card. Your photo never leaves the device.' },
+    desc: 'One photo, 468 facial points measured on your device. Find your animal face among 38 types, see look-alike celebrities, and share a card. Your photo never leaves the device.' },
   ja: { htmlLang: 'ja', ogLocale: 'ja_JP',
     title: '動物顔診断 — あなたの顔はどの動物？',
-    desc: '写真1枚で顔の468点を実測し、39種の動物顔から探します。似ている芸能人や表情GIFも。写真は端末から出ません。' },
+    desc: '写真1枚で顔の468点を実測し、38種の動物顔から探します。似ている芸能人や表情GIFも。写真は端末から出ません。' },
   tw: { htmlLang: 'zh-Hant', ogLocale: 'zh_TW',
     title: '動物臉診斷 — 我的臉是哪種動物？',
-    desc: '一張照片，實測臉部468個點，從39種動物臉中找出你的那一種。還有相似藝人與表情GIF。照片不會離開你的裝置。' },
+    desc: '一張照片，實測臉部468個點，從38種動物臉中找出你的那一種。還有相似藝人與表情GIF。照片不會離開你的裝置。' },
 };
 const HREF = { ko: '', en: 'en/', ja: 'ja/', tw: 'tw/' };
 const HREFLANG = { ko: 'ko', en: 'en', ja: 'ja', tw: 'zh-Hant' };
