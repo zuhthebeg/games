@@ -1,11 +1,12 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh103';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh103';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh103';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh103';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh103';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh103';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh103';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh104';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh104';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh104';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh104';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh104';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh104';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh104';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh104';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -469,6 +470,7 @@ export class Sim {
     if (hasMv) { wx /= ml; wz /= ml; }
     const walk = (sp) => { if (!hasMv) { p.moving = 0; return; } p.yaw = turn(p.yaw, myaw, 14 * dt); const v = sp * (p.snare > 0 ? .45 : 1) * Math.min(1, ml) * dt; p.x += wx * v; p.z += wz * v; p.walk += v; p.moving = sp / W.speed; };
     if (!recovery && p.healLeft > 0) { const h = Math.min(p.healLeft, healRate(p.maxHp) * dt); p.healLeft -= h; p.hp = Math.min(p.maxHp, p.hp + h); }
+    if (!recovery && p.rh !== undefined) tickRed(p, dt, this.clock);
     // B decision is local-owner simulation state, bounded to one pending press.
     // No speculative attack: tap fires on release; charge begins after 180ms.
     if (this.wt === 'gs' && !recovery) {
@@ -765,7 +767,7 @@ export class Sim {
       this.emit('guard',{playerId:p.id,broken,damage:dmg,cost});
     }
     this.clearCombo();delete p.guardArm;delete p.bPending;delete p.rollShot;
-    p.hp -= dmg; p.healLeft = 0; p.drank = false; p.spin = 0; this.emit('shake', { amount: guarded ? .12 : heavy ? .7 : .4 }); this.sound('hurt');
+    p.hp -= dmg; if (!this.noRed) addRed(p, dmg, guarded ? RECOVER.guard : RECOVER.hit, this.clock); p.healLeft = 0; p.drank = false; p.spin = 0; this.emit('shake', { amount: guarded ? .12 : heavy ? .7 : .4 }); this.sound('hurt');
     let dx = p.x - sx, dz = p.z - sz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
     this.burst('blood', p.x, 1.2, p.z, 6, 3, .4); this.emit('flash', { playerId: p.id });
     if (p.hp <= 0 && this.petRevive(p)) return true;
@@ -799,7 +801,7 @@ export class Sim {
       p.x += dx * .25; p.z += dz * .25; return false;
     }
     const cost = dmg * G.cost, broken = p.st < cost; p.st = Math.max(0, p.st - cost); p.stDelay = 1.5;
-    const chip = Math.max(1, Math.round(dmg * (broken ? .6 : G.chip))); p.hp -= chip; p.healLeft = 0;
+    const chip = Math.max(1, Math.round(dmg * (broken ? .6 : G.chip))); p.hp -= chip; if (!this.noRed) addRed(p, chip, RECOVER.guard, this.clock); p.healLeft = 0;
     this.emit('guard', { playerId: p.id, broken, damage: chip, cost }); this.emit('shake', { amount: broken ? .5 : heavy ? .3 : .15 }); this.sound('hurt');
     this.burst('spark', p.x + Math.sin(p.yaw) * .9, 1.3, p.z + Math.cos(p.yaw) * .9, 8, 4, .3);
     if (p.hp <= 0 && this.petRevive(p)) return true;

@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261217bh103",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261217bh104",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261217bh103",
- "bh/data":"./js/data.js?v=20261217bh103",
- "bh/models":"./js/models.js?v=20261217bh103",
- "bh/audio":"./js/audio.js?v=20261217bh103",
- "bh/input":"./js/input.js?v=20261217bh103",
- "bh/i18n":"./js/i18n.js?v=20261217bh103",
- "bh/game":"./js/game.js?v=20261217bh103"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261217bh104",
+ "bh/data":"./js/data.js?v=20261217bh104",
+ "bh/models":"./js/models.js?v=20261217bh104",
+ "bh/audio":"./js/audio.js?v=20261217bh104",
+ "bh/input":"./js/input.js?v=20261217bh104",
+ "bh/i18n":"./js/i18n.js?v=20261217bh104",
+ "bh/game":"./js/game.js?v=20261217bh104"
 }}
 </script>
 <style>
@@ -307,7 +307,7 @@ html[lang=en] #tTag{letter-spacing:.24em}
 .bar{position:relative;height:13px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.25);border-radius:3px;overflow:hidden;transform:skewX(-14deg)}
 .bar i{position:absolute;left:0;top:0;bottom:0;transition:width .12s linear}
 #hpFill{background:linear-gradient(#8be28f,#3fae56)}#hpHeal{background:#c9584a;opacity:.0}
-#hpHeal{background:rgba(160,255,170,.45);opacity:1}
+#hpHeal{background:rgba(160,255,170,.45);opacity:1}#hpRed{width:0;background:linear-gradient(#e0614f,#9c2a22);opacity:.9}#hpRed.flow{animation:hpRedFlow .9s ease-in-out infinite alternate}@keyframes hpRedFlow{to{opacity:.55}}
 .bar.st{height:8px;margin-top:3px;width:88%}#stFill{background:linear-gradient(#ffe27a,#e0a52c)}
 /* Hunter spirit (2026-12-16): fills from blows, glows when full, burns down while released. */
 .bar.sp{position:relative;height:5px;margin-top:3px;width:70%;overflow:visible}#spFill{background:linear-gradient(90deg,#ff8a3d,#ffd36b);transition:width .15s}
@@ -536,7 +536,7 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
   <div id="practiceHud" hidden><p id="practiceInstruction" role="status"></p><button id="practiceRetry" class="chip"></button><button id="practiceSkip" class="chip"></button></div>
   <div id="names"></div><div id="hud" hidden><div id="party" hidden></div><span id="latency"></span>
     <div class="pl">
-      <div class="bar hp"><i id="hpHeal"></i><i id="hpFill"></i></div>
+      <div class="bar hp"><i id="hpRed"></i><i id="hpHeal"></i><i id="hpFill"></i></div>
       <div class="bar st"><i id="stFill"></i></div>
       <div class="bar sp" id="spBar"><i id="spFill"></i><u id="spKey"></u></div>
       <div class="row"><span>✚ <b id="potions"></b></span><span>♥ <b id="carts"></b></span><span>⏱ <b id="timer"></b></span></div>
@@ -569,6 +569,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261217bh103&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261217bh104&ui=20261117roster1"></script>
 </body>
 </html>

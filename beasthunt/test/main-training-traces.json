@@ -1,5 +1,5 @@
 {
-  "reason": "Mixamo biped actors break head/arms and topple from leg damage like Warrok (2026-12-13); regional stats, weapon rules and seed/input schedule unchanged. Combat digests re-recorded 2026-12-13 when swings and arrows began reaching parts by height band and camera aim (arrows draw spread from the seeded RNG). Greatsword digests re-recorded 2026-12-14 when a landed normal blow began to slow the swing for a moment.",
+  "reason": "Mixamo biped actors break head/arms and topple from leg damage like Warrok (2026-12-13); regional stats, weapon rules and seed/input schedule unchanged. Combat digests re-recorded 2026-12-13 when swings and arrows began reaching parts by height band and camera aim (arrows draw spread from the seeded RNG). Greatsword digests re-recorded 2026-12-14 when a landed normal blow began to slow the swing for a moment. Noncombat (and combat) digests re-recorded 2026-12-17 for recoverable health: a share of each blow flows back after 2.5 s without a hit, so hunter HP, deaths and the monster HP that follows them move; damage dealt per blow is unchanged.",
   "combat": {
     "gs:1": {
       "sha256": "01faade5747ad1ac7017294c4e88e8f41c2d9873f4cb9792f1e8d75623c2cd90",
@@ -49,48 +49,48 @@
   },
   "noncombat": {
     "gs:1": {
-      "sha256": "461ce73ebd573ab5e86ae5174dd370e1cfd2eea06bb9dbaa0f78c378410ef723",
-      "hp": 100,
+      "sha256": "1fd7c5e2e8e97e21790adb0ffc8149ae6df03fc51315e4baceda854f87a01e27",
+      "hp": 10.6666666666665,
       "monsterHP": 1800
     },
     "gs:42": {
-      "sha256": "8cbe529165a0efa310b8bb1b5ec8ca583ca2c9dd03a1932b850652bc7b92590e",
+      "sha256": "174d7ad9e52128e2d69ca27f3b95f93ddfcc55d4114d95c2fb4a0f421395d405",
       "hp": 100,
       "monsterHP": 1800
     },
     "gs:999": {
-      "sha256": "d30190b3cb96897564190babd30bd75dc77a571fbe685e15f2046f34c045bf93",
-      "hp": 0,
+      "sha256": "60220e5fb9caf35b1aff8b6ffc1f9b762ec4d9c89a4bb19285362f891762bb3e",
+      "hp": 11.333333333333634,
       "monsterHP": 1800
     },
     "db:1": {
-      "sha256": "2e012f68949ff7936935b530a2e67f6c372f94b8bde261649988ee7d49768c36",
-      "hp": 100,
+      "sha256": "678dcceab40e25ab0ebf8847c4784594f170c6396de671dfd8d9a7aec7046e0f",
+      "hp": 0,
       "monsterHP": 1800
     },
     "db:42": {
-      "sha256": "c6e7ff675a965d5730650de353ac90ab40718e29618429ff3921aeccfff12172",
+      "sha256": "8fe52e6493d71b659a04428123384c726db17fecea55526fe354bcf0bcb0b3f7",
       "hp": 100,
       "monsterHP": 1800
     },
     "db:999": {
-      "sha256": "8537e8d886688c52470331984439565c6c8b0474260b3bfaf123eff8606e3a04",
-      "hp": 0,
+      "sha256": "021068c1194dafec8c10882bd46655db8ce60f4e4442d292ef92858375c38dcf",
+      "hp": 12.400000000000297,
       "monsterHP": 1800
     },
     "bow:1": {
-      "sha256": "0c0d8cb3836097af76411b91751c8fdd560c41eb862ad0b1d965d7395dabfb67",
-      "hp": 100,
+      "sha256": "08e23e642af9f3fecda24479719a033d21baccb8ccb5235631064d4c673ec028",
+      "hp": 0,
       "monsterHP": 1800
     },
     "bow:42": {
-      "sha256": "b70e11fab2fcfb520544fdef82ba2d4447adf62a20e4fd47ad0f33e952dda9cc",
+      "sha256": "5c6a98deb44b7dbd807ae15a22a11c16df1a72d7521c68fb9d6c5ec9a6bb7103",
       "hp": 100,
       "monsterHP": 1800
     },
     "bow:999": {
-      "sha256": "b4bb29458f3a7a2caa4b5c9e359f699c4c0b59d9b4a92569daca92f5d2a0dc88",
-      "hp": 0,
+      "sha256": "b4e4252cb91320991c1c51cf3d3816e5ef1279ea94bbc92f8e67f44d2255014e",
+      "hp": 11.933333333333628,
       "monsterHP": 1800
     }
   }

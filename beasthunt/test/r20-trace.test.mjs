@@ -10,6 +10,7 @@ test('R20 production anatomy noncombat 10800 ticks: explicit HP/full snapshot-ev
 // Additional historic combat isolation guard, never substituted into the
 // production anatomy gates above. Preserve every original golden byte too.
 const {Sim:Baseline}=await frozenSim('cb8087b9');
-class LegacyAnatomySim extends Sim {constructor(q,save,seed){super(q,save,seed);const old=new Baseline(q,save,seed);this.def=old.def;this.m=old.m;}}
+// Recoverable health (2026-12-17) is newer than every frozen source: the historic guards replay without it.
+class LegacyAnatomySim extends Sim {constructor(q,save,seed){super(q,save,seed);this.noRed=true;const old=new Baseline(q,save,seed);this.def=old.def;this.m=old.m;}}
 test('historic R20 anatomy: all original HP and 10800-tick snapshot/event golden assertions retained',()=>{for(const w of ['gs','db','bow'])for(const seed of [1,42,999]){const expected=historic.traces[w+':'+seed];assert.deepEqual(trace(LegacyAnatomySim,w,seed,true),expected);assert.deepEqual(trace(LegacyAnatomySim,w,seed,true,true),expected);}});
 test('historic R20 anatomy noncombat 10800 ticks remain exact frozen R19 source/data',async()=>{const {Sim:Old}=await frozenSim('2b8f8e32');for(const w of ['gs','db','bow'])for(const seed of [1,42,999])assert.deepEqual(trace(LegacyAnatomySim,w,seed,false),trace(Old,w,seed,false));});
