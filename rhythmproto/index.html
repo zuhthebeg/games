@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Drop — AI K-pop Rhythm Game</title>
-<meta name="description" content="AI가 만든 케이팝 20곡으로 즐기는 리듬게임. AI-generated K-pop rhythm game with 20 original tracks.">
+<title>Beat Drop — Arcade Rhythm Game</title>
+<meta name="description" content="비트드롭 — 신곡 3곡과 K-pop 보관함 20곡. 4키·6키, 네 가지 난이도와 미리듣기. Beat Drop: 23 tracks, 4 or 6 keys.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
@@ -51,23 +51,33 @@
   #diffs button small { display:block; font-weight:500; font-size:10px; opacity:.75; }
   #diffs button.on { background:linear-gradient(135deg,#ff5fa2,#7f7fff); color:#fff;
     border-color:transparent; box-shadow:0 3px 16px rgba(127,95,255,.5), inset 0 1px 0 rgba(255,255,255,.25); }
+  #shelves{display:flex;gap:16px;margin:0 2px 10px;border-bottom:1px solid #ffffff20}
+  #shelves button{background:none;color:#b0b0cd;font-size:13px;font-family:inherit;font-weight:700;border:0;border-bottom:2px solid transparent;min-height:42px;cursor:pointer}
+  #shelves [aria-pressed=true]{color:#83ebff;border-color:currentColor}
   #songList { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
     display:flex; flex-direction:column; gap:8px; padding:2px 2px 8px;
     touch-action:pan-y; overscroll-behavior:contain; }
-  .song { display:flex; align-items:center; gap:12px; padding:11px 12px;
+  .song { display:flex; align-items:center; flex:none; gap:5px; padding-right:7px;
     background:linear-gradient(135deg, rgba(26,26,60,.72), rgba(16,16,38,.78));
     border:1px solid rgba(127,127,255,.20); border-radius:14px; cursor:pointer;
     transition:transform .08s;
     box-shadow:0 4px 14px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06); }
+  .playSong,.listen{font:inherit;cursor:pointer;border:none;color:inherit;background:none}
+  .playSong{display:flex;flex:1;align-items:center;gap:10px;min-width:0;text-align:left;padding:12px 4px 12px 11px}
+  .listen{width:44px;height:44px;border-radius:50%;color:#83ebff;background:#61cfff18;flex:none}
+  .listen[aria-pressed=true]{color:#151333;background:#83ebff}
+  .song .meta{line-height:1.5}
+  #songStatus{font-size:12px;color:#ffadbc}
+  @media(max-width:365px){#lobby{padding-inline:9px}#lobbyHead h1{font-size:17px;letter-spacing:1px}.hbtn{padding-inline:8px}.playSong{gap:6px;padding-left:6px}.song .emo{display:none!important}#diffs button{font-size:11px}}
   .song:active { transform:scale(.98); box-shadow:0 2px 8px rgba(0,0,0,.4); }
   .song .emo { width:44px; height:44px; border-radius:11px; display:flex; align-items:center;
     justify-content:center; font-size:23px; flex-shrink:0;
     background:linear-gradient(145deg,#26265c,#171736);
     box-shadow:inset 0 1px 2px rgba(255,255,255,.10), 0 2px 6px rgba(0,0,0,.3); }
   .song .info { flex:1; min-width:0; }
-  .song .name { font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden;
+  .song .name { display:block; font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden;
     text-overflow:ellipsis; }
-  .song .meta { font-size:11px; color:#7d7da5; margin-top:2px; }
+  .song .meta { font-size:11px; color:#b2b2d1; margin-top:2px; }
   .song .badge { flex-shrink:0; min-width:38px; text-align:center; font-weight:900;
     font-size:16px; padding:5px 7px; border-radius:9px; color:#5fd4ff;
     font-family:'Orbitron',sans-serif;
@@ -165,6 +175,11 @@
       <button data-lv="hard">HARD</button>
       <button data-lv="expert">EXPERT<small data-i18n="sixkeys"></small></button>
     </div>
+    <div id="shelves">
+      <button data-shelf="new" aria-pressed="true" aria-controls="songList"></button>
+      <button data-shelf="archive" aria-pressed="false" aria-controls="songList"></button>
+    </div>
+    <div id="songStatus" role="status"></div>
     <div id="songList"></div>
     <div class="hint"><span data-i18n="hint"></span><br>PC · 4K: D F J K / 6K: S D F J K L</div>
   </div>
@@ -226,7 +241,7 @@
 <script>
 /* ════ i18n ════ */
 const I18N = {
-  ko: { tagline:'AI가 만든 케이팝 20곡 리듬게임 — 곡을 탭하면 시작!',
+  ko: { tagline:'▶ 12초 미리듣기 · 곡을 누르면 시작', fresh:'신곡', archive:'보관함', preview:'미리듣기', stop:'정지', loadError:'곡을 불러오지 못했어. 다시 눌러 줘.',
     sixkeys:'6키', hint:'긴 노트는 꾹 눌러서 유지 · 난이도를 고르고 곡을 탭',
     retry:'🔄 다시하기', lobby:'🏠 로비로', soon:'준비중', newBest:'🏆 신기록!',
     gold:'골드', langName:'한국어', paused:'일시정지', resume:'▶ 계속',
@@ -236,7 +251,7 @@ const I18N = {
     settings:'설정', vib:'진동', hitSound:'히트음', speed:'노트 속도',
     offset:'판정 오프셋', calibrate:'자동 보정', close:'닫기',
     calibDesc:'비트에 맞춰 화면을 탭하세요 (8회)' },
-  en: { tagline:'AI-generated K-pop rhythm game, 20 tracks — tap a song to play!',
+  en: { tagline:'▶ Preview 12s · Tap a title to play', fresh:'New', archive:'Archive', preview:'Preview', stop:'Stop', loadError:'Could not load track. Tap to retry.',
     sixkeys:'6 keys', hint:'Hold long notes · pick a difficulty, tap a song',
     retry:'🔄 Retry', lobby:'🏠 Lobby', soon:'Soon', newBest:'🏆 NEW BEST!',
     gold:'Gold', langName:'English', paused:'PAUSED', resume:'▶ Resume',
@@ -246,7 +261,7 @@ const I18N = {
     settings:'Settings', vib:'Vibration', hitSound:'Hit sound', speed:'Note speed',
     offset:'Judge offset', calibrate:'Auto calibrate', close:'Close',
     calibDesc:'Tap the screen on each beat (8 taps)' },
-  'zh-TW': { tagline:'AI 打造的 K-POP 節奏遊戲，共 20 首 — 點擊歌曲開始！',
+  'zh-TW': { tagline:'▶ 試聽 12 秒 · 點歌名開始', fresh:'新曲', archive:'典藏', preview:'試聽', stop:'停止', loadError:'歌曲載入失敗，請再試一次。',
     sixkeys:'6鍵', hint:'長按長音符 · 選擇難度後點擊歌曲',
     retry:'🔄 再來一次', lobby:'🏠 返回大廳', soon:'即將推出', newBest:'🏆 新紀錄！',
     gold:'金幣', langName:'繁體中文', paused:'暫停', resume:'▶ 繼續',
@@ -256,7 +271,7 @@ const I18N = {
     settings:'設定', vib:'震動', hitSound:'打擊音', speed:'音符速度',
     offset:'判定偏移', calibrate:'自動校正', close:'關閉',
     calibDesc:'跟著節拍點擊螢幕（8次）' },
-  ja: { tagline:'AIが作ったK-POPリズムゲーム全20曲 — 曲をタップしてスタート！',
+  ja: { tagline:'▶ 12秒試聴 · 曲名をタップして開始', fresh:'新曲', archive:'アーカイブ', preview:'試聴', stop:'停止', loadError:'曲を読み込めません。もう一度お試しください。',
     sixkeys:'6キー', hint:'ロングノーツは長押し · 難易度を選んで曲をタップ',
     retry:'🔄 もう一度', lobby:'🏠 ロビーへ', soon:'準備中', newBest:'🏆 新記録！',
     gold:'ゴールド', langName:'日本語', paused:'一時停止', resume:'▶ 再開',
@@ -402,7 +417,12 @@ document.getElementById('btnCalibStart').onclick = (e)=>{
 };
 
 /* ════ 곡 목록 ════ */
-const SONGS = [
+const NEW_TRACKS = [
+  {id:'mirror', title:'Mirrorball', emoji:'🪩', genre:'Disco Funk', bpm:112, length:'1:22', cue:22},
+  {id:'vector', title:'Night Vector', emoji:'🌃', genre:'Synthwave', bpm:135, length:'1:27', cue:28},
+  {id:'comet', title:'Comet Rush', emoji:'☄️', genre:'Drum & Bass', bpm:176, length:'1:31', cue:35},
+];
+const ARCHIVE = [
   { id:'01', title:'We Ignite',        emoji:'🔥', genre:'Dance Pop',    bpm:118 },
   { id:'02', title:'Go Harder',        emoji:'🌃', genre:'Hip-hop',      bpm:112 },
   { id:'03', title:'날아올라 Higher',   emoji:'☀️', genre:'Anime Pop',    bpm:108 },
@@ -431,21 +451,68 @@ const BEST_KEY = 'rp_best';
 function loadBest(){ try { return JSON.parse(localStorage.getItem(BEST_KEY))||{}; } catch(e){ return {}; } }
 function saveBest(b){ localStorage.setItem(BEST_KEY, JSON.stringify(b)); }
 
+let shelf='new', preview=null, choice=0;
+const statusLine=document.getElementById('songStatus');
+function stopPreview(){
+  if(!preview)return;
+  const {clip,button,label,timer}=preview;
+  clearTimeout(timer);
+  preview=null;
+  clip.pause();clip.removeAttribute('src');clip.load();
+  button.textContent='▶';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',label);
+}
+function previewSong(s,button){
+  const same=preview?.button===button;
+  stopPreview();choice++;statusLine.textContent='';
+  if(same)return;
+  const src=s.length?s.id+'.mp3':'kpop-'+(Number(s.id)<=3?'test-':'')+s.id+'.mp3';
+  const clip=new Audio(src+'?v=1'),cue=s.cue??24;
+  preview={clip,button,label:button.getAttribute('aria-label')};
+  button.textContent='■';button.setAttribute('aria-pressed','true');
+  button.setAttribute('aria-label',t('stop')+' · '+s.title);
+  clip.currentTime=cue;
+  clip.volume=.85;
+  clip.onplaying=()=>{
+    if(preview?.clip!==clip||preview.timer)return;
+    preview.timer=setTimeout(()=>{if(preview?.clip===clip)stopPreview();},12000);
+  };
+  clip.ontimeupdate=()=>{
+    if(preview?.clip!==clip)return;
+    const left=cue+12-clip.currentTime;
+    if(left<=0)stopPreview();
+    else if(left<1)clip.volume=.85*left;
+  };
+  clip.onended=()=>{if(preview?.clip===clip)stopPreview();};
+  clip.play().catch(()=>{if(preview?.clip===clip){stopPreview();statusLine.textContent=t('loadError');}});
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPreview();});
+window.addEventListener('pagehide',stopPreview);
+for(const id of ['rankBtn','setBtn'])document.getElementById(id).addEventListener('click',stopPreview);
+const shelves=document.querySelectorAll('#shelves button');
+for(const b of shelves)b.onclick=()=>{
+  shelf=b.dataset.shelf;renderSongs();document.getElementById('songList').scrollTop=0;
+};
 function renderSongs(){
-  const best = loadBest();
-  const list = document.getElementById('songList');
-  list.innerHTML = '';
-  for (const s of SONGS) {
-    const div = document.createElement('div');
-    div.className = 'song' + (s.soon?' soon':'');
-    const b = best[s.id] && best[s.id][curLv];
-    const badge = s.soon ? `<div class="badge">${t('soon')}</div>`
-      : b ? `<div class="badge">${b.grade}</div>`
-          : `<div class="badge none">—</div>`;
-    div.innerHTML = `<div class="emo">${s.emoji}</div>
-      <div class="info"><div class="name">${s.title}</div>
-      <div class="meta">${s.genre} · ${s.bpm}bpm</div></div>${badge}`;
-    if (!s.soon) div.onclick = ()=>pickSong(s);
+  stopPreview();choice++;statusLine.textContent='';
+  const best=loadBest(),list=document.getElementById('songList');
+  for(const b of shelves){
+    b.setAttribute('aria-pressed',String(b.dataset.shelf===shelf));
+    b.textContent=b.dataset.shelf==='new'?t('fresh')+' · '+NEW_TRACKS.length:t('archive')+' · '+ARCHIVE.length;
+  }
+  list.innerHTML='';
+  for(const s of shelf==='new'?NEW_TRACKS:ARCHIVE){
+    const div=document.createElement('div'), b=best[s.id]?.[curLv];
+    div.className='song';
+    div.innerHTML=`<button class="playSong"><span class="emo">${s.emoji}</span>
+      <span class="info"><span class="name">${s.title}</span>
+      <span class="meta">${s.genre} · ${s.bpm} BPM${s.length?' · '+s.length:''}</span></span>
+      <span class="badge${b?'':' none'}"></span></button>
+      <button class="listen" aria-pressed="false">▶</button>`;
+    div.querySelector('.badge').textContent=b?b.grade:'—';
+    div.querySelector('.playSong').onclick=()=>pickSong(s);
+    const btn=div.querySelector('.listen');
+    btn.setAttribute('aria-label',t('preview')+' · '+s.title);
+    btn.onclick=()=>previewSong(s,btn);
     list.appendChild(div);
   }
 }
@@ -539,13 +606,20 @@ function sfx(kind, lane){
 
 const chartCache = {};
 let curSong = null;
-function pickSong(s){
-  curSong = s;
-  if (chartCache[s.id]) { chart = chartCache[s.id]; loadBgs(chart); start(curLv); return; }
-  fetch(`chart-${s.id}.json?v=6`).then(r=>r.json()).then(c=>{
-    chartCache[s.id] = c;
-    if (curSong===s) { chart = c; loadBgs(c); start(curLv); }
-  });
+async function pickSong(s){
+  stopPreview();
+  const id=++choice;
+  statusLine.textContent='…';
+  try{
+    if(!chartCache[s.id]){
+      const res=await fetch('chart-'+s.id+'.json?v=6');
+      if(!res.ok)throw Error('chart');
+      chartCache[s.id]=await res.json();
+    }
+    if(id!==choice)return;
+    statusLine.textContent='';
+    curSong=s;chart=chartCache[s.id];loadBgs(chart);start(curLv);
+  }catch{if(id===choice)statusLine.textContent=t('loadError');}
 }
 
 /* ════ 게임 엔진 ════ */
@@ -573,6 +647,7 @@ const KEYMAPS = {
 };
 let KEYS = KEYMAPS[4];
 
+let chartLead=0; // The original 20 charts use a half-second lead-in. New charts use audio time.
 let chart=null, notes=[], audio=null, playing=false;
 let score=0, combo=0, maxCombo=0, counts={perfect:0,good:0,miss:0};
 let endedAt=0, lastNoteT=0;     // 오디오 종료 후에도 남은 노트 판정용
@@ -618,9 +693,9 @@ function loadBgs(c){
 let lastLv='normal';
 function start(lv){
   if(!chart) return;
-  lastLv=lv;
+  lastLv=lv;chartLead=chart.leadIn??0.5;
   // 라운드 상태 리셋 (로비/다시하기 재진입 대응)
-  if(audio){ audio.onended=null; audio.pause(); }
+  if(audio){ audio.onended=audio.onerror=null; audio.pause(); }
   score=0; combo=0; maxCombo=0; counts={perfect:0,good:0,miss:0};
   particles=[]; rings=[]; flashes=[]; lineGlow=0;
   document.getElementById('score').textContent='0';
@@ -631,7 +706,7 @@ function start(lv){
   laneHeld=new Array(LANES).fill(0);
   const cut=expert?0:chart.levels[lv];
   notes=chart.notes.filter(n=>n.s>=cut).map(n=>({
-    t:n.t+0.5, lane:expert?(n.l6??n.lane):n.lane, d:n.d||0,
+    t:n.t+chartLead, lane:expert?(n.l6??n.lane):n.lane, d:n.d||0,
     hit:false, missed:false, holding:false, holdDone:false, holdBroke:false}));
   lastNoteT=notes.reduce((m,n)=>Math.max(m,n.t+n.d),0);
   endedAt=0; curSec=-1;
@@ -642,7 +717,12 @@ function start(lv){
   audio=new Audio(chart.audio+'?v=1');
   audio.preload='auto';
   // 사용자 제스처 컨텍스트에서 재생 권한 언락 (실제 재생은 카운트다운 후)
-  audio.play().then(()=>{ audio.pause(); audio.currentTime=0; }).catch(()=>{});
+  const track=audio;
+  track.onerror=()=>{if(audio===track && playing){exitToLobby();statusLine.textContent=t('loadError');}};
+  track.muted=true;
+  track.play().then(()=>{
+    if(audio===track&&!audioPending&&!audioStarted){track.pause();track.currentTime=0;}
+  }).catch(()=>{});
   document.getElementById('lobby').classList.add('hidden');
   document.getElementById('result').classList.add('hidden');
   document.getElementById('pauseBtn').style.display='block';
@@ -659,11 +739,15 @@ function now(){
 
 function startAudio(){
   audioPending=true;
-  audio.play().then(()=>{
+  const track=audio;
+  track.muted=false;
+  track.play().then(()=>{
+    if(audio!==track||!playing){track.pause();return;}
+    if(paused)track.pause();
     audioStarted=true;
     // 곡이 끝나도 낙하 중인 마지막 노트 판정이 남아 있을 수 있어 클럭을 이어간다
     audio.onended=()=>{ endedAt=performance.now(); };
-  }).catch(()=>{ exitToLobby(); }); // 재생 차단 시 로비 복귀
+  }).catch(()=>{if(audio===track&&playing){exitToLobby();statusLine.textContent=t('loadError');}});
 }
 
 function updateCountdown(t){
@@ -692,7 +776,7 @@ function setPause(on){
 
 function exitToLobby(){
   playing=false; paused=false;
-  if(audio){ audio.onended=null; audio.pause(); }
+  if(audio){ audio.onended=audio.onerror=null; audio.pause(); }
   document.getElementById('pause').classList.add('hidden');
   document.getElementById('result').classList.add('hidden');
   document.getElementById('pauseBtn').style.display='none';
@@ -781,7 +865,7 @@ function drawBg(t){
   let want=bgIdx;
   if(Array.isArray(chart.sections) && chart.sections.length){
     let si=0;
-    for(const s of chart.sections){ if(t>=s+0.5) si++; }
+    for(const s of chart.sections){ if(t>=s+chartLead) si++; }
     if(si!==curSec){ curSec=si; want=si%bgImgs.length; }
   } else if(t-bgLast>BG_SWITCH && bgImgs.length>1){
     bgLast=t; want=(bgIdx+1)%bgImgs.length;
@@ -839,8 +923,8 @@ function loop(){
   if(!audioStarted && !audioPending && t>=-0.08) startAudio();
   updateCountdown(t);
   // 비트 트래킹 (배경 펄스 + 레인 펄스)
-  while(beatPtr<chart.beats.length && chart.beats[beatPtr]+0.5<=t){
-    lastBeatT=chart.beats[beatPtr]+0.5; beatPtr++;
+  while(beatPtr<chart.beats.length && chart.beats[beatPtr]+chartLead<=t){
+    lastBeatT=chart.beats[beatPtr]+chartLead; beatPtr++;
   }
   const beatPulse=Math.max(0, 1-(t-lastBeatT)*5);
   if(!bgImgs.length){ ctx.fillStyle='#0a0a1a'; ctx.fillRect(0,0,W,H); }
@@ -879,9 +963,9 @@ function loop(){
   drawSkinBottom();
   // 비트 가이드라인
   ctx.strokeStyle='rgba(255,255,255,.06)'; ctx.lineWidth=1*DPR;
-  while(gIdx<chart.beats.length && chart.beats[gIdx]+0.5<t) gIdx++;
+  while(gIdx<chart.beats.length && chart.beats[gIdx]+chartLead<t) gIdx++;
   for(let bi=gIdx;bi<chart.beats.length;bi++){
-    const bt=chart.beats[bi]+0.5;
+    const bt=chart.beats[bi]+chartLead;
     if(bt>t+APPROACH) break;
     const y=hitY*(1-(bt-t)/APPROACH);
     ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
@@ -1028,7 +1112,7 @@ function finish(){
       // 20곡 올클리어 보너스 (1회성, 난이도 무관)
       if(!localStorage.getItem('rp_allclear')){
         const best=loadBest();
-        if(SONGS.every(s=>best[s.id] && Object.keys(best[s.id]).length)){
+        if(ARCHIVE.every(s=>best[s.id] && Object.keys(best[s.id]).length)){
           localStorage.setItem('rp_allclear','1');
           SharedWallet.addGold(ALLCLEAR_BONUS);
           goldTxt+=` · 🎉 ALL CLEAR +${ALLCLEAR_BONUS.toLocaleString()}`;
