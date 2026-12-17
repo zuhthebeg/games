@@ -409,6 +409,9 @@ Object.assign(D.ko, { red_hint: '붉은 체력은 잠시 맞지 않으면 다시
 Object.assign(D.ko, { a_reap: '수정 낫길' });
 Object.assign(D.en, { a_reap: 'Crystal reap' });
 Object.assign(D['zh-TW'], { a_reap: '水晶鐮道' });
+Object.assign(D.ko, { a_thorn: '가시 돌진' });
+Object.assign(D.en, { a_thorn: 'Thorn charge' });
+Object.assign(D['zh-TW'], { a_thorn: '荊棘衝撞' });
 // Arena vents (2026-12-16): a vent wakes under the monster, then bursts
 Object.assign(D.ko, { vent_wake: '분출구가 끓어올라요! 몬스터를 올려 두고 비켜서요', vent_hit: '분출에 휘청인다!' });
 Object.assign(D.en, { vent_wake: 'A vent is boiling! Keep the monster on it and step clear', vent_hit: 'The vent blast staggers it!' });

@@ -221,6 +221,8 @@ export const MONSTERS = {
 for (const [id,archetype] of [['bramble','boar'],['legacy_frost','frost'],['legacy_ember','ember']]) {
  MONSTERS[id]={...structuredClone(MONSTERS[archetype]),archetype};
 }
+// Bramble's own move (2026-12-17): a thorn-shedding charge (sim.js THORN).
+MONSTERS.bramble.atks.thorn = 2;
 
 // Regional stats and persistent IDs stay unchanged; only anatomy is replaced.
 // Actor breaks mirror Warrok: head and arms break, legs build toward a topple.

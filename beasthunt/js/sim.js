@@ -1,12 +1,12 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh109';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh109';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh109';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh109';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh109';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh109';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh109';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh109';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh110';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh110';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh110';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh110';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh110';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh110';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh110';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh110';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -144,11 +144,14 @@ export const MA = {
   // Crystal Reaper (2026-12-17): both scythes slam down and crystal spikes run out along three
   // lines in a fan (five when enraged, one once the scythes are broken). Stand between lines.
   reap: { w: 1.05, a: .6, r: 1.0, min: 0, max: 18, ang: 1.2, dmg: 24, heavy: 1 },
+  // Bramble (2026-12-17): a charge that sheds thorns along its path; they burst a moment later,
+  // so chasing straight down its track is a mistake. Closer and slower than the plain charge.
+  thorn: { w: 1.1, a: 1.05, r: 1.0, min: 6, max: 30, ang: 9, dmg: 26, heavy: 1 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, whirl: 0, roots: 2, bloom: 0, reap: 2 };
-const NEW_ATK = new Set(['reap', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, whirl: 0, roots: 2, bloom: 0, reap: 2, thorn: 3.5 };
+const NEW_ATK = new Set(['thorn', 'reap', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -198,6 +201,9 @@ export const BLOOM = { n: 8, broken: 6, R: 5.8, R2: 10.2, r: 2.0, d: .75, gap2: 
 // Crystal Reaper's reap: `lines` spike lines (`lines2` enraged, 1 with broken scythes) spread
 // `spread` rad apart, `spikes` spikes `gap` m apart from `lead` m ahead, each `step` s after the last.
 export const REAP = { lines: 3, lines2: 5, spread: .42, spikes: 5, gap: 2.6, lead: 2.2, r: 1.3, delay: .2, step: .09, slam: 2.6 };
+// Bramble's thorn charge: runs at `v` m/s (`v2` enraged) and drops a thorn every `gap` m (`gap2`
+// enraged, `gapHead` once the head is broken) behind its hips; each bursts `d` s later in radius `r`.
+export const THORN = { v: 19, v2: 21, gap: 2.4, gap2: 1.7, gapHead: 3.6, r: 1.35, d: .55, len: 22, dmg: .6 };
 export const STING = { reach: 8.5, reach2: 10, broken: 6, w: 1.1, pool: 2.6, life: 4.5, tick: .25 };
 export const WHIRL = { pr: 5.5, pull: 3.2, d: 1.6, r: 2.4, gap2: .6, side: 7 };
 export const CAGE = { n: 10, R: 4.2, pr: 1.4, gap: 2, rise: .15, life: 1.9, boom: 1.6, max: 3 };
@@ -1231,6 +1237,7 @@ export class Sim {
     for (const [k, w] of c) { r -= w; if (r <= 0) { this.startMonAtk(k); return true; } }
     this.startMonAtk(c[0][0]); return true;
   }
+  thornGap() { const m = this.m; return m.broke.head ? THORN.gapHead : m.enr ? THORN.gap2 : THORN.gap; }
   reapLines() { const m = this.m; return m.broke.arms ? 1 : m.enr ? REAP.lines2 : REAP.lines; }
   startMonAtk(k) { const m = this.m; m.state = 'atk'; m.t = 0; m.ak = k; m.atk = MA[k]; m.last = k; m.flag = 0; m.hitP = false; m.hitPlayers = {}; m.fired = 0; m.tick = 0; m.spin = 0;
     const pf = m.petFocus && this.pets?.find(q => q.id === m.petFocus && q.st !== 'down');
@@ -1463,6 +1470,7 @@ export class Sim {
     else if (k === 'trunk') this.showTele('rect', hx, hz, m.yaw, TRUNK.w * 2, TRUNK.reach * s, wk);
     else if (k === 'stampede') this.showTele('rect', hx, hz, m.yaw, STAMPEDE.r * 2, STAMPEDE.gap * STAMPEDE.spikes + 2, wk * .7);
     else if (k === 'reap') this.showTele('breath', hx, hz, m.yaw, REAP.lead + REAP.gap * REAP.spikes, REAP.lead + REAP.gap * REAP.spikes, wk);
+    else if (k === 'thorn') { this.showTele('rect', m.x, m.z, m.yaw, dm.bw * 2.2 * s, THORN.len, wk); if (wk > .5) this.emit('chanceBurst', { chance: .35, args: ['poison', m.x, 1.2 * s, m.z, 1, 2, .4, 0] }); }
     else if (k === 'blizzard') this.showTele('circle', m.x, m.z, 0, BLIZZARD.burst * s, BLIZZARD.burst * s, wk);
     else if (k === 'fan') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('breath', hx, hz, m.yaw, FAN.len, FAN.len, wk); }
     else if (k === 'geyser') this.showTele('circle', m.x, m.z, 0, GEYSER.r0 * s, GEYSER.r0 * s, wk);
@@ -1727,6 +1735,18 @@ export class Sim {
         this.zone({ k: 'spike', x: m.rx, z: m.rz, r: ROOTS.r * s, d: ROOTS.lead, dmg: A.dmg, heavy: false, root: ROOTS.hold, fx: 'poison', c: 0x7bd34a, sc: 0x6b4a2a, se: 0x2f6a10 });
         if (m.fired % 2) this.sound('stomp');
       }
+    }
+    else if (k === 'thorn') {
+      if (!m.fired) { m.fired = 1; m.td = 0; this.hideTele(); this.sound('roar'); }
+      const v = (m.enr ? THORN.v2 : THORN.v) * dt; m.yaw = turn(m.yaw, toP, .35 * dt);
+      m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; m.walk += v * 1.5; m.moving = 2; m.td += v;
+      this.hurtPlayers(q => this.mParts().some(c => c.n !== 'tail' && c.n !== 'legs' && Math.hypot(q.x - c.x, q.z - c.z) < c.r + .7), A.dmg, m.x, m.z, true, true);
+      const gap = this.thornGap();
+      while (m.td >= gap) { m.td -= gap; const [tx, tz] = this.mPt(0, -dm.hz * .6);
+        this.zone({ k: 'spike', x: tx, z: tz, r: THORN.r * s, d: THORN.d, dmg: A.dmg * THORN.dmg, heavy: false, fx: 'poison', c: 0x9ccf4a, sc: 0x6b4a2a, se: 0x2f5a10 }); }
+      this.emit('chanceBurst', { chance: .5, args: ['dust', m.x, .2, m.z, 1, 3, .5, 0] });
+      { const sp = pillarSpots(this.q), [hx2, hz2] = this.mPt(0, dm.headZ * .5), pi = pillarAt(sp, this.pd, hx2, hz2, dm.bw * s * .6); if (pi >= 0) return this.slamPillar(pi); }
+      if (Math.hypot(m.x, m.z) > this.R - 2.4) { this.burst('dust', m.x, 1, m.z, 22, 8, .8); this.sound('stomp'); this.emit('shake', { amount: .7 }); this.setMon('flinch', 1.7); return; }
     }
     else if (k === 'reap') {
       if (!m.fired) { m.fired = 1; this.hideTele();
