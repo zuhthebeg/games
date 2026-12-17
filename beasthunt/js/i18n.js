@@ -591,6 +591,28 @@ Object.assign(D.ko, { potion_heal: '물약 회복' });
 Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
+Object.assign(D.ko,{
+ mon_bell:'종울토',m_q:'종울토',qs_q29:'해루귀의 등대 소리가 옛 모래길의 종울토를 깨웠다. 먼 곳부터 세 번 땅이 울린다. 옆으로 빠져 귀를 깨면 마지막 울림이 멎는다. 앞발을 뻗고 쉬는 틈을 노려라.',
+ a_chime:'세 번의 땅울림',a_bell_nip:'앞니 찍기',a_bell_slam:'금동 내려치기',a_bell_dash:'모랫길 질주',
+ part_head_bell:'종귀',part_arms_bell:'금동 앞발',part_tail_bell:'방울꼬리',part_legs_bell:'뒷다리',
+ brk_head_bell:'마지막 울림 소멸',brk_arms_bell:'땅울림 범위 감소',brk_tail_bell:'방울꼬리 절단',
+ n_q_hide:'종울토 솜털',n_q_fang:'종울토 앞니',n_q_horn:'종울토 귀울림판',n_q_blade:'종울토 금동발톱',n_q_tail:'종울토 꼬리방울',n_q_gem:'종울토 공명석',tro_charmbell:'사막 방울관'
+});
+Object.assign(D.en,{
+ mon_bell:'Bell Hare',m_q:'Bell Hare',qs_q29:'The Atlas beacon woke a Bell Hare on the old dune road. Three tremors strike from far to near. Step aside and break its ears to silence the last. Counter as it stretches out to rest.',
+ a_chime:'Triple toll',a_bell_nip:'Chisel bite',a_bell_slam:'Brass pound',a_bell_dash:'Dune dash',
+ part_head_bell:'Bell ears',part_arms_bell:'Brass paws',part_tail_bell:'Bell tail',part_legs_bell:'Hind legs',
+ brk_head_bell:'Last toll silenced',brk_arms_bell:'Smaller tremors',brk_tail_bell:'Bell tail severed',
+ n_q_hide:'Bell Hare down',n_q_fang:'Bell Hare incisor',n_q_horn:'Bell Hare resonator',n_q_blade:'Bell Hare brass claw',n_q_tail:'Bell Hare tail bell',n_q_gem:'Bell Hare echo stone',tro_charmbell:'Dune Bell Crown'
+});
+Object.assign(D['zh-TW'],{
+ mon_bell:'鳴鐘兔',m_q:'鳴鐘兔',qs_q29:'海樓龜的鐘聲喚醒了古沙道上的鳴鐘兔。三次地鳴由遠而近。往側面閃，擊破鐘耳就能消除最後一擊。趁牠伸直前爪休息時反擊。',
+ a_chime:'三重地鳴',a_bell_nip:'門牙咬擊',a_bell_slam:'銅爪重擊',a_bell_dash:'沙道疾奔',
+ part_head_bell:'鐘耳',part_arms_bell:'銅爪',part_tail_bell:'鈴尾',part_legs_bell:'後腿',
+ brk_head_bell:'最後一響消失',brk_arms_bell:'地鳴範圍縮小',brk_tail_bell:'鈴尾斷裂',
+ n_q_hide:'鳴鐘兔絨毛',n_q_fang:'鳴鐘兔門牙',n_q_horn:'鳴鐘兔共鳴板',n_q_blade:'鳴鐘兔銅爪',n_q_tail:'鳴鐘兔尾鈴',n_q_gem:'鳴鐘兔回音石',tro_charmbell:'沙漠鈴冠'
+});
+
 // GlassRay: the two colours name the organs regardless of the hunter's viewpoint.
 Object.assign(D.ko,{
  mon_ray:'유리너울',m_i:'유리너울',qs_q28:'해루귀의 등대가 심해의 가오리를 불렀다. 푸른빛, 붉은빛 순으로 장막이 접힌다. 한쪽 빛샘을 깨고 그쪽으로 피하라. 바닥에 내려앉으면 반격할 때다.',

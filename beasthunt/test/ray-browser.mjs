@@ -9,7 +9,7 @@ try {
  p.setDefaultTimeout(20000);
  p.on('pageerror',e=>{errors.push(e.message); console.error(e.message)});
  p.on('response',r=>{if(r.url().includes('GlassRay.glb'))console.log('GLB',r.status())});
- await p.addInitScript(clears=>{if (!localStorage.beasthunt_save_v1) localStorage.beasthunt_save_v1=JSON.stringify({v:1,weapon:'gs',w:{gs:15,db:15,bow:15,ln:15,hm:15},armor:15,open:[],clears,mats:{},shards:0})},Object.fromEntries(QUESTS.slice(0,-1).map(q=>[q.id,{n:1,best:61}])));
+ await p.addInitScript(clears=>{if (!localStorage.beasthunt_save_v1) localStorage.beasthunt_save_v1=JSON.stringify({v:1,weapon:'gs',w:{gs:15,db:15,bow:15,ln:15,hm:15},armor:15,open:[],clears,mats:{},shards:0})},Object.fromEntries(QUESTS.filter(q=>q.id!=='q28').map(q=>[q.id,{n:1,best:61}])));
  await p.goto(base+'?lowfx=1',{waitUntil:'domcontentloaded'});
  await p.tap('#title');await p.waitForSelector('#quests .sel[data-q=q28]');
  assert.equal(await p.locator('#heroName').textContent(),'유리너울');

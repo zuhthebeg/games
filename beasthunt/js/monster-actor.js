@@ -1,17 +1,17 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261217bh100';
-import {attachHeadCrest} from './monster-break.js?v=20261217bh100';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261217bh100';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261217bh101';
+import {attachHeadCrest} from './monster-break.js?v=20261217bh101';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261217bh101';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261217bh100';
-import {deathPace} from './death-pace.js?v=20261217bh100';
-export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261217bh101';
+import {deathPace} from './death-pace.js?v=20261217bh101';
+export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
-const GLB_V={GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
+const GLB_V={BellHare:'20261217be1',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
 // Colour of a broken part's cracked core, per authored actor (default violet crystal).
-const CRACK={GlassRay:0x385372,DuneScorpion:0xffb347,TideAtlas:0x48eeda,EmberCrane:0xff7629,SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a,FrostTusk:0x9fe8ff,MagmaHydra:0xff7a2a,PrismColossus:0xc79bff,EclipseMoth:0x54ffdc,MossStag:0xb8ff6a};
+const CRACK={BellHare:0xf05a19,GlassRay:0x385372,DuneScorpion:0xffb347,TideAtlas:0x48eeda,EmberCrane:0xff7629,SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a,FrostTusk:0x9fe8ff,MagmaHydra:0xff7a2a,PrismColossus:0xc79bff,EclipseMoth:0x54ffdc,MossStag:0xb8ff6a};
 const cache=new Map();
 export function loadMonsterActor(id){
  const name=MONSTER_ACTORS[id];if(!name)return Promise.reject(new Error('Unknown actor'));
@@ -50,6 +50,10 @@ export function buildMonsterActor(id,height){
   if(id==='gale')model.traverse(o=>{
    if(o.isBone && /^UpperArm[._]?[LR]$/.test(o.name)) wings.push({bone:o,base:null});
   });
+  const bells=[];
+  if(id==='bell')model.traverse(o=>{
+    if(o.isMesh && o.material.name==='Peal')bells.push([o.material,o.material.emissiveIntensity]);
+  });
   const lamps=[];
   if(id==='ray')model.traverse(o=>{
     if(o.isMesh && ['Azure','Rose'].includes(o.material.name))lamps.push([o.material,o.material.emissiveIntensity]);
@@ -83,12 +87,13 @@ export function buildMonsterActor(id,height){
    if(m.state!=='dead')w.pace=w.deathHit=null;
    a.time=m.state==='dead'&&w.pace?w.pace.time(Math.max(0,m.t)):one?Math.min(cd-.00001,Math.max(0,m.t)/Math.max(.01,dur)*cd):w.clock%cd;
    // The active interval never speeds up. Keep both beak contacts on their simulation beats.
-   if(want==='twinpeck'||want==='refraction'){
+   if(want==='twinpeck'||want==='refraction'||want==='chime'){
      const {w:wind,a:active,r:rest}=m.atk, rate=(m.enr?.85:1)*pace;
      const t=Math.max(0,m.t),elapsed=t-wind*rate;
      let pose=elapsed<0?t/rate:wind+Math.min(active,elapsed)+Math.max(0,elapsed-active)/rate;
      // Hold the neutral pose between beats if the crest has shattered.
      if(want==='twinpeck' && m.broke?.head && elapsed>.3 && elapsed<active)pose=wind+.3;
+     if(want==='chime' && m.broke?.head && elapsed>.86 && elapsed<active)pose=wind+.86;
      a.time=Math.min(cd-.00001,cd*pose/(wind+active+rest));
    }
    if(id==='atlas'){
@@ -121,6 +126,11 @@ export function buildMonsterActor(id,height){
      if(axis.lengthSq()>.001)bone.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(),.24));
    }
    w.ground();w.breaks?.glow(!!m.enr,m.state==='dead');
+   for(const [mat,base] of bells){
+     const t=want==='chime'?a.time-1.55:-3;
+     const flash=Math.max(0,1-Math.min(Math.abs(t),Math.abs(t-.6),Math.abs(t-1.2))/.29);
+     mat.emissiveIntensity=base*(m.state==='dead'?.1:1+flash*4);
+   }
    for(const [mat,base] of lamps){
      const t=want==='refraction'?m.t-(mat.name==='Rose'?.72:0):-1;
      const end=want==='refraction'?m.atk.w*pace*(m.enr?.85:1)+.88:0;

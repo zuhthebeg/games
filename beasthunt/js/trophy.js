@@ -11,6 +11,7 @@ export const TROPHIES = Object.freeze([
   { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
+  { id: 'charmbell', mon: 'bell', q: 'q29', shards: 3200, mats: { q_horn: 2, q_tail: 1, q_hide: 2 } },
   { id: 'halo', mon: 'ray', q: 'q28', shards: 3200, mats: { i_blade: 1, i_horn: 2, i_hide: 2 } },
 ]);
 export const NO_TROPHY = '';
@@ -62,6 +63,16 @@ function rod(g, a, b, r0, r1, m, sides = 5) {
 function dot(g, p, r, m) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); s.position.set(...p); s.name = 'trophy-piece'; g.add(s); return s; }
 
 const BUILD = {
+  charmbell(g,[h,rx,rz,dz]) {
+    const brass=mat(0xf9a33c,{metalness:.55}),patina=mat(0x20695f);
+    for(const s of [-1,1]){
+      const ear=[s*rx*1.4,h+.21,dz];
+      rod(g,[s*rx*.55,h,dz],ear,.024,.046,patina);
+      rod(g,ear,[s*rx*1.48,h+.245,dz],.048,.012,brass);
+      dot(g,[s*rx*1.37,h+.19,dz+.041],.021,brass);
+    }
+    dot(g,[0,h,dz+rz],.036,brass);
+  },
   halo(g,[h,rx,rz,dz]) {
     const band=mat(0x153459,{metalness:.6});
     for(const s of [-1,1]){

@@ -132,7 +132,7 @@ test('render interpolation uses shortest yaw and never mutates sim state',()=>{
 test('sim dependency graph contains no three/DOM/audio/platform randomness',()=>{
   const sim=fs.readFileSync(new URL('../js/sim.js',import.meta.url),'utf8');
   assert.doesNotMatch(sim,/\b(?:THREE|window|document|performance|requestAnimationFrame)\b|Math\.random|from\s+['"][^'"]*(?:three|models|audio|input)/);
-  const imports=[...sim.matchAll(/from\s+['"]([^'"]+)/g)].map(m=>m[1]);assert.deepEqual(imports,['./pillars.js?v=20261217bh100','./vents.js?v=20261217bh100','./gather.js?v=20261217bh100','./charms.js?v=20261217bh100','./spirit.js?v=20261217bh100','./pets.js?v=20261217bh100','./data.js?v=20261217bh100']);
+  const imports=[...sim.matchAll(/from\s+['"]([^'"]+)/g)].map(m=>m[1]);assert.deepEqual(imports,['./pillars.js?v=20261217bh101','./vents.js?v=20261217bh101','./gather.js?v=20261217bh101','./charms.js?v=20261217bh101','./spirit.js?v=20261217bh101','./pets.js?v=20261217bh101','./data.js?v=20261217bh101']);
   // Arena pillars (2026-12-15) are pure geometry with no imports.
   assert.doesNotMatch(fs.readFileSync(new URL('../js/pillars.js',import.meta.url),'utf8'),/\b(?:THREE|window|document|performance)\b|Math\.random|\bimport\b/);
   // Hunter spirit (2026-12-16) is pure rules too.
