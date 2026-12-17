@@ -11,6 +11,7 @@ export const TROPHIES = Object.freeze([
   { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
+  { id: 'lotus', mon: 'orchid', q: 'q30', shards: 3200, mats: { n_horn: 1, n_blade: 2, n_tail: 1 } },
   { id: 'charmbell', mon: 'bell', q: 'q29', shards: 3200, mats: { q_horn: 2, q_tail: 1, q_hide: 2 } },
   { id: 'halo', mon: 'ray', q: 'q28', shards: 3200, mats: { i_blade: 1, i_horn: 2, i_hide: 2 } },
 ]);
@@ -63,6 +64,20 @@ function rod(g, a, b, r0, r1, m, sides = 5) {
 function dot(g, p, r, m) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); s.position.set(...p); s.name = 'trophy-piece'; g.add(s); return s; }
 
 const BUILD = {
+  lotus(g,[h,rx,rz,dz]) {
+    const leaf=mat(0x087d69),pink=mat(0xe32653),peach=mat(0xffb68b);
+    for(const s of [-1,1]){
+      const stem=[s*rx,h,dz+.42*rz];
+      rod(g,[0,h,dz+rz],stem,.011,.016,leaf);
+      for(let i=0;i<3;i++){
+        const petal=dot(g,stem,.037,i===1?peach:pink);
+        petal.scale.set(.67,1.84,.45);
+        petal.position.y+=.042-.016*i;petal.position.x+=s*(.006+i*.021);
+        petal.rotation.z=-s*(.13+.57*i);
+      }
+      dot(g,stem,.022,peach);
+    }
+  },
   charmbell(g,[h,rx,rz,dz]) {
     const brass=mat(0xf9a33c,{metalness:.55}),patina=mat(0x20695f);
     for(const s of [-1,1]){
