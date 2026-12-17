@@ -128,3 +128,10 @@ test('coarse share template discards precise measurements and photo metadata',()
 test('recorder refuses private or unbranded scenes before capture',async()=>{
   await assert.rejects(record({draw(){throw Error('leak')}}),/Private playback/);
 });
+
+import {faceClip} from '../js/morph.mjs';
+test('face video requires explicit consent before processing any photo',()=>{
+  for(const value of [undefined,null,false,0,1,'true',{}]){
+    assert.throws(()=>faceClip(value),/Face consent required/);
+  }
+});

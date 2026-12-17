@@ -191,6 +191,14 @@ const shareable=new WeakSet();
 export function movie(image,lm,art,animal,model,labels){
   return sequence(scan(normalized(image,lm),labels,true),art,animal,model);
 }
+// Private playback remains non-recordable. Only explicitly confirmed
+// previews can create a separate recordable scene with the source photo.
+export function faceClip(confirmed,...args){
+  if(confirmed!==true)throw Error('Face consent required');
+  const film=movie(...args);
+  shareable.add(film);
+  return film;
+}
 export function shareMovie(axes,art,animal,model,labels){
   const film=sequence(scan(template(axes),labels,false),art,animal,model);
   shareable.add(film);

@@ -36,7 +36,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 "operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
 "inLanguage":["ko","en","ja","zh-Hant"],"isAccessibleForFree":true}
 </script>
-<script src="/animalface/js/i18n.js?v=16"></script>
+<script src="/animalface/js/i18n.js?v=17"></script>
 <script>
   // 바 이름은 페이지 언어를 따라간다. shared-wallet은 gameName 옵션을 읽는다(?v= 새 버전 필요).
   window.SharedWalletConfig = window.SharedWalletConfig || {
@@ -140,6 +140,9 @@ h1{font-size:1.5rem;font-weight:900;letter-spacing:-.03em;line-height:1.25;paddi
 #pickMask button[aria-pressed=true]{background:var(--acc2);color:white}
 #allForms{width:100%;margin-top:6px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;background:var(--card);color:var(--ink)}
 #preview{width:100%;aspect-ratio:1;border-radius:16px;background:#0b1833}
+#faceOption:not([hidden]){display:flex;align-items:center;gap:9px;cursor:pointer;min-height:44px;margin-top:5px;font-weight:800;font-size:.88rem}
+#faceOption input{accent-color:var(--acc2);width:20px;height:20px}
+#faceOption:has(:checked),#previewBox[data-face="true"] b{color:#aa381b}
 #previewBox{margin-top:14px;text-align:center}
 #previewBox[hidden],#sendClip[hidden],#transform[hidden]{display:none}
 #sendClip{margin-top:8px;width:100%}
@@ -271,13 +274,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <div id="pickHint" class="hint" style="margin:0 0 8px"></div>
       <div id="pickMask"></div>
       <select id="allForms"></select>
+      <label id="faceOption" hidden>
+        <input type="checkbox" id="includeFace" autocomplete="off" aria-describedby="clipHint">
+        <span data-i18n="includeFace"></span>
+      </label>
       <div class="row">
         <button class="btn sec" id="again" data-i18n="again"></button>
         <button class="btn" id="movieSave" data-i18n="movieSave"></button>
       </div>
       <div class="hint" id="clipHint" aria-live="polite"></div>
       <div id="previewBox" hidden>
-        <b data-i18n="previewTitle"></b>
+        <b id="clipTitle"></b>
         <video id="preview" controls playsinline muted preload="auto"></video>
         <button class="btn" id="sendClip" hidden data-i18n="sendClip"></button>
         <a id="clip"></a>
@@ -502,7 +509,7 @@ function readImage(im){
 $('pick').onclick = () => $('file').click();
 $('file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
-  stopMirror();
+  stopMirror();resetConsent();
   const token=camSeq;
   const im = new Image();
   const url = URL.createObjectURL(f);
@@ -514,6 +521,7 @@ $('file').onchange = e => {
 // 카메라는 미리보기를 띄우고 사용자가 직접 셔터를 누르게 한다.
 // (예전엔 버튼 누르면 0.7초 뒤 몰래 한 장 찍어서, 언제 찍히는지 알 수 없어 쓰기 불편했다)
 async function openCam() {
+  resetConsent();
   const token=camSeq; ++revealSeq; $('transform').hidden=true;
   const v = $('vid');
   if (!v.srcObject) {
@@ -675,10 +683,29 @@ function clearClip(){
   if(a.href.startsWith('blob:'))URL.revokeObjectURL(a.href);
   a.removeAttribute('href');a.textContent='';
 }
+function clipLabels(){
+  const face=$('includeFace').checked;
+  $('faceOption').hidden=!clipSupported;
+  $('clipHint').textContent=T(!clipSupported?'playback':face?'faceHint':'clipHint');
+  $('clipTitle').textContent=T(face?'faceTitle':'previewTitle');
+}
+function resetConsent(){
+  $('includeFace').checked=false;
+  clearClip();
+  clipLabels();
+}
+$('includeFace').onchange=()=>{
+  if(recording){
+    ++revealSeq;recording=false;
+    $('movieSave').disabled=false;$('movieSave').textContent=T('movieSave');
+    film?.draw(ctx,1);
+  }
+  clearClip();clipLabels();
+};
 function resetMovie(){
   ++revealSeq;
   film?.dispose();film=null;choice='';recording=false;
-  clearClip();$('transform').hidden=true;
+  resetConsent();$('transform').hidden=true;
   $('movieSave').disabled=false;$('movieSave').textContent=T('movieSave');
 }
 function controls(){
@@ -695,7 +722,7 @@ function controls(){
     `<button type="button" data-form="${id}" aria-pressed="${choice===id}">${id?NAME(ANIMALS.find(a=>a.id===id)):T('mine')}</button>`).join('');
   $('movieSave').hidden=!clipSupported;
   if(!clipSupported)$('movieSave').style.display='none';
-  $('clipHint').textContent=T(clipSupported?'clipHint':'playback');
+  clipLabels();
   if($('clip').hasAttribute('href'))$('clip').textContent=T('saveFace');
 }
 $('sendClip').onclick=async()=>{
@@ -713,7 +740,11 @@ $('pickMask').onclick=e=>{
   choice=el.dataset.form;controls();playMovie(false,true);
 };
 $('again').onclick=()=>{if(!recording)playMovie(false,true)};
-$('movieSave').onclick=()=>{if(!recording&&confirm(T('clipConsent')))playMovie(true,true)};
+$('movieSave').onclick=()=>{
+  if(recording)return;
+  const face=$('includeFace').checked;
+  if(confirm(T(face?'faceConsent':'clipConsent')))playMovie(true,true,face);
+};
 cv.addEventListener('pointerdown',e=>{
   if(!film?.three||mirroring||recording||$('transform').hidden)return;
   ++revealSeq;drag=e.clientX;cv.setPointerCapture(e.pointerId);
@@ -725,20 +756,20 @@ cv.addEventListener('lostpointercapture',()=>{
   if(drag!==null&&film&&!mirroring&&!recording)film.draw(ctx,1);
   drag=null;
 });
-async function playMovie(save,manual){
+async function playMovie(save,manual,withFace=false){
   if(!ranked||mirroring)return;
   const seq=++revealSeq, current=()=>seq===revealSeq;
   const a=choice?ANIMALS.find(a=>a.id===choice):ranked[0].a;
   const art=animImgs[a.id];
   const btn=$('movieSave');
-  $('clipHint').textContent=T(clipSupported?'clipHint':'playback');
+  clipLabels();
   drag=null;clearClip();
   film?.dispose();film=null;
   recording=save;btn.disabled=save;btn.textContent=T(save?'making':'movieSave');
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   try{
 
-    const {movie,shareMovie,record,format}=await import('/animalface/js/morph.mjs?v=2');
+    const {movie,shareMovie,faceClip,record,format}=await import('/animalface/js/morph.mjs?v=3');
     await art.decode();
     if(!current())return;
     let model=null;
@@ -749,18 +780,22 @@ async function playMovie(save,manual){
     }catch{if(current())$('clipHint').textContent=T('artOnly');}
     if(!current()){model?.dispose();return;}
     const labels=mix.map(({id,best})=>T(id)+'  ·  '+NAME(best.a));
-    film=save?shareMovie(AX,art,a,model,labels):movie(srcImg,LM_DRAW,art,a,model,labels);
+    if(!save)film=movie(srcImg,LM_DRAW,art,a,model,labels);
+    else if(withFace===true && $('includeFace').checked)
+      film=faceClip(withFace,srcImg,LM_DRAW,art,a,model,labels);
+    else film=shareMovie(AX,art,a,model,labels);
     film.three=!!model;
     if(save){
       if(!format())throw Error('format');
       const blob=await record(film,current,NAME(a),frame=>ctx.drawImage(frame,0,0,cv.width,cv.height));
-      if(!current()||!blob)return;
+      if(!current()||!blob||withFace!==$('includeFace').checked)return;
       const link=$('clip');
       link.href=URL.createObjectURL(blob);
-      link.download='animal-'+a.id+(blob.type==='video/mp4'?'.mp4':'.webm');
+      link.download='animal-'+a.id+(withFace?'-face':'')+(blob.type==='video/mp4'?'.mp4':'.webm');
       link.textContent=T('saveFace');
       const video=$('preview');
       video.src=link.href;
+      $('previewBox').dataset.face=String(withFace);
       $('previewBox').hidden=false;
       if(navigator.share&&navigator.canShare&&typeof File!=='undefined'){
         try{
@@ -1172,7 +1207,7 @@ function stopMirror(){
   $('masks').style.display='none';
   $('rec').style.display='none'; $('rec').textContent=T('gif');
 }
-addEventListener('pagehide',stopMirror);
+addEventListener('pagehide',()=>{stopMirror();resetConsent()});
 $('mirror').onclick = async () => {
   if (mirroring) { stopMirror(); redraw(); return; }
   if (!ranked) return;
