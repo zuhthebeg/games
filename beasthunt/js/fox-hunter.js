@@ -1,8 +1,8 @@
 // White fox: rigid coloured shells follow the sampled hunter joints, not the sim.
 // One vertex-colour draw per moving pivot; no texture, renderer or animation clock.
 import * as T from 'three';
-import {dyeById,NO_SCARF} from './dye.js?v=20261217bh106';
-import {attachTrophy} from './trophy.js?v=20261217bh106';
+import {dyeById,NO_SCARF} from './dye.js?v=20261217bh107';
+import {attachTrophy} from './trophy.js?v=20261217bh107';
 
 function bake(root) {
  const mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.58,metalness:.12,side:T.DoubleSide});

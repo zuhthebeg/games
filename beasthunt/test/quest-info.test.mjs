@@ -31,7 +31,7 @@ test('settings sanitize, persist, and map graphics quality onto lowfx',()=>{
  assert.deepEqual(sanitize({sens:9,volume:-1,shake:.3,quality:'ultra',vibrate:0,invertY:'yes'}),{...DEFAULTS,sens:2,volume:0,vibrate:true});
  const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
  saveSettings({...DEFAULTS,sens:1.4,invertY:true,shake:0,quality:'low'},storage);
- const s=loadSettings(storage);assert.equal(s.sens,1.4);assert.equal(s.quality,'low');assert.deepEqual(viewOf(s),{sens:1.4,invertY:true,shake:0});
+ const s=loadSettings(storage);assert.equal(s.sens,1.4);assert.equal(s.quality,'low');assert.deepEqual(viewOf(s),{sens:1.4,invertY:true,shake:0,minimap:true});
  assert.deepEqual(loadSettings({getItem:()=>'{bad'}),{...DEFAULTS});
  assert.equal(qualityHref('https://game.cocy.io/beasthunt/?room=a','low'),'https://game.cocy.io/beasthunt/?room=a&lowfx=1');
  assert.equal(qualityHref('https://game.cocy.io/beasthunt/?lowfx=1','auto'),'https://game.cocy.io/beasthunt/');

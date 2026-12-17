@@ -1,6 +1,6 @@
 const D = {
   ko: {
-settings:"설정",set_sens:"카메라 감도",set_invert:"상하 반전",set_shake:"화면 흔들림",shake_0:"끔",shake_half:"약하게",shake_full:"보통",set_volume:"음량",set_sound:"소리 켜기",set_sfx:"효과음",set_music:"배경음악",set_quality:"그래픽",q_auto:"기본",q_low:"저사양",quality_note:"그래픽을 바꾸면 페이지를 다시 불러와요",quality_later:"그래픽은 사냥이 끝난 뒤 적용돼요",set_vibrate:"피격 진동",
+settings:"설정",set_sens:"카메라 감도",set_invert:"상하 반전",set_shake:"화면 흔들림",shake_0:"끔",shake_half:"약하게",shake_full:"보통",set_volume:"음량",set_sound:"소리 켜기",set_sfx:"효과음",set_music:"배경음악",set_quality:"그래픽",q_auto:"기본",q_low:"저사양",quality_note:"그래픽을 바꾸면 페이지를 다시 불러와요",quality_later:"그래픽은 사냥이 끝난 뒤 적용돼요",set_vibrate:"피격 진동",set_minimap:"작은 지도",
 qi_diff:"난이도",qi_weak:"약점",qi_break:"부위 파괴",qi_down:"다운",qi_atks:"주요 공격",qi_drops:"얻는 소재",qi_rec:"권장",qi_rec_tier:"단계 이상",qi_rec_low:"장비가 약해요",part_head:"머리",part_body:"몸통",part_legs:"다리",part_arms:"팔",part_tail:"꼬리",
 a_bite:"물어뜯기",a_swipe:"할퀴기",a_charge:"돌진",a_stomp:"내려찍기",a_sweep:"휩쓸기",a_leap:"도약 공격",a_spit_ice:"얼음 탄",a_spit_fire:"화염 탄",a_fireball:"화염구",a_breath:"화염 숨결",a_spit_crystal:"수정 탄",a_swipe_scythe:"낫 베기",a_stomp_scythe:"쌍낫 내려찍기",a_sweep_tail:"꼬리 휩쓸기",
 r_breaks:"부위 파괴",r_topples:"다운",r_size:"크기",size_king:"킹 사이즈",size_mini:"미니 사이즈",size_new_max:"최대 기록",size_new_min:"최소 기록",aim_hint:"카메라로 부위를 노려 공격",r_damage:"준 피해",r_weak:"약점 적중",r_next:"다음 강화",r_ready:"강화 가능",r_short:"부족",r_maxed:"최대 강화",to_forge:"대장간으로",
@@ -29,7 +29,7 @@ back_lobby:"로비",party: "파티",coop: "협동 · 2–4",version_mismatch: "�
     k_mouse: '마우스', k_lmb: '좌클릭', k_rmb: '우클릭', k_stick: '스틱', k_drag: '드래그', k_stickfar: '스틱 끝까지',
   },
   en: {
-settings:"Settings",set_sens:"Camera sensitivity",set_invert:"Invert vertical",set_shake:"Screen shake",shake_0:"Off",shake_half:"Low",shake_full:"Normal",set_volume:"Volume",set_sound:"Sound on",set_sfx:"Sound effects",set_music:"Music",set_quality:"Graphics",q_auto:"Default",q_low:"Low",quality_note:"Changing graphics reloads the page",quality_later:"Graphics apply after the hunt",set_vibrate:"Vibrate on hit",
+settings:"Settings",set_sens:"Camera sensitivity",set_invert:"Invert vertical",set_shake:"Screen shake",shake_0:"Off",shake_half:"Low",shake_full:"Normal",set_volume:"Volume",set_sound:"Sound on",set_sfx:"Sound effects",set_music:"Music",set_quality:"Graphics",q_auto:"Default",q_low:"Low",quality_note:"Changing graphics reloads the page",quality_later:"Graphics apply after the hunt",set_vibrate:"Vibrate on hit",set_minimap:"Minimap",
 qi_diff:"Difficulty",qi_weak:"Weak point",qi_break:"Breakable",qi_down:"Topple",qi_atks:"Main attacks",qi_drops:"Materials",qi_rec:"Recommended",qi_rec_tier:"tier or higher",qi_rec_low:"Your gear is under-tier",part_head:"Head",part_body:"Body",part_legs:"Legs",part_arms:"Arms",part_tail:"Tail",
 a_bite:"Bite",a_swipe:"Claw swipe",a_charge:"Charge",a_stomp:"Slam",a_sweep:"Sweep",a_leap:"Leap",a_spit_ice:"Ice shot",a_spit_fire:"Fire shot",a_fireball:"Fireball",a_breath:"Fire breath",a_spit_crystal:"Crystal shards",a_swipe_scythe:"Scythe slash",a_stomp_scythe:"Twin-scythe slam",a_sweep_tail:"Tail sweep",
 r_breaks:"Parts broken",r_topples:"Topples",r_size:"Size",size_king:"King size",size_mini:"Mini size",size_new_max:"Largest yet",size_new_min:"Smallest yet",aim_hint:"Aim the camera at a part",r_damage:"Damage dealt",r_weak:"Weak-point hits",r_next:"Next upgrade",r_ready:"Ready to upgrade",r_short:"short",r_maxed:"Fully upgraded",to_forge:"To the Forge",
@@ -58,7 +58,7 @@ back_lobby:"Lobby",party: "Party",coop: "Co-op · 2–4",version_mismatch: "Vers
     k_mouse: 'Mouse', k_lmb: 'LMB', k_rmb: 'RMB', k_stick: 'Stick', k_drag: 'Drag', k_stickfar: 'Stick to edge',
   },
   'zh-TW': {
-settings:"設定",set_sens:"鏡頭靈敏度",set_invert:"上下反轉",set_shake:"畫面震動",shake_0:"關閉",shake_half:"減弱",shake_full:"標準",set_volume:"音量",set_sound:"開啟聲音",set_sfx:"音效",set_music:"背景音樂",set_quality:"畫質",q_auto:"預設",q_low:"低畫質",quality_note:"變更畫質會重新載入頁面",quality_later:"畫質將在狩獵結束後套用",set_vibrate:"受擊震動",
+settings:"設定",set_sens:"鏡頭靈敏度",set_invert:"上下反轉",set_shake:"畫面震動",shake_0:"關閉",shake_half:"減弱",shake_full:"標準",set_volume:"音量",set_sound:"開啟聲音",set_sfx:"音效",set_music:"背景音樂",set_quality:"畫質",q_auto:"預設",q_low:"低畫質",quality_note:"變更畫質會重新載入頁面",quality_later:"畫質將在狩獵結束後套用",set_vibrate:"受擊震動",set_minimap:"小地圖",
 qi_diff:"難度",qi_weak:"弱點",qi_break:"可破壞部位",qi_down:"倒地",qi_atks:"主要攻擊",qi_drops:"可得素材",qi_rec:"建議",qi_rec_tier:"階以上",qi_rec_low:"裝備等級不足",part_head:"頭部",part_body:"身體",part_legs:"腿部",part_arms:"手臂",part_tail:"尾巴",
 a_bite:"撕咬",a_swipe:"爪擊",a_charge:"衝撞",a_stomp:"重砸",a_sweep:"橫掃",a_leap:"飛撲",a_spit_ice:"冰彈",a_spit_fire:"火彈",a_fireball:"火球",a_breath:"火焰吐息",a_spit_crystal:"晶石彈",a_swipe_scythe:"鐮斬",a_stomp_scythe:"雙鐮重劈",a_sweep_tail:"甩尾橫掃",
 r_breaks:"部位破壞",r_topples:"倒地",r_size:"體型",size_king:"王者尺寸",size_mini:"迷你尺寸",size_new_max:"最大紀錄",size_new_min:"最小紀錄",aim_hint:"用鏡頭瞄準部位",r_damage:"造成傷害",r_weak:"弱點命中",r_next:"下次強化",r_ready:"可以強化",r_short:"不足",r_maxed:"已強化至最高",to_forge:"前往鍛造",

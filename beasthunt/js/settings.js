@@ -1,7 +1,7 @@
 // Beast Hunt — local player settings (camera, sound, graphics, vibration).
 // Sound: muted = every sound off (hub speaker button); volume/sfxOn = effects; music/musicOn = hunt music.
 export const SETTINGS_KEY = 'beasthunt_settings_v1';
-export const DEFAULTS = Object.freeze({ sens: 1, invertY: false, shake: 1, volume: .5, muted: false, sfxOn: true, music: .6, musicOn: true, quality: 'auto', vibrate: true });
+export const DEFAULTS = Object.freeze({ sens: 1, invertY: false, shake: 1, volume: .5, muted: false, sfxOn: true, music: .6, musicOn: true, quality: 'auto', vibrate: true, minimap: true });
 const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 export function sanitize(s) {
   const o = s && typeof s === 'object' ? s : {};
@@ -17,6 +17,8 @@ export function sanitize(s) {
     musicOn: o.musicOn !== false,
     quality: o.quality === 'low' ? 'low' : 'auto',
     vibrate: o.vibrate !== false,
+    // Hunt minimap in the HUD (2026-12-17); on unless switched off.
+    minimap: o.minimap !== false,
   };
 }
 export function loadSettings(storage = globalThis.localStorage) {
@@ -28,7 +30,7 @@ export function saveSettings(s, storage = globalThis.localStorage) {
   return clean;
 }
 // Camera options the Hunt reads every frame; presentation only, never on the wire.
-export const viewOf = (s) => ({ sens: s.sens, invertY: s.invertY, shake: s.shake });
+export const viewOf = (s) => ({ sens: s.sens, invertY: s.invertY, shake: s.shake, minimap: s.minimap });
 // Graphics quality rides the existing ?lowfx=1 switch. Returns the URL to load, or null if unchanged.
 export function qualityHref(href, quality) {
   const u = new URL(href), low = u.searchParams.get('lowfx') === '1';
