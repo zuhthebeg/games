@@ -14,19 +14,19 @@ export const RECOVER = Object.freeze({
 });
 const clear = (p) => { delete p.rh; delete p.rhT; };
 // Called right after a blow lowered p.hp by dmg.
-export function addRed(p, dmg, part, clock) {
+export function addRed(p, dmg, part, clock, wait = RECOVER.wait) {
   if (!p || !(dmg > 0) || !(p.hp > 0) || p.state === 'dead') return;
   const r = Math.min(p.maxHp - p.hp, (p.rh || 0) + dmg * part);
-  if (r > 1e-6) { p.rh = Math.round(r * 100) / 100; p.rhT = clock + RECOVER.wait; }
+  if (r > 1e-6) { p.rh = Math.round(r * 100) / 100; p.rhT = clock + wait; }
 }
 // One sim step: the red never reaches past full health and flows back after the wait.
-export function tickRed(p, dt, clock) {
+export function tickRed(p, dt, clock, k = 1) {
   if (!(p?.rh > 0)) return;
   if (p.state === 'dead' || !(p.hp > 0)) return clear(p);
   p.rh = Math.min(p.rh, p.maxHp - p.hp);
   if (p.rh <= 1e-6) return clear(p);
   if (clock < p.rhT) return;
-  const h = Math.min(p.rh, RECOVER.rate * p.maxHp * dt);
+  const h = Math.min(p.rh, RECOVER.rate * k * p.maxHp * dt);
   p.hp = Math.min(p.maxHp, p.hp + h); p.rh -= h;
   if (p.rh <= 1e-6) clear(p);
 }

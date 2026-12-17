@@ -1,12 +1,13 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh117';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh117';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh117';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh117';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh117';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh117';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh117';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh117';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh118';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh118';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh118';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh118';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh118';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261217bh118';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh118';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh118';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh118';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -240,7 +241,7 @@ export class Sim {
     // Opt-in only: solo snapshots and execution remain byte-identical to R3.
     if (network) this.network = { ...network };
     this.q = { ...quest }; this.applyRules();
-    const d = this.def, aplus = armorPlus(save), charm = charmOfSave(save), maxHp = 100 + ARMOR[save.armor - 1].hp + aplus * PLUS.hp + charmHp(charm);
+    const d = this.def, aplus = armorPlus(save), charm = charmOfSave(save), meal = mealOfSave(save), maxHp = 100 + ARMOR[save.armor - 1].hp + aplus * PLUS.hp + charmHp(charm) + mealHp(meal);
     const player = { x: 0, z: -30, yaw: 0, hp: maxHp, maxHp, st: 100, stDelay: 0, state: 'idle', t: 0, inv: 0, walk: 0, moving: 0, potions: POTIONS, cur: null, hits: 0, combo: 0, mv: 1, kbx: 0, kbz: 0, clv: 0, healLeft: 0, spin: 0 };
     Object.assign(player, { id: 'p1', weapon: save.weapon, tier: save.w[save.weapon], armor: save.armor, lock: true, input: neutralInput(), buffer: {}, lastDamageTick: -100000, contribution: 0 });
     // Weapon element (tree, 2026-12-13): only stored when the hunter carries one, so iron
@@ -250,6 +251,8 @@ export class Sim {
     { const wp = weaponPlus(save); if (wp) player.plus = wp; if (aplus) player.aplus = aplus; }
     // Hunt charm (2026-12-16): stored only when one is worn, like the element.
     if (charm) player.charm = charm;
+    // Pre-hunt meal (2026-12-17): stored only when one was eaten, like the charm.
+    if (meal) player.meal = meal;
     if(player.weapon==='ln'){player.shellAmmo=shellCapacity(player);player.shellReloadAt=0;}
     this.players = [player]; this.activeId = player.id;
     // Hunting companion (2026-12-15), only when the save brings one, so pet-less hunts keep
@@ -494,7 +497,7 @@ export class Sim {
     if (hasMv) { wx /= ml; wz /= ml; }
     const walk = (sp) => { if (!hasMv) { p.moving = 0; return; } p.yaw = turn(p.yaw, myaw, 14 * dt); const v = sp * (p.snare > 0 ? .45 : 1) * Math.min(1, ml) * dt; p.x += wx * v; p.z += wz * v; p.walk += v; p.moving = sp / W.speed; };
     if (!recovery && p.healLeft > 0) { const h = Math.min(p.healLeft, healRate(p.maxHp) * dt); p.healLeft -= h; p.hp = Math.min(p.maxHp, p.hp + h); }
-    if (!recovery && p.rh !== undefined) tickRed(p, dt, this.clock);
+    if (!recovery && p.rh !== undefined) tickRed(p, dt, this.clock, mealRed(p));
     // B decision is local-owner simulation state, bounded to one pending press.
     // No speculative attack: tap fires on release; charge begins after 180ms.
     if ((this.wt === 'gs' || this.wt === 'kt') && !recovery) {
@@ -618,7 +621,7 @@ export class Sim {
       case 'dead': if (!recovery && p.t >= 2.3 && !this.over && !p.out) { p.state = 'idle'; p.hp = p.maxHp; p.st = 100; p.potions = POTIONS; p.x = 0; p.z = -34; p.yaw = 0; p.inv = 2.5; this.emit('respawn', { playerId: p.id }); } break;
     }
     if (!recovery) this.updGather(p, dt);
-    if (p.stDelay <= 0 && p.state !== 'roll' && p.state !== 'charge' && p.state !== 'guard') p.st = Math.min(100, p.st + 26 * dt * dewRegen(p, this.clock));
+    if (p.stDelay <= 0 && p.state !== 'roll' && p.state !== 'charge' && p.state !== 'guard') p.st = Math.min(100, p.st + 26 * dt * dewRegen(p, this.clock) * mealRegen(p));
     p.st = Math.max(0, p.st);
     // body collision with the monster
     const m = this.m;
@@ -843,7 +846,7 @@ export class Sim {
       this.emit('guard',{playerId:p.id,broken,damage:dmg,cost});
     }
     this.clearCombo();delete p.guardArm;delete p.bPending;delete p.rollShot;
-    p.hp -= dmg; if (!this.noRed) addRed(p, dmg, guarded ? RECOVER.guard : RECOVER.hit, this.clock); p.healLeft = 0; p.drank = false; p.spin = 0; this.emit('shake', { amount: guarded ? .12 : heavy ? .7 : .4 }); this.sound('hurt');
+    p.hp -= dmg; if (!this.noRed) addRed(p, dmg, guarded ? RECOVER.guard : RECOVER.hit, this.clock, mealWait(p)); p.healLeft = 0; p.drank = false; p.spin = 0; this.emit('shake', { amount: guarded ? .12 : heavy ? .7 : .4 }); this.sound('hurt');
     let dx = p.x - sx, dz = p.z - sz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
     this.burst('blood', p.x, 1.2, p.z, 6, 3, .4); this.emit('flash', { playerId: p.id });
     if (p.hp <= 0 && this.petRevive(p)) return true;
@@ -877,7 +880,7 @@ export class Sim {
       p.x += dx * .25; p.z += dz * .25; return false;
     }
     const cost = dmg * G.cost, broken = p.st < cost; p.st = Math.max(0, p.st - cost); p.stDelay = 1.5;
-    const chip = Math.max(1, Math.round(dmg * (broken ? .6 : G.chip))); p.hp -= chip; if (!this.noRed) addRed(p, chip, RECOVER.guard, this.clock); p.healLeft = 0;
+    const chip = Math.max(1, Math.round(dmg * (broken ? .6 : G.chip))); p.hp -= chip; if (!this.noRed) addRed(p, chip, RECOVER.guard, this.clock, mealWait(p)); p.healLeft = 0;
     this.emit('guard', { playerId: p.id, broken, damage: chip, cost }); this.emit('shake', { amount: broken ? .5 : heavy ? .3 : .15 }); this.sound('hurt');
     this.burst('spark', p.x + Math.sin(p.yaw) * .9, 1.3, p.z + Math.cos(p.yaw) * .9, 8, 4, .3);
     if (p.hp <= 0 && this.petRevive(p)) return true;

@@ -2,15 +2,15 @@ import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
 import {PAIR,pairOpen,FORGE,QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261217bh117';
-import {profileTrophy} from '../trophy.js?v=20261217bh117';
-import {petOf} from '../pets.js?v=20261217bh117';
+import {wornDye} from '../dye.js?v=20261217bh118';
+import {profileTrophy} from '../trophy.js?v=20261217bh118';
+import {petOf} from '../pets.js?v=20261217bh118';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261217bh117';
-import {SpectatorSession} from './spectator.js?v=20261217bh117';
-import {WorkerHost} from './worker-host.js?v=20261217bh117';
+import {GuestSession} from './guest.js?v=20261217bh118';
+import {SpectatorSession} from './spectator.js?v=20261217bh118';
+import {WorkerHost} from './worker-host.js?v=20261217bh118';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261217bh117';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261217bh118';
 
 // The dialog belongs to this lobby instance so a departure removes it too.
 function mountInvite(overlay, url, code) {
@@ -71,7 +71,7 @@ export class Coop {
       onGameEvent:(type,e)=>{if(type==='event')this.event(e);}}));
     this.timer=setInterval(()=>this.service(),200);
   }
-  profile(){return {v:VERSION,...(this.isHost() && this.selectedQuest ? {target:this.pair?'pair':this.selectedQuest}:{}),watch:this.watch,acc:this.accepted,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,tro:{on:typeof this.save.tro?.on==='string'?this.save.tro.on:''},chm:{on:typeof this.save.chm?.on==='string'?this.save.chm.on:''},wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0,...this.petLoadout()}};}
+  profile(){return {v:VERSION,...(this.isHost() && this.selectedQuest ? {target:this.pair?'pair':this.selectedQuest}:{}),watch:this.watch,acc:this.accepted,save:{weapon:this.save.weapon,w:{...this.save.w},we:{...this.save.we},armor:this.save.armor,dye:this.save.dye,tro:{on:typeof this.save.tro?.on==='string'?this.save.tro.on:''},chm:{on:typeof this.save.chm?.on==='string'?this.save.chm.on:''},wp:structuredClone(this.save.wp||{}),ap:this.save.ap|0,...(typeof this.save.meal==='string'?{meal:this.save.meal}:{}),...this.petLoadout()}};}
   // The equipped pet goes along (2026-12-15); only an unlocked one, with its experience.
   petLoadout(){const p=petOf(this.save);return p?{pet:p.kind,pets:{[p.kind]:this.save.pets?.[p.kind]|0}}:{};}
   status(key){this.lobby._setStatus(t(key));}
