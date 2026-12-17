@@ -4,3 +4,4 @@ One line per running job. Add a line before you start, delete it when your chang
 
 | Since (KST) | Tool | Area | Files | Quest no. |
 |---|---|---|---|---|
+| 2026-12-17 19:31 | Astra | #35110 태도 발도·중립 관통 반격 | beasthunt/js/{sim,data,input,game,main,i18n,db-*,models,kt-*,net/*}, test/*kt*, import cache stamps, index.html | — |
