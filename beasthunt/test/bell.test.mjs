@@ -89,3 +89,44 @@ test('BellHare: each hunter gets a separate hit cap across all three beats',()=>
   assert.deepEqual(s.players.map((p,j)=>p.hp<before[j]),[i===0,i===1]);
  }
 });
+test('Q29 carillon: planted hocks, coil, three front contacts and separate ear recoil',async()=>{
+ const a=buildMonsterActor('bell',5.1);await a.ready;
+ try{
+  assert.equal(a.status,'ready',a.error);
+  const w=a.motion,node=k=>a.root.getObjectByName(k);
+  const world=k=>node(k).getWorldPosition(new T.Vector3());
+  const sample=(t,rate=1,enr=false,head=false)=>{
+   w.sync({state:'atk',ak:'chime',atk:MA.chime,t,enr,broke:{head}},0,rate);
+   return world('FistL').y;
+  };
+  sample(0);
+  const anchors=['HeelL','HeelR'].map(world),back=world('Hips').y;
+  sample(.56);
+  assert.ok(world('Hips').y<back-.18);
+  for(let frame=0;frame<276;frame++){
+   sample(frame/60);
+   for(const [i,n] of ['L','R'].entries()){
+    assert.ok(world('Heel'+n).distanceTo(anchors[i])<.012,'hock drift at '+frame);
+    assert.ok(world('Fist'+n).y>.35,'submerged wrist at '+frame);
+   }
+  }
+  for(const [rate,enr] of [[1,false],[ELITE.pace,true]]){
+   const first=MA.chime.w*rate*(enr?.85:1);
+   for(const offset of [0,.6,1.2]){
+    const t=first+offset;
+    assert.ok(sample(t-.17,rate,enr)>1.22,'missing windup '+offset);
+    assert.ok(sample(t,rate,enr)<.399,'late impact '+offset);
+    const ear=node('CupL').quaternion.clone();
+    sample(t+.13,rate,enr);
+    assert.ok(ear.angleTo(node('CupL').quaternion)>.08,'stiff bell '+offset);
+   }
+  }
+  for(const [part,count] of [['head',2],['arms',2],['tail',1]]){
+   assert.equal(w.breaks.snap(part).length,count);
+   assert.ok(w.breaks.parts[part].stubs.every(o=>o.visible));
+   assert.ok(w.breaks.parts[part].tips.every(o=>!o.visible));
+  }
+  assert.ok(sample(1.55+1.02,1,false,true)<.42,'phantom third lift');
+  assert.ok(sample(3.6,1,false,true)<.4);
+ }finally{a.dispose();}
+});
