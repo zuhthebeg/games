@@ -325,6 +325,17 @@ canvas{display:none}
 #r-groupcta input{flex:1;min-width:0;background:oklch(0.22 0.03 300);border:1px solid oklch(0.45 0.06 300);border-radius:8px;color:inherit;padding:8px 10px;font-size:13px}
 #r-groupcta .duet-btns button{background:var(--amber);color:oklch(0.3 0.06 85)}
 #grp-claim{background:var(--lime)!important;color:oklch(0.25 0.06 130)!important;animation:rewpulse 1.4s ease-in-out infinite}
+#result-offer{position:fixed;inset:0;margin:auto;width:min(92vw,410px);max-height:94dvh;border:1px solid #ffffff30;border-radius:24px;background:#211a32;color:#fff;padding:0;box-shadow:0 20px 80px #0009}
+#result-offer::backdrop{background:#090512ce}
+html:has(#result-offer[open]){overflow:hidden}
+#result-offer article{padding:14px 16px 8px;text-align:center}
+#offer-title{display:flex;align-items:center;text-align:left;min-height:44px;padding-right:48px;font-size:1.12rem;line-height:1.25;margin:0 0 10px}
+#result-offer button{cursor:pointer;font:inherit;color:inherit;background:none;border:0;min-height:44px}
+#result-offer #offer-close{position:absolute;top:13px;right:12px;width:44px;font-size:26px;background:#ffffff12;border-radius:50%}
+#offer-video{display:block;margin:auto;width:min(100%,52dvh);aspect-ratio:1;object-fit:contain;background:#101321;border-radius:16px}
+#offer-demo{display:block;color:#d9d1e2;font-size:12px;margin:8px 0 10px}
+#offer-go{display:block;background:#c3fb74;color:#172315;text-decoration:none;padding:14px 6px;border-radius:13px;font-weight:800}
+#result-offer #offer-dismiss{font-size:14px;color:#ddd4eb;padding:0 14px;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -509,6 +520,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="remote"><button class="key start" id="btn-restart" onclick="location.reload()"></button></div>
   </section>
 </div>
+<dialog id="result-offer" aria-labelledby="offer-title">
+  <article>
+    <button type="button" id="offer-close" autofocus>×</button>
+    <h2 id="offer-title"></h2>
+    <video id="offer-video" playsinline muted controls preload="none" aria-describedby="offer-demo"></video>
+    <small id="offer-demo"></small>
+    <a id="offer-go" target="_blank" rel="noopener"></a>
+    <button type="button" id="offer-dismiss"></button>
+  </article>
+</dialog>
+<script defer src="/voicematch/promo/result-offer.js?v=1"></script>
 <canvas id="card" width="720" height="900"></canvas>
 <script src="/voicematch/i18n.js?v=20261217r17"></script>
 <script>
@@ -531,6 +553,7 @@ function setupBanner(){
     (window.adsbygoogle=window.adsbygoogle||[]).push({});
   });
   const sync=()=>{
+    if(!box.parentElement)return;
     const width=box.parentElement.clientWidth;
     box.hidden=width<300||($('s-intro').classList.contains('hidden')&&$('s-ana').classList.contains('hidden'));
     if(!box.hidden&&!requested){
@@ -559,7 +582,7 @@ function drawTake(pcm,rate){
   panel.hidden=false;
 }
 document.addEventListener('DOMContentLoaded',setupBanner,{once:true});
-const show=id=>{['s-intro','s-rec','s-ana','s-result','s-err'].forEach(s=>$(s).classList.toggle('hidden',s!==id));};
+const show=id=>{if(id!=='s-result')globalThis.vmResultOffer?.(false);['s-intro','s-rec','s-ana','s-result','s-err'].forEach(s=>$(s).classList.toggle('hidden',s!==id));};
 $('roomno').textContent='NO. '+String(Math.floor(1000+Math.random()*9000));
 
 let LANG=detectLang();
@@ -1026,6 +1049,7 @@ async function analyzePcm(pcm,rate,append,sourceDay=dailyDayUTC()){
     try{dataLayer.push({event:'vm_result_shown',takes:takeCount});}catch(e){}
     renderResult(done.rank,done.rankAll,done.rankJp,done.genres,done.report,done.rankCp);
     renderAddTake();
+    globalThis.vmResultOffer?.(true);
   }catch(e){
     $('err-t').innerHTML=t('errAnalyze')+'<br><span style="font-size:11px;opacity:.7">'+String(e.message||e).slice(0,120)+'</span>';resetErrBtn();show('s-err');
   }finally{analysisBusy=false;}

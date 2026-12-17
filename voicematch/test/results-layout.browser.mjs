@@ -58,7 +58,7 @@ try{
             if(u.searchParams.has('rankings'))return json({rankings:[]});
             return json(group);
           }
-          if(u.pathname.endsWith('/request'))return json({id:123});
+          if(u.pathname.endsWith('/request'))return json({ok:true,id:123});
           return json({success:true,rankings:[],entries:0,requests:[],day:new Date().toISOString().slice(0,10).replaceAll('-','')});
         }
         return route.abort();
