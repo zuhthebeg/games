@@ -21,19 +21,50 @@ function wait(s,n,input={}){for(let i=0;i<n;i++)step(s,input);}
 function strike(s,dir=1,chip=false){
  const p=s.p;return s.hurt(25,p.x+dir*Math.sin(p.yaw),p.z+dir*Math.cos(p.yaw),false,chip);
 }
-test('katana frontal parry earns one A riposte then steps sideways',()=>{
- const s=solo('kt');step(s,B);wait(s,8);
+const neutral={dodge:true};
+function near(s){
+ Object.assign(s.p,{x:0,z:s.m.z-4,yaw:0,lock:true});
+ Object.assign(s.m,{state:'flinch',dur:1000,think:1000});
+}
+test('katana: neutral evade automatically crosses, plants, turns then deals one cut',()=>{
+ const s=solo('kt');near(s);step(s,neutral);wait(s,8);
  assert.equal(s.p.state,'guard');const hp=s.p.hp;
- assert.equal(strike(s),false);assert.equal(s.p.hp,hp);assert.ok(s.p.just>0);
- step(s,{light:true});assert.ok(s.p.counter);assert.equal(moveIdOf(s.p),'heavy');
- assert.equal(s.p.just,undefined);wait(s,23);const x=s.p.x,z=s.p.z;wait(s,14);
- assert.ok(Math.hypot(s.p.x-x,s.p.z-z)>1.4);
+ assert.equal(strike(s),false);assert.equal(s.p.hp,hp);assert.ok(s.p.counter);
+ assert.equal(moveIdOf(s.p),'riposte');assert.equal(s.p.just,undefined);
+ const contacts=[];
+ for(let i=0;i<70;i++){
+  for(const e of step(s))if(e.type==='hit')contacts.push({t:s.p.t,z:s.p.z,yaw:s.p.yaw});
+  if(i===15){assert.ok(s.p.z>s.m.z);assert.equal(contacts.length,0);}
+ }
+ assert.equal(contacts.length,1);
+ const c=contacts[0];assert.ok(c.t>=WTYPES.kt.riposte.h0 && c.z>s.m.z && Math.cos(c.yaw)<-.8);
+ assert.equal(s.p.state,'idle');
 });
 test('katana whiff, too early, late, rear and chip never earn a counter',()=>{
  for(const [t,d,c] of [[0,1],[18,1],[9,-1],[9,1,'poison']]){
-  const s=solo('kt');step(s,B);wait(s,t);const hp=s.p.hp;strike(s,d,c);assert.ok(s.p.hp<hp);assert.ok(!s.p.just);
+  const s=solo('kt');step(s,neutral);wait(s,t);const hp=s.p.hp;strike(s,d,c);assert.ok(s.p.hp<hp);assert.ok(!s.p.counter);
  }
- const s=solo('kt');step(s,B);wait(s,28,{heavyHeld:true});assert.equal(s.p.state,'guard');wait(s,18);assert.equal(s.p.state,'idle');
+ const s=solo('kt');step(s,neutral);wait(s,28,{moveX:127});assert.equal(s.p.state,'guard');wait(s,18);assert.equal(s.p.state,'idle');
+});
+test('katana: direction + dodge rolls, not guard or manual counter',()=>{
+ const s=solo('kt');step(s,{...neutral,moveX:127});assert.equal(s.p.state,'roll');
+ strike(s);step(s,{light:true});assert.equal(s.p.state,'roll');assert.ok(!s.p.just && !s.p.counter);
+});
+for(const n of [0,1,2,3])for(const hold of [true,false])test('katana '+n+' A then '+(hold?'hold':'tap'),()=>{
+ const s=solo('kt');
+ for(let i=0;i<n;i++){step(s,{light:true});for(let j=0;j<60&&s.p.combo!==i;j++)step(s);assert.equal(s.p.combo,i);}
+ step(s,B);
+ if(!hold && n){
+  step(s,{heavyHoldMs:60});for(let j=0;j<60&&s.p.combo!==n+2;j++)step(s);
+  assert.equal(s.p.combo,n+2);return;
+ }
+ if(hold){
+  wait(s,48,{heavyHeld:true});assert.equal(s.p.state,'charge');
+  const {x,z}=s.p;wait(s,75,{heavyHeld:true,moveX:127});assert.equal(s.p.x,x);assert.equal(s.p.z,z);
+ }
+ step(s);assert.ok(s.p.cur.draw);assert.equal(moveIdOf(s.p),'heavy');
+ assert.ok(hold?s.p.mv>3:s.p.mv<1);
+ let hits=0;s.meleeHit=()=>{hits++;return true;};wait(s,80);assert.equal(hits,1);
 });
 test('hammer solo and B after quick finisher pay full windup, no B loop',()=>{
  for(const linked of [false,true]){
@@ -50,12 +81,18 @@ test('dual tap, full, low stamina and dodge cancel',()=>{
  }
  const s=solo('db');step(s,B);wait(s,30,{heavyHeld:true});step(s,{dodge:true});assert.equal(s.p.state,'roll');
 });
-for(const w of ['kt','db'])test(w+' native guest to host verifies special contacts and damage',()=>{
+for(const mode of ['kt','db','riposte'])test(mode+' native guest to host verifies special contacts and damage',()=>{
+ const w=mode==='riposte'?'kt':mode;
  const f=pair(w);
  for(const s of [f.g.sim,f.h.sim]){s.p.x=0;s.p.z=7;s.p.yaw=0;s.p.lock=true;}
  const hp=f.h.sim.m.hp;
- f.tick(B);for(let i=0;i<(w==='db'?58:9);i++)f.tick({heavyHeld:true});
- if(w==='kt'){strike(f.g.sim);f.tick();f.tick({light:true});}else f.tick();
+ if(mode==='riposte'){
+  f.tick(neutral);for(let i=0;i<8;i++)f.tick();
+  const sim=f.g.sim,real=sim.step.bind(sim);
+  sim.step=input=>{real(input);strike(sim);sim.step=real;};f.tick();
+ }else{
+  f.tick(B);for(let i=0;i<(w==='db'?58:78);i++)f.tick({heavyHeld:true});f.tick();
+ }
  for(let i=0;i<130;i++)f.tick();
  const hits=f.results.filter(x=>x.p.type==='hit');
  const details=JSON.stringify([f.results.filter(x=>x.p.type==='hunterAction'||x.p.type==='hit').map(x=>[x.p.payload.moveId,x.p.payload.hostTick,x.ok]),f.h.claims?.reasons]);

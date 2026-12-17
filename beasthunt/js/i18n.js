@@ -526,9 +526,9 @@ Object.assign(D.ko,{pair:'연속 수렵',pair_next:'2차 출발',equipment_pick:
 Object.assign(D.en,{pair:'Double hunt',pair_next:'Second hunt',equipment_pick:'Change weapon',plume_hm:'Gale hammer'});
 Object.assign(D['zh-TW'],{pair:'連續狩獵',pair_next:'第二場',equipment_pick:'更換武器',plume_hm:'暴風羽錘'});
 
-Object.assign(D.ko,{kt_block:'받아넘기기',kt_reply:'일반 공격으로 반격',w_kt:'태도',c_heavy_kt:'적의 공격 직전 받아넘기기 → 일반 공격으로 반격',practice_attack_kt:'일반 공격 · 동작이 끝나면 강격으로 받아넘기기',c_heavy_db:'짧게: 회전 베기 · 모아 놓기: 난무',practice_attack_db:'일반 공격 · 강격을 모았다 놓아 난무'});
-Object.assign(D.en,{kt_block:'Parry',kt_reply:'Light to counter',w_kt:'Katana',c_heavy_kt:'Parry just before impact → light to counter',practice_attack_kt:'Light attack · Wait, then tap heavy to parry',c_heavy_db:'Tap: spin · Hold and release: flurry',practice_attack_db:'Light attack · Hold and release heavy for a flurry'});
-Object.assign(D['zh-TW'],{kt_block:'架開',kt_reply:'普攻反擊',w_kt:'太刀',c_heavy_kt:'即將受擊時架開 → 普攻反擊',practice_attack_kt:'普攻 · 動作結束後按重擊架開',c_heavy_db:'輕按：迴旋斬 · 蓄力放開：亂舞',practice_attack_db:'普攻 · 重擊蓄力後放開施展亂舞'});
+Object.assign(D.ko,{kt_block:'받아넘기기',kt_reply:'돌파 반격',w_kt:'태도',c_heavy_kt:'길게 눌렀다 놓기: 발도 · 연계 중 짧게: 마무리',c_roll_kt:'제자리: 반격 · 이동 중: 구르기',practice_attack_kt:'일반 공격 · 강공격을 모았다 놓아 발도',c_heavy_db:'짧게: 회전 베기 · 모아 놓기: 난무',practice_attack_db:'일반 공격 · 강격을 모았다 놓아 난무'});
+Object.assign(D.en,{kt_block:'Parry',kt_reply:'Cross-cut',w_kt:'Katana',c_heavy_kt:'Hold and release: draw cut · Tap in combo: finisher',c_roll_kt:'Neutral: counter · Moving: roll',practice_attack_kt:'Light attack · Hold and release heavy for a draw cut',c_heavy_db:'Tap: spin · Hold and release: flurry',practice_attack_db:'Light attack · Hold and release heavy for a flurry'});
+Object.assign(D['zh-TW'],{kt_block:'架開',kt_reply:'穿身反擊',w_kt:'太刀',c_heavy_kt:'長按放開：拔刀斬 · 連段輕按：終結技',c_roll_kt:'原地：反擊 · 移動中：翻滾',practice_attack_kt:'普攻 · 長按重擊後放開使出拔刀斬',c_heavy_db:'輕按：迴旋斬 · 蓄力放開：亂舞',practice_attack_db:'普攻 · 重擊蓄力後放開施展亂舞'});
 
 Object.assign(D.ko,{
  mon_crane:'홍련학',m_r:'홍련학',qs_q25:'월식이 걷히자 화산재 위에 길고 가느다란 발자국이 돌아왔다. 한 발을 들면 정면을 벗어나라. 볏을 부수면 두 번째 쪼기가 멎는다.',

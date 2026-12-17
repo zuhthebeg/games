@@ -68,7 +68,7 @@ test('front parry covers the second beak hit in local and co-op owner simulation
   if(owner)s.network={role:'owner',localId:p.id};
   Object.assign(p,{state:'guard',t});beat(s,.001);
   if(t<.05||t>.27){assert.ok(p.hp<1000);continue}
-  assert.equal(p.hp,1000);assert.ok(p.just>0);
+  assert.equal(p.hp,1000);assert.ok(p.counter && p.cur.riposte);
   p.dodgeSafe-=.61;beat(s,.61);assert.equal(p.hp,1000);
  }
 });

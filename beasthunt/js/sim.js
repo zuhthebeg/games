@@ -1,12 +1,12 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh108';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh108';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh108';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh108';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh108';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh108';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh108';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh108';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh109';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh109';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh109';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh109';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh109';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh109';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh109';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh109';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -315,7 +315,7 @@ export class Sim {
         const age = Math.max(0, p.input.edgeAgeMs?.[edge] || 0);
         p.buffer[action] = Math.max(0, (260 - age) / (FIXED_DT * 1000));
       }
-      if(p.weapon==='gs'){
+      if(p.weapon==='gs'||p.weapon==='kt'){
         // Buffer wait is not part of the physical hold duration. Remember an
         // early release until the normal 70% link threshold consumes the edge.
         if(p.input.heavy && !p.comboNext){p.heavyPressAt=this.clock-Math.max(0,p.input.edgeAgeMs?.heavy||0)/1000;delete p.heavyReleasedAfter;}
@@ -452,12 +452,13 @@ export class Sim {
     p.mv = move.mv !== undefined ? move.mv : move.mv0 + (move.mv1 - move.mv0) * Math.pow(frac, 1.3); p.frac = frac; if(this.wt==='hm'&&comboIdx===-2)p.mv=Math.max(0,p.mv-(p.spinRawSpent||0));
     const dm = Math.hypot(m.x - p.x, m.z - p.z), toM = Math.atan2(m.x - p.x, m.z - p.z);
     if (this.lock && m.state !== 'dead' && (move.shot || dm < 10)) p.yaw = this.aimYawAt(p); else if (hasMv) p.yaw = myaw;
-    if (!move.shot) this.sound(p.mv > 1.5 || this.wt === 'gs' ? 'swingH' : 'swing');
+    if (!move.shot && !move.riposte) this.sound(p.mv > 1.5 || this.wt === 'gs' ? 'swingH' : 'swing');
   }
   updPlayer(dt, {recovery = false} = {}) {
     const p = this.p, W = this.W, inp = p.input;
     if(p.weapon==='ln' && p.shellReloadAt>0 && this.clock+1e-9>=p.shellReloadAt){p.shellAmmo=Math.min(shellCapacity(p),(p.shellAmmo||0)+1);p.shellReloadAt=p.shellAmmo<shellCapacity(p)?p.shellReloadAt+3:0;}
     if(p.state!=='roll')delete p.rollShot;
+    if(p.cross && (p.state!=='atk'||!p.cur?.riposte))delete p.cross;
     if(p.comboStage!==undefined&&['hit','down','stun','dead'].includes(p.state))p.comboStage=0;
     if(recovery || this.over || p.comboWeapon && (p.comboWeapon!==this.wt || !['idle','atk'].includes(p.state))) this.clearCombo();
     if(p.comboGrace!==undefined){p.comboGrace-=dt;if(p.comboGrace<=1e-9){delete p.comboGrace;delete p.comboWeapon;}}
@@ -480,7 +481,7 @@ export class Sim {
     if (!recovery && p.rh !== undefined) tickRed(p, dt, this.clock);
     // B decision is local-owner simulation state, bounded to one pending press.
     // No speculative attack: tap fires on release; charge begins after 180ms.
-    if (this.wt === 'gs' && !recovery) {
+    if ((this.wt === 'gs' || this.wt === 'kt') && !recovery) {
       if (p.bPending) {
         const canLink=p.state==='idle'||this.canLink();
         // Preserve existing defensive priority before resolving a delayed B.
@@ -537,7 +538,7 @@ export class Sim {
         if (recovery) { p.state = 'idle'; p.spin = 0; break; }
         // Hammer held past spinAt: the spin (stamina drains), released into the bat swing.
         const spinning = W.bat && p.t >= W.heavy.spinAt - 1e-9;
-        walk(W.speed * (spinning ? W.spinMove : W.chargeMove ?? .35)); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, this.aimYawAt(p), 8 * dt);
+        if(this.wt==='kt')p.moving=0;else walk(W.speed * (spinning ? W.spinMove : W.chargeMove ?? .35)); const m = this.m; if (this.lock && m.state !== 'dead') p.yaw = turn(p.yaw, this.aimYawAt(p), 8 * dt);
         const fr = clamp(p.t / (W.dance?.charge || W.heavy.charge), 0, 1), lv = spinning ? 4 : Math.floor(fr * 3 + .001); if (lv > p.clv) { p.clv = lv; this.sound('charge'); this.burst('spark', p.x, 1.4, p.z, spinning ? 10 : 5, spinning ? 5 : 3, .3, 0); }
         if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
         if (spinning) { p.st = Math.max(0, p.st - W.heavy.spinCost * dt * spiritStamina(p, this.clock)); p.stDelay = .8;
@@ -565,10 +566,7 @@ export class Sim {
           this.advance(a.lunge*(step(p.t)-step(p.t-dt)));
         }
         else if (a.lunge && p.t < a.h0) this.advance(a.lunge / a.h0 * dt);
-        if(a.riposte && p.t>a.h1 && p.t<=.61){
-          const step=dt*8;
-          p.x+=Math.cos(p.yaw)*step;p.z-=Math.sin(p.yaw)*step;
-        }
+        if(a.riposte)this.crossCutStep(a,dt);
         while (p.hits < n) {
           const ht = n > 1 ? a.h0 + (a.h1 - a.h0) * p.hits / (n - 1) : a.h0; if (p.t < ht) break;
           if (a.shot) { this.fireArrow(); p.hits++; }
@@ -601,7 +599,8 @@ export class Sim {
     p.st = Math.max(0, p.st);
     // body collision with the monster
     const m = this.m;
-    if (m.y < 1.2 && !m.under && p.state !== 'dead') for (const c of this.mParts()) {
+    const crossing=p.state==='atk' && p.cur?.riposte && p.t<p.cur.land;
+    if (!crossing && m.y < 1.2 && !m.under && p.state !== 'dead') for (const c of this.mParts()) {
       if (c.n === 'legs' || c.n === 'tail') continue; const dx = p.x - c.x, dz = p.z - c.z, dd = Math.hypot(dx, dz), rr = c.r * .82 + .35;
       if (dd < rr && dd > .001) { p.x = c.x + dx / dd * rr; p.z = c.z + dz / dd * rr; }
     }
@@ -624,7 +623,16 @@ export class Sim {
     this.emit('gather', { playerId: p.id, i, k }); this.sound('potion'); this.toast('gat_' + k, 'good');
   }
   advance(v) { const p = this.p; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; }
-  startRoll(yaw) { const p = this.p;const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
+  startRoll(yaw) {
+    const p=this.p;
+    if(this.wt==='kt' && Math.hypot(p.input.moveX,p.input.moveZ)<=127*.15){
+      this.clearCombo();delete p.just;delete p.counter;delete p.bPending;
+      p.st-=this.W.rollCost*charmStamina(p)*spiritStamina(p,this.clock);p.stDelay=.85;
+      p.state='guard';p.t=0;p.spin=p.moving=p.kbx=p.kbz=p.clv=0;
+      if(this.lock)p.yaw=this.aimYawAt(p);
+      return;
+    }
+    const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
   // Hunter spirit (2026-12-16): spirit.js. Releasing never touches state or timing, it
   // only starts the stand; a light stagger is shrugged off on the spot.
   gainSpirit(n) { const p = this.p; if (addSpirit(p, n, this.clock)) { this.emit('spiritFull', { playerId: p.id }); this.toast('spirit_full', 'good'); } }
@@ -639,6 +647,37 @@ export class Sim {
     // Solo only: a coop owner never bends its own fixed clock.
     if (!this.network) this.slow = Math.max(this.slow, JUST_SLOW);
     this.emit('just', { playerId: p.id, x: p.x, z: p.z, sx, sz }); this.sound('just');
+  }
+  startCrossCut() {
+    const p=this.p,m=this.m;
+    const dx=m.x-p.x,dz=m.z-p.z,dist=Math.hypot(dx,dz);
+    const yaw=dist>.01?Math.atan2(dx,dz):p.yaw;
+    this.startAtk(this.W.riposte,1,-1,yaw,false);
+    delete p.just;p.counter=true;p.yaw=yaw;
+    // Freeze the cut line at impact, not the monster: no homing past a miss.
+    const clearance=clamp(this.def.dims.bw*this.def.scale+1.55,2.6,4.1);
+    const travel=Math.min(dist+clearance,14);
+    p.cross={x:p.x,z:p.z,yaw,dx:Math.sin(yaw)*travel,dz:Math.cos(yaw)*travel};
+  }
+  crossCutStep(a,dt) {
+    const p=this.p,c=p.cross;if(!c)return;
+    const ease=u=>u*u*(3-2*u);
+    if(p.t-dt<a.land){
+      const f=ease(clamp(p.t/a.land,0,1));
+      p.x=c.x+c.dx*f;p.z=c.z+c.dz*f;
+    }
+    const turnTo=Math.atan2(this.m.x-p.x,this.m.z-p.z);
+    if(p.t>=a.land && p.t<=a.h0+dt){
+      // Unwrap around the previous target so crossing the ±π seam never flips the turn.
+      c.turn??=angDiff(turnTo,c.yaw);
+      c.turn+=angDiff(turnTo,c.yaw+c.turn);
+      p.yaw=c.yaw+c.turn*ease(clamp((p.t-a.land)/(a.h0-a.land),0,1));
+    }
+    if(p.t>=a.land && p.t-dt<a.land)this.burst('dust',p.x,.1,p.z,7,3,.25,0);
+    if(p.t>=a.h0 && p.t-dt<a.h0){
+      this.emit('counter',{playerId:p.id,weapon:'kt',x:p.x,z:p.z});
+      this.sound('counter');
+    }
   }
   startCounter(myaw, hasMv) {
     const p = this.p, m = this.m, W = this.W; delete p.just; delete p.bPending; delete p.heavyPressAt; delete p.heavyReleasedAfter;
@@ -661,6 +700,18 @@ export class Sim {
     this.startAtk(move,full?1:0,full?-3:-1,myaw,hasMv);
   }
   startHeavy(myaw, hasMv) {
+    if(this.wt==='kt'){
+      const p=this.p, linked=p.combo>=0 && p.combo<3 && (p.state==='atk'||p.comboGrace>0);
+      const age=p.heavyPressAt===undefined?0:Math.max(0,this.clock-p.heavyPressAt);
+      const released=p.heavyReleasedAfter;
+      delete p.heavyPressAt;delete p.heavyReleasedAfter;
+      if(linked && released!==undefined && released<=.18+1e-9)return this.startCombo(1,myaw,hasMv);
+      if(linked && released===undefined && age<=.18+1e-9){
+        const toNode=this.W.combo.next[p.combo][1];
+        this.clearCombo();p.bPending={time:age,toNode};return;
+      }
+      this.beginCharge(myaw,hasMv);p.moving=0;return;
+    }
     if(this.wt!=='gs' && !(this.wt==='hm'&&this.p.combo>=3) && this.W.combo && this.p.combo>=0 && (this.p.state==='atk'||this.p.comboGrace>0))return this.startCombo(1,myaw,hasMv);
     const branchNode=this.p.combo>=0&&(this.p.state==='atk'||this.p.comboGrace>0)?this.W.combo?.next[this.p.combo]?.[1]:this.wt==='gs'?6:3;
     this.clearCombo();
@@ -673,15 +724,6 @@ export class Sim {
       return;
     }
     const p = this.p, h = this.W.heavy;
-    if(this.W.parry){
-      const rule=this.W.parry;
-      if(p.st<rule.cost){p.state='idle';p.t=0;return;}
-      delete p.just;
-      p.st-=rule.cost*charmStamina(p) * spiritStamina(p, this.clock);p.stDelay=.85;
-      p.state='guard';p.t=0;p.spin=0;p.kbx=p.kbz=0;
-      if(hasMv)p.yaw=myaw;else if(this.lock)p.yaw=this.aimYawAt(p);
-      return;
-    }
     if(this.W.dance){
       if(p.st<h.cost){p.state='idle';p.t=0;return;}
       if(p.input?.heavyHeld)this.beginCharge(myaw,hasMv);
@@ -740,7 +782,7 @@ export class Sim {
   hurt(dmg, sx, sz, heavy, chip) {
     if (this.network?.role === 'world' || (this.network && this.activeId !== this.network.localId)) return false;
     const p = this.p;
-    if (!chip && !this.over && p.state === 'roll' && p.t <= ROLL_IFRAME + charmIframe(p) + 1e-9) { if (!p.justRoll) this.perfectDodge(sx, sz); return false; }
+    if (!chip && !this.over && p.state === 'roll' && p.t <= ROLL_IFRAME + charmIframe(p) + 1e-9) { if (!p.justRoll && this.wt!=='kt') this.perfectDodge(sx, sz); return false; }
     if (p.inv > 0 || p.dodgeSafe > 0 || p.state === 'dead' || p.state === 'down' || this.over) return false;
     const rolling=p.state==='roll';
     const keepBreak=this.wt==='gs' && p.state==='stun' && p.guardBroken, breakT=p.t;
@@ -761,7 +803,8 @@ export class Sim {
     const parry=this.W.parry;
     if(parry && p.state==='guard' && p.t>=parry.open-1e-9 && p.t<=parry.close+1e-9 &&
         Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=parry.arc){
-      p.state='idle';p.t=0;p.just=parry.reply;p.dodgeSafe=this.m.ak==='twinpeck'&&this.m.state==='atk'&&this.m.fired===1 ? .71 : .42;
+      this.startCrossCut();
+      p.dodgeSafe=this.m.ak==='twinpeck'&&this.m.state==='atk'&&this.m.fired===1 ? .71 : .56;
       p.buffer.attack=0;p.buffer.heavy=0;
       this.emit('just',{playerId:p.id,x:p.x,z:p.z,sx,sz,parry:true});this.sound('just');
       this.burst('spark',p.x,1.35,p.z,9,5,.24,0);

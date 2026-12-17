@@ -22,7 +22,7 @@ for(const dye of ['none','eclipse','crimson'])test('white fox rig samples and de
  let batches=0;root.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)batches++});
  assert.equal(batches,dye==='none'?22:33);
  const world=new T.Scene();world.add(h.root);
- for(const state of ['idle','guard','roll','atk','drink','down','dead','idle']){
+ for(const state of ['idle','guard','roll','charge','atk','drink','down','dead','idle']){
   for(let i=0;i<=12;i++){
    const p={weapon:'kt',state,t:i/12,x:20,z:-8,yaw:1.7,spin:0,inv:0,moving:0,cur:WTYPES.kt.heavy,combo:-1};
    assert.ok(syncHunterDb(p,h,.016,i/12));

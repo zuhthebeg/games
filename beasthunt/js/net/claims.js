@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261217bh108';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261217bh109';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -49,13 +49,22 @@ export class HitClaims {
       previous.usedRoll=true;player.st-=WTYPES.bow.rollCost;
       this.reset(from,event.startTick);actions.push({tick:event.startTick,node:-1,move:{...WTYPES.bow.rollshot,mv:[.55,.70,1.05][previous.node]},id:'rollshot',rollshot:true,stage:previous.node+1});this.actions.set(key,actions.slice(-16));return true;
     }
+    let drawTicks;
     if(player.weapon==='kt'){
-      if(event.state==='guard'||event.state==='roll')this.parryStart.set(from,{tick:event.startTick,roll:event.state==='roll'});
-      else if(event.state==='atk'){
-        const prior=this.parryStart.get(from);
-        this.parryStart.delete(from);
-        if(event.moveId==='heavy' && (!prior || event.startTick-prior.tick>(prior.roll?94:63)))return false;
-      }else if(event.state!=='idle')this.parryStart.delete(from);
+      const prior=this.parryStart.get(from);
+      this.parryStart.delete(from);
+      if(event.state==='guard'||event.state==='charge'){
+        this.parryStart.set(from,{tick:event.startTick,state:event.state});
+        this.reset(from,event.startTick);return true;
+      }
+      if(event.state==='atk'){
+        const elapsed=event.startTick-prior?.tick;
+        if(event.moveId==='riposte' && (prior?.state!=='guard'||elapsed<1||elapsed>Math.ceil(WTYPES.kt.parry.close*60)+2))return false;
+        if(event.moveId==='heavy'){
+          if(prior?.state!=='charge'||elapsed<0)return false;
+          drawTicks=elapsed;
+        }
+      }
     }
     if(player.weapon==='db' && event.state==='charge'){
       this.reset(from,event.startTick);this.dualCharge.set(from,event.startTick);return true;
@@ -93,11 +102,12 @@ export class HitClaims {
       const frac=Math.max(0,Math.min(1,((tick-charge.tick)/60-W.heavy.spinAt)/W.bat.spinFull));
       charge={...charge,base:W.bat.mv0+(W.bat.mv1-W.bat.mv0)*Math.pow(frac,1.3),frac};
     }
-    if(id==='dance'||id==='heavy'||id==='bat')this.reset(from,tick);
+    if(id==='riposte'||id==='dance'||id==='heavy'||id==='bat')this.reset(from,tick);
     else this.actionChains.set(key,{tick,node,move});
     // Already validated launches survive a later interruption, unlike authority
     // to START the next stage. In-flight arrows are not cancelled by rolling.
-    actions.push({tick,node,move,id,...(charge?{charge}: {})});this.actions.set(key,actions.slice(-16));return true;
+    const rated=drawTicks===undefined?move:{...move,mv:move.mv0+(move.mv1-move.mv0)*Math.pow(Math.min(1,(drawTicks+2)/(60*move.charge)),1.3)};
+    actions.push({tick,node,move:rated,id,...(charge?{charge}: {})});this.actions.set(key,actions.slice(-16));return true;
   }
   // Canonical ledger advances only at reliable launches. Readbacks project it
   // to the world tick, so delayed launches cannot borrow a future recharge.
@@ -185,7 +195,7 @@ export class HitClaims {
     if(!move || !Number.isInteger(player.tier) || !ATK[player.tier-1])return no('move');
     const key=lane(from,player.weapon);
     const exact=(this.actions.get(key)||[]).find(a=>a.id===moveId && a.tick===c.actionTick);
-    if((moveId==='dance'||player.weapon==='kt'&&moveId==='heavy')&&!exact)return no('action');
+    if((moveId==='dance'||player.weapon==='kt'&&(moveId==='heavy'||moveId==='riposte'))&&!exact)return no('action');
     if(player.weapon==='ln' && node===7 && !exact)return no('ammo');
     const spin=this.spinActions.get(from),attack=plusAtk(player.tier,player.plus)*DMG_SCALE;
     let maxMv=exact?.move.mv??move.mv??move.mv1;

@@ -1,21 +1,21 @@
-import {fitFox} from './fox-hunter.js?v=20261217bh108';
-import {buildMonsterActor} from './monster-actor.js?v=20261217bh108';
+import {fitFox} from './fox-hunter.js?v=20261217bh109';
+import {buildMonsterActor} from './monster-actor.js?v=20261217bh109';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261217bh108';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261217bh108';
-import { buildDualBlade } from './db-blade.js?v=20261217bh108';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261217bh108';
-import { syncHunterHammer } from './hammer-motion.js?v=20261217bh108';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261217bh108';
-import { attachArmorKit } from './armor-kit.js?v=20261217bh108';
-import { attachScarf } from './dye.js?v=20261217bh108';
-import { attachTrophy } from './trophy.js?v=20261217bh108';
-import { dressBow } from './bow-look.js?v=20261217bh108';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261217bh109';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261217bh109';
+import { buildDualBlade } from './db-blade.js?v=20261217bh109';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261217bh109';
+import { syncHunterHammer } from './hammer-motion.js?v=20261217bh109';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261217bh109';
+import { attachArmorKit } from './armor-kit.js?v=20261217bh109';
+import { attachScarf } from './dye.js?v=20261217bh109';
+import { attachTrophy } from './trophy.js?v=20261217bh109';
+import { dressBow } from './bow-look.js?v=20261217bh109';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -200,6 +200,14 @@ export function buildHunterBow(wTier,aTier,dye,tro) {
  return H;
 }
 // Curved, faceted blade with a bright edge and a lacquered braided grip.
+function katanaSheath(){
+ const g=G();g.name='moon-saya';
+ const lacquer=M(0x1a243b,{metalness:.28}),gold=M(0xf4bf69,{metalness:.55});
+ const at=t=>[-.153*t*t,-1.43*t,0];
+ for(let i=0;i<10;i++)link(g,at(i/10),at((i+1)/10),.061-.02*i/10,.061-.02*(i+1)/10,lacquer,8);
+ for(const t of [0,.075,.94,.985])link(g,at(t),at(t+.018),.068-.02*t,.068-.02*t,gold,8);
+ batch(g);return g;
+}
 function katana(color) {
  const g=G(),gold=M(0xffcc63,{metalness:.46}),wrap=M(0x221931);
  g.name='moon-reed';
@@ -238,7 +246,7 @@ export function buildHunterDb(wTier,aTier,dye,tro,single=false) {
   const db={};
   for(const side of ['Right','Left']){
    // Curved diamond-section blade with guard and pommel (tip along -Y).
-   const blade=single?(side==='Right'?katana(wcol(wTier)):G()):buildDualBlade(wcol(wTier),aTier>=5?0xe8c35a:0xc6a77b);
+   const blade=single?(side==='Right'?katana(wcol(wTier)):katanaSheath()):buildDualBlade(wcol(wTier),aTier>=5?0xe8c35a:0xc6a77b);
    db[side]=blade;
   }
   const next=createDbMotion(model,asset.animations,db,{arissa});

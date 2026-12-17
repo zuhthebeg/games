@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261217bh108';
+import { WTYPES } from './data.js?v=20261217bh109';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261217bh108';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261217bh109';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -25,10 +25,10 @@ const V_R = [K(0, GUARD_R, RD), K(.33, [-.20, .42, -.02], [-.12, .45, -.9]), K(.
 // spin: arms out like blades of a fan, edges leading the turn.
 const S_R = [K(0, GUARD_R, RD), K(.14, [-.40, -.16, .30], [-.75, -.1, .65]), K(.30, [-.50, -.05, .10], [-.95, -.05, -.3], [0, 0, 1]), K(.70, [-.52, .02, .12], [-.95, .05, -.3], [0, 0, 1]), K(1, GUARD_R, RD)];
 const RETURN_R = [K(0, GUARD_R, RD), K(.3,[.33,-.03,.27],[.82,.23,-.52]), K(.5,[0,-.09,.56],[0,.09,1]), K(.72,[-.5,-.21,.11],[-.99,-.09,0]), K(1,GUARD_R,RD)];
-const DRAW_R = [K(0,[-.18,-.28,.27],[.8,.4,.16]), K(.28,[-.32,-.3,.06],[-.93,-.2,-.18]), K(.49,[-.06,-.02,.53],[0,.19,1]), K(.68,[.37,.14,.21],[.89,.35,-.12]),K(1,GUARD_R,RD)];
+const DRAW_R = [K(0,[.16,-.31,.23],[.29,-.14,-1]),K(.19,[.05,-.28,.38],[.56,-.2,-.77]),K(.35,[-.08,-.09,.56],[.21,.05,1]),K(.62,[-.48,.08,.18],[-1,.26,.04]),K(.79,[-.46,-.01,.12],[-.96,.18,-.2]),K(1,GUARD_R,RD)];
 const MOVES = {
   returnCut:{R:RETURN_R,L:H_L,yaw:[[0,0],[.3,.51],[.7,-.63],[1,0]],pitch:[[0,0],[.5,.14],[1,0]]},
-  draw:{R:DRAW_R,L:H_L,yaw:[[0,-.5],[.31,-.73],[.7,.8],[1,0]],pitch:[[0,.21],[.55,.26],[1,0]],drop:[[0,.16],[.7,.09],[1,0]]},
+  draw:{R:DRAW_R,L:H_L,yaw:[[0,.72],[.15,.8],[.37,-.12],[.66,-.87],[1,0]],pitch:[[0,.54],[.38,.35],[.65,.19],[1,0]],drop:[[0,.28],[.4,.19],[.7,.1],[1,0]]},
   h: { R: H_R, L: H_L, yaw: [[0, 0], [.30, -.55], [.55, .45], [.75, .35], [1, 0]], pitch: [[0, 0], [.5, .12], [1, 0]] },
   h2: { R: mirror(H_L), L: mirror(H_R), yaw: [[0, 0], [.30, .55], [.55, -.45], [.75, -.35], [1, 0]], pitch: [[0, 0], [.5, .12], [1, 0]] },
   h3: { R: X_R, L: mirror(X_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.30, .30], [.6, -.18], [1, 0]], drop: [[0, 0], [.30, .14], [.6, 0], [1, 0]] },
@@ -60,13 +60,14 @@ function curve(pairs, u) {
 export function dbPathU(p) {
   const a = p.cur; if (!a) return 0;
   const t = Math.max(0, Math.min(a.dur, p.t || 0));
+  if(a.riposte && t<=a.h0)return SW*THREE.MathUtils.smoothstep(t,a.land,a.h0);
   if (t <= a.h0) return SW * t / Math.max(a.h0, 1e-6);
   if (t <= a.h1) return SW + (SA - SW) * (t - a.h0) / Math.max(a.h1 - a.h0, 1e-6);
   return SA + (1 - SA) * (t - a.h1) / Math.max(a.dur - a.h1, 1e-6);
 }
 export function dbMoveName(p) {
   if (p.state !== 'atk' || !p.cur) return null;
-  if (p.weapon==='kt' && p.cur.riposte) return 'draw';
+  if (p.weapon==='kt' && (p.cur.riposte||p.cur.draw)) return 'draw';
   if (p.weapon==='kt' && p.cur.sw==='h2') return 'returnCut';
   if (p.cur.sw === 'spin') return 'spin';
   if (p.cur.sw === 'v') return 'v';
@@ -108,6 +109,8 @@ export class DbDance {
     // then hand back to the stance at the end of recovery.
     const land = move ? Math.max(0, Math.min(1, (u - .85) / .15)) : 0, w = move ? 1 + (this.stance - 1) * land * land * (3 - 2 * land) : this.stance;
     // Torso: twist and pitch split across the three spine bones.
+    const sheathing=p.weapon==='kt' && p.state==='charge';
+    const tuck=sheathing?THREE.MathUtils.smoothstep(p.t,0,.26):0;
     const guard = p.weapon==='kt' && p.state==='guard', rule=WTYPES.kt.parry;
     const brace = guard ? THREE.MathUtils.smoothstep(p.t+.018,0,rule.open+.018) *
       (1-THREE.MathUtils.smoothstep(p.t,rule.close,rule.recovery)) : 0;
@@ -121,7 +124,7 @@ export class DbDance {
         });
       }
     }
-    const yaw = guard ? -.68*brace : move ? curve(move.yaw, u) : 0, pitch = guard ? .57*brace : move ? curve(move.pitch, u) : 0, drop = guard ? .29*brace : move?.drop ? curve(move.drop, u) : 0;
+    const yaw = sheathing ? .72*tuck : guard ? -.68*brace : move ? curve(move.yaw, u) : 0, pitch = sheathing ? .54*tuck : guard ? .57*brace : move ? curve(move.pitch, u) : 0, drop = sheathing ? .28*tuck : guard ? .29*brace : move?.drop ? curve(move.drop, u) : 0;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(rq);
     // The one-hand source clips swing the whole body round; measure where the
     // chest faces relative to the hunter and turn it to the authored yaw.
@@ -140,7 +143,11 @@ export class DbDance {
       }
       if(p.weapon==='kt' && armed){
         if(S==='L'){
-          out.p.set(.32-.32*brace,-.29+.14*brace,.09+.27*brace);out.d.set(0,-1,0);
+          const pull=name==='draw'?Math.sin(Math.PI*u):0;
+          out.p.set(.27+.07*pull,-.33,.08-.15*pull);out.d.set(.29,-.14,-1).normalize();
+        } else if(sheathing){
+          out.p.set(-.27+.43*tuck,-.32+.01*tuck,.21+.02*tuck);
+          out.d.set(-.34+.63*tuck+.78*Math.sin(tuck*Math.PI),-.28+.14*tuck,.9-1.9*tuck).normalize();
         } else if(p.state==='guard'){
           out.p.set(-.27+.1*brace,-.32+.25*brace,.21+.2*brace);out.d.set(-.34+1.19*brace,-.28+.72*brace,.9-.78*brace).normalize();
         } else if(!move){

@@ -1,5 +1,5 @@
 // Ephemeral solo owner. No storage, wallet, room, analytics or real-save references.
-import {Sim} from './sim.js?v=20261217bh108';
+import {Sim} from './sim.js?v=20261217bh109';
 import {MONSTERS} from 'bh/data';
 export class Training {
  constructor(realSave){
@@ -23,7 +23,6 @@ export class Training {
    }else if(this.stage==='attack'){
     // Evidence is the real attack's active interval, not a UI key press. Charge
     // must actually RELEASE into GS/Bow heavy; DB must reach its special hit window.
-    if(p.weapon==='kt'&&p.state==='guard'&&p.t>=.05)this.heavy=true;
     if(p.state==='atk'&&p.cur&&p.t+1e-9>=p.cur.h0){
      if(p.combo>=0)this.light=true;
      if(p.combo<0&&(p.weapon==='db'||p.frac>=.25))this.heavy=true;
