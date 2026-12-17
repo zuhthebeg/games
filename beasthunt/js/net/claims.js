@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261217bh112';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261217bh113';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -49,7 +49,7 @@ export class HitClaims {
       previous.usedRoll=true;player.st-=WTYPES.bow.rollCost;
       this.reset(from,event.startTick);actions.push({tick:event.startTick,node:-1,move:{...WTYPES.bow.rollshot,mv:[.55,.70,1.05][previous.node]},id:'rollshot',rollshot:true,stage:previous.node+1});this.actions.set(key,actions.slice(-16));return true;
     }
-    let drawTicks;
+    let drawTicks,replaceDraw=false;
     if(player.weapon==='kt'){
       const prior=this.parryStart.get(from);
       this.parryStart.delete(from);
@@ -60,6 +60,14 @@ export class HitClaims {
       if(event.state==='atk'){
         const elapsed=event.startTick-prior?.tick;
         if(event.moveId==='riposte' && (prior?.state!=='guard'||elapsed<1||elapsed>Math.ceil(WTYPES.kt.parry.close*60)+2))return false;
+        if(event.moveId==='drawCounter'){
+          // A release-frame intercept can arrive directly from charge.
+          // Later intercepts replace one unspent heavy in the same lane.
+          if(prior?.state==='charge' && elapsed>=0)drawTicks=elapsed;
+          else if(prior?.state==='draw' && elapsed>=0 && elapsed<Math.ceil(WTYPES.kt.heavy.h0*60)){
+            drawTicks=prior.held;replaceDraw=true;
+          }else return false;
+        }
         if(event.moveId==='heavy'){
           if(prior?.state!=='charge'||elapsed<0)return false;
           drawTicks=elapsed;
@@ -83,6 +91,11 @@ export class HitClaims {
     }
     const key=lane(from,player.weapon),tick=event.startTick;
     const actions=(this.actions.get(key)||[]).filter(a=>a.tick>=sim.tick-180);
+    if(replaceDraw){
+      const last=actions.at(-1);
+      if(last?.id!=='heavy'||last.hits||last.tick!==this.floors.get(from))return false;
+      actions.pop();
+    }
     if(actions.some(a=>tick-a.tick<Math.floor(a.move.dur*.65*60)))return false;
     const prev=this.actionChains.get(key),delta=prev?tick-prev.tick:Infinity;
     if(node>0 && !(player.weapon==='gs'&&node===6)){
@@ -102,10 +115,11 @@ export class HitClaims {
       const frac=Math.max(0,Math.min(1,((tick-charge.tick)/60-W.heavy.spinAt)/W.bat.spinFull));
       charge={...charge,base:W.bat.mv0+(W.bat.mv1-W.bat.mv0)*Math.pow(frac,1.3),frac};
     }
-    if(id==='riposte'||id==='dance'||id==='heavy'||id==='bat')this.reset(from,tick);
+    if(id==='drawCounter'||id==='riposte'||id==='dance'||id==='heavy'||id==='bat')this.reset(from,tick);
     else this.actionChains.set(key,{tick,node,move});
     // Already validated launches survive a later interruption, unlike authority
     // to START the next stage. In-flight arrows are not cancelled by rolling.
+    if(player.weapon==='kt'&&id==='heavy')this.parryStart.set(from,{state:'draw',tick,held:drawTicks});
     const rated=drawTicks===undefined?move:{...move,mv:move.mv0+(move.mv1-move.mv0)*Math.pow(Math.min(1,(drawTicks+2)/(60*move.charge)),1.3)};
     actions.push({tick,node,move:rated,id,...(charge?{charge}: {})});this.actions.set(key,actions.slice(-16));return true;
   }
@@ -195,7 +209,7 @@ export class HitClaims {
     if(!move || !Number.isInteger(player.tier) || !ATK[player.tier-1])return no('move');
     const key=lane(from,player.weapon);
     const exact=(this.actions.get(key)||[]).find(a=>a.id===moveId && a.tick===c.actionTick);
-    if((moveId==='dance'||player.weapon==='kt'&&(moveId==='heavy'||moveId==='riposte'))&&!exact)return no('action');
+    if((moveId==='dance'||player.weapon==='kt'&&(moveId==='heavy'||moveId==='riposte'||moveId==='drawCounter'))&&!exact)return no('action');
     if(player.weapon==='ln' && node===7 && !exact)return no('ammo');
     const spin=this.spinActions.get(from),attack=plusAtk(player.tier,player.plus)*DMG_SCALE;
     let maxMv=exact?.move.mv??move.mv??move.mv1;
@@ -256,7 +270,7 @@ export class HitClaims {
     if(action)action.hits=(action.hits??0)+1;
     if(moveId==='spin'){spin.hits++;spin.last=c.hostTick;spin.spent+=c.raw/attack;}
 
-    if(moveId==='dance'||moveId==='heavy'||moveId==='bat')this.reset(from,exact?.tick??actionTick);
+    if(moveId==='dance'||moveId==='heavy'||moveId==='bat'||moveId==='drawCounter')this.reset(from,exact?.tick??actionTick);
     else if(!interrupts.has(player.state)&&actionTick>=(this.floors.get(from)??-Infinity)){
       chain.push({node,tick:actionTick,move});chain.sort((a,b)=>a.tick-b.tick);this.chains.set(key,chain.slice(-16));
     }

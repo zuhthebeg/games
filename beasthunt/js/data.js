@@ -130,9 +130,11 @@ WTYPES.kt = {
     {dur:.55,h0:.19,h1:.31,mv:.74,reach:3.45,arc:1.7,lunge:1.15,sw:'h2'},
     {dur:.79,h0:.32,h1:.46,mv:1.16,reach:3.65,arc:1.4,lunge:1.95,sw:'v'},
   ],
-  heavy:{charge:1.15,dur:1.02,h0:.14,h1:.26,mv0:.91,mv1:3.15,reach:4.15,arc:2.18,lunge:2.25,sw:'h',draw:true},
+  heavy:{charge:1.15,dur:1.02,h0:.14,h1:.26,mv0:.91,mv1:4.4,reach:4.5,arc:2.7,lunge:2.15,fullStep:3.2,sw:'h',draw:true},
   riposte:{land:.24,dur:.96,h0:.39,h1:.51,mv:2.30,reach:5.2,arc:2.25,sw:'h',riposte:true},
 };
+// The release counter inherits the neutral crossing clock, not its flat damage.
+WTYPES.kt.drawCounter={...WTYPES.kt.riposte,mv:undefined,drawCounter:true,mv0:3.45,mv1:6.6,charge:WTYPES.kt.heavy.charge};
 WTYPES.db.dance={charge:.8,cost:32,multi:8,mv:.34,dur:1.42,h0:.14,h1:1.12,reach:3.05,arc:2.1,lunge:1.25,sw:'h',dance:true};
 // Three normal inputs, three distinct finish routes. Total MV of multi-hit moves is per-hit MV*n.
 WTYPES.db.light = [WTYPES.db.light[0],WTYPES.db.light[1],{...WTYPES.db.light[3],mv:.32,multi:3,h0:.14,h1:.36,dur:.60}];
@@ -168,9 +170,10 @@ WTYPES.bow.rollshot={shot:true,rollshot:true,dur:.62,h0:.16,h1:.16,mv:1.05};
 WTYPES.hm.spinHit={dur:.35,h0:0,h1:.01,mv:.25,reach:3.7,arc:Math.PI*2};
 export const shellCapacity = p => Math.max(2,Math.min(4,2+Math.floor(((p?.tier||1)-1)/3)));
 // Wire identity of a hunter's current move: 'heavy', the hammer's 'bat', or 'light:N'.
-export const moveIdOf = p => p.weapon==='kt' && p.state==='atk' && p.cur?.riposte ? 'riposte' : p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -3 ? 'dance' : p.combo === -2 ? 'bat' : p.combo < 0 ? 'heavy' : 'light:' + p.combo;
+export const moveIdOf = p => p.weapon==='kt' && p.state==='atk' && p.cur?.riposte ? (p.cur.drawCounter?'drawCounter':'riposte') : p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -3 ? 'dance' : p.combo === -2 ? 'bat' : p.combo < 0 ? 'heavy' : 'light:' + p.combo;
 // The move a wire id names for a weapon (null when it names none).
 export function moveOf(W, id) {
+  if (id === 'drawCounter') return W?.drawCounter || null;
   if (id === 'riposte') return W?.riposte || null;
   if (id === 'dance') return W?.dance || null;
   if (id === 'rollshot') return W?.rollshot || null;

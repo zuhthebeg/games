@@ -81,8 +81,8 @@ test('dual tap, full, low stamina and dodge cancel',()=>{
  }
  const s=solo('db');step(s,B);wait(s,30,{heavyHeld:true});step(s,{dodge:true});assert.equal(s.p.state,'roll');
 });
-for(const mode of ['kt','db','riposte'])test(mode+' native guest to host verifies special contacts and damage',()=>{
- const w=mode==='riposte'?'kt':mode;
+for(const mode of ['kt','db','riposte','release','midDraw','firstFrame'])test(mode+' native guest to host verifies special contacts and damage',()=>{
+ const w=mode==='db'?'db':'kt';
  const f=pair(w);
  for(const s of [f.g.sim,f.h.sim]){s.p.x=0;s.p.z=7;s.p.yaw=0;s.p.lock=true;}
  const hp=f.h.sim.m.hp;
@@ -90,6 +90,13 @@ for(const mode of ['kt','db','riposte'])test(mode+' native guest to host verifie
   f.tick(neutral);for(let i=0;i<8;i++)f.tick();
   const sim=f.g.sim,real=sim.step.bind(sim);
   sim.step=input=>{real(input);strike(sim);sim.step=real;};f.tick();
+ }else if(['release','midDraw','firstFrame'].includes(mode)){
+  f.tick(B);for(let i=0;i<75;i++)f.tick({heavyHeld:true});
+  if(mode!=='release')f.tick();
+  if(mode==='midDraw')for(let i=0;i<4;i++)f.tick();
+  const sim=f.g.sim,real=sim.step.bind(sim);
+  sim.step=input=>{real(input);strike(sim);sim.step=real;};f.tick();
+  assert.equal(moveIdOf(sim.p),'drawCounter');
  }else{
   f.tick(B);for(let i=0;i<(w==='db'?58:78);i++)f.tick({heavyHeld:true});f.tick();
  }
@@ -103,4 +110,47 @@ test('hammer first contact is frame 38 or later from release; no premature damag
  s.meleeHit=()=>{hitAt=s.p.t;return true;};
  step(s,B);step(s);wait(s,37);assert.equal(hitAt,0);step(s);
  assert.ok(hitAt>=.62&&hitAt<.64);
+});
+test('planted full draw drives through one contact; tap and crossing cut stay distinct',()=>{
+ for(const ticks of [0,75]){
+  const s=solo('kt');near(s);s.p.z=s.m.z-7.6;
+  const start=s.p.z;
+  step(s,B);wait(s,ticks,{heavyHeld:true});assert.equal(s.p.z,start);
+  step(s);const mv=s.p.mv,contacts=[];
+  for(let i=0;i<85;i++){
+   for(const e of step(s))if(e.type==='hit')contacts.push([s.p.t,s.p.z-start,e.damage]);
+  }
+  assert.equal(contacts.length,1);
+  const [t,d,damage]=contacts[0];assert.ok(t>=.14&&t<=.26&&damage>0);
+  if(ticks){assert.equal(mv,4.4);assert.ok(d>3&&d<3.4);}
+  else{assert.ok(mv<1);assert.ok(d<2.3);}
+ }
+ assert.equal(WTYPES.kt.riposte.mv,2.3);
+});
+
+test('draw interception replaces the original cut, turns after landing, scales with hold',()=>{
+ const power=[];
+ for(const ticks of [0,35,75]){
+  const s=solo('kt');near(s);s.p.z=s.m.z-5;const hp=s.p.hp,mhp=s.m.hp;
+  step(s,B);wait(s,ticks,{heavyHeld:true});step(s);wait(s,5);
+  assert.equal(strike(s),false);assert.equal(s.p.hp,hp);assert.equal(moveIdOf(s.p),'drawCounter');
+  power.push(s.p.mv);const hits=[];
+  for(let i=0;i<80;i++){
+   for(const e of step(s))if(e.type==='hit')hits.push([s.p.t,s.p.z,Math.cos(s.p.yaw),e.damage]);
+   if(i===15){assert.equal(s.m.hp,mhp);assert.ok(s.p.z>s.m.z);}
+  }
+  assert.equal(hits.length,1);
+  const [t,z,dir,dmg]=hits[0];assert.ok(t>=.39&&z>s.m.z&&dir<-.8&&dmg>0);
+ }
+ assert.ok(power[0]>WTYPES.kt.riposte.mv && power[0]<power[1] && power[1]<power[2]);
+ assert.equal(power[2],6.6);
+});
+test('no counter from a sustained hold, rear, chip or a draw which already hit',()=>{
+ for(const mode of ['holding','rear','chip','late']){
+  const s=solo('kt');near(s);step(s,B);wait(s,76,{heavyHeld:true});
+  if(mode!=='holding'){step(s);wait(s,mode==='late'?10:4);}
+  if(mode==='late')assert.equal(s.p.hits,1);
+  const hp=s.p.hp;strike(s,mode==='rear'?-1:1,mode==='chip'?'poison':false);
+  assert.ok(s.p.hp<hp&&!s.p.counter,mode);
+ }
 });

@@ -1,12 +1,12 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh112';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh112';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh112';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh112';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh112';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh112';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh112';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh112';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh113';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh113';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh113';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh113';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh113';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh113';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh113';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh113';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -571,6 +571,11 @@ export class Sim {
           const step=t=>{const u=clamp((t/a.h0-.42)/.58,0,1);return u*u*(3-2*u);};
           this.advance(a.lunge*(step(p.t)-step(p.t-dt)));
         }
+        else if(a.draw && p.t-dt<a.h0){
+          // Plant at contact, including a fractional last step.
+          const step=t=>{const u=clamp(t/a.h0,0,1);return u*u*(3-2*u);};
+          this.advance(lerp(a.lunge,a.fullStep,p.frac)*(step(p.t)-step(p.t-dt)));
+        }
         else if (a.lunge && p.t < a.h0) this.advance(a.lunge / a.h0 * dt);
         if(a.riposte)this.crossCutStep(a,dt);
         while (p.hits < n) {
@@ -654,11 +659,11 @@ export class Sim {
     if (!this.network) this.slow = Math.max(this.slow, JUST_SLOW);
     this.emit('just', { playerId: p.id, x: p.x, z: p.z, sx, sz }); this.sound('just');
   }
-  startCrossCut() {
+  startCrossCut(draw=false) {
     const p=this.p,m=this.m;
     const dx=m.x-p.x,dz=m.z-p.z,dist=Math.hypot(dx,dz);
     const yaw=dist>.01?Math.atan2(dx,dz):p.yaw;
-    this.startAtk(this.W.riposte,1,-1,yaw,false);
+    this.startAtk(draw?this.W.drawCounter:this.W.riposte,draw?p.frac:1,-1,yaw,false);
     delete p.just;p.counter=true;p.yaw=yaw;
     // Freeze the cut line at impact, not the monster: no homing past a miss.
     const clearance=clamp(this.def.dims.bw*this.def.scale+1.55,2.6,4.1);
@@ -807,9 +812,12 @@ export class Sim {
       return true;
     }
     const parry=this.W.parry;
-    if(parry && p.state==='guard' && p.t>=parry.open-1e-9 && p.t<=parry.close+1e-9 &&
+    // Only the unspent release can intercept. Holding B has no passive guard.
+    const intercept=parry && p.state==='atk' && p.cur?.draw && !p.hits && p.t<p.cur.h0;
+    const deflect=parry && p.state==='guard' && p.t>=parry.open-1e-9 && p.t<=parry.close+1e-9;
+    if((intercept||deflect) &&
         Math.abs(angDiff(Math.atan2(sx-p.x,sz-p.z),p.yaw))<=parry.arc){
-      this.startCrossCut();
+      this.startCrossCut(intercept);
       p.dodgeSafe=this.m.ak==='twinpeck'&&this.m.state==='atk'&&this.m.fired===1 ? .71 : .56;
       p.buffer.attack=0;p.buffer.heavy=0;
       this.emit('just',{playerId:p.id,x:p.x,z:p.z,sx,sz,parry:true});this.sound('just');

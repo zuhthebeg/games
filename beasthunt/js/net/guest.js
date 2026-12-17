@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261217bh112';
-import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261217bh112';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261217bh112';
+import {Sim,FIXED_DT} from '../sim.js?v=20261217bh113';
+import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261217bh113';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261217bh113';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261217bh112';
+import {GuestReplication} from './replication.js?v=20261217bh113';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -231,7 +231,7 @@ export class GuestSession {
     }
     // Absorb clock slew only while winding up. Active contact/motion remains 60Hz.
     if(s.m.state==='atk' && s.m.atk){const W=s.m.atk.w*(s.m.enr?.85:1);if(s.m.t<W-1/60){const target=(viewTick-s.m.startTick)/60;s.m.t+=Math.max(-1/1200,Math.min(1/1200,target-s.m.t));}}
-    const prev={state:s.p.state,t:s.p.t};
+    const prev={state:s.p.state,t:s.p.t,move:s.p.cur};
     s.step({[this.uid]:input});
     // Action and launch identities share reliable ordering. The launch must be
     // seen before a hit even when an arrow touches during its creation step.
@@ -242,7 +242,7 @@ export class GuestSession {
     const interrupted=prev.state==='atk' && ['hit','down','stun','dead'].includes(s.p.state);
     const sendHit=e=>this.transport.sendEvent(envelope('hit',this.hunt,this.seq,{...e,seq:this.seq++}));
     if(interrupted)for(const e of events)if(e.type==='hitClaim')sendHit(e);
-    if(s.p.state!==prev.state || s.p.t<prev.t) {
+    if(s.p.state!==prev.state || s.p.t<prev.t || (s.p.state==='atk' && s.p.cur?.drawCounter && !prev.move?.drawCounter)) {
       this.transport.sendEvent(envelope('hunterAction',this.hunt,this.seq++,{
         startTick:Math.round(viewTick),id:this.uid,state:s.p.state,yaw:s.p.yaw,moveId:moveIdOf(s.p),...(s.p.rollShot?{shotYaw:s.p.rollShot.yaw}:{})}));
     }

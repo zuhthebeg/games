@@ -37,3 +37,19 @@ test('dual blade appearance remains isolated',async()=>{
  const h=buildHunter('db',1,1);await h.ready;
  assert.equal(h.root.getObjectByName('white-fox'),undefined);assert.ok(h.db.blades.Left.children.length);h.dispose();
 });
+test('katana draw stays low, sweeps through the front and finishes high without popping',async()=>{
+ const h=buildHunter('kt',1,1);await h.ready;new T.Scene().add(h.root);
+ const pts=[];
+ for(let i=-75;i<=30;i++){
+  const p={weapon:'kt',state:i<0?'charge':'atk',t:i<0?(75+i)/60:i/60,x:0,z:0,yaw:0,spin:0,inv:0,moving:0,cur:WTYPES.kt.heavy,combo:-1,frac:1};
+  syncHunterDb(p,h,1/60,i/60);h.root.updateMatrixWorld(true);
+  if(i>=0)pts.push({...h.db.dance.tips.R.tip,hip:h.db.bones.Hips.getWorldPosition(new T.Vector3()).y});
+ }
+ const span=k=>Math.max(...pts.map(p=>p[k]))-Math.min(...pts.map(p=>p[k]));
+ assert.ok(span('x')>3.6 && span('y')>1.75 && span('hip')>.24);
+ assert.ok(pts[9].z>1.9);
+ for(let i=1;i<pts.length;i++){
+   const p=pts[i],q=pts[i-1];assert.ok(Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)<1);
+ }
+ h.dispose();
+});
