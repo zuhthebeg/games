@@ -36,7 +36,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 "operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
 "inLanguage":["ko","en","ja","zh-Hant"],"isAccessibleForFree":true}
 </script>
-<script src="/animalface/js/i18n.js?v=15"></script>
+<script src="/animalface/js/i18n.js?v=16"></script>
 <script>
   // 바 이름은 페이지 언어를 따라간다. shared-wallet은 gameName 옵션을 읽는다(?v= 새 버전 필요).
   window.SharedWalletConfig = window.SharedWalletConfig || {
@@ -203,6 +203,26 @@ footer{text-align:center;font-size:.72rem;color:var(--mut);margin-top:16px}
 @media (prefers-reduced-motion: reduce){
   *{transition:none !important;animation:none !important}
 }
+/* Keep the upload, status and camera in one interaction surface. */
+#reader{display:grid;grid-template-columns:minmax(0,1fr);scroll-margin-top:calc(var(--wallet-bar-h) + env(safe-area-inset-top) + 10px)}
+#view{display:grid;grid-template-columns:minmax(0,1fr);scroll-margin-top:calc(var(--wallet-bar-h) + env(safe-area-inset-top) + 10px)}
+#inputs{display:flex;gap:8px;margin-bottom:12px}
+#inputs .btn{padding:5px 6px;font-size:.9rem;line-height:1.3;overflow-wrap:anywhere}
+#reader[data-mode="retry"] #view,#reader:not([data-mode="done"]) #mirrorRow,
+#reader[data-mode="camera"] #inputs,#reader[data-mode="camera"] .extras,
+#reader[data-mode="camera"] #result,#reader[data-mode="camera"] #retry{display:none}
+#reader[data-mode="retry"] #inputs{margin-bottom:0}
+#retry:not(:empty){text-align:center;background:#fff1e6;padding:13px;border-radius:12px;margin-bottom:12px}
+#retry .hint{margin-top:4px;color:var(--ink)}
+#result:empty{display:none}
+#result .win{gap:12px;margin-bottom:12px}
+#result .gauge{width:68px;height:68px}
+#result .gauge img{inset:7px;width:54px;height:54px}
+#result .nm{font-size:1.25rem}
+#result .pc{font-size:.94rem}
+#result .badge{margin-bottom:2px;padding:1px 7px}
+#details .ds{font-size:.88rem}
+#reader .stage{max-width:64svh;justify-self:center}
 </style>
 </head>
 <body>
@@ -224,18 +244,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <span><b id="pbT"></b><em id="pbS"></em></span>
   </div>
 
-  <div class="card">
+  <div class="card" id="reader" data-mode="idle">
     <input type="file" id="file" accept="image/*" style="display:none">
     <div class="extras">
       <label><input type="checkbox" id="myth"><span data-i18n="myth">신수 5종 포함</span></label>
       <label><input type="checkbox" id="wild"><span data-i18n="wild">반전 동물 8종 포함</span></label>
     </div>
-    <button class="btn" id="pick" data-i18n="pick" disabled>📷 사진 선택</button>
-    <div class="row"><button class="btn sec" id="cam" data-i18n="cam" disabled>🎥 카메라로 찍기</button></div>
-    <div class="hint" id="privacy" data-i18n="privacy">사진은 이 기기 안에서만 처리됩니다. 서버로 올리지 않습니다.</div>
-  </div>
-
-  <div class="card">
+    <div id="retry" role="alert"></div>
+    <div id="inputs">
+      <button class="btn" id="pick" data-i18n="pick" disabled>📷 사진 선택</button>
+      <button class="btn sec" id="cam" data-i18n="cam" disabled>🎥 카메라로 찍기</button>
+    </div>
+    <div id="view" tabindex="-1">
+      <div id="result" role="status"></div>
     <div class="stage">
       <!-- cover로 자르면 미리보기와 저장본이 달라진다(확대돼 보이고 잘린 범위도 다름).
            contain으로 카메라 프레임 전체를 그대로 보여주고, 저장도 같은 프레임으로 한다. -->
@@ -244,6 +265,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <canvas class="layer" id="cv"></canvas>
       <canvas class="layer" id="gl" style="display:none"></canvas>
       <div class="ph" id="ph" data-i18n="phEmpty">사진을 넣으면 여기에 결과가 나와요</div>
+    </div>
     </div>
     <div id="transform" hidden>
       <div id="pickHint" class="hint" style="margin:0 0 8px"></div>
@@ -265,7 +287,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <button class="btn" id="shot" data-i18n="shot">📸 찍기</button>
       <button class="btn sec" id="camOff" data-i18n="camClose" style="flex:0 0 38%">닫기</button>
     </div>
-    <div class="row">
+    <div class="row" id="mirrorRow">
       <button class="btn sec" id="mirror" data-i18n="mirror" disabled>😀 표정 따라하기</button>
       <button class="btn sec" id="rec" data-i18n="gif" style="display:none" disabled>🎞 GIF 만들기</button>
     </div>
@@ -274,7 +296,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </div>
 
   <div class="card" id="resultCard" style="display:none">
-    <div id="result"></div>
+    <div id="details"></div>
     <button class="btn" id="share" style="margin-top:14px" data-i18n="share">📤 결과 공유하기</button>
     <div class="row"><button class="btn sec" id="shareLink" data-i18n="shareLink">🔗 링크만 공유</button></div>
     <div id="shareOut"></div>
@@ -328,6 +350,7 @@ function applyLang() {
   $('langBtn').title = AF_I18N.next().toUpperCase();
   if (mirroring) { $('mirror').textContent = T('mirrorStop'); renderMasks(); }
   if (AX) { renderAxes(); renderResult(); controls(); }
+  if (retryReason) renderRetry();
   if (LAST_DIST) renderDist(LAST_DIST);
 }
 $('langBtn').onclick = () => { AF_I18N.cycle(); applyLang(); };
@@ -424,7 +447,7 @@ let landmarker = null, runMode = 'IMAGE';
   }
   if (landmarker && await catalog) {
     $('pick').disabled = false; $('cam').disabled = false;
-  } else $('ph').innerHTML = T('errModel');
+  } else fail('errModel');
 })();
 
 let mix=[], activePart='eyes';
@@ -448,6 +471,34 @@ function isoLandmarks(lm, srcW, srcH) {
 const mediaSize = el => [el.naturalWidth || el.videoWidth || el.width,
                          el.naturalHeight || el.videoHeight || el.height];
 // ---- 입력 ----
+let retryReason='';
+function bringIntoView(el){
+  el.focus({preventScroll:true});
+  el.scrollIntoView({block:'start',behavior:'instant'});
+}
+function renderRetry(){
+  const model=retryReason==='errModel';
+  $('retry').innerHTML='<div class="err">'+T(retryReason)+'</div>'+
+    (model?'':'<div class="hint">'+T('errHint')+'</div>');
+  $('pick').textContent=T(model?'pick':'retryPick');
+  $('cam').textContent=T(model?'cam':'retryCam');
+}
+function mode(state){
+  $('reader').dataset.mode=state;
+  if(state==='done'||state==='idle'){
+    retryReason='';
+    $('retry').replaceChildren();
+    $('pick').textContent=T('pick');
+    $('cam').textContent=T('cam');
+  }
+  fit();
+}
+function readImage(im){
+  mode('idle');
+  srcImg=im;
+  drawBase();
+  detect();
+}
 $('pick').onclick = () => $('file').click();
 $('file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
@@ -455,7 +506,7 @@ $('file').onchange = e => {
   const token=camSeq;
   const im = new Image();
   const url = URL.createObjectURL(f);
-  im.onload = () => { URL.revokeObjectURL(url); if(token!==camSeq)return; srcImg = im; drawBase(); detect(); };
+  im.onload = () => { URL.revokeObjectURL(url); if(token!==camSeq)return; readImage(im); };
   im.onerror = () => { URL.revokeObjectURL(url); if(token===camSeq)fail('errNoFace'); };
   im.src = url;
   e.target.value='';
@@ -472,10 +523,15 @@ async function openCam() {
       if (token!==camSeq) { stream.getTracks().forEach(t=>t.stop()); return false; }
       v.srcObject=stream; await v.play();
       if (token!==camSeq) return false;
-    } catch (e) { if(token!==camSeq)return false; closeCam(true); if(ranked)controls(); $('ph').style.display=''; $('ph').textContent = T('errCam', { msg: e.message }); return false; }
+    } catch (e) { if(token!==camSeq)return false; closeCam(true); if(ranked)controls();
+      $('retry').textContent=T('errCam',{msg:e.message});
+      bringIntoView($('pick'));return false; }
   }
+  if(!retryReason)$('retry').replaceChildren();
+  mode('camera');
   v.style.opacity='1'; v.style.display = ''; $('ph').style.display = 'none';
   $('shotRow').style.display = '';
+  bringIntoView($('view'));
   // 결과 동물이 그려진 캔버스가 video 위를 덮고 있으면 미리보기가 안 보인다.
   // (판독 한 번 하고 카메라를 다시 열면 재현되던 버그)
   ctx.clearRect(0, 0, cv.width, cv.height);
@@ -488,7 +544,9 @@ function closeCam(stopStream) {
   if (stopStream && v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
 }
 $('cam').onclick = () => { stopMirror(); openCam(); };
-$('camOff').onclick = () => { closeCam(true); if (ranked) {controls();redraw();} else $('ph').style.display = ''; };
+$('camOff').onclick = () => { closeCam(true);
+  mode(ranked?'done':retryReason?'retry':'idle');
+  if(retryReason)renderRetry(); if (ranked) {controls();redraw();} else $('ph').style.display = ''; };
 $('shot').onclick = () => {
   const v = $('vid');
   if (!v.videoWidth) return;
@@ -501,7 +559,8 @@ $('shot').onclick = () => {
   x.drawImage(v, 0, 0);
   const im = new Image();
   const token=camSeq; closeCam(true);
-  im.onload = () => { if(token!==camSeq)return; srcImg = im; drawBase(); detect(); };
+  im.onload = () => { if(token!==camSeq)return; readImage(im); };
+  im.onerror=()=>{if(token===camSeq)fail('errNoFace')};
   im.src = c.toDataURL('image/jpeg', 0.92);
 };
 
@@ -553,11 +612,19 @@ function fail(reason) {
   $('distMine').textContent='';
   resetMovie();
   $('mirror').disabled = true; $('rec').disabled = true;
-  drawBase(0.3);
+  srcImg=null;
+  ctx.clearRect(0,0,cv.width,cv.height);
   $('axCard').style.display = 'none';
-  $('resultCard').style.display = '';
-  $('result').innerHTML = `<div class="err">✕ ${T(reason)}</div>
-    <div class="hint">${T('errHint')}</div>`;
+  $('resultCard').style.display = 'none';
+  $('details').replaceChildren();
+  $('result').replaceChildren();
+  retryReason=reason;
+  mode('retry');
+  renderRetry();
+  if(!$('pick').disabled){
+    $('pick').focus({preventScroll:true});
+    $('reader').scrollIntoView({block:'start',behavior:'instant'});
+  }
 }
 
 async function detect() {
@@ -568,7 +635,7 @@ async function detect() {
   $('distMine').textContent='';
   resetMovie();
   try {
-    if (!landmarker || !srcImg || !ANIMALS.length) return;
+    if (!landmarker || !srcImg || !ANIMALS.length) return fail('errModel');
     if (runMode !== 'IMAGE') {
       await landmarker.setOptions({runningMode:'IMAGE'});
       if (token!==camSeq)return;
@@ -588,7 +655,8 @@ async function detect() {
     drawBase();
     renderAxes(); renderResult();
     $('mirror').disabled = false;
-    controls(); playMovie(false,false);
+    mode('done');
+    controls(); bringIntoView($('view')); playMovie(false,false);
   } catch { return fail('errModel'); }
   submitDist(ranked[0].a.id, ranked);   // 분포 집계(동물 종류만) — 사진은 나가지 않는다
 }
@@ -819,9 +887,9 @@ function renderResult() {
          ${rarityBadge(b.a)}
          <div class="nm">${NAME(b.a)}</div>
          <div class="pc">${b.pct} / 100</div>
-         <div class="ds">${DESC(b.a)}</div>
        </div>
-     </div>
+     </div>`;
+  $('details').innerHTML=`<div class="ds">${DESC(b.a)}</div>
      ${b.pct-ranked[1].pct<=2 ? `<div class="hint">${T('closeMatch',{name:NAME(ranked[1].a),pct:ranked[1].pct})}</div>` : ''}
      <div class="mixTitle">${T('mixTitle')}</div>
      <div class="mix">${mix.map(({id,best})=>
@@ -840,7 +908,7 @@ function renderResult() {
   renderFeature();
 }
 
-$('result').addEventListener('click',e=>{
+$('details').addEventListener('click',e=>{
   const b=e.target.closest('[data-part]');
   if (!b||!ranked) return;
   activePart=b.dataset.part;
@@ -848,7 +916,7 @@ $('result').addEventListener('click',e=>{
 });
 function renderFeature() {
   const {best}=mix.find(m=>m.id===activePart);
-  $('result').querySelectorAll('[data-part]').forEach(b=>
+  $('details').querySelectorAll('[data-part]').forEach(b=>
     b.setAttribute('aria-pressed',String(b.dataset.part===activePart)));
   $('feature').innerHTML=`<div class="legend"><b>● ${T('me')}</b> <strong>◆ ${NAME(best.a)}</strong></div>`+
     parts[activePart].map(k=>`<div class="featureRow"><span>${AF_I18N.axis(k)}</span>
