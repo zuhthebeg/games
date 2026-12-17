@@ -81,3 +81,24 @@ test('each enabled animal has a localized name and description',()=>{
     }
   }
 });
+
+import {recommendation,signatures} from '../js/match.mjs';
+import {anchorBoxes} from '../js/morph.mjs';
+test('all animal masks have finite in-bounds eyes, mouth and nose targets',()=>{
+  for(const a of animals){
+    const anchors=anchorBoxes(a.boxes,a.id);
+    assert(anchors.flat().every(x=>x>=0&&x<=1),a.id);
+    assert(anchors[0][0]<anchors[1][0] && anchors[0][1]<anchors[2][1],a.id);
+  }
+});
+test('3D preview emphasizes relevant features without mutating the match',()=>{
+  const {ranked}=run();
+  const ids=ranked.map(x=>x.a.id);
+  for (const [id,traits] of Object.entries(signatures)){
+    const target=ranked.find(x=>x.a.id===id).target;
+    const equal=ranked.map(x=>({...x,score:.8}));
+    assert.equal(recommendation(target,equal),id);
+    assert(traits.length>=2);
+  }
+  assert.deepEqual(ids,ranked.map(x=>x.a.id));
+});

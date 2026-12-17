@@ -99,3 +99,19 @@ export function compare(samples, animals, weights, includeQuirky=false, includeM
   const mix=Object.keys(parts).map(id=>({id,best:ranked.reduce((a,b)=>b.fits[id]>a.fits[id]?b:a)}));
   return {axes,ranked,mix};
 }
+
+// Side activity only. Keep at least 70% of the global score and average
+// more than one trait per species. No change to the submitted winner.
+export const signatures={
+  cat:['eyeSlant','eyeSize','faceLength'],
+  dog:['eyeSize','jawSharp','noseWidth'],
+  fox:['eyeSlant','faceLength','jawSharp']
+};
+export function recommendation(axes,ranked) {
+  const candidates=ranked.filter(r=>Object.hasOwn(signatures,r.a.id));
+  const fit=r=>{
+    const keys=signatures[r.a.id];
+    return .7*r.score+.3*mean(keys.map(k=>1-Math.abs(axes[k]-r.target[k])));
+  };
+  return candidates.reduce((a,b)=>fit(b)>fit(a)?b:a).a.id;
+}

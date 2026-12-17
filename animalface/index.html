@@ -36,7 +36,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 "operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
 "inLanguage":["ko","en","ja","zh-Hant"],"isAccessibleForFree":true}
 </script>
-<script src="js/i18n.js?v=13"></script>
+<script src="js/i18n.js?v=14"></script>
 <script>
   // 바 이름은 페이지 언어를 따라간다. shared-wallet은 gameName 옵션을 읽는다(?v= 새 버전 필요).
   window.SharedWalletConfig = window.SharedWalletConfig || {
@@ -133,6 +133,14 @@ h1{font-size:1.5rem;font-weight:900;letter-spacing:-.03em;line-height:1.25;paddi
 .extras{display:flex;align-items:center;justify-content:center;gap:0 14px;flex-wrap:wrap;margin-bottom:8px}
 .extras label{display:flex;gap:5px;align-items:center;font-size:.78rem;font-weight:700;min-height:40px;cursor:pointer}
 .extras input{accent-color:var(--acc2);width:18px;height:18px;margin:0}
+#transform{margin:12px 0}
+#pickMask{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#pickMask button{font:inherit;font-weight:800;font-size:.75rem;min-height:44px;border-radius:12px;
+ color:var(--ink);background:#f6eddc;border:1px solid var(--line);padding:5px 2px;cursor:pointer;overflow-wrap:anywhere}
+#pickMask button[aria-pressed=true]{background:var(--acc2);color:white}
+#clip{display:block;margin-top:8px;text-decoration:none;text-align:center}
+#clip:empty{display:none}
+#clip:not(:empty){font-size:.86rem;font-weight:900;color:var(--acc2);padding:9px;border:1px solid var(--acc2);border-radius:10px}
 .mixTitle{margin:18px 0 9px;font-size:.92rem;font-weight:900}
 .mix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .mix button{color:var(--ink);font:inherit;cursor:pointer;background:#faf6ec;border-radius:15px;
@@ -232,7 +240,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <canvas class="layer" id="gl" style="display:none"></canvas>
       <div class="ph" id="ph" data-i18n="phEmpty">사진을 넣으면 여기에 결과가 나와요</div>
     </div>
-    <div class="row" id="shotRow" style="display:none">
+    <div id="transform" hidden>
+      <div id="pickHint" class="hint" style="margin:0 0 8px"></div>
+      <div id="pickMask"></div>
+      <div class="row">
+        <button class="btn sec" id="again" data-i18n="again"></button>
+        <button class="btn" id="movieSave" data-i18n="movieSave"></button>
+      </div>
+      <div class="hint" id="clipHint" aria-live="polite"></div>
+      <a id="clip"></a>
+    </div>
+    <div class="row" id="shotRow"  style="display:none">
       <button class="btn" id="shot" data-i18n="shot">📸 찍기</button>
       <button class="btn sec" id="camOff" data-i18n="camClose" style="flex:0 0 38%">닫기</button>
     </div>
@@ -267,7 +285,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </div>
 
 <script type="module">
-import { compare, parts, views } from '/animalface/js/match.mjs?v=2';
+import { compare, parts, views, recommendation } from '/animalface/js/match.mjs?v=3';
 
 const $ = id => document.getElementById(id);
 let ANIMALS = [], AXIS_W = {};
@@ -298,7 +316,7 @@ function applyLang() {
   $('langBtn').textContent = '🌐 ' + (L === 'tw' ? '繁中' : L.toUpperCase());
   $('langBtn').title = AF_I18N.next().toUpperCase();
   if (mirroring) { $('mirror').textContent = T('mirrorStop'); renderMasks(); }
-  if (AX) { renderAxes(); renderResult(); }
+  if (AX) { renderAxes(); renderResult(); controls(); }
   if (LAST_DIST) renderDist(LAST_DIST);
 }
 $('langBtn').onclick = () => { AF_I18N.cycle(); applyLang(); };
@@ -319,6 +337,7 @@ addEventListener('resize', () => { if (fit() && !mirroring) redraw(); });
 fit();
 function redraw(){
   if (!ranked) return;
+  if (!mirroring && film) { film.draw(ctx,1); return; }
   const aimg = animImgs[mirroring ? mask.id : ranked[0].a.id];
   ctx.clearRect(0,0,cv.width,cv.height);
   if (aimg?.naturalWidth) ctx.drawImage(aimg, 0, 0, cv.width, cv.height);
@@ -433,7 +452,7 @@ $('file').onchange = e => {
 // 카메라는 미리보기를 띄우고 사용자가 직접 셔터를 누르게 한다.
 // (예전엔 버튼 누르면 0.7초 뒤 몰래 한 장 찍어서, 언제 찍히는지 알 수 없어 쓰기 불편했다)
 async function openCam() {
-  const token=camSeq; ++revealSeq;
+  const token=camSeq; ++revealSeq; $('transform').hidden=true;
   const v = $('vid');
   if (!v.srcObject) {
     try {
@@ -442,7 +461,7 @@ async function openCam() {
       if (token!==camSeq) { stream.getTracks().forEach(t=>t.stop()); return false; }
       v.srcObject=stream; await v.play();
       if (token!==camSeq) return false;
-    } catch (e) { if(token!==camSeq)return false; closeCam(true); $('ph').style.display=''; $('ph').textContent = T('errCam', { msg: e.message }); return false; }
+    } catch (e) { if(token!==camSeq)return false; closeCam(true); if(ranked)controls(); $('ph').style.display=''; $('ph').textContent = T('errCam', { msg: e.message }); return false; }
   }
   v.style.opacity='1'; v.style.display = ''; $('ph').style.display = 'none';
   $('shotRow').style.display = '';
@@ -458,7 +477,7 @@ function closeCam(stopStream) {
   if (stopStream && v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
 }
 $('cam').onclick = () => { stopMirror(); openCam(); };
-$('camOff').onclick = () => { closeCam(true); if (ranked) redraw(); else $('ph').style.display = ''; };
+$('camOff').onclick = () => { closeCam(true); if (ranked) {controls();redraw();} else $('ph').style.display = ''; };
 $('shot').onclick = () => {
   const v = $('vid');
   if (!v.videoWidth) return;
@@ -486,7 +505,7 @@ function drawBase(alpha = 1) {
   ctx.globalAlpha = 1;
   return { x:(cv.width-w)/2, y:(cv.height-h)/2, w, h };
 }
-let baseBox = null;
+
 
 // 검출됐다고 다 사람 얼굴이 아니다 — 기하가 말이 되는지 다시 본다.
 // 억지로 맞춘 결과를 그럴듯하게 내놓는 게 신뢰에 제일 치명적이라 거부하는 쪽을 택했다.
@@ -521,8 +540,9 @@ function fail(reason) {
   clearExports();
   if (LAST_DIST) LAST_DIST.mine=null;
   $('distMine').textContent='';
+  resetMovie();
   $('mirror').disabled = true; $('rec').disabled = true;
-  baseBox = drawBase(0.3);
+  drawBase(0.3);
   $('axCard').style.display = 'none';
   $('resultCard').style.display = '';
   $('result').innerHTML = `<div class="err">✕ ${T(reason)}</div>
@@ -535,6 +555,7 @@ async function detect() {
   clearExports();
   if (LAST_DIST) LAST_DIST.mine=null;
   $('distMine').textContent='';
+  resetMovie();
   try {
     if (!landmarker || !srcImg || !ANIMALS.length) return;
     if (runMode !== 'IMAGE') {
@@ -553,162 +574,110 @@ async function detect() {
     ({axes:AX,ranked,mix}=compare(readings,ANIMALS,AXIS_W,$('wild').checked,$('myth').checked));
     activePart='eyes';
     $('share').textContent=T('share'); $('share').disabled=$('shareLink').disabled=false;
-    baseBox = drawBase();
+    drawBase();
     renderAxes(); renderResult();
     $('mirror').disabled = false;
-    reveal(true);
+    controls(); playMovie(false,false);
   } catch { return fail('errModel'); }
   submitDist(ranked[0].a.id, ranked);   // 분포 집계(동물 종류만) — 사진은 나가지 않는다
 }
 
-/* 결과 연출: 사진 위에 468개 점을 훑고(스캔) → 동물로 크로스페이드.
-   점을 보여주는 건 장식이 아니라 "정말 얼굴을 쟀다"는 근거라서, 결과 신뢰에 직결된다. */
-const SAMPLE = []; for (let i = 0; i < 468; i += 3) SAMPLE.push(i);
-function toPx(p, box) { return { x: box.x + p.x*box.w, y: box.y + p.y*box.h }; }
-// 사진 안에서 얼굴이 차지한 실제 영역(px) — 점이 찍힌 자리 그대로다
-function faceBoxPx(box) {
-  let a = 1, b = 0, c = 1, d = 0;
-  for (const q of LM_DRAW) { if (q.x<a) a=q.x; if (q.x>b) b=q.x; if (q.y<c) c=q.y; if (q.y>d) d=q.y; }
-  return { cx: box.x + (a+b)/2*box.w, cy: box.y + (c+d)/2*box.h,
-           r: Math.max((b-a)*box.w, (d-c)*box.h)/2 };
+// The alternate masks are a preview, never a different match or submission.
+let revealSeq=0,film=null,choice='',drag=null,recording=false;
+const models=['cat','dog','fox'];
+const clipSupported=typeof MediaRecorder!=='undefined' && !!HTMLCanvasElement.prototype.captureStream;
+function clearClip(){
+  const a=$('clip');
+  if(a.href.startsWith('blob:'))URL.revokeObjectURL(a.href);
+  a.removeAttribute('href');a.textContent='';
 }
-
-/* 후보를 한 바퀴 돌리는 룰렛 목록. 마지막 칸은 반드시 정답이라
-   감속이 끝나는 순간과 결과가 정확히 맞는다(랜덤으로 두면 마지막에 다른 게 걸린다). */
-function spinReel(winnerId, n) {
-  const pool = ranked.map(s=>s.a).filter(a => a.id !== winnerId && animImgs[a.id]?.naturalWidth);
-  const reel = [];
-  for (let i = 0; i < n; i++) reel.push(pool[Math.floor(Math.random()*pool.length)] || null);
-  reel.push(ANIMALS.find(a => a.id === winnerId));
-  return reel.filter(Boolean);
+function resetMovie(){
+  ++revealSeq;
+  film?.dispose();film=null;choice='';recording=false;
+  clearClip();$('transform').hidden=true;
+  $('movieSave').disabled=false;$('movieSave').textContent=T('movieSave');
 }
-
-
-/* 내 얼굴의 점 → 동물 그림에서 대응하는 자리. 눈 바깥 2점으로 배율을 잡고
-   왼눈을 원점으로 평행이동한다(랩과 같은 방식).
-   animals.json엔 anchors가 없고 boxes만 있어서 박스 중심을 앵커로 쓴다. */
-function glideTargets(box, A) {
-  if (!LM_DRAW || !A?.boxes) return null;
-  const ctr = b => [b[0] + b[2]/2, b[1] + b[3]/2];
-  const an = A.anchors || { eyeL: ctr(A.boxes.eyeL), eyeR: ctr(A.boxes.eyeR), mouth: ctr(A.boxes.mouth) };
-  const from = SAMPLE.map(i => toPx(LM_DRAW[i], box));
-  const sL = toPx(LM_DRAW[P.eyeL_out], box), sR = toPx(LM_DRAW[P.eyeR_out], box);
-  const dL = { x: box.x + an.eyeL[0]*box.w, y: box.y + an.eyeL[1]*box.h };
-  const dR = { x: box.x + an.eyeR[0]*box.w, y: box.y + an.eyeR[1]*box.h };
-  const sw = sR.x - sL.x;
-  if (!sw) return null;                       // 완전 측면 등 퇴화 케이스 — 연출을 건너뛴다
-  const k = (dR.x - dL.x) / sw;
-  return { from, to: from.map(q => ({ x: dL.x + (q.x - sL.x)*k, y: dL.y + (q.y - sL.y)*k })) };
+function controls(){
+  $('transform').hidden=mirroring;
+  const suggested=recommendation(AX,ranked);
+  $('pickHint').textContent=T('pickHint',{name:NAME(ANIMALS.find(a=>a.id===suggested))});
+  $('pickMask').innerHTML=['',...models].map(id=>
+    `<button type="button" data-form="${id}" aria-pressed="${choice===id}">${id?NAME(ANIMALS.find(a=>a.id===id)):T('mine')}</button>`).join('');
+  $('movieSave').hidden=!clipSupported;
+  if(!clipSupported)$('movieSave').style.display='none';
+  $('clipHint').textContent=T(clipSupported?'clipHint':'playback');
+  if($('clip').hasAttribute('href'))$('clip').textContent=T('saveFace');
 }
-
-let revealSeq = 0;
-function reveal(withScan = true) {
-  if (!ranked) return;
-  const seq = ++revealSeq;
-  const A = ranked[0].a, aimg = animImgs[A.id];
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SCAN = withScan && LM_DRAW && !calm ? 1100 : 0;
-  const MESH = SCAN ? 850 : 0;                 // 찍힌 점을 선으로 이어 '메시를 떴다'는 느낌을 준다
-  /* 예전엔 여기서 점구름을 3D로 좌우 왕복시켰는데, 정면화 좌표라 누가 해도 비슷한 실루엣이
-     나와서 "몇 종류 돌려쓰는" 인상을 줬다. 랩처럼 '내 얼굴의 점이 동물 자리로 미끄러져 간다'로
-     바꾼다 — 내 얼굴에서 출발하니 개인차가 그대로 보이고, 판독의 인과도 눈에 들어온다. */
-  const GLIDE = SCAN ? 1000 : 0;
-  const SPIN = withScan && !calm ? 1300 : 0;   // → 후보를 한 바퀴 돌리고
-  const FADE = calm ? 200 : (withScan ? 1000 : 700);   // → 정답이 천천히 떠오른다
-  const reel = SPIN ? spinReel(A.id, 15) : [];
-  const t0 = performance.now();
-  const drawAnimal = (img, alpha, scale) => {
-    if (!img || !img.complete) return;
-    const W = cv.width, H = cv.height, w = W*scale, h = H*scale;
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(img, (W-w)/2, (H-h)/2, w, h);
-    ctx.globalAlpha = 1;
-  };
-  (function step(){
-    if (seq !== revealSeq || mirroring) return;
-    const el = performance.now() - t0;
-    if (el < SCAN) {
-      const p = el / SCAN;
-      const box = drawBase(1);
-      if (box) {
-        const n = Math.floor(SAMPLE.length * Math.min(1, p*1.15));
-        ctx.fillStyle = '#3ba7a0';
-        for (let i = 0; i < n; i++) {
-          const q = toPx(LM_DRAW[SAMPLE[i]], box);
-          ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1.2, cv.width*0.0042), 0, 6.283); ctx.fill();
-        }
-        // 스캔 라인
-        const y = box.y + box.h * p;
-        ctx.strokeStyle = 'rgba(242,104,60,.9)'; ctx.lineWidth = Math.max(2, cv.width*0.006);
-        ctx.beginPath(); ctx.moveTo(box.x, y); ctx.lineTo(box.x+box.w, y); ctx.stroke();
-      }
-      return requestAnimationFrame(step);
+$('pickMask').onclick=e=>{
+  const el=e.target.closest('[data-form]');
+  if(!el||recording)return;
+  choice=el.dataset.form;controls();playMovie(false,true);
+};
+$('again').onclick=()=>{if(!recording)playMovie(false,true)};
+$('movieSave').onclick=()=>{if(!recording&&confirm(T('clipConsent')))playMovie(true,true)};
+cv.addEventListener('pointerdown',e=>{
+  if(!film?.three||mirroring||recording||$('transform').hidden)return;
+  ++revealSeq;drag=e.clientX;cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove',e=>{
+  if(drag!==null&&film&&!mirroring&&!recording)film.draw(ctx,1,(e.clientX-drag)/cv.clientWidth*1.4);
+});
+cv.addEventListener('lostpointercapture',()=>{
+  if(drag!==null&&film&&!mirroring&&!recording)film.draw(ctx,1);
+  drag=null;
+});
+async function playMovie(save,manual){
+  if(!ranked||mirroring)return;
+  const seq=++revealSeq, current=()=>seq===revealSeq;
+  const a=choice?ANIMALS.find(a=>a.id===choice):ranked[0].a;
+  const art=animImgs[a.id], use3d=models.includes(a.id);
+  const btn=$('movieSave');
+  $('clipHint').textContent=T(clipSupported?'clipHint':'playback');
+  if(save||manual)clearClip();
+  film?.dispose();film=null;
+  recording=save;btn.disabled=save;btn.textContent=T(save?'making':'movieSave');
+  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try{
+    if(calm&&!manual){await art.decode();if(current())redraw();return;}
+    const {movie,record,format}=await import('/animalface/js/morph.mjs?v=1');
+    await art.decode();
+    if(!current())return;
+    let model=null;
+    if(use3d){
+      try{const lib=await import('/animalface/js/portraits.mjs?v=1');if(!current())return;
+        model=await lib.stage(a.id,AX);
+      }catch{if(current())$('clipHint').textContent=T('artOnly');}
     }
-    if (el < SCAN + MESH) {
-      // 메시 라인: 점을 i ↔ i+7로 이어 삼각망처럼 보이게 한다. 실제 위상이 아니라 연출이라
-      // 정확한 tesselation 인덱스를 들고 다닐 필요는 없다. 선이 순차로 그어지며 차오른다.
-      const p = (el - SCAN) / MESH;
-      // 사진을 살짝 죽인다. 임의의 사진 위에 얇은 선을 그으면 무늬에 묻혀서 안 보인다
-      // (팔레트만 맞추고 대비를 안 본 게 1차 구현의 실패 원인).
-      const box = drawBase(1 - 0.35 * Math.min(1, p * 2.0));
-      if (box) {
-        const pts = SAMPLE.map(i => toPx(LM_DRAW[i], box));
-        const n = Math.floor(pts.length * Math.min(1, p*1.2));
-        // 어두운 그림자를 깔고 밝은 선을 얹는다 — 밝은 사진에서도 어두운 사진에서도 읽힌다
-        ctx.lineWidth = Math.max(2.4, cv.width*0.0052);
-        ctx.strokeStyle = 'rgba(10,30,30,.35)';
-        ctx.beginPath();
-        for (let i = 0; i < n; i++) {
-          const a = pts[i], b = pts[(i+7) % pts.length];
-          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-        }
-        ctx.stroke();
-        ctx.lineWidth = Math.max(1.4, cv.width*0.0030);
-        ctx.strokeStyle = 'rgba(90,230,215,.95)';
-        ctx.beginPath();
-        for (let i = 0; i < n; i++) {
-          const a = pts[i], b = pts[(i+7) % pts.length];
-          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-        }
-        ctx.stroke();   // 선 전체를 한 번에 stroke — 선마다 stroke하면 프레임이 뚝뚝 끊긴다
-        ctx.fillStyle = '#7ff0e2';
-        for (const q of pts) { ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1.4, cv.width*0.0046), 0, 6.283); ctx.fill(); }
-      }
-      return requestAnimationFrame(step);
+    if(!current()){model?.dispose();return;}
+    film=movie(srcImg,LM_DRAW,art,a,model);
+    film.three=!!model;
+    if(save){
+      if(!format())throw Error('format');
+      const blob=await record(film,current,NAME(a),frame=>ctx.drawImage(frame,0,0,cv.width,cv.height));
+      if(!current()||!blob)return;
+      const link=$('clip');
+      link.href=URL.createObjectURL(blob);
+      link.download='animal-'+a.id+(blob.type==='video/mp4'?'.mp4':'.webm');
+      link.textContent=T('saveFace');
+      film.draw(ctx,1);return;
     }
-    if (el < SCAN + MESH + GLIDE) {
-      const p = (el - SCAN - MESH) / GLIDE;
-      const e = p<.5 ? 4*p*p*p : 1-Math.pow(-2*p+2,3)/2;     // 부드럽게 출발해 부드럽게 도착
-      const box = drawBase(Math.max(0, 1 - p/0.55) * 0.9);   // 사진은 앞 55%에서 빠진다
-      if (box) {
-        const g = glideTargets(box, A);
-        if (g) {
-          ctx.fillStyle = '#3ba7a0';
-          const r = Math.max(1.4, cv.width*0.0046);
-          for (let i = 0; i < g.from.length; i++) {
-            const x = g.from[i].x + (g.to[i].x - g.from[i].x)*e;
-            const y = g.from[i].y + (g.to[i].y - g.from[i].y)*e;
-            ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
-          }
-        }
-      }
-      return requestAnimationFrame(step);
+    const start=performance.now();
+    function frame(now){
+      if(!current())return;
+      const t=Math.max(0,Math.min(1,(now-start)/3600));
+      film.draw(ctx,t);
+      if(t<1)requestAnimationFrame(frame);
     }
-    if (el < SCAN + MESH + GLIDE + SPIN && reel.length) {
-      const p = (el - SCAN - MESH - GLIDE) / SPIN;
-      const e = 1 - Math.pow(1 - p, 3);              // 빠르게 시작해 멈추듯 감속
-      const i = Math.min(reel.length - 1, Math.floor(e * reel.length));
-      drawBase(0.28);
-      drawAnimal(animImgs[reel[i].id], 0.9, 0.86 + 0.06*e);
-      return requestAnimationFrame(step);
+    requestAnimationFrame(frame);
+  }catch{
+    if(current()){
+      film?.dispose();film=null;
+      if(art.naturalWidth)ctx.drawImage(art,0,0,cv.width,cv.height);
+      $('clipHint').textContent=T(save?'failClip':'artOnly');
     }
-    const t = Math.min(1, (el - SCAN - MESH - GLIDE - SPIN) / FADE);
-    const e = t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
-    // 룰렛을 돌린 뒤엔 이미 사진이 0.28까지 내려가 있다. 스캔 없이 부를 땐 사진에서 바로 넘어간다.
-    drawBase((SPIN ? 0.28 : 1) * (1-e));
-    drawAnimal(aimg, SPIN ? 0.9 + 0.1*e : e, SPIN ? 0.92 + 0.08*e : 1);
-    if (t < 1) requestAnimationFrame(step);
-  })();
+  }finally{
+    if(current()){recording=false;btn.disabled=false;btn.textContent=T('movieSave');}
+  }
 }
 
 function renderAxes() {
@@ -1082,8 +1051,9 @@ $('masks').onclick=e=>{
   redraw();
 };
 function stopMirror(){
-  ++camSeq;
+  ++camSeq; ++revealSeq; recording=false;drag=null;
   mirroring=false;
+  if (ranked) { controls(); $('movieSave').disabled=false; $('movieSave').textContent=T('movieSave'); }
   closeCam(true);
   $('mirror').textContent=T('mirror');
   $('masks').style.display='none';
@@ -1112,7 +1082,7 @@ $('mirror').onclick = async () => {
     return;
   }
   ++revealSeq;
-  mask=ranked[0].a; mirroring=true;
+  mask=ranked[0].a; mirroring=true; $('transform').hidden=true;
   $('mirror').textContent=T('mirrorStop');
   $('rec').disabled=false; $('rec').style.display='';
   renderMasks();redraw();
