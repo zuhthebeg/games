@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PoseScratch, crouch, twist } from './limb-ik.js?v=20261217bh111';
+import { PoseScratch, crouch, twist } from './limb-ik.js?v=20261217bh112';
 // Bow body language (2026-12-13), view only. A charged shot drops into a low
 // archer's crouch while the string comes back (sit, then pull), holds it as
 // the charge grows, and the release kicks the chest back before standing up.

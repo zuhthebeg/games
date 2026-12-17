@@ -1,40 +1,40 @@
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261217bh111';
-import { ComboHUD } from './combo-hud.js?v=20261217bh111';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261217bh112';
+import { ComboHUD } from './combo-hud.js?v=20261217bh112';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261217bh111';
+import {buildMonsterActor} from './monster-actor.js?v=20261217bh112';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261217bh111';
+import { VERSION } from './net/protocol.js?v=20261217bh112';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261217bh111';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261217bh112';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261217bh111';
-import { hammerSwingAt } from './hammer-timing.js?v=20261217bh111';
-import { lanceTipPair } from './lance-motion.js?v=20261217bh111';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261217bh112';
+import { hammerSwingAt } from './hammer-timing.js?v=20261217bh112';
+import { lanceTipPair } from './lance-motion.js?v=20261217bh112';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261217bh111';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261217bh111';
+import { GSSoundView } from './gs-sound.js?v=20261217bh112';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261217bh112';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261217bh111';
-import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261217bh111';
-import { redTop } from './recover.js?v=20261217bh111';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261217bh112';
+import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261217bh112';
+import { redTop } from './recover.js?v=20261217bh112';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261217bh111';
-import { pickWeather, applyWeather } from './weather.js?v=20261217bh111';
-import { wornDye } from './dye.js?v=20261217bh111';
-import { wornTrophy } from './trophy.js?v=20261217bh111';
-import { PetSoundView } from './pet-sound.js?v=20261217bh111';
-import { PetView } from './pet-view.js?v=20261217bh111';
-import { PillarView } from './pillar-view.js?v=20261217bh111';
-import { pillarSpots } from './pillars.js?v=20261217bh111';
-import { GatherView } from './gather-view.js?v=20261217bh111';
-import { gatherSpots, gatherWait } from './gather.js?v=20261217bh111';
-import { VentView } from './vent-view.js?v=20261217bh111';
-import { ventSpots, ventRest } from './vents.js?v=20261217bh111';
-import { MiniMap, mapMarks } from './minimap.js?v=20261217bh111';
+import { ElemFx } from './elem-fx.js?v=20261217bh112';
+import { pickWeather, applyWeather } from './weather.js?v=20261217bh112';
+import { wornDye } from './dye.js?v=20261217bh112';
+import { wornTrophy } from './trophy.js?v=20261217bh112';
+import { PetSoundView } from './pet-sound.js?v=20261217bh112';
+import { PetView } from './pet-view.js?v=20261217bh112';
+import { PillarView } from './pillar-view.js?v=20261217bh112';
+import { pillarSpots } from './pillars.js?v=20261217bh112';
+import { GatherView } from './gather-view.js?v=20261217bh112';
+import { gatherSpots, gatherWait } from './gather.js?v=20261217bh112';
+import { VentView } from './vent-view.js?v=20261217bh112';
+import { ventSpots, ventRest } from './vents.js?v=20261217bh112';
+import { MiniMap, mapMarks } from './minimap.js?v=20261217bh112';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -673,8 +673,8 @@ export class Hunt {
       const rr = boom ? q.r : q.r * (.25 + .75 * k); z.d.scale.set(rr, 1, rr); z.e.scale.set(q.r, 1, q.r);
       z.d.material.color.setHex(boom ? 0xffffff : 0xff3a22); z.d.material.opacity = boom ? .55 * fade : .14 + .32 * k; z.e.material.color.setHex(col); z.e.material.opacity = boom ? .6 * fade : .7;
       if (boom && (q.k === 'spike' || q.k === 'vent')) { const u = (q.t - q.d) / .8, h = q.r * 2.6 * Math.min(1, u * 4); z.sp.visible = true; z.sp.position.set(q.x, 0, q.z); z.sp.rotation.set(Math.sin(i * 7.1) * .25, i * 1.3, Math.sin(i * 3.3) * .25); z.sp.scale.set(q.r, h, q.r); z.sp.material.opacity = Math.min(1, (1 - u) * 3); z.sp.material.color.setHex(q.sc ?? 0xbfefff); z.sp.material.emissive.setHex(q.se ?? 0x2a6f9a);
-        // Ice spikes stay pale blue; a lava geyser (Magma Hydra) is a glowing orange column.
-        const lava = q.fx === 'fire', cry = q.fx === 'crystal'; z.sp.material.color.setHex(lava ? 0xff7a2a : cry ? 0xd6b8ff : 0xbfefff); z.sp.material.emissive.setHex(lava ? 0xc03a08 : cry ? 0x5a2aa0 : 0x2a6f9a); }
+        // A zone's own sc/se colour wins (Bramble's thorns are brown-green); otherwise ice spikes stay pale blue; a lava geyser (Magma Hydra) is a glowing orange column.
+        const lava = q.fx === 'fire', cry = q.fx === 'crystal'; if (q.sc === undefined) z.sp.material.color.setHex(lava ? 0xff7a2a : cry ? 0xd6b8ff : 0xbfefff); if (q.se === undefined) z.sp.material.emissive.setHex(lava ? 0xc03a08 : cry ? 0x5a2aa0 : 0x2a6f9a); }
       if (boom) return;
       // Something falls onto the zone: an arcing glob/bubble from its source, or a shard from the sky.
       if (q.sx !== undefined) { const y0 = this.def.dims.h * this.def.scale; z.b.visible = true; z.b.position.set(lerp(q.sx, q.x, k), y0 * (1 - k) + Math.sin(k * PI) * 7, lerp(q.sz, q.z, k)); z.b.scale.setScalar(q.k === 'pool' ? .6 : .5); z.b.material.color.setHex(q.k === 'pool' ? 0x7dff3a : col); }
