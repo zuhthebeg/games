@@ -92,7 +92,7 @@ test('all animal masks have finite in-bounds eyes, mouth and nose targets',()=>{
   }
 });
 test('3D preview emphasizes relevant features without mutating the match',()=>{
-  const {ranked}=run();
+  const {ranked}=run(sample,true);
   const ids=ranked.map(x=>x.a.id);
   for (const [id,traits] of Object.entries(signatures)){
     const target=ranked.find(x=>x.a.id===id).target;
@@ -101,4 +101,30 @@ test('3D preview emphasizes relevant features without mutating the match',()=>{
     assert(traits.length>=2);
   }
   assert.deepEqual(ids,ranked.map(x=>x.a.id));
+});
+
+import {profiles} from '../js/profiles.mjs';
+import {template,record} from '../js/morph.mjs';
+test('each of the 38 species has its own relief and feature weights',()=>{
+  assert.equal(animals.length,38);
+  const cells=new Set();
+  for(const {id} of animals){
+    const {file,col,line,cols,rows,eyes,nose,mouth}=profiles[id];
+    assert(col<cols && line<rows);
+    cells.add([file,col,line].join('/'));
+    assert(eyes[0]<nose[0]&&nose[0]<eyes[1]&&eyes[2]<nose[1]&&nose[1]<mouth[1],id);
+    assert([...eyes,...nose,...mouth].every(n=>n>0&&n<724));
+    assert(signatures[id].every(k=>k in sample.raw));
+  }
+  assert.equal(cells.size,38);
+});
+test('coarse share template discards precise measurements and photo metadata',()=>{
+  const axes=Object.fromEntries(Object.keys(sample.raw).map(k=>[k,.45]));
+  const a=template(axes);
+  assert.deepEqual(a,template({...axes,eyeGap:.47,image:'private',landmarks:[1]}));
+  assert.notDeepEqual(a,template({...axes,eyeGap:.9}));
+  assert.equal(a.groups.length,3);
+});
+test('recorder refuses private or unbranded scenes before capture',async()=>{
+  await assert.rejects(record({draw(){throw Error('leak')}}),/Private playback/);
 });

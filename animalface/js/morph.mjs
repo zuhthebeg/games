@@ -19,8 +19,89 @@ function normalized(image,lm){
   x.drawImage(image,0,0);
   const transform=x.getTransform();
   const points=[L,R,M,N].map(([x,y])=>{const p=transform.transformPoint({x,y});return [p.x/S,p.y/S]});
-  return {canvas:x.canvas,points};
+  const groups=contours.map(paths=>paths.map(ids=>ids.map(i=>{
+    const [x,y]=point(i),p=transform.transformPoint({x,y});return [p.x,p.y];
+  })));
+  return {canvas:x.canvas,points,groups};
 }
+// Private playback: use the same affine transform for the photo and each contour.
+const contours=[
+ [[33,160,158,133,153,144,33],[362,385,387,263,373,380,362],[70,63,105,66,107],[336,296,334,293,300]],
+ [[10,109,67,103,54,21,162,127,234,93,132,58,172,136,150,149,176,148,152,377,400,378,379,365,397,288,361,323,454,356,389,251,284,332,297,338,10]],
+ [[168,6,197,4,1],[129,98,2,327,358],[61,40,37,0,267,270,291,321,314,17,84,91,61]]
+];
+const colors=['#64fff1','#ffd178','#ffaec2'];
+function trace(x,groups,labels,progress){
+  x.save();
+  const active=Math.min(2,Math.floor(progress*3));
+  x.lineJoin=x.lineCap='round';
+  groups.forEach((paths,i)=>{
+    const f=ease(progress*3-i);
+    if(!f)return;
+    x.strokeStyle=x.fillStyle=colors[i];
+    x.shadowColor=colors[i];x.shadowBlur=7;
+    x.lineWidth=i===active?3:2;
+    for(const points of paths){
+      x.beginPath();
+      const limit=Math.min(points.length,1+Math.floor(f*points.length));
+      for(let j=0;j<limit;j++)x.lineTo(...points[j]);
+      x.stroke();
+      for(let j=0;j<limit;j+=2){
+        x.beginPath();x.arc(...points[j],i===active?3.7:2.5,0,Math.PI*2);x.fill();
+      }
+    }
+  });
+  x.shadowBlur=0;
+  x.font='bold 23px system-ui';x.textAlign='center';
+  const label=labels[active],w=Math.min(544,x.measureText(label).width+48);
+  x.fillStyle='#0b1833ee';x.beginPath();x.roundRect(300-w/2,484,w,48,24);x.fill();
+  x.fillStyle=colors[active];x.fillText(label,300,516,w-28);
+  x.restore();
+}
+
+// Share geometry is a cartoon template, not the user's landmark mesh.
+// Only coarse categories are carried into this scene. No photo texture or UVs.
+export function template(axes){
+  const bin=k=>Math.round(2*axes[k])-1;
+  const gap=80+bin('eyeGap')*9,h=17+bin('eyeSize')*4,s=bin('eyeSlant')*7;
+  const nose=31+bin('noseWidth')*6,jaw=bin('jawSharp')*.15;
+  const ring=(fn,n=16)=>Array.from({length:n+1},(_,i)=>fn(2*Math.PI*i/n));
+  const eyes=[-1,1].map(d=>ring(t=>[300+gap*d+42*Math.cos(t),236+h*Math.sin(t)-s*d*Math.cos(t)]));
+  const oval=ring(t=>[300+161*Math.cos(t)*(1-(.14+jaw)*Math.max(0,Math.sin(t))),264+(192+bin('faceLength')*9)*Math.sin(t)],36);
+  const lips=ring(t=>[300+47*Math.cos(t),365+(10+bin('lipThick')*3)*Math.sin(t)]);
+  return {groups:[eyes,[oval],[[[300,250],[294,275],[288,303],[300,310],[312,303]],
+    [[300-nose,300],[300-nose*.6,313],[300,319],[300+nose*.6,313],[300+nose,300]],lips]],
+    points:[[300-gap,236],[300+gap,236],[300,365],[300,310]].map(p=>p.map(n=>n/S))};
+}
+function scan(face,labels,local){
+  const x=surface();
+  const glow=x.createRadialGradient(300,250,20,300,265,415);
+  glow.addColorStop(0,'#233c5e');glow.addColorStop(1,'#090e23');
+  return {canvas:x.canvas,points:face.points,draw(t){
+    x.fillStyle=glow;x.fillRect(0,0,S,S);
+    if(local){
+      const z=.84+.16*ease(t/.24);
+      x.drawImage(face.canvas,300*(1-z),300*(1-z),S*z,S*z);
+      x.fillStyle='rgba(5,15,38,'+(.52*ease(t/.3))+')';x.fillRect(0,0,S,S);
+      if(t<.24)return;
+      t=(t-.24)/.76;
+    }else{
+      x.strokeStyle='#7cbfda88';x.lineWidth=1.8;
+      for(const path of face.groups.flat()){
+        x.beginPath();
+        for(const pt of path)x.lineTo(...pt);
+        x.stroke();
+      }
+      x.fillStyle='#a5deff30';
+      for(let j=36;j<S;j+=24)for(let i=36;i<S;i+=24)x.fillRect(i,j,2,2);
+    }
+    const p=Math.min(1,.12+t*1.07);
+    trace(x,face.groups,labels,p);
+    const y=65+t*385;
+    x.fillStyle='#75ffed77';x.fillRect(88,y,424,2);
+  }};
+}
+
 // Centers measured on the 112px illustration contact sheet. For profile
 // artwork use one visible eye and do not drag the other eye across the face.
 const anchors={
@@ -106,17 +187,37 @@ function shader(){
     return c;
   },clear(){gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null)}};
 }
-export function movie(image,lm,art,animal,model){
-  const face=normalized(image,lm),layer=surface();
+const shareable=new WeakSet();
+export function movie(image,lm,art,animal,model,labels){
+  return sequence(scan(normalized(image,lm),labels,true),art,animal,model);
+}
+export function shareMovie(axes,art,animal,model,labels){
+  const film=sequence(scan(template(axes),labels,false),art,animal,model);
+  shareable.add(film);
+  return film;
+}
+function sequence(face,art,animal,model){
+  const layer=surface();
+  face.draw(1);
   const bg=layer.createRadialGradient(300,220,40,300,290,450);
   bg.addColorStop(0,'#fff9e8');bg.addColorStop(1,'#f4cda9');
   let fx;
   try{
     if(kernel===undefined)kernel=shader();
-    fx=kernel;fx?.start(face,model?.anchors||anchorBoxes(animal.boxes,animal.id));
+    fx=kernel;
   }catch{fx=null}
+  let ready=false;
   return {draw(x,t,yaw=0){
     const W=x.canvas.width,H=x.canvas.height;
+    if(t<.42){
+      face.draw(t/.42);x.drawImage(face.canvas,0,0,W,H);ready=false;return;
+    }
+    if(!ready){
+      face.draw(1);
+      try{fx?.start(face,model?.anchors||anchorBoxes(animal.boxes,animal.id))}catch{fx=null}
+      ready=true;
+    }
+    t=(t-.42)/.58;
     layer.fillStyle=bg;layer.fillRect(0,0,S,S);
     const src=model?model.draw(t,yaw):art;
     const zoom=model?1:1+.045*Math.sin(ease((t-.7)/.3)*Math.PI);
@@ -138,6 +239,7 @@ export function format(){
    ['video/mp4;codecs=avc1.42E01E','video/webm;codecs=vp9','video/webm;codecs=vp8','video/mp4','video/webm'].find(s=>MediaRecorder.isTypeSupported(s));
 }
 export async function record(film,active,label,onFrame){
+  if(!shareable.has(film))throw Error('Private playback cannot be exported');
   const x=surface(),mimeType=format(),pieces=[];
   const stream=x.canvas.captureStream(24);
   let rec;
@@ -147,13 +249,13 @@ export async function record(film,active,label,onFrame){
       rec.ondataavailable=e=>{if(e.data.size)pieces.push(e.data)};
       rec.onstop=resolve;rec.onerror=reject;
     });
-    rec.start();const start=performance.now();
+    film.draw(x,0);rec.start();const start=performance.now();
     while(active()){
-      const t=Math.min(1,(performance.now()-start)/4300);
+      const t=Math.min(1,(performance.now()-start)/6000);
       film.draw(x,t);
       x.save();x.textAlign='center';x.fillStyle='#fffdf4';x.shadowColor='#24180b';x.shadowBlur=7;
       x.font='900 33px system-ui';
-      if(t>.72)x.fillText(label,S/2,533,550);
+      if(t>.84)x.fillText(label,S/2,533,550);
       x.font='700 17px system-ui';x.fillText('game.cocy.io/animalface',S/2,571);
       x.restore();
       onFrame(x.canvas);
