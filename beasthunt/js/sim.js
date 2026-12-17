@@ -1,13 +1,13 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh118';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh118';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh118';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh118';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh118';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261217bh118';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh118';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh118';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh118';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh119';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh119';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh119';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh119';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh119';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh119';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh119';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh119';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh119';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -128,6 +128,7 @@ export const MA = {
   // shards wheeling round it, swinging out wide and back in close.
   cage: { w: .9, a: 1.9, r: 1.0, min: 0, max: 30, ang: 9, dmg: 34, heavy: 1 },
   fist: { w: .8, a: 1.6, r: .9, min: 4, max: 26, ang: 1.0, dmg: 30, heavy: 1 },
+  plumage: { w: 1.4, a: 1.5, r: 1.9, min: 0, max: 18, ang: .84, dmg: 29, heavy: 1, melee: 1 },
   smelting: { w: 1.4, a: 1.5, r: 1.9, min: 0, max: 15, ang: 1.3, dmg: 25, heavy: 1, melee: 1 },
   trace: { w: 1.4, a: 1.6, r: 1.8, min: 0, max: 20, ang: 1.2, dmg: 23, heavy: 1 },
   shear: { w: 1.5, a: 1.2, r: 1.8, min: 0, max: 15, ang: .72, dmg: 23, heavy: 1 },
@@ -157,7 +158,7 @@ export const MA = {
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
   tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, whirl: 0, roots: 2, bloom: 0, reap: 2, thorn: 3.5 };
-const NEW_ATK = new Set(['thorn', 'reap', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+const NEW_ATK = new Set(['thorn', 'reap', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -907,8 +908,8 @@ export class Sim {
     const late = Math.max(0, (viewTick-event.startTick)/60);
     const wind = this.m.state === 'atk' ? this.m.atk.w*(this.m.enr ? .85 : 1) : this.m.state === 'roar' ? .5 : 0;
     // Leave a readable warning even on a delayed, locked attack.
-    if (this.m.state === 'atk' && (this.m.ak === 'trace' || this.m.ak === 'smelting')) {
-      const rage = this.m.ak === 'trace' ? this.m.traceEnr : this.m.kilnEnr;
+    if (this.m.state === 'atk' && (this.m.ak === 'plumage' || this.m.ak === 'trace' || this.m.ak === 'smelting')) {
+      const rage = this.m.ak === 'plumage' ? this.m.fanEnr : this.m.ak === 'trace' ? this.m.traceEnr : this.m.kilnEnr;
       const lead = this.m.atk.w * (rage ? .85 : 1) * (this.q.elite ? ELITE.pace : 1);
       this.m.t = Math.min(late, Math.max(0, lead - .8));
       this.m.hitPlayers = {}; this.m.hitP = false;
@@ -1245,6 +1246,7 @@ export class Sim {
     m.tx=m.x+t*dx; m.tz=m.z+t*dz;
   }
   setMon(state, dur, toast, hold) { const m = this.m; delete m.petAt;
+    if(m.ak==='plumage') delete m.fanEnr;
     if(m.ak==='smelting') delete m.kilnEnr;
     if(m.ak==='trace'){delete m.prints;delete m.traceEnr;}
     if(m.ak==='roll'){delete m.leg;delete m.ryaw;delete m.aims;}
@@ -1280,6 +1282,7 @@ export class Sim {
       m.prints = [[target.x, target.z], ...[3, 7].map(i => trail[i] || trail.at(-1) || [target.x, target.z])];
       m.traceEnr = !!m.enr;
     }
+    if (k === 'plumage') m.fanEnr = !!m.enr;
     if (k === 'smelting') m.kilnEnr = !!m.enr;
     // Later patterns draw their random choices from a seed carried in the monster state,
     // so every co-op screen sweeps the same way and drops the same bombs.
@@ -1340,13 +1343,13 @@ export class Sim {
     this.clampArena(m, this.R - 2);
   }
   updMonAtk(dt, dist, toP, ad, spd) {
-    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
+    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
     const coop = this.network?.role === 'world' || this.network?.role === 'owner';
     const fwd = (v) => { m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; };
     const wind = m.t < W, act = !wind && m.t < W + A.a, wk = m.t / W, tA = m.t - W;
     const [hx, hz] = this.mPt(0, dm.headZ + .6);
     if (wind) {
-      const track = k==='smelting' || k==='trace' || k==='shear' || k==='chime' || (k==='refraction' && wk>=.25) || (k==='twinpeck' && wk>=.6) || (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= .85 ? 0 : TRACK[k] ?? 2;
+      const track = k==='plumage' || k==='smelting' || k==='trace' || k==='shear' || k==='chime' || (k==='refraction' && wk>=.25) || (k==='twinpeck' && wk>=.6) || (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= .85 ? 0 : TRACK[k] ?? 2;
       m.yaw = turn(m.yaw, toP, track * dt);
       if (k === 'bite') this.showTele('cone', hx - Math.sin(m.yaw) * 1.2 * s, hz - Math.cos(m.yaw) * 1.2 * s, m.yaw, 4.2 * s, 4.2 * s, wk);
       else if (k === 'sweep') this.showTele('circle', m.x, m.z, 0, this.sweepR(), this.sweepR(), wk);
@@ -1406,6 +1409,7 @@ export class Sim {
     }
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
     if (m.t >= W + A.a + A.r * er) {
+      if (k === 'plumage') delete m.fanEnr;
       if (k === 'smelting') delete m.kilnEnr;
       if (k === 'trace') { delete m.prints; delete m.traceEnr; }
       if (m.petFocus) { delete m.petFocus; delete m.petFocusT; delete m.petAt; } m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1) * (this.q.elite ? ELITE.think : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; delete m.fs; delete m.fp; delete m.fh; delete m.op; delete m.oh; } }
@@ -1421,6 +1425,21 @@ export class Sim {
   arand(i) { let h = (this.m.seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   stingReach() { const m = this.m; return m.broke.tail ? STING.broken : m.phase ? STING.reach2 : STING.reach; }
   zone(z) { const t = { x: z.x, z: z.z }; this.clampArena(t, this.R - 1); (this.m.zones ||= []).push({ t: 0, d: 0, ...z, x: t.x, z: t.z }); }
+  // In local XZ the feather tips travel away from the bird. Warning,
+  // contact and both co-op screens use exactly the same surviving lanes.
+  jadeFlight() {
+    const m = this.m;
+    if (m.state !== 'atk' || m.ak !== 'plumage') return null;
+    const wind = m.atk.w * (m.fanEnr ? .85 : 1) * (this.q.elite ? ELITE.pace : 1);
+    const t = m.t - wind, s = this.def.scale;
+    if (t >= m.atk.a) return null;
+    const lanes = m.broke.arms ? [-1,1] : [-1,1,-2,2];
+    if (!m.broke.tail) lanes.push(0);
+    const reach = 18*s, front = Math.max(0,t) / m.atk.a * (reach + 1.8*s);
+    return { x:m.x, z:m.z, yaw:m.yaw, lanes, spacing:4.3*s, half:1.28*s,
+      near: Math.max(0, front - 1.8*s), far: Math.min(reach, front), reach,
+      active:t>=0, charge:Math.min(1, m.t/wind) };
+  }
   // One fixed heading per cast. The second warning opens only once
   // the cross is cold, so the safe gap never has two conflicting cues.
   forgeFan() {
@@ -1539,6 +1558,25 @@ export class Sim {
   }
   newAct(k, tA, dt, p, hx, hz, toP) {
     const m = this.m, d = this.def, s = d.scale, dm = d.dims, A = m.atk, ak = tA / A.a, first = !m.flag;
+    if (k === 'plumage') {
+      const f = this.jadeFlight();
+      if (!f?.active) return;
+      const sn = Math.sin(f.yaw), cs = Math.cos(f.yaw);
+      if (!m.fired) {
+        m.fired = 1;
+        this.sound('swingH');
+        for (const lane of f.lanes) {
+          const x = lane * f.spacing;
+          this.burst('feather', f.x + x*cs, .77, f.z - x*sn, 7, 5, .36);
+        }
+      }
+      this.hurtPlayers(q => {
+        const dx=q.x-f.x, dz=q.z-f.z;
+        const x=dx*cs-dz*sn, z=dx*sn+dz*cs;
+        return z>=f.near && z<=f.far && f.lanes.some(i=>Math.abs(x-i*f.spacing)<=f.half);
+      }, m.broke.head ? 18 : A.dmg, f.x, f.z, true, true);
+      return;
+    }
     if (k === 'smelting') {
       const f = this.forgeFan();
       if (!f?.active) return;

@@ -423,6 +423,17 @@ MONSTERS.scorp = {
 };
 
 // An optional coda. q22 still opens elite hunts even on a pre-moth save.
+// JadePeacock sends five parallel flights of quills through the orchard.
+MONSTERS.jade = {
+  hp: 32600, scale: 1, speed: 6.4, turn: 2.17, dmg: 4.06, biome: 'forest', proj: null, actor: 'JadePeacock', loot: 'parts', fx: 'feather',
+  dims: { h: 2.83, bw: .97, bh: .91, hz: 1.17, headZ: 1.97, tailLen: 2.1, tailN: 3, tailW: .56,
+    legX: .64, legZ: .08, legCoords: [[1,.08],[-1,.08]], armX: 1.5, armZ: .51, projectileY: 3.42 },
+  parts: { head: 1.34, body: .94, legs: 1.05, arms: 1.16, tail: 1.28 },
+  brk: { head: 1680, arms: 1810, tail: 1960, legs: 2290 },
+  atks: { plumage: 5.6, bite: 2.3, stomp: 1.55, charge: 1.61 },
+  atks2: { plumage: 6.2, bite: 2.3, stomp: 1.8, charge: 2.22 },
+  atkLabel: { bite:'jade_peck', stomp:'jade_hammer', charge:'jade_flight' },
+};
 // ForgeBoar drives hot ore into a cross, then pries the diagonals up.
 MONSTERS.forge = {
   hp: 32500, scale: 1, speed: 5.9, turn: 1.86, dmg: 4.05, biome: 'volcano', proj: null, actor: 'ForgeBoar', loot: 'parts', fx: 'fire',
@@ -558,6 +569,7 @@ export const QUESTS = Object.freeze([
   quest('q30', 'orchid', 5, 5, 32300, 4.03, 1.08, 19800, 600, true),
   quest('q31', 'rime', 5, 5, 32400, 4.04, 1.08, 20000, 610, true),
   quest('q32', 'forge', 5, 5, 32500, 4.05, 1.08, 20200, 620, true),
+  quest('q33', 'jade', 5, 5, 32600, 4.06, 1.08, 20400, 630, true),
 ]);
 // Old dusk repeats fold into the dawn quest of the same monster.
 export const RETIRED = Object.freeze({ q4: 'q1', q5: 'q2', q6: 'q3', q8: 'q7' });
@@ -581,7 +593,7 @@ function openIn(list, id, clears) {
   let far = -1; list.forEach((x, j) => { if (clears[x.id] || Object.entries(RETIRED).some(([o, to]) => to === x.id && clears[o])) far = j; });
   return i <= far + 1;
 }
-export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id) || ((q.id === 'q29' || q.id === 'q30' || q.id === 'q31' || q.id === 'q32') && clears.q26?.n > 0) || openIn(QUESTS, q.id, clears); }
+export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id) || ((q.id === 'q29' || q.id === 'q30' || q.id === 'q31' || q.id === 'q32' || q.id === 'q33') && clears.q26?.n > 0) || openIn(QUESTS, q.id, clears); }
 // The story list as it stood before the 2026-12-13 monster additions.
 export const LEGACY_ORDER = Object.freeze(['q9', 'q10', 'q11', 'q12', 'q1', 'q2', 'q3', 'q7']);
 export function keptOpen(clears = {}) { const list = LEGACY_ORDER.map((id) => QUESTS.find((q) => q.id === id)); return LEGACY_ORDER.filter((id) => openIn(list, id, clears)); }
@@ -601,7 +613,7 @@ export function sizeRules(size) {
 export const sizeClass = (s) => !Number.isFinite(s) ? '' : s >= SIZE.king ? 'king' : s <= SIZE.mini ? 'mini' : '';
 // Every monster has its own material prefix (2026-12-13): Maw, Mutant and Pumpkinhulk used to
 // share the beasts' b/f/e, so a Maw dropped Bramble hide. They now drop m/u/h.
-export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', stag: 'j', moth: 'y', crane: 'r', forge: 'fb', rime: 'rl', orchid: 'n', bell: 'q', ray: 'i', atlas: 't', scorp: 's' };
+export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', stag: 'j', moth: 'y', crane: 'r', jade: 'jp', forge: 'fb', rime: 'rl', orchid: 'n', bell: 'q', ray: 'i', atlas: 't', scorp: 's' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 // Coop: the third party faint leaves that hunter down to watch the others; the fourth fails the hunt.
@@ -647,7 +659,7 @@ function partLoot(q, broke, rnd, p, out, add) {
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q23: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q27: 7, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q24: 15, q25: 15, q26: 15, q28: 15, q29: 15, q30: 15, q31: 15, q32: 15 });
+export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q23: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q27: 7, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q24: 15, q25: 15, q26: 15, q28: 15, q29: 15, q30: 15, q31: 15, q32: 15, q33: 15 });
 // Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
   if (q.stars) return q.stars;
@@ -707,6 +719,7 @@ export const ELEM_WEAK = Object.freeze({
   pangolin: { ice: 1.3, poison: 1.15, thunder: .8 },
   mammoth: { fire: 1.3, thunder: 1.15, ice: .8 },
   hydra: { ice: 1.3, poison: 1.15, fire: .8 },
+  jade: { thunder: 1.35, fire: 1.15, crystal: .65 },
   forge: { ice: 1.35, crystal: 1.15, fire: .65 },
   rime: { fire: 1.35, thunder: 1.15, ice: .65 },
   orchid: { fire: 1.35, ice: 1.15, poison: .7 },

@@ -11,6 +11,7 @@ export const TROPHIES = Object.freeze([
   { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
+  { id: 'ocelli', mon: 'jade', q: 'q33', shards: 3200, mats: { jp_horn: 2, jp_blade: 2, jp_tail: 2 } },
   { id: 'kiln', mon: 'forge', q: 'q32', shards: 3200, mats: { fb_horn: 2, fb_blade: 2, fb_tail: 2 } },
   { id: 'earfrost', mon: 'rime', q: 'q31', shards: 3200, mats: { rl_horn: 1, rl_blade: 2, rl_tail: 2 } },
   { id: 'lotus', mon: 'orchid', q: 'q30', shards: 3200, mats: { n_horn: 1, n_blade: 2, n_tail: 1 } },
@@ -66,6 +67,17 @@ function rod(g, a, b, r0, r1, m, sides = 5) {
 function dot(g, p, r, m) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); s.position.set(...p); s.name = 'trophy-piece'; g.add(s); return s; }
 
 const BUILD = {
+  ocelli(g,[h,rx,rz,dz]) {
+    const gold=mat(0xf5b842), jade=mat(0x14c294), blue=mat(0x1f3783);
+    const root=[rx*.87,h,dz+rz*.33];
+    rod(g,[rx*.35,h+.013,dz+rz*.89],root,.012,.016,gold);
+    for(let i=-1;i<=1;i++){
+      const top=[rx*(1.18+.29*i),h+.144-.036*Math.abs(i),dz+.016-i*.041];
+      rod(g,root,top,.009,.015,gold);
+      dot(g,top,.032,jade).scale.y=1.5;
+      dot(g,[top[0],top[1],top[2]+.022],.018,blue).scale.y=1.3;
+    }
+  },
   kiln(g,[h,rx,rz,dz]) {
     const iron=mat(0x34405b), ore=mat(0xff7821), ivory=mat(0xffdd88);
     const brow=[0,h+.018,dz+rz];
