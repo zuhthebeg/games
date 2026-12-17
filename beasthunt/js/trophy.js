@@ -11,6 +11,7 @@ export const TROPHIES = Object.freeze([
   { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
+  { id: 'earfrost', mon: 'rime', q: 'q31', shards: 3200, mats: { rl_horn: 1, rl_blade: 2, rl_tail: 2 } },
   { id: 'lotus', mon: 'orchid', q: 'q30', shards: 3200, mats: { n_horn: 1, n_blade: 2, n_tail: 1 } },
   { id: 'charmbell', mon: 'bell', q: 'q29', shards: 3200, mats: { q_horn: 2, q_tail: 1, q_hide: 2 } },
   { id: 'halo', mon: 'ray', q: 'q28', shards: 3200, mats: { i_blade: 1, i_horn: 2, i_hide: 2 } },
@@ -64,6 +65,16 @@ function rod(g, a, b, r0, r1, m, sides = 5) {
 function dot(g, p, r, m) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); s.position.set(...p); s.name = 'trophy-piece'; g.add(s); return s; }
 
 const BUILD = {
+  earfrost(g,[h,rx,rz,dz]) {
+    const fur=mat(0x25314b), ice=mat(0x7bfbff), lining=mat(0xdde6fa);
+    for (const s of [-1,1]) {
+      const base=[s*rx*.72,h,dz], point=[s*rx*1.22,h+.108,dz-.026];
+      rod(g,[0,h,dz+rz],base,.009,.017,ice);
+      rod(g,base,point,.059,.006,fur,3);
+      rod(g,[base[0],h+.01,dz+.032],[point[0],h+.09,dz+.008],.032,.001,lining,3);
+      rod(g,point,[s*rx*1.37,h+.158,dz-.039],.011,.001,ice);
+    }
+  },
   lotus(g,[h,rx,rz,dz]) {
     const leaf=mat(0x087d69),pink=mat(0xe32653),peach=mat(0xffb68b);
     for(const s of [-1,1]){
