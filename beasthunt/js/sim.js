@@ -1,13 +1,14 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh119';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh119';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh119';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh119';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh119';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh119';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh119';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh119';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh119';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh120';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh120';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh120';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh120';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh120';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh120';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh120';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh120';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh120';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh120';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -370,11 +371,13 @@ export class Sim {
     for (const key of ['q','players','activeId','m','rng','tick','nextEntity','time','carts','over','win','endT','ended','stop','slow','clock','dmgDealt','projs','arrows','cachedResult','pets','petOwn']) out[key] = this[key];
     if (this.network) out.network = this.network;
     if (this.pd) out.pd = this.pd;
+    if (this.bd) out.bd = this.bd;
     return JSON.parse(JSON.stringify(out));
   }
   restore(snapshot) {
     if (!Object.hasOwn(snapshot,'network')) delete this.network;
     if (!Object.hasOwn(snapshot,'pd')) delete this.pd;
+    if (!Object.hasOwn(snapshot,'bd')) delete this.bd;
     Object.assign(this, JSON.parse(JSON.stringify(snapshot))); this.applyRules(); this.events = [];
     // The queue is owner-local snapshot state, never a count or a second input
     // lifetime. Reject malformed/stale fields instead of replaying a command.
@@ -621,7 +624,7 @@ export class Sim {
       case 'stun': if (p.t >= 1.25) {p.state = 'idle';delete p.guardBroken;} break;
       case 'dead': if (!recovery && p.t >= 2.3 && !this.over && !p.out) { p.state = 'idle'; p.hp = p.maxHp; p.st = 100; p.potions = POTIONS; p.x = 0; p.z = -34; p.yaw = 0; p.inv = 2.5; this.emit('respawn', { playerId: p.id }); } break;
     }
-    if (!recovery) this.updGather(p, dt);
+    if (!recovery) { this.updGather(p, dt); if (!this.network) this.updPush(p, dt); }
     if (p.stDelay <= 0 && p.state !== 'roll' && p.state !== 'charge' && p.state !== 'guard') p.st = Math.min(100, p.st + 26 * dt * dewRegen(p, this.clock) * mealRegen(p));
     p.st = Math.max(0, p.st);
     // body collision with the monster
@@ -1339,6 +1342,7 @@ export class Sim {
     if (m.kb) { m.x += m.kb.x * dt; m.z += m.kb.z * dt; const k = Math.exp(-BAT.decay * dt); m.kb.x *= k; m.kb.z *= k; if (Math.hypot(m.kb.x, m.kb.z) < .4) delete m.kb; }
     if (m.zones) this.updZones(dt);
     this.updVents();
+    if (!this.network) this.updBoulder(dt);
     if (!m.air && !m.under && m.y < 1.5) pushOut(m, pillarSpots(this.q), this.pd, this.def.dims.bw * this.def.scale * .55);
     this.clampArena(m, this.R - 2);
   }
@@ -1993,6 +1997,37 @@ export class Sim {
     this.zone({ k: 'vent', vi: i, x: sp[i].x, z: sp[i].z, r: VENT.r, d: VENT.warn, dmg: VENT.hurt, heavy: false, fx: L.fx, c: L.c, sc: L.sc, se: L.se });
     this.sound('stomp'); this.emit('shake', { amount: .2 });
     if (!this.ventTold) { this.ventTold = 1; this.toast('vent_wake', 'good'); }
+  }
+  // Rolling boulder (boulder.js, solo only): lean on the resting one to set it rolling.
+  updPush(p, dt) {
+    const sp = this.network ? null : boulderSpot(this.q); if (!sp) return;
+    if (boulderReady(this.bd, this.clock)) {
+      // It is solid while it rests: walk around it, or lean on it.
+      const dx = p.x - sp.x, dz = p.z - sp.z, d = Math.hypot(dx, dz), min = BOULDER.r + .6;
+      if (d < min && d > 1e-6) { p.x = sp.x + dx / d * min; p.z = sp.z + dz / d * min; }
+    }
+    if (this.over || p.state !== 'idle' || !boulderReady(this.bd, this.clock) || !boulderNear(sp, p.x, p.z)) { delete p.bp; return; }
+    p.bp = (p.bp || 0) + dt; if (p.bp < BOULDER.push - 1e-9) return;
+    delete p.bp; this.bd = { s: 0, hit: {} };
+    this.burst('dust', sp.x, .4, sp.z, 22, 7, .8); this.sound('stomp'); this.emit('shake', { amount: .4 });
+    this.emit('boulder', { playerId: p.id }); this.toast('bd_roll', 'good');
+  }
+  // The rolling boulder: knocks down whoever is in its way once, and breaks at the end.
+  updBoulder(dt) {
+    const bd = this.bd; if (!boulderRolling(bd)) { if (bd && bd.at <= this.clock) delete this.bd; return; }
+    const sp = boulderSpot(this.q), m = this.m; if (!sp) { delete this.bd; return; }
+    bd.s = Math.min(BOULDER.len, bd.s + BOULDER.v * dt);
+    const x = sp.x + sp.dx * bd.s, z = sp.z + sp.dz * bd.s, hit = bd.hit ||= {};
+    if (this.tick % 6 === 0) this.burst('dust', x, .3, z, 4, 3, .5);
+    for (const q of this.players) if (!hit[q.id] && q.state !== 'dead' && Math.hypot(q.x - x, q.z - z) < BOULDER.r + .5) {
+      hit[q.id] = 1; const a = this.activeId; this.activeId = q.id; this.hurt(BOULDER.hurt, x - sp.dx, z - sp.dz, true); this.activeId = a;
+    }
+    if (!hit.mon && m.state !== 'dead' && !m.air && !m.under && Math.hypot(m.x - x, m.z - z) < BOULDER.r + this.def.dims.bw * this.def.scale * .5) {
+      hit.mon = 1; if (m.hp > 1) m.hp = Math.max(1, m.hp - Math.round(m.maxHp * BOULDER.dmg));
+      this.burst('dust', m.x, 1, m.z, 30, 10, 1); this.sound('stomp'); this.emit('shake', { amount: 1.1 }); this.stop = Math.max(this.stop, .1);
+      if (m.state !== 'topple' && !(m.hold && m.dur - m.t > 1.5)) this.setMon('topple', BOULDER.down, 'bd_hit'); else this.toast('bd_hit', 'good');
+    }
+    if (bd.s >= BOULDER.len) { this.bd = { at: +(this.clock + BOULDER.back).toFixed(3) }; this.burst('dust', x, 1, z, 30, 9, 1); this.sound('break'); this.emit('boulder_end', { x, z }); }
   }
   // The burst: hunters in it take a light hit; the host (or solo) hurts and staggers the monster.
   ventBurst(z) {

@@ -741,3 +741,7 @@ Object.assign(D.ko, { tech: '낙법', tech_hint: '넘어졌을 때 회피를 누
 Object.assign(D.ko, { meal_title: '사냥 전 식사', meal_cost: '한 끼 {n} 휘석 · 다음 사냥 한 번', meal_ready: '준비됨 · 출발하면 먹어요 (다시 누르면 환불)', meal_stew: '고기 스튜', meal_dango: '꿀 경단', meal_broth: '약초 국밥', meal_d_stew: '최대 체력 +30', meal_d_dango: '스태미나 회복 30% 빠르게', meal_d_broth: '붉은 체력 회복 2배 빠르게' });
 Object.assign(D.en, { meal_title: 'Pre-hunt meal', meal_cost: '{n} Luma a meal · next hunt only', meal_ready: 'Ready · eaten when you depart (tap again to refund)', meal_stew: 'Hearty stew', meal_dango: 'Honey dango', meal_broth: 'Herb broth', meal_d_stew: 'Max health +30', meal_d_dango: 'Stamina refills 30% faster', meal_d_broth: 'Red health flows back twice as fast' });
 Object.assign(D['zh-TW'], { meal_title: '狩獵前用餐', meal_cost: '一餐 {n} 輝石 · 僅限下一場狩獵', meal_ready: '已備好 · 出發時享用（再按一次退款）', meal_stew: '燉肉', meal_dango: '蜂蜜糰子', meal_broth: '藥草湯飯', meal_d_stew: '最大體力 +30', meal_d_dango: '耐力恢復加快 30%', meal_d_broth: '紅色體力恢復速度 2 倍' });
+// Rolling boulder (2026-12-18): lean on the edge boulder to roll it through the middle.
+Object.assign(D.ko, { bd_roll: '바위를 굴렸다!', bd_hit: '바위에 깔려 넘어졌다!', bd_hint: '바위 뒤에 잠깐 서 있으면 밀어 굴려요. 몬스터를 길 위로 유인해요' });
+Object.assign(D.en, { bd_roll: 'Boulder rolling!', bd_hit: 'Flattened by the boulder!', bd_hint: 'Stand behind the boulder for a moment to roll it. Lure the monster into its path' });
+Object.assign(D['zh-TW'], { bd_roll: '巨石滾動了！', bd_hit: '被巨石壓倒了！', bd_hint: '在巨石後方站一會兒就能推動它，把魔物引到它的路線上' });
