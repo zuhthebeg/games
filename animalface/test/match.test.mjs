@@ -5,7 +5,7 @@ import {measure,compare,parts} from '../js/match.mjs';
 
 const {animals,axisWeight}=JSON.parse(readFileSync(new URL('../animals.json',import.meta.url)));
 const sample={raw:{eyeSize:.084,eyeSlant:.012,eyeGap:.24,faceLength:1.2,jawSharp:.21,noseWidth:.28,lipThick:.12},trust:{}};
-const run=(s=sample,all=false)=>compare([s],animals,axisWeight,all);
+const run=(s=sample,all=false)=>compare([s],animals,axisWeight,all,all);
 
 test('seven independent measurements; no cheek alias or automatic gender weighting',()=>{
   assert.deepEqual(Object.keys(run().axes),Object.keys(sample.raw));
@@ -27,8 +27,8 @@ test('scores depend on the photo, not the distance from #1',()=>{
 });
 test('opting into extra animals does not change any existing score',()=>{
   const basic=run(),all=run(sample,true);
-  assert.equal(basic.ranked.length,30);assert.equal(all.ranked.length,38);
-  assert.deepEqual(all.ranked.filter(s=>s.a.tier!=='funny'),basic.ranked);
+  assert.equal(basic.ranked.length,25);assert.equal(all.ranked.length,38);
+  assert.deepEqual(all.ranked.filter(s=>!['funny','myth'].includes(s.a.tier)),basic.ranked);
   for(const {id,best} of all.mix){
     assert(parts[id]);assert.equal(best.fits[id],Math.max(...all.ranked.map(s=>s.fits[id])));
   }
@@ -48,4 +48,36 @@ test('card exports animal artwork without the face or point cloud',()=>{
   assert.doesNotMatch(share,/srcImg|LM_DRAW|FRONT3|drawCloud|\bAX\b/);
   assert.match(share,/mix.map/);
   assert.doesNotMatch(page,/window\.__(?:raw|lm3?|ax|pfem|front|mat)\b/);
+});
+
+test('mythical and quirky filters are independent, including local feature winners',()=>{
+  for (const myth of [true,false]) for (const wild of [true,false]) {
+    const {ranked,mix}=compare([sample],animals,axisWeight,wild,myth);
+    assert.equal(ranked.length,25+(myth?5:0)+(wild?8:0));
+    assert.equal(ranked.some(x=>x.a.id==='hyeonmu'),myth);
+    for(const {best} of mix)assert(ranked.includes(best));
+    for(const {fits,score} of ranked){
+      for(const value of [score,...Object.values(fits)])assert(value>=0 && value<=1);
+    }
+  }
+});
+test('wide noses and downturned eyes retain differences near scale limits',()=>{
+  const axes=raw=>run({...sample,raw:{...sample.raw,...raw}}).axes;
+  const lo=axes({noseWidth:.327,eyeSlant:-.012}),hi=axes({noseWidth:.342,eyeSlant:-.004});
+  assert(lo.noseWidth<hi.noseWidth && lo.eyeSlant<hi.eyeSlant);
+});
+
+import vm from 'node:vm';
+test('each enabled animal has a localized name and description',()=>{
+  const context={window:{},document:{documentElement:{}},location:{pathname:'/animalface/',search:'?lang=ko'}};
+  vm.runInNewContext(readFileSync(new URL('../js/i18n.js',import.meta.url),'utf8'),context);
+  const i=context.window.AF_I18N;
+  for (const l of ['ko','tw','ja','en']) {
+    i.setLang(l);
+    for (const {id} of animals){
+      const {name,desc}=i.animal(id);
+      assert(name&&desc,l+':'+id);
+      if(l!=='ko') assert.doesNotMatch(name+desc,/[가-힣]/,l+':'+id);
+    }
+  }
 });

@@ -7,7 +7,7 @@
 
   var UI = {
     ko: {
-      wild: "이번 사진에 반전 동물 8종도 포함", closeMatch: "{name}도 {pct}점으로 박빙!",
+      myth: "신수 5종 포함", wild: "반전 동물 8종 포함", closeMatch: "{name}도 {pct}점으로 박빙!",
       sub: "눈매부터 얼굴선까지, 나만의 동물 조합",
       mixTitle: "내 동물 조합 · 눌러서 비교",
       eyes: "눈매",
@@ -56,7 +56,7 @@
       foot: '온디바이스 처리 · MediaPipe FaceLandmarker · 아트는 로컬 생성',
     },
     en: {
-      wild: "Include 8 quirky animals in the next scan", closeMatch: "Close match: {name} · {pct}/100",
+      myth: "5 mythical beasts", wild: "8 quirky animals", closeMatch: "Close match: {name} · {pct}/100",
       sub: "Your animal mix, from eyes to face shape",
       mixTitle: "My mix · tap to compare",
       eyes: "Eyes",
@@ -105,7 +105,7 @@
       foot: 'On-device · MediaPipe FaceLandmarker · art generated locally',
     },
     ja: {
-      wild: "次の診断に個性派8種も含める", closeMatch: "{name}も{pct}点でいい勝負！",
+      myth: "神獣5種を含む", wild: "個性派8種を含む", closeMatch: "{name}も{pct}点でいい勝負！",
       sub: "目元から輪郭まで、あなただけの動物ミックス",
       mixTitle: "動物ミックス · タップで比較",
       eyes: "目元",
@@ -154,7 +154,7 @@
       foot: '端末内処理 · MediaPipe FaceLandmarker · アートはローカル生成',
     },
     tw: {
-      wild: "這次也加入 8 種反差動物", closeMatch: "{name} 也很接近，{pct} 分！",
+      myth: "加入神獸 5 種", wild: "加入反差動物 8 種", closeMatch: "{name} 也很接近，{pct} 分！",
       sub: "從眼神到輪廓，找出你的專屬動物組合",
       mixTitle: "我的動物組合 · 點選比較",
       eyes: "眼型",
@@ -327,6 +327,17 @@
                 en:['Vermilion Bird','Brilliant, sharply drawn eyes. The south, the face of fire.'],
                 ja:['朱雀顔','目もとが華やかではっきり。四神の南、火の顔。'],
                 tw:['朱雀臉','眼神華麗而鮮明。四神之中的南方，火之臉。'] },
+    horse: {"ko": ["말상", "얼굴선이 길고 시원하다. 정면보다 옆에서 볼 때 더 잘생겼다는 말을 듣는다."], "en": ["Horse", "A long, clean outline with a striking profile."], "ja": ["馬顔", "すっきりと長い輪郭。横顔が映えるタイプ。"], "tw": ["馬臉", "臉型修長俐落，側顏特別上相。"]},
+    monkey: {"ko": ["원숭이상", "이목구비가 가운데로 모여 있다. 웃을 때 얼굴 전체가 같이 웃는다."], "en": ["Monkey", "Features gather at the center. Your whole face lights up when you smile."], "ja": ["サル顔", "パーツが中央に集まり、笑うと顔全体がほころぶ。"], "tw": ["猴子臉", "五官集中，一笑起來整張臉都在笑。"]},
+    owl: {"ko": ["부엉이상", "눈이 크고 동그란데 눈매는 차분하다. 가만히 보고 있으면 먼저 시선을 피하게 된다."], "en": ["Owl", "Big round eyes with a steady, thoughtful gaze."], "ja": ["フクロウ顔", "まん丸な大きな目に、落ち着いたまなざし。"], "tw": ["貓頭鷹臉", "大而圓的眼睛，眼神沉穩又專注。"]},
+    penguin: {"ko": ["펭귄상", "얼굴이 동글고 눈이 작아 순해 보인다. 표정 변화가 적은데 그게 또 귀엽다."], "en": ["Penguin", "Small eyes and a rounded face. Even a tiny smile stands out."], "ja": ["ペンギン顔", "丸い顔につぶらな瞳。小さな笑みもよく映える。"], "tw": ["企鵝臉", "圓臉配上小巧的眼睛，淺淺一笑就很可愛。"]},
+    koala: {"ko": ["코알라상", "눈이 작고 코가 커서 늘 졸려 보인다. 옆에 있으면 이상하게 마음이 놓인다."], "en": ["Koala", "Soft eyes and a prominent nose give you a mellow look."], "ja": ["コアラ顔", "優しい目元と大きな鼻。ほっとするような表情。"], "tw": ["無尾熊臉", "柔和的雙眼和醒目的鼻子，給人安心的感覺。"]},
+    panda: {"ko": ["판다상", "눈가가 짙어서 눈이 커 보인다. 볼살이 있어 화를 내도 무섭지 않다."], "en": ["Panda", "Bold eyes and full cheeks make even a frown look friendly."], "ja": ["パンダ顔", "印象的な目元とふっくらした頬。怒っても愛らしい。"], "tw": ["熊貓臉", "深邃的眼周和飽滿的臉頰，生氣也不嚇人。"]},
+    meerkat: {"ko": ["미어캣상", "눈이 크고 얼굴이 작아 늘 뭔가를 살피는 것 같다. 궁금한 게 많아 보이는 얼굴."], "en": ["Meerkat", "Bright eyes in a small face give you an inquisitive look."], "ja": ["ミーアキャット顔", "小顔にぱっちりした瞳。何かを見つけたような表情。"], "tw": ["狐獴臉", "小臉搭配大眼睛，彷彿對什麼都很好奇。"]},
+    alpaca: {"ko": ["알파카상", "속눈썹이 길고 눈이 멀리 떨어져 있다. 표정이 순해서 다들 편하게 말을 건다."], "en": ["Alpaca", "Wide-set eyes and a soft expression make you easy to approach."], "ja": ["アルパカ顔", "少し離れた目と穏やかな表情。親しみやすい雰囲気。"], "tw": ["羊駝臉", "眼距略寬、神情柔和，讓人忍不住想搭話。"]},
+    leopard: {"ko": ["표범상", "눈매가 날카롭고 광대가 뚜렷하다. 웃기 전까지는 다가가기 어렵다."], "en": ["Leopard", "Sharp eyes and defined cheekbones soften when you smile."], "ja": ["ヒョウ顔", "鋭い目元とくっきりした頬骨。笑うと印象が和らぐ。"], "tw": ["花豹臉", "眼神銳利、顴骨分明，笑起來卻很柔和。"]},
+    crane: {"ko": ["학상", "목선이 길고 이목구비가 담백하다. 나이가 들수록 더 좋아지는 얼굴."], "en": ["Crane", "An elegant outline and understated features."], "ja": ["鶴顔", "すらりとした輪郭に、すっきりと上品な目鼻立ち。"], "tw": ["鶴臉", "線條修長，五官清秀淡雅。"]},
+    kirin: {"ko": ["기린상", "눈이 크고 선이 곧다. 상서로운 짐승 기린(麒麟) — 함부로 나오지 않는 얼굴."], "en": ["Qilin", "Large eyes and clean lines, like the mythical herald of good fortune."], "ja": ["麒麟顔", "大きな瞳とまっすぐな線。幸運を告げる伝説の麒麟。"], "tw": ["麒麟臉", "大眼睛、俐落的線條，像帶來好運的祥獸麒麟。"]},
     hyeonmu:  { ko:['현무상','묵직하고 흔들림이 없다. 사신 중 북쪽 — 오래 보는 얼굴.'],
                 en:['Black Tortoise','Heavy and unshaken. The north — a face that wears well.'],
                 ja:['玄武顔','どっしりして揺るがない。四神の北 — 長く見ていられる顔。'],

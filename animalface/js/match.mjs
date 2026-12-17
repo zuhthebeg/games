@@ -1,10 +1,9 @@
-// Relative features, not identity or a classifier probability. First six scales
-// are from the existing 182-image calibration. Lip tissue uses a design range:
-// outer minus inner opening, scaled to face width rather than smile width.
+// Rounded central ranges from the original calibration and a multi-view
+// portrait sample. These are gameplay scales, not population statistics.
 const scale = {
-  eyeSize: [.071636,.015069], eyeSlant: [.024884,.01167], eyeGap: [.256844,.014354],
-  faceLength: [1.193856,.082604], jawSharp: [.213485,.023359],
-  noseWidth: [.283982,.016277], lipThick: [.106,.027]
+  eyeSize: [.069,.017], eyeSlant: [.018,.012], eyeGap: [.249,.016],
+  faceLength: [1.20,.095], jawSharp: [.209,.028],
+  noseWidth: [.294,.024], lipThick: [.116,.023]
 };
 export const parts = {
   eyes: ['eyeSize','eyeSlant','eyeGap'],
@@ -13,7 +12,7 @@ export const parts = {
 };
 const keys = Object.values(parts).flat();
 const clamp = x => Math.min(1,Math.max(0,x));
-const project = (x,[mean,sigma]) => clamp(.5+(x-mean)/(4*sigma));
+const project = (x,[mean,sigma]) => .5+.5*Math.tanh((x-mean)/(2*sigma));
 const mean = vs => vs.reduce((a,b)=>a+b,0)/vs.length;
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 
@@ -63,7 +62,7 @@ export function views(image, lm, original, detect) {
   return [...pair,measure(lm,original.faceBlendshapes?.[0]?.categories)];
 }
 
-export function compare(samples, animals, weights, includeQuirky=false) {
+export function compare(samples, animals, weights, includeQuirky=false, includeMyth=false) {
   const axes={}, importance={}, distribution={};
   for(const k of keys){
     const values=samples.map(s=>project(s.raw[k],scale[k]));
@@ -74,11 +73,12 @@ export function compare(samples, animals, weights, includeQuirky=false) {
     const v=animals.map(a=>a.axes[k]), m=mean(v);
     distribution[k]=[m,Math.sqrt(mean(v.map(x=>(x-m)**2)))||1];
   }
-  const ranked=animals.filter(a=>includeQuirky || a.tier!=='funny').map(a=>{
-    const target={}, gaps={};
+  const ranked=animals.filter(a=>
+    (includeQuirky || a.tier!=='funny') && (includeMyth || a.tier!=='myth')
+  ).map(a=>{
+    const target={};
     for(const k of keys) {
       target[k]=project(a.axes[k],distribution[k]);
-      gaps[k]=Math.abs(axes[k]-target[k]);
     }
     // Combine magnitude and direction of the relative trait pattern.
     // A small regularizer keeps a near-average face from flipping on noise.
@@ -90,9 +90,11 @@ export function compare(samples, animals, weights, includeQuirky=false) {
       const rms=Math.sqrt(sum((x,y)=>(x-y)**2)/count);
       return clamp(.65*(1-rms)+.35*(1+cosine)/2);
     };
+    // Use local scores only for the feature cards. Counting them again in
+    // the global score magnifies small changes in a single pair of features.
+    const fits=Object.fromEntries(Object.entries(parts).map(([id,ks])=>[id,fit(ks)]));
     const score=fit(keys);
-    return {a,target,gaps,score,pct:Math.round(100*score),
-      fits:Object.fromEntries(Object.entries(parts).map(([id,ks])=>[id,fit(ks)]))};
+    return {a,target,score,pct:Math.round(100*score),fits};
   }).sort((a,b)=>b.score-a.score);
   const mix=Object.keys(parts).map(id=>({id,best:ranked.reduce((a,b)=>b.fits[id]>a.fits[id]?b:a)}));
   return {axes,ranked,mix};
