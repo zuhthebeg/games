@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Beat Drop — Arcade Rhythm Game</title>
-<meta name="description" content="비트드롭 — 신곡 3곡과 K-pop 보관함 20곡. 4키·6키, 네 가지 난이도와 미리듣기. Beat Drop: 23 tracks, 4 or 6 keys.">
+<title>BEAT DROP · December Radio</title>
+<meta name="description" content="비트드롭 34곡 · 크리스마스 캐럴 5곡, 보컬 팝 6곡, 연주곡 3곡, 보관함 20곡. Beat Drop · 4 or 6 keys, four difficulties.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
@@ -23,72 +23,58 @@
     z-index:10; padding:14px 16px calc(14px + env(safe-area-inset-bottom));
     overflow:hidden; }
   .overlay.hidden { display:none; }
-  #lobby { background:
-    linear-gradient(180deg, rgba(8,8,20,.30) 0%, rgba(8,8,22,.86) 46%, rgba(7,7,18,.97) 100%),
-    url('ui-lobby.webp?v=1') center top / cover no-repeat #0a0a1a; }
-  #result { background:
-    linear-gradient(180deg, rgba(8,8,20,.42) 0%, rgba(8,8,22,.88) 62%, rgba(7,7,18,.97) 100%),
-    url('ui-result.webp?v=1') center top / cover no-repeat #0a0a1a; }
-  #pause { background:
-    linear-gradient(180deg, rgba(8,8,20,.72) 0%, rgba(7,7,18,.94) 100%),
-    url('ui-pause.webp?v=1') center / cover no-repeat #0a0a1a !important; }
-  h1 { font-family:'Orbitron','Segoe UI',sans-serif; font-size:24px; letter-spacing:2.5px;
-    background:linear-gradient(90deg,#ff5fa2,#7f7fff,#5fd4ff);
-    -webkit-background-clip:text; background-clip:text; color:transparent;
-    filter:drop-shadow(0 0 12px rgba(127,127,255,.45)); }
-  .sub { color:#8888aa; font-size:12.5px; line-height:1.5; }
-
-  /* ── 로비 ── */
-  #lobbyHead { display:flex; align-items:center; justify-content:space-between; padding:2px 2px 8px; }
-  .hbtn { background:rgba(24,24,54,.62); border:1px solid rgba(127,127,255,.28);
-    border-radius:20px; color:#c6c6e8; font-size:13px; padding:7px 12px; cursor:pointer;
-    font-weight:700; box-shadow:0 2px 10px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.07); }
-  #diffs { display:flex; gap:6px; padding:10px 0 12px; }
-  #diffs button { flex:1; padding:10px 4px; font-size:13px; font-weight:800;
-    border:1px solid rgba(127,127,255,.16); border-radius:10px;
-    background:rgba(22,22,50,.6); color:#9a9ac0; cursor:pointer;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
-  #diffs button small { display:block; font-weight:500; font-size:10px; opacity:.75; }
-  #diffs button.on { background:linear-gradient(135deg,#ff5fa2,#7f7fff); color:#fff;
-    border-color:transparent; box-shadow:0 3px 16px rgba(127,95,255,.5), inset 0 1px 0 rgba(255,255,255,.25); }
-  #shelves{display:flex;gap:16px;margin:0 2px 10px;border-bottom:1px solid #ffffff20}
-  #shelves button{background:none;color:#b0b0cd;font-size:13px;font-family:inherit;font-weight:700;border:0;border-bottom:2px solid transparent;min-height:42px;cursor:pointer}
-  #shelves [aria-pressed=true]{color:#83ebff;border-color:currentColor}
-  #songList { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
-    display:flex; flex-direction:column; gap:8px; padding:2px 2px 8px;
-    touch-action:pan-y; overscroll-behavior:contain; }
-  .song { display:flex; align-items:center; flex:none; gap:5px; padding-right:7px;
-    background:linear-gradient(135deg, rgba(26,26,60,.72), rgba(16,16,38,.78));
-    border:1px solid rgba(127,127,255,.20); border-radius:14px; cursor:pointer;
-    transition:transform .08s;
-    box-shadow:0 4px 14px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06); }
-  .playSong,.listen{font:inherit;cursor:pointer;border:none;color:inherit;background:none}
-  .playSong{display:flex;flex:1;align-items:center;gap:10px;min-width:0;text-align:left;padding:12px 4px 12px 11px}
-  .listen{width:44px;height:44px;border-radius:50%;color:#83ebff;background:#61cfff18;flex:none}
-  .listen[aria-pressed=true]{color:#151333;background:#83ebff}
-  .song .meta{line-height:1.5}
-  #songStatus{font-size:12px;color:#ffadbc}
-  @media(max-width:365px){#lobby{padding-inline:9px}#lobbyHead h1{font-size:17px;letter-spacing:1px}.hbtn{padding-inline:8px}.playSong{gap:6px;padding-left:6px}.song .emo{display:none!important}#diffs button{font-size:11px}}
-  .song:active { transform:scale(.98); box-shadow:0 2px 8px rgba(0,0,0,.4); }
-  .song .emo { width:44px; height:44px; border-radius:11px; display:flex; align-items:center;
-    justify-content:center; font-size:23px; flex-shrink:0;
-    background:linear-gradient(145deg,#26265c,#171736);
-    box-shadow:inset 0 1px 2px rgba(255,255,255,.10), 0 2px 6px rgba(0,0,0,.3); }
-  .song .info { flex:1; min-width:0; }
-  .song .name { display:block; font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden;
-    text-overflow:ellipsis; }
-  .song .meta { font-size:11px; color:#b2b2d1; margin-top:2px; }
-  .song .badge { flex-shrink:0; min-width:38px; text-align:center; font-weight:900;
-    font-size:16px; padding:5px 7px; border-radius:9px; color:#5fd4ff;
-    font-family:'Orbitron',sans-serif;
-    background:rgba(24,24,58,.75); border:1px solid rgba(95,212,255,.25);
-    text-shadow:0 0 8px rgba(95,212,255,.5); }
-  .song .badge.none { color:#44446a; font-weight:600; font-size:12px; }
-  .song.soon { opacity:.42; }
-  .song.soon .badge { font-size:10.5px; color:#8a8ab0; font-weight:700; }
-  .hint { color:#66668f; font-size:11px; text-align:center; padding-top:8px; line-height:1.5; }
-
-  /* ── 게임 HUD ── */
+  :root{--ink:#111314;--paper:#f6f5eb;--muted:#aaaead;--signal:#dbfc78;--line:#ffffff1c}
+  body{background:#080a0b;color:var(--paper);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+  button{font-family:inherit;color:inherit;cursor:pointer}
+  button:focus-visible{outline:2px solid var(--signal);outline-offset:-2px}
+  .overlay{background:var(--ink);padding:8px 18px max(9px,env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y}
+  #lobby{overflow:hidden}
+  #lobbyHead{display:flex;justify-content:space-between;align-items:center;min-height:48px;margin-bottom:6px}
+  h1{font-size:22px;font-weight:1000;letter-spacing:-1.25px;line-height:1;font-style:italic}
+  #lobbyHead h1:before{content:'';display:inline-block;background:var(--signal);width:7px;height:17px;box-shadow:9px 0 var(--signal);transform:skew(-17deg);margin-right:16px}
+  .hbtn{font-size:12px;background:none;display:grid;place-items:center;border:0;border-radius:9px;height:40px;min-width:36px;font-weight:700}
+  .hbtn svg{width:21px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  #langBtn{color:#d0d5d2;min-width:42px}
+  #feature{border:0;text-align:left;width:100%;isolation:isolate;position:relative;overflow:hidden;flex:none;height:clamp(104px,17dvh,156px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 4.5%;background:#124a42;color:#fff8de;border-radius:9px}
+  #feature.live:after{content:"";position:absolute;height:3px;left:0;bottom:0;width:100%;transform:scaleX(var(--played,0));transform-origin:left;background:var(--signal)}
+  #feature:before{content:'';position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 80% 145%,#fff3 0%,transparent 65%)}
+  #feature strong{font-size:clamp(18px,5.35vw,27px);line-height:1.3;letter-spacing:-.055em;max-width:62%;word-break:keep-all;overflow-wrap:anywhere}
+  #feature small{font-size:9px;font-weight:800;letter-spacing:1.55px;line-height:1.6}
+  #feature span{font-size:11px;opacity:.89;line-height:1.5;margin-top:5px}
+  #feature .sleeve{height:auto;max-height:82%;transform:rotate(8deg);box-shadow:0 5px 15px #0005;position:absolute;right:9%;width:auto;max-width:28%;aspect-ratio:1;z-index:-1}
+  #feature i{position:absolute;height:86%;aspect-ratio:1;right:-5%;border-radius:100%;background:radial-gradient(circle,#fceed2 2%,#ff5d46 2.5% 22%,transparent 23%),repeating-radial-gradient(circle,#202020 1px,#0d0d0d 2px,#222 3px),#121212;z-index:-1}
+  #feature i:after{content:'';position:absolute;inset:0;border-radius:100%;background:conic-gradient(transparent 25deg,#ffffff30 49deg,transparent 74deg 205deg,#ffffff30 229deg,transparent 254deg)}
+  @media(prefers-reduced-motion:no-preference){#feature.live i{animation:revolve 3s linear infinite}@keyframes revolve{to{transform:rotate(360deg)}}}
+  #diffs{display:flex;gap:3px;margin:12px 0 2px;padding:3px;background:#222526;border-radius:8px;flex:none}
+  #diffs button{flex:1;font-size:11px;border:0;min-height:38px;font-weight:780;color:#bbbfbd;background:transparent;border-radius:6px}
+  #diffs button small{font-size:9px;margin-left:3px}
+  #diffs button.on{color:#151a10;background:var(--signal)}
+  #shelves{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);flex:none}
+  #shelves button{border:0;background:none;color:var(--muted);font-size:13px;font-weight:700;min-height:46px;border-bottom:2px solid transparent}
+  #shelves button[aria-pressed=true]{color:var(--paper);border-color:var(--signal)}
+  #songList{overflow-y:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+  .song{display:flex;align-items:center;border-bottom:1px solid var(--line);padding:0 1px;gap:6px}
+  .playSong,.listen{display:flex;align-items:center;justify-content:center;background:none;border:none;cursor:pointer}
+  .playSong{flex:1;min-width:0;font:inherit;text-align:left;padding:11px 0;gap:12px}
+  .sleeve{width:49px;height:49px;display:block;flex:none;border-radius:5px}
+  .info{min-width:0;flex:1}
+  .name,.meta{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  .name{font-size:15px;font-weight:740;letter-spacing:-.35px}
+  .meta{color:#aaafad;font-size:11px;margin-top:4px;font-variant-numeric:tabular-nums}
+  .badge{color:var(--signal);font-weight:800;font-size:15px}
+  .badge.none{color:#b7baba;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums}
+  .listen{width:44px;height:44px;flex:none;position:relative;color:var(--paper);font-size:13px;isolation:isolate}
+  .listen:before{content:'';position:absolute;inset:4px;border-radius:50%;background:#ffffff0f;border:1px solid #ffffff22;z-index:-1}
+  .listen[aria-pressed=true]{color:var(--ink)}
+  .listen[aria-pressed=true]:before{background:var(--signal)}
+  .song:has(.listen[aria-pressed=true]) .name{color:var(--signal)}
+  .playSong:active{opacity:.65}
+  #songStatus{color:#ffadac;font-size:13px}
+  .hint{font-size:11px;text-align:center;padding-top:9px;color:var(--muted)}
+  @media(pointer:coarse){.keys{display:none}}
+  @media(max-height:690px){#feature{height:86px}#lobbyHead{min-height:39px}#diffs{margin-top:7px}.playSong{padding:8px 0}.sleeve{width:43px;height:43px}}
+  @media(max-height:480px){#feature,.hint{display:none}#diffs{margin-top:0}}
+  @media(max-width:370px){.overlay{padding-inline:11px}#lobbyHead h1{font-size:18px}.hbtn{min-width:32px}#shelves button{font-size:11px}#diffs button{font-size:10px}.playSong{gap:7px}.meta{font-size:10px}.name{font-size:14px}.sleeve{width:42px;height:42px}#diffs button small{display:block}}
   #hud { position:absolute; top:0; left:0; right:0; display:flex;
     justify-content:space-between; padding:10px 14px; font-weight:700;
     font-size:14px; z-index:5; pointer-events:none; text-shadow:0 1px 4px #000; }
@@ -106,8 +92,8 @@
     font-family:'Orbitron',sans-serif;
     font-size:64px; font-weight:900; z-index:6; pointer-events:none;
     text-shadow:0 3px 16px #000, 0 0 26px rgba(127,127,255,.55); color:#fff; }
-  #count.go { background:linear-gradient(90deg,#ff5fa2,#7f7fff,#5fd4ff);
-    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #count.go {color:var(--signal)}
+  @media(prefers-reduced-motion:reduce){#combo.pop,#judge.hit{animation:none}}
   #pauseBtn { position:absolute; top:8px; right:10px; z-index:7; display:none;
     background:rgba(20,20,46,.72); border:1px solid #2e2e5a; color:#eee;
     border-radius:10px; padding:6px 13px; font-size:16px; cursor:pointer; }
@@ -148,12 +134,24 @@
     border-color:transparent;
     box-shadow:0 4px 20px rgba(255,95,162,.4), inset 0 1px 0 rgba(255,255,255,.28); }
   .btns button:active { transform:scale(.96); }
+  #hud{padding:14px 62px 14px 14px;font-variant-numeric:tabular-nums;gap:8px;background:linear-gradient(#0a1116e8,transparent)}
+  #progress{position:absolute;top:0;left:0;right:0;height:3px;background:var(--signal);transform:scaleX(0);transform-origin:left}
+  #trackName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;color:#dee1da;font-size:12px}
+  #pauseBtn{background:#ffffff17;top:5px;width:42px;height:42px;line-height:1;padding:0;border:none;border-radius:50%}
+  #result,#pause,#settings{background:#111515;overflow-y:auto;justify-content:safe center}
+  #result{gap:12px}#result h1{filter:none;letter-spacing:-2px;color:var(--signal)}
+  #rArt .sleeve{width:min(20dvh,138px);height:auto;box-shadow:0 16px 36px #0005;margin-bottom:6px}
+  #rSong,#rGold,#rNew{color:#eeeee4}
+  .btns button,.sbtn,.tgl,.srow{background:#262b2a;color:var(--paper);box-shadow:none;border:none}
+  .btns button.primary,.tgl.on{background:var(--signal);color:var(--ink);box-shadow:none}
+  .srow{padding:10px 12px;gap:6px}.srow input[type=range]{width:min(28vw,120px);accent-color:var(--signal)}
+  #settings{gap:10px}.stat b,.sval{color:var(--signal)}
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="cv"></canvas>
-  <div id="hud"><span id="score">0</span><span id="acc"></span></div>
+  <div id="hud"><span id="score">0</span><span id="trackName"></span><i id="progress"></i><span id="acc"></span></div>
   <div id="combo"></div>
   <div id="judge"></div>
   <div id="count"></div>
@@ -163,12 +161,12 @@
     <div id="lobbyHead">
       <h1>BEAT DROP</h1>
       <div style="display:flex;gap:6px">
-        <button id="rankBtn" class="hbtn">🏆</button>
-        <button id="setBtn" class="hbtn">⚙️</button>
+        <button id="rankBtn" class="hbtn" aria-label="Ranking"><svg viewBox="0 0 24 24"><path d="M6 3h12v7a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 16v4m-5 1h10"/></svg></button>
+        <button id="setBtn" class="hbtn" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 18h9m5 0h4M3 12h9m5 0h4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg></button>
         <button id="langBtn" class="hbtn">🌐 한국어</button>
       </div>
     </div>
-    <div class="sub" data-i18n="tagline"></div>
+    <button type="button" id="feature"><i></i><small></small><strong></strong><span></span></button>
     <div id="diffs">
       <button data-lv="easy">EASY</button>
       <button data-lv="normal" class="on">NORMAL</button>
@@ -176,12 +174,14 @@
       <button data-lv="expert">EXPERT<small data-i18n="sixkeys"></small></button>
     </div>
     <div id="shelves">
-      <button data-shelf="new" aria-pressed="true" aria-controls="songList"></button>
+      <button data-shelf="carol" aria-pressed="true" aria-controls="songList"></button>
+      <button data-shelf="vocal" aria-pressed="false" aria-controls="songList"></button>
+      <button data-shelf="new" aria-pressed="false" aria-controls="songList"></button>
       <button data-shelf="archive" aria-pressed="false" aria-controls="songList"></button>
     </div>
     <div id="songStatus" role="status"></div>
     <div id="songList"></div>
-    <div class="hint"><span data-i18n="hint"></span><br>PC · 4K: D F J K / 6K: S D F J K L</div>
+    <div class="hint"><span data-i18n="tagline"></span><span class="keys"><br>4K: D F J K　6K: S D F J K L</span></div>
   </div>
 
   <div class="overlay hidden" id="settings">
@@ -226,7 +226,7 @@
   </div>
 
   <div class="overlay hidden" id="result">
-    <div id="rSong"></div>
+    <div id="rArt"></div><div id="rSong"></div>
     <h1 id="rGrade">A</h1>
     <div id="rNew"></div>
     <div class="stat" id="rStats"></div>
@@ -241,7 +241,7 @@
 <script>
 /* ════ i18n ════ */
 const I18N = {
-  ko: { tagline:'▶ 12초 미리듣기 · 곡을 누르면 시작', fresh:'신곡', archive:'보관함', preview:'미리듣기', stop:'정지', loadError:'곡을 불러오지 못했어. 다시 눌러 줘.',
+  ko: { tagline:'▶ 12초 미리듣기 · 곡을 누르면 시작', carol:'크리스마스',vocal:'보컬',fresh:'연주곡', archive:'보관함', preview:'미리듣기', stop:'정지', loadError:'곡을 불러오지 못했어. 다시 눌러 줘.',
     sixkeys:'6키', hint:'긴 노트는 꾹 눌러서 유지 · 난이도를 고르고 곡을 탭',
     retry:'🔄 다시하기', lobby:'🏠 로비로', soon:'준비중', newBest:'🏆 신기록!',
     gold:'골드', langName:'한국어', paused:'일시정지', resume:'▶ 계속',
@@ -251,7 +251,7 @@ const I18N = {
     settings:'설정', vib:'진동', hitSound:'히트음', speed:'노트 속도',
     offset:'판정 오프셋', calibrate:'자동 보정', close:'닫기',
     calibDesc:'비트에 맞춰 화면을 탭하세요 (8회)' },
-  en: { tagline:'▶ Preview 12s · Tap a title to play', fresh:'New', archive:'Archive', preview:'Preview', stop:'Stop', loadError:'Could not load track. Tap to retry.',
+  en: { tagline:'▶ Preview 12s · Tap a title to play', carol:'Christmas',vocal:'Vocals',fresh:'Beats', archive:'Archive', preview:'Preview', stop:'Stop', loadError:'Could not load track. Tap to retry.',
     sixkeys:'6 keys', hint:'Hold long notes · pick a difficulty, tap a song',
     retry:'🔄 Retry', lobby:'🏠 Lobby', soon:'Soon', newBest:'🏆 NEW BEST!',
     gold:'Gold', langName:'English', paused:'PAUSED', resume:'▶ Resume',
@@ -261,7 +261,7 @@ const I18N = {
     settings:'Settings', vib:'Vibration', hitSound:'Hit sound', speed:'Note speed',
     offset:'Judge offset', calibrate:'Auto calibrate', close:'Close',
     calibDesc:'Tap the screen on each beat (8 taps)' },
-  'zh-TW': { tagline:'▶ 試聽 12 秒 · 點歌名開始', fresh:'新曲', archive:'典藏', preview:'試聽', stop:'停止', loadError:'歌曲載入失敗，請再試一次。',
+  'zh-TW': { tagline:'▶ 試聽 12 秒 · 點歌名開始', carol:'聖誕節',vocal:'人聲',fresh:'演奏', archive:'典藏', preview:'試聽', stop:'停止', loadError:'歌曲載入失敗，請再試一次。',
     sixkeys:'6鍵', hint:'長按長音符 · 選擇難度後點擊歌曲',
     retry:'🔄 再來一次', lobby:'🏠 返回大廳', soon:'即將推出', newBest:'🏆 新紀錄！',
     gold:'金幣', langName:'繁體中文', paused:'暫停', resume:'▶ 繼續',
@@ -271,7 +271,7 @@ const I18N = {
     settings:'設定', vib:'震動', hitSound:'打擊音', speed:'音符速度',
     offset:'判定偏移', calibrate:'自動校正', close:'關閉',
     calibDesc:'跟著節拍點擊螢幕（8次）' },
-  ja: { tagline:'▶ 12秒試聴 · 曲名をタップして開始', fresh:'新曲', archive:'アーカイブ', preview:'試聴', stop:'停止', loadError:'曲を読み込めません。もう一度お試しください。',
+  ja: { tagline:'▶ 12秒試聴 · 曲名をタップして開始', carol:'クリスマス',vocal:'ボーカル',fresh:'演奏', archive:'アーカイブ', preview:'試聴', stop:'停止', loadError:'曲を読み込めません。もう一度お試しください。',
     sixkeys:'6キー', hint:'ロングノーツは長押し · 難易度を選んで曲をタップ',
     retry:'🔄 もう一度', lobby:'🏠 ロビーへ', soon:'準備中', newBest:'🏆 新記録！',
     gold:'ゴールド', langName:'日本語', paused:'一時停止', resume:'▶ 再開',
@@ -293,7 +293,7 @@ function t(k){ return (I18N[lang]&&I18N[lang][k]) || I18N.en[k] || k; }
 function applyI18n(){
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent = t(el.dataset.i18n); });
-  document.getElementById('langBtn').textContent = '🌐 ' + t('langName');
+  document.getElementById('langBtn').textContent = t('langName');
   renderSongs();
 }
 document.getElementById('langBtn').onclick = ()=>{
@@ -417,7 +417,40 @@ document.getElementById('btnCalibStart').onclick = (e)=>{
 };
 
 /* ════ 곡 목록 ════ */
+// Two-colour record sleeves. Motifs are local SVG paths, including the compact archive editions.
+const sleeves={
+ snow:['#de4031','#ffe5b0','<circle cx="51" cy="79" r="33"/><circle cx="47" cy="40" r="25"/><path fill="#152d37" d="M14 34l59-15 2 6-60 15zM23 4l33-8 7 25-33 9z"/><circle fill="#222" cx="38" cy="42" r="3"/><circle fill="#222" cx="53" cy="39" r="3"/><path fill="#fa7430" d="M49 45l31 1-31 6z"/><path fill="#0a7758" d="M21 56q28 10 53-3l2 11 24 17-14 9-25-21-39-1z"/>'],
+ ribbon:['#215b47','#ffce74','<path d="M9 46h82v13H9zM15 63h70v31H15z"/><path fill="#db3d2e" d="M43 43h14v54H43z"/><path fill="none" stroke="#ffdfb0" stroke-width="6" d="M50 43C-7 38 24-20 50 43C104 28 75-18 50 43Z"/>'],
+ stars:['#1f3477','#ffcd51','<path d="M50 4l11 31 33 1-26 19 9 32-27-18-27 18 9-32L6 36l33-1z"/><path fill="#f66845" d="M50 4v47L6 36l33-1zm0 47L23 87l27-18 27 18z"/>'],
+ laundry:['#663955','#ffc4ad','<path d="M16 12h68v82H16z"/><path fill="#382838" d="M24 19h26v6H24z"/><circle cx="50" cy="59" r="27" fill="#372b56"/><path d="M35 43a21 21 0 1 0 30 30q-31 0-30-30" fill="#fed57b"/><circle cx="72" cy="22" r="4" fill="#ed654f"/>'],
+ santa:['#e95232','#fff2d4','<path fill="#842440" d="M8 54L62 6l26 32-34-7-24 33z"/><path d="M12 47h64v12H12zm9 20q22 12 47-1Q48 127 21 67"/><circle cx="86" cy="37" r="10"/><circle cx="45" cy="66" r="9" fill="#ffb695"/>'],
+ stop:['#193566','#ffc854','<path d="M13 22q35-13 74 0v64H13z"/><path fill="#0c222f" d="M18 33h64v26H18zM18 86h13v7H18zm50 0h13v7H68z"/><path stroke="#ffc854" stroke-width="3" d="M50 30v30"/><path fill="#fff" d="M18 69h11v7H18zm54 0h11v7H72zM38 21h24v6H38z"/>'],
+ orange:['#fba440','#ff6227','<rect x="30" y="4" width="40" height="92" rx="16" fill="#2d2340"/><circle cx="50" cy="22" r="11"/><circle cx="50" cy="50" r="11" fill="#ffc13d"/><circle cx="50" cy="78" r="11" fill="#65dfa7"/>'],
+ sprint:['#d8ff62','#102a27','<path d="M0 26h65l-7 11H0zm0 17h52l-9 12H0zm0 18h37l-9 12H0zM86 5L41 61h20L48 96l46-56H73z"/>'],
+ flight:['#8eccfe','#fff9ef','<path d="M3 42l94-32-30 81-23-28-17 13 2-20z"/><path d="M28 55L97 10 44 63 27 76z" fill="#445ea8"/>'],
+ rain:['#584baf','#ffb1cd','<path d="M5 57Q9 20 50 20Q91 20 95 57Q71 43 50 57Q30 43 5 57"/><path fill="none" stroke="#ffecbf" stroke-width="5" d="M50 14v63q-1 19-16 6"/>'],
+ credits:['#1e2342','#fa684e','<path d="M0 0h40Q12 71 32 100H0zM100 0H60q28 71 8 100h32z"/><path fill="#ffdf96" d="M50 25l6 18 15 6-15 6-6 20-6-20-15-6 15-6z"/>']
+};
+function cover(s){
+ const i=Number(s.id)||['mirror','vector','comet'].indexOf(s.id)+1;
+ const [bg,ink,art]=sleeves[s.id]||[['#236653','#e7fa9a'],['#493794','#ffa98a'],['#19547e','#a8edfb'],['#9b2744','#ffd495']][i%4];
+ const grooves=Array.from({length:7},(_,j)=>'<circle cx="'+(25+i%5*13)+'" cy="52" r="'+(12+j*8)+'" stroke="'+ink+'" fill="none" stroke-width="4"/>').join('');
+ return '<svg viewBox="0 0 100 100" aria-hidden="true" class="sleeve" fill="'+ink+'"><rect width="100" height="100" fill="'+bg+'"/>'+(art||grooves)+'<path fill="#fff" d="M13 6l1.8 6L20 14l-5.2 1.7L13 21l-1.6-5.3L6 14l5.4-2zM88 64l1 5 5 1-5 1-1 6-1-6-5-1 5-1z"/></svg>';
+}
+
 const NEW_TRACKS = [
+  {id:'stop', title:'한 정거장 더', genre:'Dance pop', bpm:118, length:'3:54', cue:51, bin:'vocal'},
+  {id:'snow', title:'눈사람 모집 중', genre:'Carol pop', bpm:125, length:'2:26', cue:32, bin:'carol'},
+  {id:'ribbon', title:'리본을 풀지 마', genre:'Swing jazz', bpm:116, length:'3:11', cue:41, bin:'carol'},
+  {id:'stars', title:'우리 집은 별 다섯', genre:'Gospel pop', bpm:117, length:'2:46', cue:34, bin:'carol'},
+  {id:'laundry', title:'열두 시의 세탁소', genre:'Winter ballad', bpm:79, length:'2:58', cue:44, bin:'carol'},
+  {id:'santa', title:'산타는 야간 근무', genre:'Pop punk', bpm:150, length:'2:50', cue:35, bin:'carol'},
+  {id:'orange', title:'오렌지 신호등', genre:'City pop', bpm:116, length:'2:26', cue:32, bin:'vocal'},
+  {id:'sprint', title:'영 점 일 초', genre:'Indie rock', bpm:148, length:'2:42', cue:28, bin:'vocal'},
+  {id:'flight', title:'비행기 모드', genre:'Liquid DnB', bpm:175, length:'2:54', cue:35, bin:'vocal'},
+  {id:'rain', title:'반쪽짜리 우산', genre:'R&B', bpm:96, length:'3:06', cue:40, bin:'vocal'},
+  {id:'credits', title:'엔딩 크레딧 뒤에', genre:'Synth pop', bpm:135, length:'2:52', cue:35, bin:'vocal'},
+
   {id:'mirror', title:'Mirrorball', emoji:'🪩', genre:'Disco Funk', bpm:112, length:'1:22', cue:22},
   {id:'vector', title:'Night Vector', emoji:'🌃', genre:'Synthwave', bpm:135, length:'1:27', cue:28},
   {id:'comet', title:'Comet Rush', emoji:'☄️', genre:'Drum & Bass', bpm:176, length:'1:31', cue:35},
@@ -445,19 +478,35 @@ const ARCHIVE = [
   { id:'20', title:'Level Up',         emoji:'💎', genre:'Swagger',      bpm:108 },
 ];
 
+// [Easy, Normal, Hard, Expert] – no chart fetch until play.
+const noteCounts={"stop":[294,554,855,912],"snow":[188,303,496,549],"ribbon":[189,334,456,577],"stars":[139,375,602,624],"laundry":[137,329,449,545],"santa":[187,406,726,789],"orange":[178,370,516,597],"sprint":[193,393,768,784],"flight":[188,433,770,897],"rain":[168,423,473,522],"credits":[210,360,706,721],"mirror":[97,182,272,340],"vector":[100,209,359,396],"comet":[121,285,484,507],"01":[163,287,409,409],"02":[144,253,362,362],"03":[127,221,316,316],"04":[147,251,360,360],"05":[174,306,436,436],"06":[164,287,410,410],"07":[155,274,389,389],"08":[139,244,349,349],"09":[141,243,348,348],"10":[172,302,431,431],"11":[141,247,353,353],"12":[141,247,353,353],"13":[141,247,354,354],"14":[159,279,399,399],"15":[141,247,353,353],"16":[146,255,365,365],"17":[116,203,291,291],"18":[164,287,411,411],"19":[215,375,533,533],"20":[130,228,327,327]};
 let curLv = localStorage.getItem('rp_lv') || 'normal';
 if (!['easy','normal','hard','expert'].includes(curLv)) curLv = 'normal';
 const BEST_KEY = 'rp_best';
 function loadBest(){ try { return JSON.parse(localStorage.getItem(BEST_KEY))||{}; } catch(e){ return {}; } }
 function saveBest(b){ localStorage.setItem(BEST_KEY, JSON.stringify(b)); }
 
-let shelf='new', preview=null, choice=0;
+const bins={carol:NEW_TRACKS.filter(s=>s.bin==='carol'),vocal:NEW_TRACKS.filter(s=>s.bin==='vocal'),new:NEW_TRACKS.filter(s=>!s.bin),archive:ARCHIVE};
+const feature=document.getElementById('feature');
+function featureTrack(s,live=false){
+  feature.querySelector('.sleeve')?.remove();
+  feature.insertAdjacentHTML('beforeend',cover(s));
+  feature.style.backgroundColor={carol:'#134d43',vocal:'#573262',new:'#233e68',archive:'#663625'}[shelf];
+  feature.classList.toggle('live',live);
+  feature.style.setProperty('--played',0);
+  feature.setAttribute('aria-label',(live?t('stop'):t('preview'))+' · '+s.title);
+  feature.onclick=()=>document.getElementById('songList').children[bins[shelf].indexOf(s)]?.querySelector('.listen').click();
+  feature.querySelector('small').textContent=live?'NOW PLAYING  /  12s':({carol:'DECEMBER  /  01',vocal:'AFTER HOURS  /  02',new:'ARCADE  /  03',archive:'ORIGINALS  /  04'})[shelf];
+  feature.querySelector('strong').textContent=s.title;
+  feature.querySelector('span').textContent=s.genre+' · '+s.bpm+' BPM';
+}
+let shelf='carol', preview=null, choice=0;
 const statusLine=document.getElementById('songStatus');
 function stopPreview(){
   if(!preview)return;
   const {clip,button,label,timer}=preview;
   clearTimeout(timer);
-  preview=null;
+  const song=preview.song;preview=null;featureTrack(song);
   clip.pause();clip.removeAttribute('src');clip.load();
   button.textContent='▶';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',label);
 }
@@ -467,7 +516,8 @@ function previewSong(s,button){
   if(same)return;
   const src=s.length?s.id+'.mp3':'kpop-'+(Number(s.id)<=3?'test-':'')+s.id+'.mp3';
   const clip=new Audio(src+'?v=1'),cue=s.cue??24;
-  preview={clip,button,label:button.getAttribute('aria-label')};
+  featureTrack(s,true);
+  preview={song:s,clip,button,label:button.getAttribute('aria-label')};
   button.textContent='■';button.setAttribute('aria-pressed','true');
   button.setAttribute('aria-label',t('stop')+' · '+s.title);
   clip.currentTime=cue;
@@ -479,6 +529,7 @@ function previewSong(s,button){
   clip.ontimeupdate=()=>{
     if(preview?.clip!==clip)return;
     const left=cue+12-clip.currentTime;
+    feature.style.setProperty('--played',Math.min(1,Math.max(0,1-left/12)));
     if(left<=0)stopPreview();
     else if(left<1)clip.volume=.85*left;
   };
@@ -497,18 +548,19 @@ function renderSongs(){
   const best=loadBest(),list=document.getElementById('songList');
   for(const b of shelves){
     b.setAttribute('aria-pressed',String(b.dataset.shelf===shelf));
-    b.textContent=b.dataset.shelf==='new'?t('fresh')+' · '+NEW_TRACKS.length:t('archive')+' · '+ARCHIVE.length;
+    b.textContent=t(b.dataset.shelf==='new'?'fresh':b.dataset.shelf);
   }
   list.innerHTML='';
-  for(const s of shelf==='new'?NEW_TRACKS:ARCHIVE){
+  featureTrack(bins[shelf][0]);
+  for(const s of bins[shelf]){
     const div=document.createElement('div'), b=best[s.id]?.[curLv];
     div.className='song';
-    div.innerHTML=`<button class="playSong"><span class="emo">${s.emoji}</span>
+    div.innerHTML=`<button class="playSong">${cover(s)}
       <span class="info"><span class="name">${s.title}</span>
-      <span class="meta">${s.genre} · ${s.bpm} BPM${s.length?' · '+s.length:''}</span></span>
+      <span class="meta">${s.bpm} BPM · ${noteCounts[s.id][['easy','normal','hard','expert'].indexOf(curLv)]} ${({ko:'노트',en:'notes',ja:'ノーツ','zh-TW':'音符'})[lang]}</span></span>
       <span class="badge${b?'':' none'}"></span></button>
       <button class="listen" aria-pressed="false">▶</button>`;
-    div.querySelector('.badge').textContent=b?b.grade:'—';
+    div.querySelector('.badge').textContent=b?b.grade:(s.length||'');
     div.querySelector('.playSong').onclick=()=>pickSong(s);
     const btn=div.querySelector('.listen');
     btn.setAttribute('aria-label',t('preview')+' · '+s.title);
@@ -517,12 +569,12 @@ function renderSongs(){
   }
 }
 document.querySelectorAll('#diffs button').forEach(b=>{
-  b.classList.toggle('on', b.dataset.lv===curLv);
+  b.classList.toggle('on', b.dataset.lv===curLv);b.setAttribute('aria-pressed',String(b.dataset.lv===curLv));
   b.onclick = ()=>{
     curLv = b.dataset.lv;
     localStorage.setItem('rp_lv', curLv);
     document.querySelectorAll('#diffs button').forEach(x=>
-      x.classList.toggle('on', x===b));
+      {x.classList.toggle('on', x===b);x.setAttribute('aria-pressed',String(x===b));});
     renderSongs();
   };
 });
@@ -647,6 +699,9 @@ const KEYMAPS = {
 };
 let KEYS = KEYMAPS[4];
 
+const lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const timeline=document.getElementById('progress');
+let stageGradient=null;
 let chartLead=0; // The original 20 charts use a half-second lead-in. New charts use audio time.
 let chart=null, notes=[], audio=null, playing=false;
 let score=0, combo=0, maxCombo=0, counts={perfect:0,good:0,miss:0};
@@ -678,7 +733,7 @@ function resize(){
   const r=cv.parentElement.getBoundingClientRect();
   cv.width=W=r.width*DPR; cv.height=H=r.height*DPR;
   hitY=H*0.82;
-  feverGrad=null;
+  feverGrad=null;stageGradient=null;
 }
 window.addEventListener('resize',resize); resize();
 
@@ -686,14 +741,15 @@ function loadBgs(c){
   bgImgs=[]; bgIdx=0; bgPrev=0; bgFade=0; bgLast=0; curSec=-1;
   if(Array.isArray(c.bgs)) c.bgs.forEach((src,i)=>{
     const im=new Image(); im.src=src+'?v=1';
-    im.onload=()=>{ bgImgs[i]=im; }; // 순서 고정 (로드 완료 순서와 무관)
+    const batch=bgImgs;im.onload=()=>{ batch[i]=im; }; // 순서 고정 (로드 완료 순서와 무관)
   });
 }
 
 let lastLv='normal';
 function start(lv){
   if(!chart) return;
-  lastLv=lv;chartLead=chart.leadIn??0.5;
+  document.getElementById('trackName').textContent=curSong.title;
+  stageGradient=null;lastLv=lv;chartLead=chart.leadIn??0.5;
   // 라운드 상태 리셋 (로비/다시하기 재진입 대응)
   if(audio){ audio.onended=audio.onerror=null; audio.pause(); }
   score=0; combo=0; maxCombo=0; counts={perfect:0,good:0,miss:0};
@@ -703,7 +759,7 @@ function start(lv){
   document.getElementById('combo').textContent='';
   const expert=lv==='expert';
   LANES=expert?6:4; APPROACH=expert?settings.speed*0.8:settings.speed; KEYS=KEYMAPS[LANES];
-  laneHeld=new Array(LANES).fill(0);
+  pointerLane.clear();laneHeld=new Array(LANES).fill(0);
   const cut=expert?0:chart.levels[lv];
   notes=chart.notes.filter(n=>n.s>=cut).map(n=>({
     t:n.t+chartLead, lane:expert?(n.l6??n.lane):n.lane, d:n.d||0,
@@ -883,13 +939,22 @@ function drawBg(t){
   if(bgFade>0) draw(bgImgs[bgPrev],bgFade);
   // 노트 가독성용 다크 오버레이 — 비트에 맞춰 살짝 밝아짐
   const pulse=Math.max(0, 1-(t-lastBeatT)*5);
-  ctx.fillStyle=`rgba(8,8,22,${(0.62-pulse*0.07).toFixed(3)})`;
+  ctx.fillStyle=`rgba(8,8,22,${(0.76-pulse*0.04).toFixed(3)})`;
   ctx.fillRect(0,0,W,H);
 }
 
 // 판정선 아래 영역: 피아노=건반, 드럼=패드 (눌림 상태 반영)
 function drawSkinBottom(){
-  if(curSkin==='neon') return;
+  if(curSkin==='neon'){
+    const w=W/LANES;
+    for(let i=0;i<LANES;i++){
+      ctx.fillStyle=laneHeld[i]?LANE_COLORS[i]+'65':'#ffffff09';
+      ctx.fillRect(i*w+2*DPR,hitY+4*DPR,w-4*DPR,H-hitY);
+      ctx.fillStyle=LANE_COLORS[i];
+      ctx.fillRect(i*w+w*.31,hitY+14*DPR,w*.38,3*DPR);
+    }
+    return;
+  }
   const bh=H-hitY, lw=W/LANES, dp=devicePixelRatio;
   if(curSkin==='piano'){
     for(let i=0;i<LANES;i++){
@@ -926,15 +991,33 @@ function loop(){
   while(beatPtr<chart.beats.length && chart.beats[beatPtr]+chartLead<=t){
     lastBeatT=chart.beats[beatPtr]+chartLead; beatPtr++;
   }
+  timeline.style.transform='scaleX('+Math.max(0,Math.min(1,t/chart.duration))+')';
   const beatPulse=Math.max(0, 1-(t-lastBeatT)*5);
-  if(!bgImgs.length){ ctx.fillStyle='#0a0a1a'; ctx.fillRect(0,0,W,H); }
+  if(!bgImgs[bgIdx]){
+    if(!stageGradient){
+      stageGradient=ctx.createLinearGradient(0,0,0,H);
+      stageGradient.addColorStop(0,curSong.bin==='carol'?'#183d39':'#282043');
+      stageGradient.addColorStop(.62,'#0b1118');
+      stageGradient.addColorStop(1,'#101317');
+    }
+    ctx.fillStyle=stageGradient;ctx.fillRect(0,0,W,H);
+    if(curSong.bin==='carol'&&!lowMotion){
+      ctx.fillStyle='#fffae530';
+      for(let i=0;i<28;i++){
+        const x=((i*.618+Math.sin(i+t*.36)*.04+1)%1)*W;
+        const y=((i*.237+(t+4)*(.018+i%4*.004))%1)*H*.6;
+        ctx.fillRect(x,y,DPR*(i%2+1),DPR*(i%2+1));
+      }
+    }
+  }
   drawBg(Math.max(0,t));
   const lw=W/LANES;
   // 레인 (비트에 맞춰 미세 펄스)
-  const la=0.015+beatPulse*0.018;
+  const la=0.022+(lowMotion?0:beatPulse*0.018);
   for(let i=0;i<LANES;i++){
     ctx.fillStyle=`rgba(255,255,255,${(i%2? la*2:la).toFixed(3)})`;
     ctx.fillRect(i*lw,0,lw,H);
+    ctx.fillStyle='#ffffff1f';ctx.fillRect(i*lw,0,DPR,hitY);
   }
   // 탭 플래시
   const pn=performance.now();
@@ -971,7 +1054,7 @@ function loop(){
     ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
   }
   // 노트
-  const nh=14*DPR;
+  const nh=16*DPR;
   const yOf=tt=>hitY*(1-(tt-t)/APPROACH);
   while(nStart<notes.length){
     const n0=notes[nStart];
@@ -1083,8 +1166,9 @@ function finish(){
   const total=counts.perfect+counts.good+counts.miss;
   const acc=total? (counts.perfect+counts.good*0.6)/total*100:0;
   const grade=acc>=95?'S':acc>=85?'A':acc>=70?'B':acc>=50?'C':'D';
+  document.getElementById('rArt').innerHTML=curSong?cover(curSong):'';
   document.getElementById('rSong').textContent=
-    curSong? `${curSong.emoji} ${curSong.title} · ${lastLv.toUpperCase()}`:'';
+    curSong? `${curSong.title} · ${lastLv.toUpperCase()}`:'';
   document.getElementById('rGrade').textContent=grade+' · '+Math.round(acc)+'%';
   document.getElementById('rStats').innerHTML=
     `SCORE <b>${score}</b><br>PERFECT <b>${counts.perfect}</b> · GOOD <b>${counts.good}</b> · MISS <b>${counts.miss}</b><br>MAX COMBO <b>${maxCombo}</b>`;

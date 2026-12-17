@@ -33,3 +33,31 @@ for(const id of ids)test('assets and chart: '+id,()=>{
     assert.ok(end.every(t=>t>0));
   }
 });
+
+test('December shelves: distinct vocal releases, full songs, valid MP3 previews',()=>{
+  const vm=require('node:vm');
+  const tracks=vm.runInNewContext(html.slice(html.indexOf('const NEW_TRACKS'),html.indexOf('const ARCHIVE'))+';NEW_TRACKS',{},{timeout:1000});
+  assert.equal(tracks.filter(t=>t.bin==='carol').length,5);
+  assert.equal(tracks.filter(t=>t.bin==='vocal').length,6);
+  assert.equal(tracks.filter(t=>!t.bin).length,3);
+  for(const song of tracks){
+    const c=JSON.parse(fs.readFileSync(file('chart-'+song.id+'.json')));
+    assert.equal(Math.round(c.bpm),song.bpm,song.id);
+    assert.ok(song.cue>=0&&song.cue+12<c.duration);
+    if(!song.bin)continue;
+    assert.ok(c.duration>=120);
+    const [minutes,seconds]=song.length.split(':').map(Number);
+    assert.equal(minutes*60+seconds,Math.round(c.duration));
+    assert.ok(html.includes(song.id+':['),'missing sleeve '+song.id);
+  }
+  assert.ok(html.includes('if(ARCHIVE.every('),'original all-clear bonus stays tied to original collection');
+});
+
+test('shelf counters use the same thresholds as gameplay for every chart',()=>{
+  const counts=JSON.parse(html.match(/const noteCounts=(.*);/)[1]);
+  for (const id of ids){
+    const c=JSON.parse(fs.readFileSync(file('chart-'+id+'.json')));
+    const expected=['easy','normal','hard','expert'].map(l=>c.notes.filter(n=>n.s>=(l==='expert'?0:c.levels[l])).length);
+    assert.deepEqual(counts[id],expected,id);
+  }
+});
