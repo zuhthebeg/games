@@ -1,12 +1,12 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh115';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh115';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh115';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh115';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh115';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh115';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh115';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh115';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh116';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh116';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh116';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh116';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh116';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh116';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh116';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh116';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -45,6 +45,10 @@ export function selectTarget(players, monster, tick) {
   return best;
 }
 export const R_ARENA = 42;
+// Tech roll (2026-12-17): once a knocked-down hunter hits the ground (min s into the
+// knockdown), a dodge press rolls straight out instead of lying there until 1.15 s;
+// with no stick it rolls away from the monster. It costs a normal roll's stamina.
+export const TECH = Object.freeze({ min: .3 });
 const PI = Math.PI, TAU = PI * 2;
 const newPet = (id, pet) => ({ id, k: pet.kind, lv: pet.lv, x: null, z: null, yaw: 0, st: 'idle', t: 0, cd: 1, sk: 8, sk2: 30, n: 0, hc: 4, hit: 0 });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -601,7 +605,9 @@ export class Sim {
       }
       case 'drink': if (recovery) { p.state = 'idle'; p.drank = false; break; } if (p.t > .55 && !p.drank) { p.drank = true; p.healLeft += potionHeal(p.maxHp) * charmPotion(p); this.burst('heal', p.x, 1.2, p.z, 10, 2, .7, -2); } if (p.t >= 1.25) { p.state = 'idle'; p.drank = false; } break;
       case 'hit': p.x += p.kbx * dt; p.z += p.kbz * dt; p.kbx *= .9; p.kbz *= .9; if (p.t >= .42) p.state = 'idle'; break;
-      case 'down': p.x += p.kbx * dt; p.z += p.kbz * dt; p.kbx *= .92; p.kbz *= .92; if (p.t >= 1.15 * (p.charm === 'antler' ? CHARM.getUp : 1)) { p.state = 'idle'; p.inv = .7; } break;
+      case 'down': p.x += p.kbx * dt; p.z += p.kbz * dt; p.kbx *= .92; p.kbz *= .92;
+        if (p.t >= TECH.min && !this.over && p.st >= W.rollCost && this.take('roll')) { const m = this.m, away = m ? Math.atan2(p.x - m.x, p.z - m.z) : p.yaw; p.kbx = p.kbz = 0; this.startRoll(hasMv ? myaw : away, true); this.emit('tech', { playerId: p.id, x: p.x, z: p.z }); this.burst('dust', p.x, .3, p.z, 8, 3, .4, 1); break; }
+        if (p.t >= 1.15 * (p.charm === 'antler' ? CHARM.getUp : 1)) { p.state = 'idle'; p.inv = .7; } break;
       case 'stun': if (p.t >= 1.25) {p.state = 'idle';delete p.guardBroken;} break;
       case 'dead': if (!recovery && p.t >= 2.3 && !this.over && !p.out) { p.state = 'idle'; p.hp = p.maxHp; p.st = 100; p.potions = POTIONS; p.x = 0; p.z = -34; p.yaw = 0; p.inv = 2.5; this.emit('respawn', { playerId: p.id }); } break;
     }
@@ -634,9 +640,9 @@ export class Sim {
     this.emit('gather', { playerId: p.id, i, k }); this.sound('potion'); this.toast('gat_' + k, 'good');
   }
   advance(v) { const p = this.p; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; }
-  startRoll(yaw) {
+  startRoll(yaw, tech = false) {
     const p=this.p;
-    if(this.wt==='kt' && Math.hypot(p.input.moveX,p.input.moveZ)<=127*.15){
+    if(!tech && this.wt==='kt' && Math.hypot(p.input.moveX,p.input.moveZ)<=127*.15){
       this.clearCombo();delete p.just;delete p.counter;delete p.bPending;
       p.st-=this.W.rollCost*charmStamina(p)*spiritStamina(p,this.clock);p.stDelay=.85;
       p.state='guard';p.t=0;p.spin=p.moving=p.kbx=p.kbz=p.clv=0;

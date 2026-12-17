@@ -690,3 +690,6 @@ Object.assign(D['zh-TW'],{
  brk_head_ray:'藍幕消散',brk_arms_ray:'紅幕消散',brk_tail_ray:'絲尾切斷',
  n_i_hide:'琉璃魟珠膜',n_i_fang:'琉璃魟梳齒',n_i_horn:'藍色透鏡',n_i_blade:'紅色透鏡',n_i_tail:'琉璃魟絲穗',n_i_gem:'深海珍珠',tro_halo:'雙光冠'
 });
+
+// Tech roll (2026-12-17): a dodge press rolls out of a knockdown.
+Object.assign(D.ko, { tech: '낙법', tech_hint: '넘어졌을 때 회피를 누르면 낙법으로 바로 굴러 일어나요' }); Object.assign(D.en, { tech: 'Tech roll', tech_hint: 'Knocked down? Press dodge to roll straight back up' }); Object.assign(D['zh-TW'], { tech: '受身', tech_hint: '被擊倒時按迴避，可立刻翻滾起身' });
