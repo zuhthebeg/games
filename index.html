@@ -555,13 +555,18 @@
             const info = document.getElementById('hotInfo');
             const hotTab = currentFilter==='hot';
             const now = Date.now();
-            const hot = freshHot(hotSnapshot, now) ? hotSnapshot.hot : [];
-            info.hidden = !hotTab;
+            const fresh = freshHot(hotSnapshot, now);
+            const hot = fresh ? hotSnapshot.hot : [];
+            // Old snapshots contain only the top five. Unvisited games follow in registration order.
+            const order = fresh && Array.isArray(hotSnapshot.order) && hotSnapshot.order.length<=500 &&
+                hot.every((id,i)=>hotSnapshot.order[i]===id) ? hotSnapshot.order : hot;
+            const positions = new Map(order.map((id,i)=>[id,i]));
+            info.hidden = !hotTab && !(currentFilter==='all' && hot.length);
             info.textContent = tt('hotInfo');
-            const filtered = apps.map(app=>({...app,hotRank:hot.indexOf(getGameId(app.url)),isNew:app.registeredAt*1000<=now && now-app.registeredAt*1000<14*86400000}))
+            const filtered = apps.map(app=>({...app,hotRank:hot.indexOf(getGameId(app.url)),visitRank:positions.get(getGameId(app.url))??Infinity,isNew:app.registeredAt*1000<=now && now-app.registeredAt*1000<14*86400000}))
                 .filter(app => matchCategory(app, currentFilter)).sort((a,b)=>party
                     ? categories.tv.indexOf(getGameId(a.url))-categories.tv.indexOf(getGameId(b.url))
-                    : (currentFilter==='new'?0:((a.hotRank<0?999:a.hotRank)-(b.hotRank<0?999:b.hotRank))) || b.registeredAt-a.registeredAt);
+                    : (currentFilter==='new'?0:(a.visitRank-b.visitRank)) || b.registeredAt-a.registeredAt);
             empty.textContent=tt(hotTab?'hotEmpty':'empty');
 
             if (filtered.length === 0) {
@@ -578,7 +583,7 @@
                 return `
                 <a href="${txt.url || app.url}" class="card">
                     ${app.video ? `<video class="card-video" src="${app.video}" muted loop playsinline preload="none"></video>` : ''}
-                    ${[app.hotRank>=0?"HOT":"",app.isNew?"NEW":"",app.badge].filter(Boolean).map((b,j)=>`<span style="top:${8+j*23}px" class="card-badge badge-${b.toLowerCase()}">${b}</span>`).join('')}
+                    ${[app.hotRank>=0?"HOT":"",app.isNew?"NEW":"",app.badge].filter(Boolean).map((b,j)=>`<span style="top:${8+j*23}px" class="card-badge badge-${b.toLowerCase()}">${b==="HOT"?"HOT #"+(app.hotRank+1):b}</span>`).join('')}
                     <img class="card-icon" style="animation-delay:${delay}s" src="${app.icon}" alt="" loading="lazy" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>🎮</text></svg>'">
                     <div class="card-title">${txt.title}</div>
                     <div class="card-desc">${txt.desc}</div>
