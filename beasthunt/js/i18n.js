@@ -745,3 +745,7 @@ Object.assign(D['zh-TW'], { meal_title: '狩獵前用餐', meal_cost: '一餐 {n
 Object.assign(D.ko, { bd_roll: '바위를 굴렸다!', bd_hit: '바위에 깔려 넘어졌다!', bd_hint: '바위 뒤에 잠깐 서 있으면 밀어 굴려요. 몬스터를 길 위로 유인해요' });
 Object.assign(D.en, { bd_roll: 'Boulder rolling!', bd_hit: 'Flattened by the boulder!', bd_hint: 'Stand behind the boulder for a moment to roll it. Lure the monster into its path' });
 Object.assign(D['zh-TW'], { bd_roll: '巨石滾動了！', bd_hit: '被巨石壓倒了！', bd_hint: '在巨石後方站一會兒就能推動它，把魔物引到它的路線上' });
+// Mutant's ice coat (2026-12-18): it freezes itself over; break the coat and it topples.
+Object.assign(D.ko, { a_icecoat: '얼음 갑옷', coat_on: '뮤턴트가 얼음 갑옷을 둘렀다! 피해가 절반, 깨면 넘어져요', coat_brk: '얼음 갑옷을 깼다! 넘어짐', coat_off: '얼음 갑옷이 녹았다' });
+Object.assign(D.en, { a_icecoat: 'Ice coat', coat_on: 'The Mutant froze itself over! Half damage, break it to topple it', coat_brk: 'Ice coat shattered! Toppled', coat_off: 'The ice coat melted' });
+Object.assign(D['zh-TW'], { a_icecoat: '冰甲', coat_on: '變異體披上了冰甲！傷害減半，打碎就會倒地', coat_brk: '冰甲碎了！倒地', coat_off: '冰甲融化了' });
