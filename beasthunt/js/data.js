@@ -714,7 +714,11 @@ export function elemMult(mon, elem, tier = 1) {
 // grows. The weapon's rank sets the grade: low (1-5), high (6-10), top (11+). A monster weak to
 // the element builds it faster, a resisting one slower. Amounts are shares of the monster's
 // max HP so they scale with every monster and party size.
-export const ELEM_FX = Object.freeze({ thr: .14, grow: 1.4, gain: [1, 1.15, 1.3] });
+export const ELEM_FX = Object.freeze({ thr: .22, thunder: .27, grow: 1.6, gain: [1, 1.15, 1.3] });
+// The HUD and combat share the same rounded initial and repeat thresholds.
+export function elemThreshold(m,e){
+  return m.et?.[e] ?? Math.max(1,Math.round(m.maxHp*(e==='thunder'?ELEM_FX.thunder:ELEM_FX.thr)));
+}
 export const ELEM_EFFECT = Object.freeze({
   thunder: [{ para: 2.2 }, { para: 2.8 }, { para: 3.2, bolt: .045 }],
   poison: [{ dps: .003, dur: 12 }, { dps: .004, dur: 14 }, { dps: .0055, dur: 15, cloud: 1 }],
@@ -839,7 +843,7 @@ export function migrateMats(mats) {
 // failed try costs what it took but never the gear or its plus, and adds 5 points to the
 // next try's chance.
 export const PLUS_MAX = 10;
-// Per plus: weapon attack +3% and element build-up +6%; armor defense +6 and HP +8.
+// Per plus: weapon attack +3% and element build-up +4%; armor defense +6 and HP +8.
 // Element effects grow with the plus too (PLUS_FX), but the big one stays a rare hit:
 // - every proc does the weapon's own effect (rank grade, one grade up from +6, never top);
 // - each proc has a chance of the big effect instead (meteor, sky bolt, full freeze,
@@ -847,7 +851,7 @@ export const PLUS_MAX = 10;
 // - plus scales effect damage (+3%) and holds (+3%) per level; from +8 the big strikes come
 //   in twos, at +10 in threes (later strikes weaker);
 // - a big venom cloud also starts a death countdown (POISON_DOOM).
-export const PLUS = Object.freeze({ atk: .03, elem: .06, def: 6, hp: 8 });
+export const PLUS = Object.freeze({ atk: .03, elem: .04, def: 6, hp: 8 });
 export const PLUS_FX = Object.freeze({ step: 6, amp: .03, hold: .03, big: [.03, .06, .15], bigPer: .02, bigMax: .4, strikes: [[10, 3], [8, 2]], extra: .35 });
 // Venom doom: a big poison proc dooms the monster. It drops dead after doomTime seconds (at
 // most 10 minutes, shorter the stronger the poison) unless hunted first; a doom kill pays
@@ -863,7 +867,7 @@ export function plusCost(n, src, rank = ATK.length) {
   if (!(n >= 0 && n < PLUS_MAX) || !(rank >= 1 && rank <= ATK.length)) return null;
   const extra = Math.floor(n / 3), k = .1 + .9 * (rank - 1) / (ATK.length - 1);
   return { shards: Math.round((6000 + 2000 * n) * k / 100) * 100, stones: rank === ATK.length ? [1, 1, 2, 2, 3, 3, 4, 4, 5, 6][n] : 0,
-    mats: src ? { [src + '_hide']: 2 + extra, [src + '_fang']: 1 + extra } : {} };
+    mats: src ? { [src + '_hide']: 2 + extra, [src + '_fang']: 1 + extra } : rank===1 && n>0 ? {b_hide:1+extra} : {} };
 }
 // Chance of the next try after `fails` failed tries at this step.
 export function plusChance(n, fails = 0) { const r = PLUS_RATE[n] ?? 0; return r >= 1 ? 1 : Math.min(1, Math.round((r + (fails | 0) * PLUS_PITY) * 100) / 100); }

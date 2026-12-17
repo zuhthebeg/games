@@ -229,9 +229,9 @@ Object.assign(D.en, { dye: 'Scarf dye', dye_none: 'No scarf', dye_need: 'Needs {
 Object.assign(D['zh-TW'], { dye: '圍巾染色', dye_none: '不戴圍巾', dye_need: '需要 {n} 枚勳章', dye_next: '{n} 枚勳章解鎖{c}', dye_new: '新的圍巾顏色：{c}', dye_lance: '騎槍獵人目前還沒有圍巾。',
   dye_crimson: '緋紅', dye_navy: '深藍', dye_moss: '苔綠', dye_sand: '沙色', dye_snow: '雪白', dye_gold: '金色', dye_violet: '紫羅蘭', dye_sky: '天藍', dye_ember: '餘燼', dye_aurora: '極光' });
 // Material trade (2026-12-14).
-Object.assign(D.ko, { tr_btn: '모자란 재료 교환하고 만들기 ({n} 휘석)', tr_btn_up: '모자란 재료 교환하고 강화 ({n} 휘석)', tr_short: '휘석 {n} 부족', tr_lock: '{m}: 한 번 사냥한 몬스터의 재료만 교환할 수 있어요', tr_ready: '재료 교환하면 지금 가능 ({n} 휘석)' });
-Object.assign(D.en, { tr_btn: 'Trade for the missing materials and forge ({n} Luma)', tr_btn_up: 'Trade for the missing materials and upgrade ({n} Luma)', tr_short: '{n} Luma short', tr_lock: '{m}: only materials of monsters you have hunted can be traded', tr_ready: 'Ready now with a material trade ({n} Luma)' });
-Object.assign(D['zh-TW'], { tr_btn: '交換缺少的素材並鍛造（{n} 輝石）', tr_btn_up: '交換缺少的素材並強化（{n} 輝石）', tr_short: '輝石不足 {n}', tr_lock: '{m}：只能交換狩獵過的魔物素材', tr_ready: '交換素材後即可強化（{n} 輝石）' });
+Object.assign(D.ko, { tr_hunt: '무기 제작은 가죽이나 송곳니가 1개만 부족할 때 교환할 수 있어요.', tr_btn: '모자란 재료 교환하고 만들기 ({n} 휘석)', tr_btn_up: '모자란 재료 교환하고 강화 ({n} 휘석)', tr_short: '휘석 {n} 부족', tr_lock: '{m}: 한 번 사냥한 몬스터의 재료만 교환할 수 있어요', tr_ready: '재료 교환하면 지금 가능 ({n} 휘석)' });
+Object.assign(D.en, { tr_hunt: 'Weapon trade: only one missing hide or fang can be bought.', tr_btn: 'Trade for the missing materials and forge ({n} Luma)', tr_btn_up: 'Trade for the missing materials and upgrade ({n} Luma)', tr_short: '{n} Luma short', tr_lock: '{m}: only materials of monsters you have hunted can be traded', tr_ready: 'Ready now with a material trade ({n} Luma)' });
+Object.assign(D['zh-TW'], { tr_hunt: '鍛造武器時，僅可補買最後缺少的 1 張皮或 1 顆利牙。', tr_btn: '交換缺少的素材並鍛造（{n} 輝石）', tr_btn_up: '交換缺少的素材並強化（{n} 輝石）', tr_short: '輝石不足 {n}', tr_lock: '{m}：只能交換狩獵過的魔物素材', tr_ready: '交換素材後即可強化（{n} 輝石）' });
 // Daily bounties (2026-12-15).
 Object.assign(D.ko, { bty: '오늘의 의뢰', bty_fast: '{n}분 안에 사냥', bty_topple: '{n}번 넘어뜨리기', bty_weapon: '{w} 들고 사냥', bty_parts: '부위 {n}곳 파괴', bty_done: '완료', bty_paid: '의뢰 완료' });
 Object.assign(D.en, { bty: 'Daily bounty', bty_fast: 'Hunt within {n} min', bty_topple: 'Topple it {n} times', bty_weapon: 'Hunt with the {w}', bty_parts: 'Break {n} parts', bty_done: 'Done', bty_paid: 'Bounty done' });

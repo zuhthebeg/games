@@ -1,24 +1,24 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261217bh114';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261217bh114';
+import {storyRows, dailyRows} from './quest-board.js?v=20261217bh115';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261217bh115';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261217bh114';
+import { Coop } from './net/coop.js?v=20261217bh115';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261217bh114';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261217bh115';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261217bh114';
-import { tradeQuote, buyQuote } from './trade.js?v=20261217bh114';
-import { matSources } from './mat-source.js?v=20261217bh114';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261217bh114';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261217bh114';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261217bh114';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261217bh114';
-import { attachHuntDebug } from './hunt-debug.js?v=20261217bh114';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh114';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261217bh114';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261217bh115';
+import { tradeQuote, buyQuote } from './trade.js?v=20261217bh115';
+import { matSources } from './mat-source.js?v=20261217bh115';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261217bh115';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261217bh115';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261217bh115';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261217bh115';
+import { attachHuntDebug } from './hunt-debug.js?v=20261217bh115';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh115';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261217bh115';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -185,7 +185,8 @@ function shortOf(n) {
 // Trade offer under a cost the hunter can't pay yet: buy the missing materials, then forge.
 function tradeOffer(mats, shards, attr, key = 'tr_btn') {
   if (shards == null) return '';
-  const q = tradeQuote(mats, save.mats, save.clears); if (!q.items.length && !q.locked.length) return '';
+  const q = tradeQuote(mats, save.mats, save.clears, key==='tr_btn'?'weapon':'armor'); if (!q.items.length && !q.locked.length) return '';
+  if (q.hunt) return `<div class="trd lk">${t('tr_hunt')}</div>`;
   if (!q.ok) return `<div class="trd lk">${t('tr_lock').replace('{m}', q.locked.map(matName).join(', '))}</div>`;
   const all = q.total + shards, can = save.shards >= all;
   return `<div class="trd"><button ${attr} ${can ? '' : 'disabled'} title="${q.items.map((x) => `${matName(x.k)} ×${x.n}: ${x.price}`).join(' · ')}">${t(key).replace('{n}', q.total.toLocaleString())}</button>`
@@ -231,7 +232,7 @@ function nextWeapon(k) {
   const opts = nodesAt(top + 1).filter((n) => canForgeFrom(own, n.id)), ready = opts.filter(payable);
   if (ready.length) return { name, ready: true, text: t('r_ready') + ' → ' + ready.map((n) => EL_ICON[n.elem] + ' ' + nodeName(n.id, k)).join(', ') };
   const gap = (n) => need(n.mats).reduce((a, x) => a + Math.max(0, x.n - x.have), 0) + Math.max(0, n.shards - save.shards) / 1000;
-  const best = opts.sort((a, b) => gap(a) - gap(b))[0], tq = tradeQuote(best.mats, save.mats, save.clears);
+  const best = opts.sort((a, b) => gap(a) - gap(b))[0], tq = tradeQuote(best.mats, save.mats, save.clears, 'weapon');
   if (tq.ok && save.shards >= tq.total + best.shards) return { name, ready: true, text: `${EL_ICON[best.elem]} ${nodeName(best.id, k)}: ${t('tr_ready').replace('{n}', tq.total.toLocaleString())}` };
   return { name, ready: false, text: `${EL_ICON[best.elem]} ${nodeName(best.id, k)}: ${shortOf(best).join(', ')} ${t('r_short')}` };
 }
@@ -660,7 +661,7 @@ $('hub').addEventListener('click', (e) => {
   else if (b.dataset.equip || b.dataset.forge || b.dataset.tradenode) {
     const k = forgeKind && WTYPES[forgeKind] ? forgeKind : save.weapon, id = b.dataset.equip || b.dataset.forge || b.dataset.tradenode, n = FORGE[id];
     if (!n || !WTYPES[k]) return;
-    if (b.dataset.tradenode) { if (!canForgeFrom(save.wo[k], id) || !buyQuote(save, tradeQuote(n.mats, save.mats, save.clears), n.shards)) return; sfx('ui'); }
+    if (b.dataset.tradenode) { if (!canForgeFrom(save.wo[k], id) || !buyQuote(save, tradeQuote(n.mats, save.mats, save.clears, 'weapon'), n.shards)) return; sfx('ui'); }
     if (b.dataset.forge || b.dataset.tradenode) {
       if (!canForgeFrom(save.wo[k], id) || !payable(n)) return;
       save.shards -= n.shards; for (const [m, c] of Object.entries(n.mats)) save.mats[m] -= c;

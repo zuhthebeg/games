@@ -1,40 +1,40 @@
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261217bh114';
-import { ComboHUD } from './combo-hud.js?v=20261217bh114';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261217bh115';
+import { ComboHUD } from './combo-hud.js?v=20261217bh115';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261217bh114';
+import {buildMonsterActor} from './monster-actor.js?v=20261217bh115';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261217bh114';
-import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, ELEM_FX, ELEM_COL, plusGrade, ELITE } from 'bh/data';
+import { VERSION } from './net/protocol.js?v=20261217bh115';
+import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, elemThreshold, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261217bh114';
+import { Sim, R_ARENA, BLIZZARD } from './sim.js?v=20261217bh115';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261217bh114';
-import { hammerSwingAt } from './hammer-timing.js?v=20261217bh114';
-import { lanceTipPair } from './lance-motion.js?v=20261217bh114';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261217bh115';
+import { hammerSwingAt } from './hammer-timing.js?v=20261217bh115';
+import { lanceTipPair } from './lance-motion.js?v=20261217bh115';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261217bh114';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261217bh114';
+import { GSSoundView } from './gs-sound.js?v=20261217bh115';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261217bh115';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261217bh114';
-import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261217bh114';
-import { redTop } from './recover.js?v=20261217bh114';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261217bh115';
+import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261217bh115';
+import { redTop } from './recover.js?v=20261217bh115';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261217bh114';
-import { pickWeather, applyWeather } from './weather.js?v=20261217bh114';
-import { wornDye } from './dye.js?v=20261217bh114';
-import { wornTrophy } from './trophy.js?v=20261217bh114';
-import { PetSoundView } from './pet-sound.js?v=20261217bh114';
-import { PetView } from './pet-view.js?v=20261217bh114';
-import { PillarView } from './pillar-view.js?v=20261217bh114';
-import { pillarSpots } from './pillars.js?v=20261217bh114';
-import { GatherView } from './gather-view.js?v=20261217bh114';
-import { gatherSpots, gatherWait } from './gather.js?v=20261217bh114';
-import { VentView } from './vent-view.js?v=20261217bh114';
-import { ventSpots, ventRest } from './vents.js?v=20261217bh114';
-import { MiniMap, mapMarks } from './minimap.js?v=20261217bh114';
+import { ElemFx } from './elem-fx.js?v=20261217bh115';
+import { pickWeather, applyWeather } from './weather.js?v=20261217bh115';
+import { wornDye } from './dye.js?v=20261217bh115';
+import { wornTrophy } from './trophy.js?v=20261217bh115';
+import { PetSoundView } from './pet-sound.js?v=20261217bh115';
+import { PetView } from './pet-view.js?v=20261217bh115';
+import { PillarView } from './pillar-view.js?v=20261217bh115';
+import { pillarSpots } from './pillars.js?v=20261217bh115';
+import { GatherView } from './gather-view.js?v=20261217bh115';
+import { gatherSpots, gatherWait } from './gather.js?v=20261217bh115';
+import { VentView } from './vent-view.js?v=20261217bh115';
+import { ventSpots, ventRest } from './vents.js?v=20261217bh115';
+import { MiniMap, mapMarks } from './minimap.js?v=20261217bh115';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -990,7 +990,7 @@ export class Hunt {
     if (e.doom) { const dl = m.state === 'dead' ? null : this.sim.doomLeft?.(); e.doom.hidden = dl == null; if (dl != null) { e.doom.textContent = '☠ ' + Math.floor(dl / 60) + ':' + String(Math.floor(dl % 60)).padStart(2, '0'); e.doom.classList.toggle('near', dl < 30); } }
     // Element build-up toward the next proc (the guest's copy of the monster has none).
     if (e.elb) { const el = p.elem, on = !!ELEM_EFFECT[el] && this.sim.network?.role !== 'owner' && m.state !== 'dead';
-      e.elb.hidden = !on; if (on) { const thr = m.et?.[el] ?? m.maxHp * ELEM_FX.thr, k = clamp((m.eb?.[el] || 0) / thr, 0, 1);
+      e.elb.hidden = !on; if (on) { const thr = elemThreshold(m,el), k = clamp((m.eb?.[el] || 0) / thr, 0, 1);
         e.elFill.style.width = (k * 100) + '%'; if (e.elb.dataset.el !== el) { e.elb.dataset.el = el; e.elIco.textContent = EL_GLYPH[el]; e.elb.style.setProperty('--elc', '#' + ELEM_COL[el].toString(16).padStart(6, '0')); } e.elb.classList.toggle('full', k > .85); } }
     const ch = p.state === 'charge'; e.charge.hidden = !ch; if (ch) { const sa = this.W.heavy.spinAt, spinning = sa && p.t >= sa, fr = spinning ? clamp((p.t - sa) / this.W.bat.spinFull, 0, 1) : clamp(p.t / (this.W.dance?.charge||this.W.heavy.charge), 0, 1); e.chargeFill.style.width = fr * 100 + '%'; e.chargeFill.className = spinning ? 'lv3' : 'lv' + Math.floor(fr * 3 + .001); }
   }

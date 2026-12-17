@@ -54,3 +54,17 @@ test('the forge offers the trade on weapons and armour', () => {
   const i18n = fs.readFileSync(new URL('../js/i18n.js', import.meta.url), 'utf8');
   for (const k of ['tr_btn', 'tr_btn_up', 'tr_short', 'tr_lock', 'tr_ready']) assert.equal(i18n.match(new RegExp(k + ':', 'g')).length, 3, k);
 });
+
+test('weapon trades fill one common unit, never rare parts or an empty pack',()=>{
+ const clears=Object.fromEntries(QUESTS.map(q=>[q.id,{n:1}]));
+ for(const n of Object.values(FORGE).filter(n=>n.rank>1)){
+  const empty=T.tradeQuote(n.mats,{},clears,'weapon');
+  assert.equal(empty.ok,false,n.id);
+  const save={mats:{},shards:10000000};assert.equal(T.buyQuote(save,empty),false);assert.equal(save.shards,10000000);
+  for(const [k,v] of Object.entries(n.mats)){
+   const q=T.tradeQuote(n.mats,{...n.mats,[k]:v-1},clears,'weapon');
+   assert.equal(q.ok,/_(hide|fang)$/.test(k),k);
+   if(v>1)assert.equal(T.tradeQuote(n.mats,{...n.mats,[k]:v-2},clears,'weapon').ok,false);
+  }
+ }
+});

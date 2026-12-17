@@ -1,12 +1,12 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh114';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh114';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh114';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh114';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh114';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh114';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh114';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh114';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh115';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh115';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh115';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh115';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261217bh115';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh115';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh115';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh115';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -932,16 +932,25 @@ export class Sim {
   // ---------- element status (2026-12-14) ----------
   // Part-break boost while crystal resonance is on the monster.
   cryBoost() { const c = this.m.cry; return c && c.end > this.clock ? c.f : 1; }
+  // Shared gauge for hunters and companions. No banking a second disable
+  // while the monster cannot move. Damage itself is never capped here.
+  buildStatus(e,dmg,g,gain){
+    const m=this.m;
+    if((m.hold==='para'||m.hold==='freeze') && (e==='thunder'||e==='ice'))return false;
+    const threshold=elemThreshold(m,e);
+    const amount=dmg*elemGain(this.q.mon,e)*ELEM_FX.gain[g-1]*gain;
+    m.eb??={};m.et??={};
+    m.eb[e]=(m.eb[e]||0)+Math.min(amount,threshold*(e==='thunder' ? .25 : .4));
+    if(m.eb[e]<threshold)return false;
+    m.eb[e]=0;m.et[e]=Math.round(threshold*ELEM_FX.grow);
+    return true;
+  }
   // Every element hit builds that element; past the threshold the effect goes off.
   elemBuild(p, dmg) {
     const e = p?.elem; if (!e || e === 'none' || e === 'raw') return;
     // Everyday grade from rank (+1 from plus 6); the big top-grade effect is a roll per proc.
     const m = this.m, P = p.plus | 0, g = plusGrade(p.tier, P); if (!ELEM_EFFECT[e] || m.state === 'dead') return;
-    m.eb ??= {}; m.et ??= {};
-    const thr = m.et[e] ?? Math.round(m.maxHp * ELEM_FX.thr);
-    m.eb[e] = (m.eb[e] || 0) + dmg * elemGain(this.q.mon, e) * ELEM_FX.gain[g - 1] * (P ? 1 + PLUS.elem * P : 1);
-    if (m.eb[e] < thr) return;
-    m.eb[e] = 0; m.et[e] = Math.round(thr * ELEM_FX.grow);
+    if(!this.buildStatus(e,dmg,g,1 + PLUS.elem * P))return;
     const big = this.random() < bigChance(p.tier, P), G = big ? 3 : g;
     this.elemProc(p, e, G, ELEM_EFFECT[e][G - 1]);
   }
@@ -1102,11 +1111,7 @@ export class Sim {
   petElem(q, e, dmg) {
     const m = this.m; if (!e || !ELEM_EFFECT[e] || m.state === 'dead') return;
     const g = q.lv >= 5 ? 2 : 1, gain = PETS[q.k].role === 'atk' ? 2 : 1;
-    m.eb ??= {}; m.et ??= {};
-    const thr = m.et[e] ?? Math.round(m.maxHp * ELEM_FX.thr);
-    m.eb[e] = (m.eb[e] || 0) + dmg * elemGain(this.q.mon, e) * ELEM_FX.gain[g - 1] * gain;
-    if (m.eb[e] < thr) return;
-    m.eb[e] = 0; m.et[e] = Math.round(thr * ELEM_FX.grow);
+    if(!this.buildStatus(e,dmg,g,gain))return;
     this.elemProc({ id: q.id, plus: 0 }, e, g, ELEM_EFFECT[e][g - 1]);
   }
   // Now and then (one roll every few seconds) the beast picks a pet near it instead.

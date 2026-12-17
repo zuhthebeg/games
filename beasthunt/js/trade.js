@@ -24,11 +24,16 @@ export function matTradable(k, clears) {
   return !!matPrice(k) && QUESTS.some((q) => q.mon === mon && clears?.[q.id]?.n > 0);
 }
 // What buying the shortfall of `mats` would cost. ok: every missing material can be traded.
-export function tradeQuote(mats, have, clears) {
+export function tradeQuote(mats, have, clears, purpose='armor') {
   const items = [], locked = [];
   for (const [k, n] of Object.entries(mats)) {
     const miss = n - (have[k] || 0); if (miss <= 0) continue;
     if (matTradable(k, clears)) items.push({ k, n: miss, price: matPrice(k) * miss }); else locked.push(k);
+  }
+  // A weapon trade is a last-item top-up, not a replacement for hunting.
+  if(purpose==='weapon' && !locked.length && items.length &&
+     (items.length!==1 || items[0].n!==1 || !/_(hide|fang)$/.test(items[0].k))){
+    return {items,locked,total:0,ok:false,hunt:true};
   }
   return { items, locked, total: items.reduce((a, x) => a + x.price, 0), ok: items.length > 0 && !locked.length };
 }
