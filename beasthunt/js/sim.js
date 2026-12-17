@@ -1,11 +1,11 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh101';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh101';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh101';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh101';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh101';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh101';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh101';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261217bh102';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261217bh102';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261217bh102';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261217bh102';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261217bh102';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261217bh102';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261217bh102';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -138,11 +138,14 @@ export const MA = {
   // and the tail drills into the sand to open a whirlpool that drags hunters to its centre.
   sting: { w: .85, a: .3, r: .9, min: 0, max: 10, ang: .9, dmg: 30, heavy: 1 },
   whirl: { w: 1.0, a: .4, r: 1.0, min: 0, max: 26, ang: 9, dmg: 28, heavy: 1 },
+  // Crystal Reaper (2026-12-17): both scythes slam down and crystal spikes run out along three
+  // lines in a fan (five when enraged, one once the scythes are broken). Stand between lines.
+  reap: { w: 1.05, a: .6, r: 1.0, min: 0, max: 18, ang: 1.2, dmg: 24, heavy: 1 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, whirl: 0, roots: 2, bloom: 0 };
-const NEW_ATK = new Set(['chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, whirl: 0, roots: 2, bloom: 0, reap: 2 };
+const NEW_ATK = new Set(['reap', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -189,6 +192,9 @@ export const BLOOM = { n: 8, broken: 6, R: 5.8, R2: 10.2, r: 2.0, d: .75, gap2: 
 // for `life` s that deals `tick` of the strike every .6 s. The whirlpool pulls hunters within
 // `pr` m toward its centre at `pull` m/s for `d` s, then bursts within `r` m of the centre;
 // in phase 2 a second one opens `gap2` s later (on another hunter, or `side` m to the side).
+// Crystal Reaper's reap: `lines` spike lines (`lines2` enraged, 1 with broken scythes) spread
+// `spread` rad apart, `spikes` spikes `gap` m apart from `lead` m ahead, each `step` s after the last.
+export const REAP = { lines: 3, lines2: 5, spread: .42, spikes: 5, gap: 2.6, lead: 2.2, r: 1.3, delay: .2, step: .09, slam: 2.6 };
 export const STING = { reach: 8.5, reach2: 10, broken: 6, w: 1.1, pool: 2.6, life: 4.5, tick: .25 };
 export const WHIRL = { pr: 5.5, pull: 3.2, d: 1.6, r: 2.4, gap2: .6, side: 7 };
 export const CAGE = { n: 10, R: 4.2, pr: 1.4, gap: 2, rise: .15, life: 1.9, boom: 1.6, max: 3 };
@@ -1165,6 +1171,7 @@ export class Sim {
     for (const [k, w] of c) { r -= w; if (r <= 0) { this.startMonAtk(k); return true; } }
     this.startMonAtk(c[0][0]); return true;
   }
+  reapLines() { const m = this.m; return m.broke.arms ? 1 : m.enr ? REAP.lines2 : REAP.lines; }
   startMonAtk(k) { const m = this.m; m.state = 'atk'; m.t = 0; m.ak = k; m.atk = MA[k]; m.last = k; m.flag = 0; m.hitP = false; m.hitPlayers = {}; m.fired = 0; m.tick = 0; m.spin = 0;
     const pf = m.petFocus && this.pets?.find(q => q.id === m.petFocus && q.st !== 'down');
     if (pf) m.petAt = { x: pf.x, z: pf.z };
@@ -1353,6 +1360,7 @@ export class Sim {
     else if (k === 'chain') { if (wk < CHAIN.lock || !m.chain) m.chain = this.chainPath(p); }
     else if (k === 'trunk') this.showTele('rect', hx, hz, m.yaw, TRUNK.w * 2, TRUNK.reach * s, wk);
     else if (k === 'stampede') this.showTele('rect', hx, hz, m.yaw, STAMPEDE.r * 2, STAMPEDE.gap * STAMPEDE.spikes + 2, wk * .7);
+    else if (k === 'reap') this.showTele('breath', hx, hz, m.yaw, REAP.lead + REAP.gap * REAP.spikes, REAP.lead + REAP.gap * REAP.spikes, wk);
     else if (k === 'blizzard') this.showTele('circle', m.x, m.z, 0, BLIZZARD.burst * s, BLIZZARD.burst * s, wk);
     else if (k === 'fan') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('breath', hx, hz, m.yaw, FAN.len, FAN.len, wk); }
     else if (k === 'geyser') this.showTele('circle', m.x, m.z, 0, GEYSER.r0 * s, GEYSER.r0 * s, wk);
@@ -1600,6 +1608,16 @@ export class Sim {
         m.ryaw += Math.max(-ROOTS.turn, Math.min(ROOTS.turn, d)); m.rx += Math.sin(m.ryaw) * ROOTS.gap; m.rz += Math.cos(m.ryaw) * ROOTS.gap;
         this.zone({ k: 'spike', x: m.rx, z: m.rz, r: ROOTS.r * s, d: ROOTS.lead, dmg: A.dmg, heavy: false, root: ROOTS.hold, fx: 'poison', c: 0x7bd34a, sc: 0x6b4a2a, se: 0x2f6a10 });
         if (m.fired % 2) this.sound('stomp');
+      }
+    }
+    else if (k === 'reap') {
+      if (!m.fired) { m.fired = 1; this.hideTele();
+        const [fx, fz] = this.mPt(0, dm.headZ * .8), n = this.reapLines();
+        this.hurtPlayers(q => Math.hypot(q.x - fx, q.z - fz) < REAP.slam * s, A.dmg, fx, fz, true);
+        for (let l = 0; l < n; l++) { const a = m.yaw + (l - (n - 1) / 2) * REAP.spread, sn = Math.sin(a), cs = Math.cos(a);
+          for (let j = 0; j < REAP.spikes; j++) { const d = REAP.lead + j * REAP.gap;
+            this.zone({ k: 'spike', x: fx + sn * d, z: fz + cs * d, r: REAP.r, d: REAP.delay + j * REAP.step, dmg: A.dmg * .8, heavy: true, fx: 'crystal', c: 0xc79bff, sc: 0xd6b8ff, se: 0x5a2aa0 }); } }
+        this.burst('crystal', fx, .3, fz, 24, 8, .6); this.sound('stomp'); this.emit('shake', { amount: .8 });
       }
     }
     else if (k === 'stampede') {

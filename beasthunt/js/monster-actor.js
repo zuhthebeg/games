@@ -1,12 +1,12 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261217bh101';
-import {attachHeadCrest} from './monster-break.js?v=20261217bh101';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261217bh101';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261217bh102';
+import {attachHeadCrest} from './monster-break.js?v=20261217bh102';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261217bh102';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261217bh101';
-import {deathPace} from './death-pace.js?v=20261217bh101';
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261217bh102';
+import {deathPace} from './death-pace.js?v=20261217bh102';
 export const MONSTER_ACTORS=Object.freeze({boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
 const GLB_V={BellHare:'20261217be1',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
@@ -21,7 +21,7 @@ export function loadMonsterActor(id){
   cache.set(name,task);
  }return cache.get(name);
 }
-const ATTACK={bite:'swipe',stomp:'smash',sweep:'spin',charge:'rush',leap:'leap',spit:'cast',fireball:'cast',breath:'cast'};
+const ATTACK={reap:'smash',bite:'swipe',stomp:'smash',sweep:'spin',charge:'rush',leap:'leap',spit:'cast',fireball:'cast',breath:'cast'};
 export function buildMonsterActor(id,height){
  const root=new THREE.Group(),name=MONSTER_ACTORS[id];let disposed=false;
  const actor={root,status:'loading',motion:null};

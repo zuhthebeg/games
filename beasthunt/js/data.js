@@ -238,7 +238,7 @@ MONSTERS.reaper = {
   dims: { h: 2.0, bw: .75, bh: 1.4, hz: 1.0, headZ: 2.03, tailLen: 2.6, tailN: 2, tailW: .4, legX: .6, legZ: 0, armX: 1.05, armZ: 1.7, projectileY: 2.9, legCoords: [[1, 0], [-1, 0]] },
   parts: { head: 1.35, body: .9, legs: .85, arms: 1.0, tail: 1.2 },
   brk: { head: 520, arms: 460, tail: 420, legs: 580 },
-  atks: { bite: 3, stomp: 2.2, sweep: 2.2, leap: 1.8, spit: 2.4, charge: 1.4 },
+  atks: { bite: 3, stomp: 2.2, sweep: 2.2, leap: 1.8, spit: 2.4, charge: 1.4, reap: 2.6 },
   // Quest-brief names for this anatomy (i18n keys a_<name>); the sim keys stay generic.
   atkLabel: { bite: 'swipe_scythe', stomp: 'stomp_scythe', sweep: 'sweep_tail', spit: 'spit_crystal' },
 };
