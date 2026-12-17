@@ -135,3 +135,18 @@ test('face video requires explicit consent before processing any photo',()=>{
     assert.throws(()=>faceClip(value),/Face consent required/);
   }
 });
+
+import {families,variants,breedPick,familyOf} from '../js/profiles.mjs';
+test('breed gallery extends the 38 matches without duplicate candidates',()=>{
+  const ids=[...animals,...variants].map(a=>a.id).sort();
+  assert.equal(new Set(ids).size,42);
+  assert.deepEqual(Object.keys(profiles).sort(),ids);
+  for(const [family,forms] of Object.entries(families)){
+    for(const id of forms)assert.equal(familyOf(id),family);
+    assert(forms.slice(1).includes(breedPick(family,run().axes)));
+  }
+  for(const a of variants){
+    assert(anchorBoxes(a.boxes,a.id).flat().every(n=>n>0&&n<1));
+    assert(!run(sample,true).ranked.some(r=>r.a.id===a.id));
+  }
+});

@@ -1,5 +1,5 @@
 // Textured frontal reliefs, not full 360-degree animal meshes.
-import {profiles} from './profiles.mjs?v=1';
+import {profiles} from './profiles.mjs?v=2';
 import * as T from '/beasthunt/vendor/three.module.min.js';
 const smooth=T.MathUtils.smoothstep;
 let renderer;
@@ -12,7 +12,7 @@ export async function stage(id,ax) {
   const tex=await new T.TextureLoader().loadAsync('/animalface/img/'+b.file+'.webp');
   tex.colorSpace=T.SRGBColorSpace;
   const bill=['duck','crane','penguin','owl','jujak','chick'].includes(id);
-  const width=bill?(id==='duck'?.34:.15):['bulldog','dino','pig','snake'].includes(id)?.39:.285;
+  const width=bill?(id==='duck'?.34:.15):['persian','bulldog','dino','pig','snake'].includes(id)?.39:.285;
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.23,1.23,1.23,-1.23,.1,10);
   camera.position.z=5;
   const geo=new T.PlaneGeometry(2,2,108,100), pos=geo.attributes.position,uv=geo.attributes.uv;
@@ -35,9 +35,9 @@ export async function stage(id,ax) {
     return [X,Y,Z,ear,eye,dy];
   }
   for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i)*(b.rows>1?1:(dog?1.065:.925)),y=-pos.getY(i);
+    const x=pos.getX(i)*(b.cols!==3?1:(dog?1.065:.925)),y=-pos.getY(i);
     basis.set(shape(x,y),6*i);
-    const inset=b.rows>1?.493:.5;
+    const inset=b.cols!==3?.493:.5;
     uv.setXY(i,(b.col+.5+x*inset)/b.cols,1-(b.line+.5+y*inset)/b.rows);
   }
   const anchors=[[l,e],[r,e],b.mouth.map(n=>n/362-1),[nx,ny]].map(([x,y])=>

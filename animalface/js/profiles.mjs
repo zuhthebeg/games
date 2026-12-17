@@ -55,3 +55,40 @@ sheets.forEach((sheet,i)=>sheet.forEach((row,j)=>{
   profiles[id]={file:i?'faces-'+i:'fur-atlas',cols,rows,col,line,
     eyes:[u(l),u(r),v(y)],nose:[u(x),v(n)],mouth:[u(x),v(m)],reach,ear};
 }));
+
+// Individual 627px sprites. Derive both the relief and the live mask boxes
+// from the same anchors, without adding duplicate votes to the 38-way ranking.
+export const families={
+  cat:['cat','persian','koshort'],
+  dog:['dog','chihuahua','shihtzu','bulldog'],
+  fox:['fox','fennec','arcticfox']
+};
+export const variants=[];
+for(const [id,l,r,y,x,n,m,depth,ear,w,h] of [
+  ['persian',238,430,297,337,322,382,.11,.17,90,74],
+  ['koshort',220,416,328,320,450,503,.21,.3,94,66],
+  ['chihuahua',206,443,364,328,437,510,.22,.41,96,82],
+  ['arcticfox',224,414,324,319,519,557,.37,.24,74,42]
+]){
+  const unit=v=>v*724/627;
+  profiles[id]={file:id,cols:1,rows:1,col:0,line:0,eyes:[l,r,y].map(unit),
+    nose:[x,n].map(unit),mouth:[x,m].map(unit),reach:depth,ear};
+  const box=(cx,cy,width,height)=>[cx-width/2,cy-height/2,width,height].map(v=>v/627);
+  variants.push({id,boxes:{eyeL:box(l,y,w,h),eyeR:box(r,y,w,h),mouth:box(x,m,122,48)}});
+}
+export const familyOf=id=>Object.keys(families).find(k=>families[k].includes(id));
+// Playful suggestions use the same 0–1 scales as the part comparison.
+const traits={
+  persian:{eyeSize:.8,faceLength:.21,jawSharp:.22},koshort:{eyeSlant:.68,faceLength:.6,jawSharp:.72},
+  chihuahua:{eyeSize:.94,eyeGap:.72,jawSharp:.78,noseWidth:.3},
+  shihtzu:{eyeSize:.73,eyeGap:.35,faceLength:.32,noseWidth:.44},
+  bulldog:{noseWidth:.9,jawSharp:.15,faceLength:.23,lipThick:.8},
+  fennec:{eyeSize:.76,noseWidth:.22,jawSharp:.84},arcticfox:{eyeSize:.31,eyeSlant:.68,jawSharp:.54}
+};
+export function breedPick(family,axes){
+  const distance=id=>{
+    const entries=Object.entries(traits[id]);
+    return entries.reduce((s,[key,target])=>s+(axes[key]-target)**2,0)/entries.length;
+  };
+  return families[family].slice(1).reduce((a,b)=>distance(a)<=distance(b)?a:b);
+}

@@ -36,7 +36,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 "operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
 "inLanguage":["ko","en","ja","zh-Hant"],"isAccessibleForFree":true}
 </script>
-<script src="/animalface/js/i18n.js?v=17"></script>
+<script src="/animalface/js/i18n.js?v=18"></script>
 <script>
   // 바 이름은 페이지 언어를 따라간다. shared-wallet은 gameName 옵션을 읽는다(?v= 새 버전 필요).
   window.SharedWalletConfig = window.SharedWalletConfig || {
@@ -138,6 +138,11 @@ h1{font-size:1.5rem;font-weight:900;letter-spacing:-.03em;line-height:1.25;paddi
 #pickMask button{font:inherit;font-weight:800;font-size:.75rem;min-height:44px;border-radius:12px;
  color:var(--ink);background:#f6eddc;border:1px solid var(--line);padding:5px 2px;cursor:pointer;overflow-wrap:anywhere}
 #pickMask button[aria-pressed=true]{background:var(--acc2);color:white}
+#breeds:not(:empty){display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px;margin-top:6px}
+#breeds button{position:relative;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:4px 1px;font:inherit;font-size:.74rem;font-weight:800;cursor:pointer;overflow-wrap:anywhere}
+#breeds button[aria-pressed=true]{border-color:var(--acc2);box-shadow:inset 0 0 0 1px var(--acc2);background:#e6f4ec}
+#breeds img{display:block;width:44px;height:44px;object-fit:contain;margin:0 auto 2px}
+#breeds i{position:absolute;right:4px;top:0;color:#ab5100;font-style:normal}
 #allForms{width:100%;margin-top:6px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;background:var(--card);color:var(--ink)}
 #preview{width:100%;aspect-ratio:1;border-radius:16px;background:#0b1833}
 #faceOption:not([hidden]){display:flex;align-items:center;gap:9px;cursor:pointer;min-height:44px;margin-top:5px;font-weight:800;font-size:.88rem}
@@ -273,6 +278,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div id="transform" hidden>
       <div id="pickHint" class="hint" style="margin:0 0 8px"></div>
       <div id="pickMask"></div>
+      <div id="breeds"></div>
       <select id="allForms"></select>
       <label id="faceOption" hidden>
         <input type="checkbox" id="includeFace" autocomplete="off" aria-describedby="clipHint">
@@ -325,11 +331,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </div>
 
 <script type="module">
+import {families,familyOf,breedPick,variants} from '/animalface/js/profiles.mjs?v=2';
 import { compare, parts, views, recommendation } from '/animalface/js/match.mjs?v=4';
 
 const $ = id => document.getElementById(id);
 let ANIMALS = [], AXIS_W = {};
 const animImgs = {};
+const formById=id=>ANIMALS.find(a=>a.id===id)||variants.find(a=>a.id===id);
+function artFor(id){
+  if(!animImgs[id]){
+    const im=new Image();im.src='/animalface/img/'+id+'.webp';animImgs[id]=im;
+  }
+  return animImgs[id];
+}
 
 // i18n — 동물 이름/설명은 animals.json(한국어 정본)을 사전으로 덮어쓴다.
 const T = (k, p) => AF_I18N.t(k, p);
@@ -711,15 +725,23 @@ function resetMovie(){
 function controls(){
   $('transform').hidden=mirroring;
   const suggested=recommendation(AX,ranked);
-  const models=[...new Set([suggested,...mix.map(r=>r.best.a.id),...ranked.map(r=>r.a.id)])]
-    .filter(id=>id!==ranked[0].a.id).slice(0,3);
-  if(choice&&!models.includes(choice))models[2]=choice;
-  $('allForms').replaceChildren(new Option(T('allForms'),''),...ANIMALS.map(a=>new Option(NAME(a),a.id)));
+  const family=familyOf(choice||ranked[0].a.id);
+  const pick=family?breedPick(family,AX):suggested;
+  const label=id=>NAME(formById(id));
+  const opt=id=>new Option(label(id),id);
+  const groups=Object.entries(families).map(([id,ids])=>{
+    const group=document.createElement('optgroup');
+    group.label=label(id);group.append(...ids.map(opt));return group;
+  });
+  $('allForms').replaceChildren(new Option(T('allForms'),''),...groups,
+    ...ANIMALS.filter(a=>!familyOf(a.id)).map(a=>opt(a.id)));
   $('allForms').setAttribute('aria-label',T('allForms'));
   $('allForms').value=choice;
-  $('pickHint').textContent=T('pickHint',{name:NAME(ANIMALS.find(a=>a.id===suggested))});
-  $('pickMask').innerHTML=['',...models].map(id=>
-    `<button type="button" data-form="${id}" aria-pressed="${choice===id}">${id?NAME(ANIMALS.find(a=>a.id===id)):T('mine')}</button>`).join('');
+  $('pickHint').textContent=T('pickHint',{name:label(pick)});
+  $('pickMask').innerHTML=['',...Object.keys(families)].map(id=>
+    `<button type="button" data-form="${id}" aria-pressed="${id?!!choice&&family===id:!choice}">${id?label(id):T('mine')}</button>`).join('');
+  $('breeds').innerHTML=(families[family]||[]).map(id=>
+    `<button type="button" data-breed="${id}" aria-pressed="${(choice||ranked[0].a.id)===id}"><img src="/animalface/img/${id}.webp" alt="">${label(id)}${id===pick?'<i aria-hidden="true">★</i>':''}</button>`).join('');
   $('movieSave').hidden=!clipSupported;
   if(!clipSupported)$('movieSave').style.display='none';
   clipLabels();
@@ -733,6 +755,11 @@ $('sendClip').onclick=async()=>{
 $('allForms').onchange=e=>{
   if(recording){e.target.value=choice;return;}
   choice=e.target.value;controls();playMovie(false,true);
+};
+$('breeds').onclick=e=>{
+  const el=e.target.closest('[data-breed]');
+  if(!el||recording)return;
+  choice=el.dataset.breed;controls();playMovie(false,true);
 };
 $('pickMask').onclick=e=>{
   const el=e.target.closest('[data-form]');
@@ -759,8 +786,8 @@ cv.addEventListener('lostpointercapture',()=>{
 async function playMovie(save,manual,withFace=false){
   if(!ranked||mirroring)return;
   const seq=++revealSeq, current=()=>seq===revealSeq;
-  const a=choice?ANIMALS.find(a=>a.id===choice):ranked[0].a;
-  const art=animImgs[a.id];
+  const a=choice?formById(choice):ranked[0].a;
+  const art=artFor(a.id);
   const btn=$('movieSave');
   clipLabels();
   drag=null;clearClip();
@@ -774,7 +801,7 @@ async function playMovie(save,manual,withFace=false){
     if(!current())return;
     let model=null;
     try{
-      const lib=await import('/animalface/js/portraits.mjs?v=2');
+      const lib=await import('/animalface/js/portraits.mjs?v=3');
       if(!current())return;
       model=await lib.stage(a.id,AX);
     }catch{if(current())$('clipHint').textContent=T('artOnly');}
@@ -1184,17 +1211,20 @@ const GLW = (() => { try {
 // ---- 표정 미러링 ----
 let mirroring=false, camSeq=0, mask=null;
 function renderMasks() {
-  const choices=[ranked[0].a,...mix.map(m=>m.best.a)];
+  const family=familyOf(choice||ranked[0].a.id);
+  const choices=family?families[family].map(formById):
+    [mask,ranked[0].a,...mix.map(m=>m.best.a)];
   const unique=[...new Set(choices)];
+  unique.forEach(a=>artFor(a.id));
   const box=$('masks');
-  box.style.cssText='display:grid;margin-top:12px;grid-template-columns:repeat('+unique.length+',minmax(0,1fr))';
+  box.style.cssText='display:grid;margin-top:12px;grid-template-columns:repeat('+Math.min(4,unique.length)+',minmax(0,1fr))';
   box.innerHTML=unique.map(a=>`<button type="button" data-mask="${a.id}" aria-pressed="${a===mask}">
     <img src="/animalface/img/${a.id}.webp" alt=""><b>${NAME(a)}</b></button>`).join('');
 }
 $('masks').onclick=e=>{
   const b=e.target.closest('[data-mask]');
   if (!mirroring||!b) return;
-  mask=ANIMALS.find(a=>a.id===b.dataset.mask);
+  mask=formById(b.dataset.mask);
   for(const el of $('masks').children) el.setAttribute('aria-pressed',String(el===b));
   redraw();
 };
@@ -1230,7 +1260,7 @@ $('mirror').onclick = async () => {
     return;
   }
   ++revealSeq;
-  mask=ranked[0].a; mirroring=true; $('transform').hidden=true;
+  mask=choice?formById(choice):ranked[0].a; mirroring=true; $('transform').hidden=true;
   $('mirror').textContent=T('mirrorStop');
   $('rec').disabled=false; $('rec').style.display='';
   renderMasks();redraw();
