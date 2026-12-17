@@ -84,7 +84,23 @@ try{
         Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia}});
       },fixture);
       await page.goto(base+'/voicematch/'+(lang?lang+'/':''),{waitUntil:'load'});
+      const banners=page.locator('#more-games .xpromo:visible');
+      async function checkBanners(){
+        assert.equal(await banners.count(),3);
+        const links=await banners.evaluateAll(nodes=>nodes.map(a=>[new URL(a.href).pathname,a.innerText.trim(),a.getBoundingClientRect().height]));
+        assert.deepEqual(links.map(([path])=>path.split('/')[1]),['animalface','songquiz','footprints']);
+        assert(links.every(([,text,h])=>text.length>3&&h>=44));
+        return links.map(([path])=>path);
+      }
+      const intro=await checkBanners();
+      for(const screen of ['s-rec','s-ana','s-err']){
+        await page.evaluate(id=>show(id),screen);
+        assert.equal(await banners.count(),0);
+      }
+      await page.evaluate(()=>show('s-intro'));
       await rendered(page);
+      assert.deepEqual(await checkBanners(),intro);
+      assert(await page.evaluate(()=>document.querySelector('#more-games').getBoundingClientRect().top>=document.querySelector('#btn-retry').getBoundingClientRect().bottom));
       const popup=page.locator('#result-offer');
       const top=async()=>{await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(120)};
       const bottom=async()=>{
@@ -123,6 +139,8 @@ try{
         await bottom();await page.waitForTimeout(250);assert(!await popup.isVisible());
       }
       await page.reload();await rendered(page);await bottom();await page.waitForTimeout(350);
+      assert.deepEqual(await checkBanners(),intro);
+      await banners.last().click({trial:true});
       assert(!await popup.isVisible());assert.equal(await page.evaluate(()=>localStorage.getItem('vm:next-offer')),'off');
       assert(!errors.length,errors.join(','));
       rows.push({lang,ok:true});
