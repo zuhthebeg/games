@@ -132,7 +132,7 @@ test('render interpolation uses shortest yaw and never mutates sim state',()=>{
 test('sim dependency graph contains no three/DOM/audio/platform randomness',()=>{
   const sim=fs.readFileSync(new URL('../js/sim.js',import.meta.url),'utf8');
   assert.doesNotMatch(sim,/\b(?:THREE|window|document|performance|requestAnimationFrame)\b|Math\.random|from\s+['"][^'"]*(?:three|models|audio|input)/);
-  const imports=[...sim.matchAll(/from\s+['"]([^'"]+)/g)].map(m=>m[1]);assert.deepEqual(imports,['./pillars.js?v=20261217bh104','./vents.js?v=20261217bh104','./gather.js?v=20261217bh104','./charms.js?v=20261217bh104','./recover.js?v=20261217bh104','./spirit.js?v=20261217bh104','./pets.js?v=20261217bh104','./data.js?v=20261217bh104']);
+  const imports=[...sim.matchAll(/from\s+['"]([^'"]+)/g)].map(m=>m[1]);assert.deepEqual(imports,['./pillars.js?v=20261217bh105','./vents.js?v=20261217bh105','./gather.js?v=20261217bh105','./charms.js?v=20261217bh105','./recover.js?v=20261217bh105','./spirit.js?v=20261217bh105','./pets.js?v=20261217bh105','./data.js?v=20261217bh105']);
   // Arena pillars (2026-12-15) are pure geometry with no imports.
   assert.doesNotMatch(fs.readFileSync(new URL('../js/pillars.js',import.meta.url),'utf8'),/\b(?:THREE|window|document|performance)\b|Math\.random|\bimport\b/);
   // Recoverable health (2026-12-17) is pure rules too.

@@ -401,6 +401,8 @@ Object.assign(D['zh-TW'], { mon_stag: '苔角鹿', m_j: '苔角鹿',
 Object.assign(D.ko, { gat_herb: '약초를 캤어요! 체력 회복', gat_dew: '이슬꽃을 땄어요! 스태미나 가득, 30초 동안 빨리 차요', gat_ore: '단단 광석을 캤어요! 30초 동안 받는 피해 -20%', gat_hint: '빛나는 채집 포인트에 잠깐 서 있으면 캐요' });
 Object.assign(D.en, { gat_herb: 'Herb picked! HP restored', gat_dew: 'Dew flower picked! Full stamina, faster refill for 30s', gat_ore: 'Hard ore mined! 20% less damage for 30s', gat_hint: 'Stand on a glowing spot for a moment to gather it' });
 Object.assign(D['zh-TW'], { gat_herb: '採到藥草！恢復體力', gat_dew: '採到露珠花！耐力全滿，30秒內回復加快', gat_ore: '挖到堅硬礦石！30秒內受到傷害 -20%', gat_hint: '在發光的採集點站一下就能採集' });
+// Material sources (2026-12-17)
+Object.assign(D.ko, { src_title: '{m} 얻는 곳', src_sure: '사냥하면 얻어요', src_locked: '아직 잠겨 있어요', src_none: '지금은 얻을 수 있는 사냥이 없어요' }); Object.assign(D.en, { src_title: 'Where to get {m}', src_sure: 'Drops on a hunt', src_locked: 'Still locked', src_none: 'No hunt drops it yet' }); Object.assign(D['zh-TW'], { src_title: '{m} 取得處', src_sure: '狩獵即可取得', src_locked: '尚未解鎖', src_none: '目前沒有狩獵會掉落' });
 // Recoverable health (2026-12-17)
 Object.assign(D.ko, { red_hint: '붉은 체력은 잠시 맞지 않으면 다시 차올라요' }); Object.assign(D.en, { red_hint: 'Red health flows back if you avoid blows for a moment' }); Object.assign(D['zh-TW'], { red_hint: '紅色體力只要一陣子不挨打就會回來' });
 // Crystal Reaper signature pattern (2026-12-17)
