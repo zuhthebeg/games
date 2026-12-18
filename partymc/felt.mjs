@@ -1,6 +1,27 @@
+import { five } from '../pockettable/holdem.mjs'
+// Private hint is derived in the participant's browser, not broadcast by the host.
+export function studRank(cards) {
+  if (cards.length < 5) return ''
+  const best = (a) =>
+    a.length === 5 ? five(a) : Math.max(...a.map((_, i) => best(a.filter((_, j) => j !== i))))
+  const n = best(cards)
+  return n >= 8 * 759375 + 14 * 50625
+    ? '로열 플러시'
+    : [
+        '하이 카드',
+        '원페어',
+        '투페어',
+        '트리플',
+        '스트레이트',
+        '플러시',
+        '풀하우스',
+        '포카드',
+        '스트레이트 플러시',
+      ][Math.floor(n / 759375)]
+}
 import { total, bets, rounds } from '../party21/round.mjs'
-import { pokerHands } from './tables.mjs?v=cards1'
-function hand(a, poker, mini = false) {
+import { pokerHands } from './tables.mjs?v=seven1'
+function hand(a, poker, mini = false, best = []) {
   const ranks = poker ? '23456789TJQKA' : 'A23456789TJQK',
     suits = poker ? '♣♦♥♠' : '♠♥♦♣'
   return (
@@ -13,6 +34,7 @@ function hand(a, poker, mini = false) {
           ? '<i class="down" aria-label="뒷면">✦</i>'
           : '<i class="' +
             (n >= 13 && n < 39 ? 'ruby' : '') +
+            (best.includes(n) ? ' best' : '') +
             '">' +
             ranks[n % 13].replace('T', '10') +
             '<span>' +
@@ -32,6 +54,19 @@ export function chips(g, poker) {
     : g.people.map((p) => [p.name, p.chips])
 }
 export function cue(g, poker) {
+  if (g.Stud) {
+    if (g.phase === 'discard') return '폰에서 버릴 카드 한 장을 골라 줘.'
+    if (g.phase === 'open') return '상대에게 보여줄 카드 한 장을 골라 줘.'
+    if (g.phase === 'reveal') return g.Street === 6 ? '마지막 카드야.' : '다음 카드를 펼칠게.'
+    if (g.phase === 'play')
+      return (
+        (g.Street === 7 ? (g.Board.length ? '마지막은 공용 카드! ' : '마지막 베팅! ') : '') +
+        g.Seats[g.turn].Name +
+        ' 차례야.'
+      )
+    const win = g.Seats.filter((p) => p?.Won)
+    return win.map((q) => q.Name + (q.Rank ? ' ' + q.Rank : '')).join(', ') + ' 승리!'
+  }
   if (g.phase === 'play') return (poker ? g.Seats[g.turn].Name : g.people[g.turn].name) + ' 차례야.'
   if (g.phase === 'deal') return '카드를 나눠 줄게.'
   if (g.phase === 'bet') return '이번 판에 쓸 칩을 골라 줘.'
@@ -48,6 +83,7 @@ export function felt(g, poker, esc) {
   const i = poker ? g.Me : g.me,
     p = people[i],
     turn = g.phase === 'play' && i === g.turn
+  const picking = g.Stud && ['discard', 'open'].includes(g.phase)
   let my = '',
     ops = ''
   if (poker) {
@@ -59,6 +95,43 @@ export function felt(g, poker, esc) {
         p.Stack +
         '칩</strong>' +
         hand(g.Mine, true)
+    if (g.Stud && p) {
+      if (picking && !p.Fold && !p.Picked) {
+        const label = g.phase === 'discard' ? '버릴 카드' : '공개할 카드'
+        my =
+          '<strong>' +
+          label +
+          ' 한 장 선택</strong><div class="pickStud">' +
+          g.Mine.map((card, i) => act(g.phase, hand([card], true), i)).join('') +
+          '</div>'
+      } else if (!p.Fold) {
+        my =
+          '<strong>' +
+          (p.Picked ? '선택 완료' : end ? p.Rank || '내 패' : studRank(g.Mine.concat(g.Board)) || '내 패') +
+          ' · ' +
+          p.Stack +
+          '칩</strong><div class="studMine">' +
+          '<div><small>비공개</small>' +
+          hand(
+            g.Mine.filter((_, i) => p.Up[i] == null),
+            true,
+            false,
+            p.Best || [],
+          ) +
+          '</div>' +
+          (picking
+            ? ''
+            : '<div><small>공개</small>' +
+              hand(
+                p.Up.filter((c) => c != null),
+                true,
+                false,
+                p.Best || [],
+              ) +
+              '</div>') +
+          '</div>'
+      }
+    }
     if (turn) {
       ops = act('fold', '폴드') + act('call', g.Call ? '콜 ' + g.Call : '체크', '', 'go')
       if (g.Max) {
@@ -83,21 +156,40 @@ export function felt(g, poker, esc) {
         act('stand', '멈추기') +
         (p.hand.length === 2 ? act('double', '더블') : '')
   }
-  const center = poker
-    ? '<b>팟 ' + g.Pot + '　·　블라인드 ' + g.Blind / 2 + ' / ' + g.Blind + '</b>' + hand(g.Board, true)
-    : '<b>딜러' +
-      (g.dealer.length ? ' · ' + total(g.dealer.filter((n) => n !== null)) + '점' : '') +
+  const center = g.Stud
+    ? '<b>팟 ' +
+      g.Pot +
+      ' · ' +
+      (picking
+        ? (g.phase === 'discard' ? '버리기' : '첫 공개') +
+          ' ' +
+          people.filter((q) => q.Picked).length +
+          '/' +
+          people.filter((q) => !q.Fold).length
+        : g.Board.length
+          ? '마지막 공용패'
+          : g.Street + '장') +
       '</b>' +
-      hand(g.dealer, false)
+      (g.Board.length ? hand(g.Board, true, false, p?.Best || []) : '')
+    : poker
+      ? '<b>팟 ' + g.Pot + '　·　블라인드 ' + g.Blind / 2 + ' / ' + g.Blind + '</b>' + hand(g.Board, true)
+      : '<b>딜러' +
+        (g.dealer.length ? ' · ' + total(g.dealer.filter((n) => n !== null)) + '점' : '') +
+        '</b>' +
+        hand(g.dealer, false)
   const rows = people
     .map((q, n) => {
       const title = poker ? q.Name : q.name
       const stat = poker
-        ? q.Fold
-          ? '폴드'
-          : end
-            ? (q.Rank || '') + (q.Won ? ' +' + q.Won : '')
-            : q.Action || '대기'
+        ? picking && !q.Fold
+          ? q.Picked
+            ? '선택 완료'
+            : '선택 중'
+          : q.Fold
+            ? '폴드'
+            : end
+              ? (q.Rank || '') + (q.Won ? ' +' + q.Won : '')
+              : q.Action || '대기'
         : g.phase === 'bet'
           ? q.locked
             ? '선택 완료'
@@ -105,18 +197,18 @@ export function felt(g, poker, esc) {
           : end
             ? (q.change > 0 ? '+' : '') + q.change + '칩'
             : (q.note || '') + (q.hand.length ? ' ' + total(q.hand) + '점' : '')
-      const cards = poker ? q.Show || Array(q.Dealt).fill(null) : q.hand
+      const cards = poker ? q.Show || q.Up || Array(q.Dealt).fill(null) : q.hand
       return (
         '<div class="chair ' +
         (g.turn === n ? 'current' : '') +
         '"><div><b>' +
         (g.turn === n ? '▶ ' : '') +
         esc(title) +
-        (poker && n === g.Button ? ' Ⓓ' : '') +
+        (poker && !g.Stud && n === g.Button ? ' Ⓓ' : '') +
         '</b><em>' +
         (poker ? q.Stack : q.chips) +
         '</em></div>' +
-        hand(cards, poker, true) +
+        hand(cards, poker, true, q.Best || []) +
         '<small>' +
         stat +
         '</small></div>'
@@ -124,8 +216,10 @@ export function felt(g, poker, esc) {
     })
     .join('')
   return (
-    '<section class="felt"><div class="tableHead"><b>' +
-    (poker ? '홀덤 포커' : '블랙잭') +
+    '<section class="felt ' +
+    (g.Stud ? 'stud' : '') +
+    '"><div class="tableHead"><b>' +
+    (g.Stud ? '세븐포커' : poker ? '홀덤 포커' : '블랙잭') +
     '　' +
     g.round +
     ' / ' +

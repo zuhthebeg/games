@@ -1,10 +1,12 @@
-import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=cards1'
+import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=seven1'
 export const games = {
   both: ['song', 'flags'],
   all: ['song', 'flags', 'blackjack', 'poker'],
   cards: ['blackjack', 'poker'],
   blackjack: ['blackjack'],
   poker: ['poker'],
+  seven: ['seven'],
+  casino: ['blackjack', 'poker', 'seven'],
   song: ['song'],
   flags: ['flags'],
 }
@@ -20,6 +22,7 @@ export function points(scores) {
 export const labels = {
   blackjack: '블랙잭',
   poker: '홀덤 포커',
+  seven: '세븐포커',
   song: '뮤직버저',
   flags: '국기특급',
   manual: '현장 경기',

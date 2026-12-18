@@ -18,19 +18,23 @@ export function intent(text) {
   if (/규칙|방법|어떻게/.test(q)) return 'rules'
   if (/상황|몇번째|진행률|남았|리포트/.test(q)) return 'report'
   if (/시작|하자|틀어|부터|가자|다음게임/.test(q))
-    return /네게임|4종|전체코스/.test(q)
-      ? 'all'
-      : /카드게임|블랙잭.*(포커|홀덤)/.test(q)
-        ? 'cards'
-        : /블랙잭|블랙젝/.test(q)
-          ? 'blackjack'
-          : /포커|홀덤/.test(q)
-            ? 'poker'
-            : /국기/.test(q)
-              ? 'flags'
-              : /노래|음악|뮤직/.test(q)
-                ? 'song'
-                : 'next'
+    return /카드(게임)?(3|세)종/.test(q)
+      ? 'casino'
+      : /(세븐|7|칠)포커/.test(q)
+        ? 'seven'
+        : /네게임|4종|전체코스/.test(q)
+          ? 'all'
+          : /카드게임|블랙잭.*(포커|홀덤)/.test(q)
+            ? 'cards'
+            : /블랙잭|블랙젝/.test(q)
+              ? 'blackjack'
+              : /포커|홀덤/.test(q)
+                ? 'poker'
+                : /국기/.test(q)
+                  ? 'flags'
+                  : /노래|음악|뮤직/.test(q)
+                    ? 'song'
+                    : 'next'
   return 'help'
 }
 export function assistant({ host, query, receiveText, warn }) {
@@ -359,7 +363,14 @@ export function assistant({ host, query, receiveText, warn }) {
     ask,
     speak,
     table(g) {
-      if (sound && !blocked) for (const fx of soundEvents(before, g)) audio.effect(fx)
+      if (sound && !blocked) {
+        if (g?.Stud) {
+          if (!before?.Stud || before.round !== g.round || before.Street !== g.Street) audio.effect('card')
+          else if (before.phase !== g.phase && ['champion', 'result'].includes(g.phase)) audio.effect('win')
+          else if (g.Pot > before.Pot) audio.effect('chip')
+          else if (before.phase === 'discard' && g.phase === 'open') audio.effect('flip')
+        } else for (const fx of soundEvents(before?.Stud ? null : before, g)) audio.effect(fx)
+      }
       before = g
     },
     quiet(v) {

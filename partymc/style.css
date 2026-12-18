@@ -485,3 +485,94 @@ body.tv .rank {
     font-size: 14px;
   }
 }
+.stud {
+  background: radial-gradient(ellipse at top, #44326a, #1c1c40 78%);
+  border-color: #e9c98966;
+}
+.stud .centerCards {
+  background: #12122d9c;
+  color: #ffdd98;
+}
+.pickStud,
+.studMine {
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 1vw, 14px);
+  margin: 8px 0;
+}
+.pickStud button {
+  padding: 1px 5px;
+  border: 1px solid #f4da9577;
+  background: #392e55;
+}
+.pickStud button:hover,
+.pickStud button:focus-visible {
+  background: #987453;
+  transform: translateY(-3px);
+}
+.pickStud i {
+  font-size: clamp(22px, 6vw, 36px);
+}
+.studMine > div {
+  padding: 4px;
+  border-radius: 10px;
+  background: #10112888;
+}
+.studMine > div + div {
+  background: #41696688;
+}
+.studMine .fan {
+  gap: 2px;
+  flex-wrap: nowrap;
+}
+.studMine i {
+  font-size: clamp(16px, 4.5vw, 32px);
+}
+.stud .chair {
+  container-type: inline-size;
+}
+.stud .miniFan {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.stud .miniFan i {
+  font-size: min(6.9cqw, 24px);
+  padding: 0;
+  line-height: 1.24;
+}
+.stud .miniFan .down {
+  width: 1.2em;
+}
+.stud .fan i.best {
+  background: #ffdf91;
+  box-shadow: 0 0 0 1px #ffd783;
+}
+@media (max-width: 550px) {
+  .stud .chairs {
+    grid-template-columns: 1fr;
+  }
+  .stud .chair {
+    display: grid;
+    grid-template-columns: 32% 66%;
+    align-items: center;
+    gap: 0 2%;
+    text-align: left;
+  }
+  .stud .chair > div:first-child {
+    grid-column: 1;
+    flex-direction: column;
+    align-items: start;
+    gap: 0;
+  }
+  .stud .miniFan {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    justify-content: end;
+  }
+  .stud .miniFan i {
+    font-size: min(4.6cqw, 18px);
+  }
+  .stud .chair small {
+    grid-column: 1;
+  }
+}
