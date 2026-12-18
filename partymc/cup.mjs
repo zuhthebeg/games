@@ -1,4 +1,4 @@
-import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=seven1'
+import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=up1'
 export const games = {
   both: ['song', 'flags'],
   all: ['song', 'flags', 'blackjack', 'poker'],
@@ -10,7 +10,7 @@ export const games = {
   song: ['song'],
   flags: ['flags'],
 }
-import { Room } from '../songquiz/game.mjs?v=4'
+import { Room } from '../songquiz/game.mjs?v=up1'
 import { Flags } from '../flagtrip/party/rules.mjs?v=2'
 import { validName } from '../lib/party/random.mjs'
 

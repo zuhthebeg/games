@@ -22,12 +22,12 @@ test('aces, pictures, bust, push and natural precedence',()=>{
 })
 test('private choices, hidden card, double, rejected replay and soft 17',()=>{
  const g=room()
- g.deck=[7,5,12,5,0,6,4]
+ g.people[0].hand=[4,5];g.people[1].hand=[6,12];g.dealer=[0,5];g.deck=[7]
  g.command({op:'bet',amount:30,round:1},'k0',8)
  assert.equal(g.view('k1',9).people[0].bet,null)
  assert.ok(g.command({op:'bet',amount:20,round:1},'k0',9))
  g.tick(g.due)
- while(g.phase==='deal'&&g.step<6)g.tick(g.due)
+ assert.equal(g.phase,'deal')
  const s=g.view('k0',99)
  assert.deepEqual(s.dealer,[0,null])
  assert(!('deck'in s)&&!('key'in s.people[1]))
@@ -45,7 +45,7 @@ test('private choices, hidden card, double, rejected replay and soft 17',()=>{
  assert.equal(g.people[0].chips,360)
 })
 test('late action and repeated hit cannot draw, no double after hit',()=>{
- const g=room(1);g.deck=[1,1,1,1,1,1];g.tick(g.due)
+ const g=room(1);g.people[0].hand=[1,1];g.deck=[1,1,1,1,1,1];g.tick(g.due)
  while(g.phase==='deal')g.tick(g.due)
  const hit={op:'hit',rev:g.rev,round:1}
  g.command(hit,'k0',g.due-1)
@@ -84,4 +84,61 @@ test('1–8 players, five hands with snapshot restore, no stuck states or negati
   g.command({op:'reset'},null,1)
   assert(g.people.every(p=>p.chips===300&&!p.ready))
  }
+})
+test('five or more beats dealer natural, ordinary 21 still loses',()=>{
+ assert.equal(profit([1,2,3,4,6],[0,9],300),300)
+ assert.equal(profit([0,1,2,3,4,5],[0,9],20),20)
+ assert.equal(profit([1,2,3,4,7],[0,9],30),-30)
+ assert.equal(profit([6,6,6],[0,9],30),-30)
+ const g=room(1)
+ g.people[0].hand=[1,2];g.dealer=[0,9];g.deck=[6,4,3]
+ assert.equal(g.command({op:'bet',round:1,amount:300},'k0',10),undefined)
+ while(g.phase==='deal')g.tick(g.due)
+ assert.equal(g.phase,'play')
+ assert.ok(g.command({op:'double',round:1,rev:g.rev},'k0',g.due-1))
+ for(let i=0;i<3;i++)assert.equal(g.command({op:'hit',round:1,rev:g.rev},'k0',g.due-1),undefined)
+ assert.equal(g.phase,'dealer')
+ assert.deepEqual(g.view(null,10).dealer,[0,null])
+ assert.deepEqual(g.view(null,10).people[0].hand,[1,null,3,4,6])
+ g.tick(g.due)
+ assert.equal(g.people[0].chips,600)
+ assert.deepEqual(g.view(null,10).people[0].hand,[1,2,3,4,6])
+})
+test('one up before bets, hole only to owner after lock, no balance overdraft',()=>{
+ const g=room()
+ for(const key of [null,'k0','k1'])for(const p of g.view(key,3).people)assert.deepEqual(p.hand.slice(1),[null])
+ g.people[0].hand=[0,10];g.people[1].hand=[2,3]
+ assert.ok(g.command({op:'bet',amount:301,round:1},'k0',5))
+ for(const [i,amount] of [150,300].entries()) assert.equal(g.command({op:'bet',amount,round:1},'k'+i,6),undefined)
+ while(g.phase==='deal')g.tick(g.due)
+ assert.equal(g.view('k1',10).people[0].note,'')
+ assert.deepEqual(g.view('k0',10).people[0].hand,[0,10])
+ assert.deepEqual(g.view('k0',10).people[1].hand,[2,null])
+ assert.ok(g.command({op:'double',round:1,rev:g.rev},'k1',g.due-1))
+})
+test('broke seats skip, entire table broke ends early',()=>{
+ const g=room(2)
+ g.people[0].chips=0;g.begin(10)
+ assert.equal(g.people[0].hand.length,0)
+ g.people[1].hand=[8,8];g.dealer=[9,9]
+ assert.equal(g.command({op:'bet',amount:300,round:2},'k1',15),undefined)
+ while(g.phase!=='result')g.tick(g.due)
+ assert.equal(g.view(null,100).over,true)
+ assert.ok(g.command({op:'next'},null,100))
+})
+
+import {calls} from './calls.mjs'
+test('call both wagers, not the concealed natural, then reveal exactly once',()=>{
+ const g=room(),v=()=>g.view(null,5)
+ g.dealer=[0,9];g.people[0].hand=[0,9];g.people[1].hand=[1,4]
+ let last=v()
+ for(const [i,amount] of [150,300].entries())g.command({op:'bet',amount,round:1},'k'+i,6)
+ assert.deepEqual(calls(last,v()),['all','half'])
+ last=v();g.tick(g.due)
+ assert.deepEqual(calls(last,v()),['turn'])
+ last=v();g.command({op:'stand',rev:g.rev,round:1},'k1',g.due-1)
+ assert.deepEqual(calls(last,v()),['stand'])
+ last=v();g.tick(g.due)
+ assert.deepEqual(calls(last,v()),['blackjack','mixed'])
+ assert.deepEqual(calls(v(),v()),[])
 })

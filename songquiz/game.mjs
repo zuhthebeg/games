@@ -111,7 +111,7 @@ export class Room{
   for(const p of this.people)p.pick=null
   this.waitUntil=t+45000
   // Give a participating DJ time to look at their phone before the title appears.
-  const countdown=c.op==='start'&&this.people.some(p=>p.remote)
+  const countdown=c.op==='start'&&(c.countdown===true||this.people.some(p=>p.remote))
   this.phase=countdown?'count':'loading'
   this.begin=t+(countdown?3000:0)
   this.rev++

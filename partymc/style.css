@@ -576,3 +576,7 @@ body.tv .rank {
     grid-column: 1;
   }
 }
+@media(prefers-reduced-motion:no-preference){
+ .opened .fan i:nth-child(2){animation:downOpen .45s ease-out}
+ @keyframes downOpen{from{transform:rotateY(90deg)}to{transform:none}}
+}

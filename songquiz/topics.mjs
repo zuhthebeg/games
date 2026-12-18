@@ -123,7 +123,14 @@ function rotation(list,seen){
  }
  return out
 }
-export function deck(pool){
+export const surprise='주제 랜덤'
+export function resolveTheme(all,text){
+ if(text!==surprise)return text
+ const themes=[...new Set(Object.values(shelves).flat())].filter(k=>!k.includes('랜덤'))
+ for(const k of shuffle(themes))if(select(all,k).length>=10)return k
+ return '전체 랜덤'
+}
+export function deck(pool,all=pool){
  if(pool.length<4)return []
  const seen=new Set()
  const buckets=[[],[],[]]
@@ -135,11 +142,24 @@ export function deck(pool){
  while(lead.length||hits.length){
   order.push(...shuffle([...lead.splice(0,8),...hits.splice(0,2)]))
  }
- if(order.length<40)order.push(...rotation(buckets[0],seen))
- const clean=pool.filter(s=>priority(s)>0)
- const decoys=clean.length>=4?clean:pool
- return order.slice(0,40).map(s=>{
-  const options=shuffle([s,...shuffle(decoys.filter(o=>o!==s)).slice(0,3)])
+ order.push(...rotation(buckets[0],seen))
+ // Reserve answer titles first, including any replacement questions for skipped videos.
+ const seenTitles=new Set()
+ const unique=order.filter(s=>{const k=norm(s.title);if(!k||seenTitles.has(k))return false;seenTitles.add(k);return true})
+ const extras=new Map()
+ for(const s of all){
+   const k=norm(s.title)
+   if(k&&!seenTitles.has(k))extras.set(k,s)
+ }
+ const n=Math.min(40,unique.length,Math.floor((unique.length+extras.size)/4))
+ const answers=unique.slice(0,n)
+ const rest=unique.slice(n)
+ // Prefer familiar titles within the same theme. Only broaden distractors when short.
+ const mix=a=>[...shuffle(a.filter(s=>priority(s)>0)),...shuffle(a.filter(s=>!priority(s)))]
+ const decoys=mix(rest)
+ if(decoys.length<3*n)decoys.push(...mix([...extras.values()]))
+ return answers.map((s,i)=>{
+  const options=shuffle([s,...decoys.slice(3*i,3*i+3)])
   return {vid:s.vid,artist:s.artist,choices:options.map(o=>o.title),answer:options.indexOf(s)}
  })
 }

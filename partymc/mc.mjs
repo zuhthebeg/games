@@ -1,4 +1,5 @@
-import { dealerAudio, soundEvents } from './dealer.mjs?v=voice1'
+import {calls} from '../party21/calls.mjs?v=up1'
+import { dealerAudio, soundEvents } from './dealer.mjs?v=up1'
 
 // null = ordinary conversation. Empty string = wake now, wait for one command.
 export function wakeCommand(text) {
@@ -9,6 +10,7 @@ export function wakeCommand(text) {
     )
   return match ? text.trim().slice(match[0].length) : null
 }
+export const randomTheme = text => /(?:주제|카테고리)(?:는|를|하나)?랜덤|랜덤(?:으로)?(?:주제|카테고리)/.test(text.replace(/\s/g,''))
 export function intent(text) {
   const q = text.replace(/\s/g, '')
   if (/(취소|그만|초기화|삭제|종료|하지마|말고|안할|점수추가|점수변경)/.test(q)) return 'help'
@@ -17,6 +19,7 @@ export function intent(text) {
   if (/누가|순위|몇점|점수|일등|1등/.test(q)) return 'scores'
   if (/규칙|방법|어떻게/.test(q)) return 'rules'
   if (/상황|몇번째|진행률|남았|리포트/.test(q)) return 'report'
+  if (randomTheme(text) && /시작|하자|틀어|가자|해줘|골라/.test(q)) return 'song'
   if (/시작|하자|틀어|부터|가자|다음게임/.test(q))
     return /카드(게임)?(3|세)종/.test(q)
       ? 'casino'
@@ -239,17 +242,18 @@ export function assistant({ host, query, receiveText, warn }) {
     }
     const dealer = $('dealer')
     try {
-      if (localStorage.getItem('tio.dealer') === 'male') dealer.value = 'male'
+      const saved=localStorage.getItem('tio.dealer.v2')
+      if(['female','male','en'].includes(saved))dealer.value=saved
     } catch {}
     audio.select(dealer.value)
     dealer.onchange = () => {
       audio.select(dealer.value)
       try {
-        localStorage.setItem('tio.dealer', dealer.value)
+        localStorage.setItem('tio.dealer.v2', dealer.value)
       } catch {}
       if (sound && !blocked) {
         audio.unlock()
-        speak('카드를 나눠 줄게.', 'deal')
+        speak('카드를 나눠 줄게.', dealer.value==='en'?'bj:bet':'deal')
       }
     }
     document.addEventListener(
@@ -369,7 +373,14 @@ export function assistant({ host, query, receiveText, warn }) {
           else if (before.phase !== g.phase && ['champion', 'result'].includes(g.phase)) audio.effect('win')
           else if (g.Pot > before.Pot) audio.effect('chip')
           else if (before.phase === 'discard' && g.phase === 'open') audio.effect('flip')
-        } else for (const fx of soundEvents(before?.Stud ? null : before, g)) audio.effect(fx)
+        } else {
+          const old=before?.Stud?null:before
+          for(const fx of soundEvents(old,g))audio.effect(fx)
+          if(g&&$('dealer').value==='en'){
+            const lines=calls(old,g)
+            if(lines.length)speak('카드를 확인해 줘.',lines.map(k=>'bj:'+k),true)
+          }
+        }
       }
       before = g
     },

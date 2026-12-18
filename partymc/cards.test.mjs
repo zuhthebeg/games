@@ -122,7 +122,10 @@ test('cards commands and negation', () => {
 test('blackjack double, hidden dealer, timeouts and new game input boundaries', () => {
   const c = room(2, 'cards'),
     g = c.game
-  g.deck = [19, 4, 3, 7, 2, 1, 5, 6]
+  g.people[0].hand=[6,2]
+  g.people[1].hand=[5,7]
+  g.dealer=[1,3]
+  g.deck=[19,4]
   assert.equal(c.command({ op: 'bet', amount: 20, round: 1, match: 1 }, 'p0', 5), undefined)
   assert.equal(c.view(null, 6).game.people[0].bet, null)
   assert.equal(c.view('p1', 6).game.people[0].bet, null)
@@ -136,7 +139,9 @@ test('blackjack double, hidden dealer, timeouts and new game input boundaries', 
   c.tick(g.due)
   assert.equal(g.phase, 'dealer')
   assert.equal(g.people[1].note, '자동 멈춤')
-  assert.equal(c.view(null, g.due).game.dealer[1], 3)
+  assert.equal(c.view(null, g.due).game.dealer[1], null)
+  while(g.phase==='dealer')c.tick(g.due)
+  assert.equal(c.view(null, g.due).game.dealer[1],3)
   const h = room(2, 'poker')
   h.tick(5000)
   const fold = h.game.turn

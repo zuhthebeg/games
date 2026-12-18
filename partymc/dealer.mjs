@@ -13,7 +13,8 @@ export function soundEvents(before, g) {
   if (before && g.people.some((p, i) => p.note === '버스트' && before.people[i].note !== '버스트'))
     effects.push('bust')
   if (before?.phase !== g.phase) {
-    if (g.phase === 'dealer') effects.push('flip')
+    if (g.phase === 'result') effects.push('flip')
+    if(g.phase==='bet')effects.push('card')
     if (g.phase === 'result')
       effects.push(
         g.people.some((p) => p.change > 0) ? 'win' : g.people.every((p) => !p.change) ? 'draw' : 'lose',
@@ -61,11 +62,11 @@ export function dealerAudio() {
     }
   }
   function load(name) {
-    const key = name + (gender === 'female' ? '-ko-f' : '')
+    const key = name.startsWith('bj:')?'../party21/en/'+name.slice(3)+'.mp3':name.startsWith('dj:')?'../songquiz/voice/'+name.slice(3)+'.mp3':'../blackjack/sounds/'+name + (gender === 'female' ? '-ko-f' : '')+'.ogg?v=3'
     if (!cache.has(key))
       cache.set(
         key,
-        fetch('../blackjack/sounds/' + key + '.ogg?v=3')
+        fetch(key)
           .then((r) => {
             if (!r.ok) throw Error()
             return r.arrayBuffer()
@@ -123,19 +124,24 @@ export function dealerAudio() {
     },
     async play(name, current, done) {
       if (!ctx) return false
-      const buffer = await load(name)
+      const names=Array.isArray(name)?name:[name]
+      const buffers=await Promise.all(names.map(load))
       if (!current()) return true
-      if (!buffer || ctx.state !== 'running') return false
+      if (!buffers.length||buffers.some(b=>!b) || ctx.state !== 'running') return false
+      function playOne(){
+      if(!current())return
       const src = (voice = ctx.createBufferSource())
-      src.buffer = buffer
+      src.buffer = buffers.shift()
       src.connect(ctx.destination)
       src.onended = () => {
         if (voice === src) {
           voice = null
-          done()
+          if(buffers.length)playOne();else done()
         }
       }
       src.start()
+      }
+      playOne()
       return true
     },
   }

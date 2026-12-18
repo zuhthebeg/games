@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {catalog,select,deck,priority,shelves} from './topics.mjs'
+import {catalog,select,deck,priority,shelves,resolveTheme,surprise} from './topics.mjs'
 import {Room} from './game.mjs'
 const songs=catalog(JSON.parse(readFileSync(new URL('../voicematch/catalog.json',import.meta.url))))
 test('themes intersect, not catalog ingestion year or artist gender',()=>{
@@ -115,19 +115,21 @@ test('DJ plays on an ordinary phone, can only advance the settled track, and rec
  resumed.command({op:'next',id:2},'a',3202)
  assert.equal(resumed.id,3)
 })
-test('every displayed theme deals distinct choices, never outside its pool',()=>{
+test('all answers stay on theme, all choices unique across entire session including replacements',()=>{
  for(const topic of new Set(Object.values(shelves).flat())){
   const pool=select(songs,topic)
   assert.ok(pool.length>=4,topic)
-  const queue=deck(pool)
+  const queue=deck(pool,songs)
   assert.equal(queue.length,Math.min(pool.length,40),topic)
   assert.equal(new Set(queue.map(q=>q.vid)).size,queue.length,topic)
+  const all=queue.flatMap(q=>q.choices.map(t=>t.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')))
+  assert.equal(new Set(all).size,all.length,topic)
   const byID=new Map(pool.map(s=>[s.vid,s.title]))
   const labels=new Set(byID.values())
   for(const q of queue){
    assert.equal(q.choices.length,4)
    assert.equal(new Set(q.choices).size,4)
-   assert.ok(q.choices.every(t=>labels.has(t)),topic)
+   if(pool.length>=4*queue.length)assert.ok(q.choices.every(t=>labels.has(t)),topic)
    assert.equal(q.choices[q.answer],byID.get(q.vid))
   }
   const priorities=queue.slice(0,10).map(q=>priority(pool.find(s=>s.vid===q.vid)))
@@ -147,4 +149,15 @@ test('title shelf uses only selected singles and first ten are ten different art
  assert.ok(select(songs,'아이유 노래').length>=4)
  assert.ok(select(songs,'2000년대 걸그룹').length>=10)
  assert.deepEqual(select(songs,'달나라 음악'),[])
+})
+
+test('surprise selects a single ten-song theme and handles short artist lists',()=>{
+ for(let i=0;i<40;i++){
+  const topic=resolveTheme(songs,surprise)
+  assert.ok(!topic.includes('랜덤')&&Object.values(shelves).flat().includes(topic))
+  assert.ok(select(songs,topic).length>=10)
+ }
+ const q=deck(select(songs,'아이유'),songs)
+ assert.ok(q.length>=4)
+ assert.equal(new Set(q.flatMap(x=>x.choices)).size,q.length*4)
 })

@@ -1,10 +1,10 @@
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=seven1'
-import { isTable } from './tables.mjs?v=seven1'
-import { felt, cue, chips } from './felt.mjs?v=seven1'
+import { Cup, labels, games } from './cup.mjs?v=up1'
+import { isTable } from './tables.mjs?v=up1'
+import { felt, cue, chips } from './felt.mjs?v=up1'
 const music = (k) => games[k]?.[0] === 'song'
 const tipFor = (k) =>
-  k === 'seven'
+  k==='blackjack'?'한 장 보고 베팅 · 5장 이상으로 21이면 딜러 블랙잭도 이겨.':k === 'seven'
     ? '7장 중 가장 강한 5장 · 최대 5판. 7명부터 버리기 생략, 마지막 패가 부족하면 공용 1장.'
     : k === 'casino'
       ? '블랙잭 → 홀덤 → 세븐포커 · 각각 최대 5판'
@@ -15,11 +15,11 @@ const tipFor = (k) =>
           : k === 'flags'
             ? 'TV에서 본 국기를 기억해 줘.'
             : '각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.'
-import { catalog, deck, select, shelves } from '../songquiz/topics.mjs?v=3'
+import { catalog, deck, select, shelves,surprise,resolveTheme } from '../songquiz/topics.mjs?v=up1'
 import { update, stop, prepare } from './player.mjs'
-import { assistant, leader } from './mc.mjs?v=seven1'
+import { randomTheme, assistant, leader } from './mc.mjs?v=up1'
 
-import { dealerLine } from './dealer.mjs?v=voice1'
+import { dealerLine } from './dealer.mjs?v=up1'
 const $ = (id) => document.getElementById(id),
   app = $('app')
 const esc = (x) =>
@@ -40,7 +40,7 @@ const flag = (n) =>
   '% ' +
   (Math.floor(n / 10) / 14) * 100 +
   '%"></div>'
-const topics = [...new Set(Object.values(shelves).flat())]
+const topics = [...new Set([...Object.values(shelves).flat(),surprise])]
 let link,
   state,
   last = '',
@@ -455,8 +455,10 @@ function talk(s) {
     }[g.Phase]
     voice = g.Phase !== 'watch'
   }
-  const line = s.stage === 'live' && s.kind === 'blackjack' && g ? dealerLine(g) : null
-  if (text) announce(text, tag, voice || !!line, line)
+  const dj=s.stage==='live'&&s.kind==='song'&&g
+  const call=dj&&(g.phase==='count'?'start':g.phase==='result'?(g.winner?(g.done%2?'yes':'nice'):'no'):g.phase==='skip'?'skip':null)
+  const line = call?(g.over?['dj:ko-'+call,'dj:ko-end']:'dj:ko-'+call):s.stage === 'live' && s.kind === 'blackjack' && g ? dealerLine(g) : null
+  if (text) announce(text, tag, (voice||!!line)&&!(s.stage==='live'&&s.kind==='blackjack'&&$('dealer').value==='en'), line)
 }
 function receive(s) {
   if (s.Error) {
@@ -640,7 +642,8 @@ async function start(course, subject) {
     if (music(course)) {
       warn('선곡 중…')
       if (!tracks) tracks = catalog(await (await fetch('../voicematch/catalog.json')).json())
-      queue = deck(select(tracks, subject))
+      subject=resolveTheme(tracks,subject)
+      queue = deck(select(tracks, subject),tracks)
       if (!queue.length) return warn('이 주제의 곡이 부족해. 다른 주제를 골라 줘.')
       await prepare()
     }
@@ -670,7 +673,7 @@ async function query(action, text) {
             '한 장을 공개해. 공개패가 강한 사람부터 베팅하고, 일곱 장 중 가장 좋은 다섯 장으로 겨뤄. 동점은 팟을 나눠.'
           : s.kind !== 'blackjack'
             ? '손패 두 장과 공용 카드로 가장 강한 다섯 장을 만들어.'
-            : '21을 넘지 않고 딜러보다 높게 만들어. 딜러는 17에서 멈춰.') +
+            : '첫 장을 보고 하프나 올인도 가능해. 21을 넘지 않고 딜러를 이겨. 5장 이상으로 21이면 딜러 블랙잭도 이겨.') +
         (s.practice ? ' 이긴 판마다 1점.' : ' 최종 칩 순위로 점수를 받아.')
       )
   }
@@ -722,7 +725,7 @@ async function query(action, text) {
   if (['song', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all', 'next'].includes(action)) {
     if (!host || solo) return '게임 시작은 진행 노트북에서 가능해.'
     if (s.stage !== 'lobby') return '지금 판을 끝내고 대기실에서 시작해 줘.'
-    const key = topics
+    const key = randomTheme(text) ? surprise : topics
       .slice()
       .sort((a, b) => b.length - a.length)
       .find((v) => text.replaceAll(' ', '').includes(v.replaceAll(' ', '')))

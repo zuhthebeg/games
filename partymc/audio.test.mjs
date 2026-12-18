@@ -42,7 +42,7 @@ test('one sound per public transition, not every clock update', () => {
   assert.deepEqual(soundEvents(table, deal), ['chip'])
   assert.deepEqual(soundEvents(deal, card), ['card'])
   assert.deepEqual(soundEvents(card, structuredClone(card)), [])
-  assert.deepEqual(soundEvents(card, { ...card, phase: 'dealer' }), ['flip'])
+  assert.deepEqual(soundEvents(card, { ...card, phase: 'dealer' }), [])
   assert.equal(dealerLine(table), 'bet')
   assert.equal(dealerLine(deal), 'deal')
   assert.equal(dealerLine(card), 'deal')
@@ -58,4 +58,14 @@ test('one sound per public transition, not every clock update', () => {
     assert.ok(soundEvents(table, result).includes(fx))
     assert.deepEqual(soundEvents(result, result), [])
   }
+})
+
+import { randomTheme } from './mc.mjs'
+test('random category commands are distinct from shuffle and negative requests',()=>{
+ for(const phrase of ['랜덤 주제로 시작해','카테고리 랜덤으로 틀어','주제 랜덤 하자']){
+  assert.equal(randomTheme(phrase),true)
+  assert.equal(intent(phrase),'song')
+ }
+ assert.equal(randomTheme('전체 랜덤'),false)
+ assert.equal(intent('주제 랜덤으로 시작하지 마'),'help')
 })

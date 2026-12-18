@@ -1,11 +1,33 @@
-import {t,canonical,choose,relay} from './page.mjs?v=4'
+import {t,canonical,choose,relay,lang} from './page.mjs?v=up1'
 import {initBreak} from './break.mjs?v=4'
 import {connect} from '../lib/party/link.js?v=lang2'
-import {catalog,select,deck,shelves,priority} from './topics.mjs?v=3'
-import {Room} from './game.mjs?v=4'
+import {catalog,select,deck,shelves,priority,surprise,resolveTheme} from './topics.mjs?v=up1'
+import {Room} from './game.mjs?v=up1'
 
 const $=id=>document.getElementById(id)
+import {dealerAudio} from '../partymc/dealer.mjs?v=up1'
 const dj=!location.hash.startsWith('#p=')
+const audio=dj?dealerAudio():null
+let enabled=true,lastCue='',token=0
+if(dj){
+ const toggle=button('',()=>{enabled=!enabled;audio.unlock();if(!enabled){token++;audio.stop()}label()})
+ function label(){toggle.textContent=choose('진행 음성','DJ voice','主持語音')+(enabled?' ON':' OFF');toggle.setAttribute('aria-pressed',String(enabled))}
+ label();toggle.id='voice';document.querySelector('header').append(toggle)
+ document.addEventListener('click',()=>audio.unlock(),true)
+}
+function cue(s){
+ if(!audio)return
+ const id=s.phase+':'+s.id
+ if(id===lastCue)return
+ lastCue=id;const n=++token;audio.stop()
+ if(!enabled)return
+ const which=s.phase==='count'?'start':s.phase==='result'?s.winner?(s.done%2?'yes':'nice'):'no':s.phase==='skip'?'skip':''
+ if(!which)return
+ const prefix='dj:'+(lang==='zh-TW'?'tw':lang)+'-'
+ const sounds=[prefix+which]
+ if(s.over)sounds.push(prefix+'end')
+ audio.play(sounds,()=>token===n,()=>{}).catch(()=>{})
+}
 let finishBreak,breakId=-1,manualResume=false
 const say=msg=>{$('info').textContent=msg}
 const warn=msg=>{$('error').textContent=t(msg)}
@@ -26,12 +48,13 @@ function pool(){
 }
 function update(){
  if(!tracks)return
- const songs=pool(),n=songs.length
+ const random=canonical($('topic').value)===surprise
+ const songs=random?tracks:pool(),n=songs.length
  const featured=songs.filter(s=>priority(s)>0).length
  for(const item of $('examples').children)item.setAttribute('aria-pressed',String(item.textContent===$('topic').value.trim()))
  const count=state?.people.filter(p=>p.online).length||0
  const mix=featured===n?'':t(featured>=10?' · 대표곡 우선':' · 수록곡 포함')
- $('count').textContent=n<4?t('4곡 이상 있어야 해. 다른 주제나 가수 이름을 골라 봐.'):choose(n+'곡 중 '+Math.min(10,n)+'문제'+mix+' · '+count+'/8명 참가',Math.min(10,n)+' of '+n+' songs'+mix+' · '+count+'/8 players',n+' 首選 '+Math.min(10,n)+' 題'+mix+' · '+count+'/8 人')
+ $('count').textContent=random?choose('주제 하나로 10문제','One theme · 10 questions','隨機一個主題 · 10 題')+' · '+count+'/8':n<4?t('4곡 이상 있어야 해. 다른 주제나 가수 이름을 골라 봐.'):choose(n+'곡 중 '+Math.min(10,n)+'문제'+mix+' · '+count+'/8명 참가',Math.min(10,n)+' of '+n+' songs'+mix+' · '+count+'/8 players',n+' 首選 '+Math.min(10,n)+' 題'+mix+' · '+count+'/8 人')
  $('start').disabled= !ready||n<4||!count
  if(ready)$('note').textContent=count?t('재생 중엔 이 탭을 열어 둬.'):t('폰으로 한 명 이상 입장하면 시작해.')
 }
@@ -40,7 +63,7 @@ function setup(){
  $('topic').oninput=update
  function browse(name){
   for(const tab of $('shelves').children)tab.setAttribute('aria-pressed',String(tab.textContent===t(name)))
-  $('examples').replaceChildren(...shelves[name].map(topic=>button(t(topic),()=>{
+  $('examples').replaceChildren(...(name==='추천'?[surprise,...shelves[name]]:shelves[name]).map(topic=>button(t(topic),()=>{
    $('topic').value=t(topic)
    update()
   })))
@@ -59,7 +82,7 @@ function setup(){
  api.onerror=fail
  document.head.append(api)
  setTimeout(()=>{if(!ready)fail()},12000)
- $('start').onclick=()=>{warn('');link.send({op:'start',topic:canonical($('topic').value),halftime:true,queue:deck(pool())})}
+ $('start').onclick=()=>{warn('');const topic=resolveTheme(tracks,canonical($('topic').value));link.send({op:'start',topic,halftime:true,countdown:true,queue:deck(select(tracks,topic),tracks)})}
 }
 function stop(){
  const old=current
@@ -127,6 +150,7 @@ function render(force=false){
  $('time').textContent=active?s.seconds+'s':''
  if(!force&&previous===stamp)return
  previous=stamp
+ cue(s)
  $('lang').hidden=phase!=='lobby'
  $('lobby').hidden=!(dj&&phase==='lobby')
  $('join').hidden=dj||!!s.me||phase!=='lobby'

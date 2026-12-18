@@ -19,8 +19,8 @@ export function studRank(cards) {
         '스트레이트 플러시',
       ][Math.floor(n / 759375)]
 }
-import { total, bets, rounds } from '../party21/round.mjs'
-import { pokerHands } from './tables.mjs?v=seven1'
+import { total, options, rounds, five21 } from '../party21/round.mjs?v=up1'
+import { pokerHands } from './tables.mjs?v=up1'
 function hand(a, poker, mini = false, best = []) {
   const ranks = poker ? '23456789TJQKA' : 'A23456789TJQK',
     suits = poker ? '♣♦♥♠' : '♠♥♦♣'
@@ -68,9 +68,9 @@ export function cue(g, poker) {
     return win.map((q) => q.Name + (q.Rank ? ' ' + q.Rank : '')).join(', ') + ' 승리!'
   }
   if (g.phase === 'play') return (poker ? g.Seats[g.turn].Name : g.people[g.turn].name) + ' 차례야.'
-  if (g.phase === 'deal') return '카드를 나눠 줄게.'
-  if (g.phase === 'bet') return '이번 판에 쓸 칩을 골라 줘.'
-  if (g.phase === 'dealer') return '딜러의 패를 공개할게.'
+  if (g.phase === 'deal') return '베팅 마감! 폰에서 뒷장을 확인해 줘.'
+  if (g.phase === 'bet') return '첫 장을 보고 베팅해 줘.'
+  if (g.phase === 'dealer') return '딜러 차례야. 곧 뒷장을 공개할게.'
   if (g.phase === 'reveal') return '공용 카드를 펼칠게.'
   const names = poker
     ? g.Seats.filter((p) => p?.Won).map((p) => p.Name)
@@ -146,15 +146,15 @@ export function felt(g, poker, esc) {
       '<strong>내 칩 ' +
       p.chips +
       (p.bet ? ' · 베팅 ' + p.bet : '') +
-      (p.hand.length ? ' · ' + total(p.hand) + '점' : '') +
+      (p.hand.length && !p.hand.includes(null) ? ' · ' + total(p.hand) + '점' : '') +
       '</strong>' +
       hand(p.hand, false)
-    if (g.phase === 'bet' && !p.locked) ops = bets.map((b) => act('bet', b + '칩', b)).join('')
+    if (g.phase === 'bet' && !p.locked) ops = options(p.chips).map(b=>act('bet',b.label,b.amount,b.all?'risk':'')).join('')
     if (turn)
       ops =
         act('hit', '한 장 더', '', 'go') +
         act('stand', '멈추기') +
-        (p.hand.length === 2 ? act('double', '더블') : '')
+        (p.hand.length === 2 && p.bet*2<=p.chips ? act('double', '더블') : '')
   }
   const center = g.Stud
     ? '<b>팟 ' +
@@ -190,13 +190,13 @@ export function felt(g, poker, esc) {
             : end
               ? (q.Rank || '') + (q.Won ? ' +' + q.Won : '')
               : q.Action || '대기'
-        : g.phase === 'bet'
+        : !q.hand.length?'관전':g.phase === 'bet'
           ? q.locked
             ? '선택 완료'
             : '선택 중'
           : end
-            ? (q.change > 0 ? '+' : '') + q.change + '칩'
-            : (q.note || '') + (q.hand.length ? ' ' + total(q.hand) + '점' : '')
+            ? (five21(q.hand)?'5장+ 21! ':q.hand.length===2&&total(q.hand)===21?'블랙잭! ':'')+(q.change > 0 ? '+' : '') + q.change + '칩'
+            : (q.note || '') + (q.hand.length && !q.hand.includes(null) ? ' ' + total(q.hand) + '점' : '')
       const cards = poker ? q.Show || q.Up || Array(q.Dealt).fill(null) : q.hand
       return (
         '<div class="chair ' +
@@ -216,7 +216,7 @@ export function felt(g, poker, esc) {
     })
     .join('')
   return (
-    '<section class="felt ' +
+    '<section class="felt ' + (!poker&&end?'opened ':'')+
     (g.Stud ? 'stud' : '') +
     '"><div class="tableHead"><b>' +
     (g.Stud ? '세븐포커' : poker ? '홀덤 포커' : '블랙잭') +

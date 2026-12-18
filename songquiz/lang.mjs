@@ -9,6 +9,7 @@ const rows=`추천|Picks|推薦
 대표곡 랜덤|Random hits|隨機金曲
 드라마 OST|TV soundtracks|戲劇原聲帶
 겨울 감성|Winter vibes|冬日氛圍
+주제 랜덤|Random theme|隨機主題
 전체 랜덤|All songs|全部隨機
 걸그룹|Girl groups|女團
 보이그룹|Boy groups|男團

@@ -1,6 +1,6 @@
-import { Party21, rounds } from '../party21/round.mjs'
+import { Party21 } from '../party21/round.mjs?v=up1'
 import { Holdem } from '../pockettable/holdem.mjs'
-import { Seven } from './seven.mjs?v=seven1'
+import { Seven } from './seven.mjs?v=up1'
 export const isTable = (k) => k === 'poker' || k === 'blackjack' || k === 'seven'
 export const pokerHands = 5
 const botKey = 'practice-dealer'
@@ -73,7 +73,7 @@ export function tickTable(c, t) {
     c.rev++
   }
   if (t < c.advanceAt) return
-  if (poker ? g.phase === 'champion' || g.hand >= pokerHands : g.round >= rounds) {
+  if (poker ? g.phase === 'champion' || g.hand >= pokerHands : g.over) {
     c.settle(t, raw)
   } else {
     c.advanceAt = 0

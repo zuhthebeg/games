@@ -1,4 +1,4 @@
-import {language} from './lang.mjs'
+import {language} from './lang.mjs?v=up1'
 const url=new URL(location.href)
 let code=url.searchParams.get('lang')
 try{code ||= localStorage.getItem('buzzer_lang')||localStorage.getItem('portal_lang')}catch{}
