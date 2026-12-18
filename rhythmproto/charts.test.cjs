@@ -13,6 +13,7 @@ for(const id of ids)test('assets and chart: '+id,()=>{
   const prefix=archived?(Number(id)<=3?'kpop-test-':'kpop-'):'';
   assert.equal(c.audio,prefix+id+'.mp3');
   for(const src of [c.audio,...c.bgs])assert.ok(fs.statSync(file(src)).size>0,src);
+  assert.ok(c.notes.every(n=>!('d' in n)), 'only tap notes: '+id);
   if(archived)return;
   assert.equal(c.leadIn,0);
   assert.ok(c.beats.every((b,i)=>b>=0&&b<c.duration&&(!i||b>c.beats[i-1])));
@@ -27,7 +28,7 @@ for(const id of ids)test('assets and chart: '+id,()=>{
       const lane=expert?n.l6:n.lane;
       assert.ok(Number.isInteger(lane)&&lane>=0&&lane<lanes);
       assert.ok(n.t-last>=.119&&n.t-end[lane]>=.17,lv+' at '+n.t);
-      last=n.t;end[lane]=n.t+(n.d||0);
+      last=n.t;end[lane]=n.t;
       assert.ok(end[lane]<c.duration);
     }
     assert.ok(end.every(t=>t>0));
@@ -62,7 +63,7 @@ test('shelf counters use the same thresholds as gameplay for every chart',()=>{
   }
 });
 
-test('four keys: each thumb is free for the next note, including after a hold',()=>{
+test('four keys: each thumb is free for the next tap',()=>{
   for(const id of ids){
     const chart=JSON.parse(fs.readFileSync(file('chart-'+id+'.json')));
     for(const lv of ['easy','normal','hard']){
@@ -70,11 +71,10 @@ test('four keys: each thumb is free for the next note, including after a hold',(
       for(const n of chart.notes){
         if(n.s<chart.levels[lv]) continue;
         const hand=Math.floor(n.lane/2), start=Math.round(n.t*1000);
-        const end=start+Math.round((n.d||0)*1000);
         assert.ok(start>=free[hand] && start>=laneFree[n.lane],
           id+' '+lv+' '+n.t+'s: thumb '+hand+' busy on lane '+n.lane);
-        free[hand]=end+(n.d?180:130);
-        laneFree[n.lane]=end+170;
+        free[hand]=start+130;
+        laneFree[n.lane]=start+170;
       }
     }
   }

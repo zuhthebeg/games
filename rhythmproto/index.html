@@ -242,7 +242,7 @@
 /* ════ i18n ════ */
 const I18N = {
   ko: { tagline:'▶ 12초 미리듣기 · 곡을 누르면 시작', carol:'크리스마스',vocal:'보컬',fresh:'연주곡', archive:'보관함', preview:'미리듣기', stop:'정지', loadError:'곡을 불러오지 못했어. 다시 눌러 줘.',
-    sixkeys:'6키', hint:'긴 노트는 꾹 눌러서 유지 · 난이도를 고르고 곡을 탭',
+    sixkeys:'6키', hint:'박자마다 한 번씩 탭 · 난이도를 고르고 곡을 탭',
     retry:'🔄 다시하기', lobby:'🏠 로비로', soon:'준비중', newBest:'🏆 신기록!',
     gold:'골드', langName:'한국어', paused:'일시정지', resume:'▶ 계속',
     start:'▶ 시작', reset:'↺ 기본값',
@@ -252,7 +252,7 @@ const I18N = {
     offset:'판정 오프셋', calibrate:'자동 보정', close:'닫기',
     calibDesc:'비트에 맞춰 화면을 탭하세요 (8회)' },
   en: { tagline:'▶ Preview 12s · Tap a title to play', carol:'Christmas',vocal:'Vocals',fresh:'Beats', archive:'Archive', preview:'Preview', stop:'Stop', loadError:'Could not load track. Tap to retry.',
-    sixkeys:'6 keys', hint:'Hold long notes · pick a difficulty, tap a song',
+    sixkeys:'6 keys', hint:'Tap each note once · pick a difficulty, tap a song',
     retry:'🔄 Retry', lobby:'🏠 Lobby', soon:'Soon', newBest:'🏆 NEW BEST!',
     gold:'Gold', langName:'English', paused:'PAUSED', resume:'▶ Resume',
     start:'▶ Start', reset:'↺ Defaults',
@@ -262,7 +262,7 @@ const I18N = {
     offset:'Judge offset', calibrate:'Auto calibrate', close:'Close',
     calibDesc:'Tap the screen on each beat (8 taps)' },
   'zh-TW': { tagline:'▶ 試聽 12 秒 · 點歌名開始', carol:'聖誕節',vocal:'人聲',fresh:'演奏', archive:'典藏', preview:'試聽', stop:'停止', loadError:'歌曲載入失敗，請再試一次。',
-    sixkeys:'6鍵', hint:'長按長音符 · 選擇難度後點擊歌曲',
+    sixkeys:'6鍵', hint:'每個音符點一下 · 選擇難度後點擊歌曲',
     retry:'🔄 再來一次', lobby:'🏠 返回大廳', soon:'即將推出', newBest:'🏆 新紀錄！',
     gold:'金幣', langName:'繁體中文', paused:'暫停', resume:'▶ 繼續',
     start:'▶ 開始', reset:'↺ 預設值',
@@ -272,7 +272,7 @@ const I18N = {
     offset:'判定偏移', calibrate:'自動校正', close:'關閉',
     calibDesc:'跟著節拍點擊螢幕（8次）' },
   ja: { tagline:'▶ 12秒試聴 · 曲名をタップして開始', carol:'クリスマス',vocal:'ボーカル',fresh:'演奏', archive:'アーカイブ', preview:'試聴', stop:'停止', loadError:'曲を読み込めません。もう一度お試しください。',
-    sixkeys:'6キー', hint:'ロングノーツは長押し · 難易度を選んで曲をタップ',
+    sixkeys:'6キー', hint:'ノーツごとにタップ · 難易度を選んで曲をタップ',
     retry:'🔄 もう一度', lobby:'🏠 ロビーへ', soon:'準備中', newBest:'🏆 新記録！',
     gold:'ゴールド', langName:'日本語', paused:'一時停止', resume:'▶ 再開',
     start:'▶ スタート', reset:'↺ デフォルト',
@@ -637,7 +637,7 @@ function drumHit(lane, strong){
 function sfx(kind, lane){
   if(!settings.sfx) return;
   try {
-    const hitKind = kind==='perfect'||kind==='good'||kind==='hold';
+    const hitKind = kind==='perfect'||kind==='good';
     if(hitKind && curSkin==='piano'){
       // 레인별 음계 — 치는 대로 화음 (4키 C-E-G-B, 6키 펜타토닉+옥타브)
       const freqs = LANES===6? [261.63,293.66,329.63,392.00,440.00,523.25]
@@ -650,7 +650,6 @@ function sfx(kind, lane){
     if(hitKind && curSkin==='drum'){ drumHit(lane??0, kind==='perfect'); return; }
     if(kind==='perfect'){ tone(1560,0.07,0.14); tone(2340,0.05,0.05); noise(0.05); }
     else if(kind==='good'){ tone(980,0.06,0.11); noise(0.04); }
-    else if(kind==='hold'){ tone(880,0.05,0.08); tone(1320,0.09,0.08); }
     else if(kind==='milestone'){ tone(1046,0.09,0.12); tone(1568,0.14,0.1); }
     else if(kind==='tick'){ tone(1200,0.05,0.2,'square'); }
   } catch(e){}
@@ -664,7 +663,7 @@ async function pickSong(s){
   statusLine.textContent='…';
   try{
     if(!chartCache[s.id]){
-      const res=await fetch('chart-'+s.id+'.json?v=7');
+      const res=await fetch('chart-'+s.id+'.json?v=8');
       if(!res.ok)throw Error('chart');
       chartCache[s.id]=await res.json();
     }
@@ -762,9 +761,9 @@ function start(lv){
   pointerLane.clear();laneHeld=new Array(LANES).fill(0);
   const cut=expert?0:chart.levels[lv];
   notes=chart.notes.filter(n=>n.s>=cut).map(n=>({
-    t:n.t+chartLead, lane:expert?(n.l6??n.lane):n.lane, d:n.d||0,
-    hit:false, missed:false, holding:false, holdDone:false, holdBroke:false}));
-  lastNoteT=notes.reduce((m,n)=>Math.max(m,n.t+n.d),0);
+    t:n.t+chartLead, lane:expert?(n.l6??n.lane):n.lane,
+    hit:false, missed:false}));
+  lastNoteT=notes.reduce((m,n)=>Math.max(m,n.t),0);
   endedAt=0; curSec=-1;
   pops=[]; missFx=0; fever=false; beatPtr=0; lastBeatT=-9; gIdx=0; nStart=0;
   ac(); // 제스처 컨텍스트에서 오디오 컨텍스트 활성화
@@ -875,27 +874,8 @@ function judge(lane){
   pops.push({lane, at:performance.now(), color:LANE_COLORS[lane], perfect});
   if(combo>0 && combo%50===0){ sfx('milestone'); buzz([10,40,14]); }
   if(combo>=20) fever=true;
-  if(best.d>0) best.holding=true;
   maxCombo=Math.max(maxCombo,combo);
   updateHud();
-}
-
-function release(lane){
-  if(!playing || paused) return;
-  const t=now()-settings.offset/1000;
-  for(const n of notes){
-    if(n.holding && !n.holdDone && n.lane===lane){
-      if(n.t+n.d-t > 0.18){ // 너무 일찍 뗌 → 홀드 실패
-        n.holding=false; n.holdBroke=true; combo=0; fever=false;
-        showJudge('BREAK','#ff9f5f'); updateHud();
-      } else {
-        n.holding=false; n.holdDone=true; score+=50;
-        burst(lane, hitY, LANE_COLORS[lane], false);
-        sfx('hold',lane); buzz([6,30,6]);
-        updateHud();
-      }
-    }
-  }
 }
 
 function showJudge(txt,color){
@@ -1058,60 +1038,29 @@ function loop(){
   const yOf=tt=>hitY*(1-(tt-t)/APPROACH);
   while(nStart<notes.length){
     const n0=notes[nStart];
-    const done=(n0.hit&&(!n0.d||n0.holdDone||n0.holdBroke)&&!n0.holding)||(n0.missed&&n0.t+(n0.d||0)<t-0.35);
+    const done=n0.hit||(n0.missed && n0.t<t-0.35);
     if(done) nStart++; else break;
   }
   for(let ni=nStart;ni<notes.length;ni++){
     const n=notes[ni];
     if(n.t>t+APPROACH) break;
-    // 홀드 완주 체크 (누른 채 끝까지)
-    if(n.holding && !n.holdDone && t>=n.t+n.d){
-      if(laneHeld[n.lane]>0){
-        n.holding=false; n.holdDone=true; score+=50;
-        sfx('hold',n.lane); buzz([6,30,6]);
-        burst(n.lane, hitY, LANE_COLORS[n.lane], false); updateHud();
-      } else { n.holding=false; n.holdBroke=true; combo=0; fever=false; updateHud(); }
-    }
-    if(n.hit && (!n.d || n.holdDone || n.holdBroke) && !n.holding) continue;
-    if(!n.hit && !n.missed && n.t-t < -GOOD){
+    if(n.hit) continue;
+    if(!n.missed && n.t-t < -GOOD){
       n.missed=true; counts.miss++; combo=0; fever=false; missFx=1;
       showJudge('MISS','#ff5f5f'); updateHud();
     }
-    const tail=n.t+(n.d||0);
-    if(tail<t-0.3||n.t>t+APPROACH) continue;
-    const col=LANE_COLORS[n.lane];
-    // 홀드 몸통
-    if(n.d>0){
-      const hy=n.holding? hitY : yOf(n.t);
-      const ty=Math.max(0,yOf(tail));
-      ctx.fillStyle=n.holdBroke? 'rgba(255,95,95,.15)'
-        : n.holding? col+'88' : col+'44';
-      const bw=lw*0.5;
-      ctx.beginPath();
-      ctx.roundRect(n.lane*lw+(lw-bw)/2, ty, bw, Math.max(0,hy-ty), 8*DPR);
+    if(n.t<t-0.3) continue;
+    const col=LANE_COLORS[n.lane], y=yOf(n.t);
+    ctx.fillStyle=n.missed? 'rgba(255,95,95,.3)':col;
+    ctx.beginPath();
+    if(curSkin==='drum'){
+      ctx.arc(laneX(n.lane), y, Math.min(lw*0.30, nh*1.6), 0, Math.PI*2);
       ctx.fill();
-      if(n.holding){ // 유지 중 글로우 + 파티클
-        ctx.shadowColor=col; ctx.shadowBlur=9*DPR;
-        ctx.fill(); ctx.shadowBlur=0;
-        if(Math.random()<0.35) particles.push({x:laneX(n.lane)+(Math.random()-.5)*bw, y:hitY,
-          vx:(Math.random()-.5)*DPR, vy:-(1+Math.random()*2)*DPR,
-          life:0.8, decay:0.04, r:2*DPR, color:col});
-      }
-    }
-    // 헤드 (스킨별 모양: 네온/피아노=바, 드럼=원형)
-    if(!n.hit || n.holding){
-      const y=n.holding? hitY : yOf(n.t);
-      ctx.fillStyle=n.missed? 'rgba(255,95,95,.3)':col;
-      ctx.beginPath();
-      if(curSkin==='drum'){
-        ctx.arc(laneX(n.lane), y, Math.min(lw*0.30, nh*1.6), 0, Math.PI*2);
-        ctx.fill();
-      } else {
-        ctx.roundRect(n.lane*lw+lw*0.08, y-nh/2, lw*0.84, nh, 7*DPR);
-        ctx.fill();
-        if(curSkin==='piano' && !n.missed){
-          ctx.strokeStyle='#161628'; ctx.lineWidth=1.5*DPR; ctx.stroke();
-        }
+    } else {
+      ctx.roundRect(n.lane*lw+lw*0.08, y-nh/2, lw*0.84, nh, 7*DPR);
+      ctx.fill();
+      if(curSkin==='piano' && !n.missed){
+        ctx.strokeStyle='#161628'; ctx.lineWidth=1.5*DPR; ctx.stroke();
       }
     }
   }
@@ -1178,10 +1127,13 @@ function finish(){
     const best=loadBest();
     const prev=(best[curSong.id]||{})[lastLv];
     firstClear=!prev;
-    if(!prev || score>prev.score){
-      isNew=!!prev || acc>0;
+    // Compare tap scores separately; old sustain bonuses could exceed today's maximum.
+    if(!prev?.tapBest || score>prev.tapBest.score){
+      isNew=!!prev?.tapBest || acc>0;
       best[curSong.id]=best[curSong.id]||{};
-      best[curSong.id][lastLv]={score, grade, acc:Math.round(acc)};
+      const tapBest={score, grade, acc:Math.round(acc)};
+      const bestRun=!prev || score>prev.score ? tapBest : prev;
+      best[curSong.id][lastLv]={...bestRun, tapBest};
       saveBest(best);
     }
   }
@@ -1212,13 +1164,13 @@ function finish(){
   document.getElementById('result').classList.remove('hidden');
 }
 
-// 입력 (홀드 지원: down=judge, up=release)
+// 누를 때 한 번만 판정. 떼면 레인 강조만 해제.
 window.addEventListener('keydown',e=>{
   if(e.repeat) return;
   if(e.code in KEYS){ laneHeld[KEYS[e.code]]++; judge(KEYS[e.code]); }
 });
 window.addEventListener('keyup',e=>{
-  if(e.code in KEYS){ const l=KEYS[e.code]; laneHeld[l]=Math.max(0,laneHeld[l]-1); release(l); }
+  if(e.code in KEYS){ const l=KEYS[e.code]; laneHeld[l]=Math.max(0,laneHeld[l]-1); }
 });
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect();
@@ -1231,7 +1183,6 @@ function pointerEnd(e){
   if(lane===undefined) return;
   pointerLane.delete(e.pointerId);
   laneHeld[lane]=Math.max(0,laneHeld[lane]-1);
-  release(lane);
 }
 cv.addEventListener('pointerup',pointerEnd);
 cv.addEventListener('pointercancel',pointerEnd);
