@@ -1,7 +1,69 @@
-import { position } from './tower.mjs?v=high1'
+import { position } from './tower.mjs?v=turn1'
 const hues = [168, 32, 280, 349, 195, 60, 222, 112]
-function block([x, w], i, move = false) {
-  return (
+const id = (s) => [s.match, s.game.rev, s.game.me].join('/')
+export function updateClock(s) {
+  const clock = document.getElementById('skyTime')
+  if (!clock || clock.dataset.state !== id(s)) return false
+  clock.textContent = s.game.phase === 'result' ? '종료' : s.game.seconds + '초'
+  return true
+}
+export function towerScreen(s, phone, esc) {
+  const g = s.game,
+    { turn, people, me, phase } = g,
+    p = people[turn]
+  const title = esc(p.name),
+    playing = phase === 'play',
+    mine = turn === me
+  const order = people
+    .map(
+      (q, i) =>
+        '<div class="skyName ' +
+        (turn === i && phase !== 'result' ? 'now' : '') +
+        '"><span>' +
+        esc(q.name) +
+        '</span><b>' +
+        (i > turn ? '대기' : q.score + '층') +
+        '</b></div>',
+    )
+    .join('')
+  const clock =
+    '<div class="towerClock"><b>탑쌓기　' +
+    (turn + 1) +
+    ' / ' +
+    people.length +
+    '</b><b id="skyTime" data-state="' +
+    id(s) +
+    '">' +
+    (phase === 'result' ? '종료' : g.seconds + '초') +
+    '</b></div>'
+  if (phase === 'result') return clock + '<div class="panel">' + order + '</div>'
+  if (phone)
+    return (
+      clock +
+      '<div class="panel center"><h2>' +
+      (mine ? '내 차례' : title + ' 도전 중') +
+      '</h2>' +
+      (mine
+        ? '<button id="skyDrop" ' +
+          (playing ? '' : 'disabled') +
+          '>' +
+          (playing ? '블록 놓기' : 'TV를 봐 주세요') +
+          '</button><p>현재 ' +
+          p.floor +
+          '층 · 최고 ' +
+          p.score +
+          '층</p>'
+        : '<p>' +
+          (me === turn + 1
+            ? '다음은 내 차례야.'
+            : me > turn
+              ? '잠시 기다려 줘.'
+              : '내 기록 ' + people[me].score + '층') +
+          '</p>') +
+      order +
+      '</div>'
+    )
+  const block = ([x, w], i, move = false) =>
     '<i ' +
     (move ? 'id="crane"' : '') +
     ' style="left:' +
@@ -13,118 +75,101 @@ function block([x, w], i, move = false) {
     '%;--row:' +
     i +
     '"></i>'
-  )
-}
-function status(p) {
-  return p.last === 'miss'
-    ? '다시 도전!'
-    : p.combo
-      ? 'PERFECT × ' + p.combo + (p.combo >= 3 ? ' ✦' : '')
-      : p.floor + '층'
-}
-export function towerScreen(g, phone, esc) {
-  const { phase, seconds, people, me } = g,
-    best = Math.max(...people.map((p) => p.score))
-  const clock =
-    '<div class="towerClock"><small>탑쌓기　/　최고층 대결</small><b class="' +
-    (seconds <= 10 ? 'goldTime' : '') +
-    '">' +
-    (phase === 'result' ? '종료' : seconds + '초') +
-    '</b></div>'
-  if (phone && me >= 0 && phase !== 'result') {
-    const p = people[me]
-    return (
-      clock +
-      '<button id="skyDrop" aria-label="블록 놓기" style="--h:' +
-      hues[me] +
-      '" ' +
-      (phase === 'play' ? '' : 'disabled') +
-      '>' +
-      '<span>' +
-      p.floor +
-      '층　·　최고 <b>' +
-      p.score +
-      '층</b></span>' +
-      p.layers.map((v, i) => block(v, i)).join('') +
-      (phase === 'play' ? block([position(p, 0), p.layers.at(-1)[1]], p.layers.length, true) : '') +
-      '<strong>' +
-      (phase === 'count' ? seconds : status(p)) +
-      '</strong></button>' +
-      '<p class="skyTip">' +
-      (p.last === 'miss' ? '최고 기록은 그대로야. 다시 탭!' : '블록이 겹칠 때 탑을 탭!') +
-      '</p>'
-    )
-  }
   return (
     clock +
-    '<div class="city">' +
-    people
-      .map((p, i) => {
-        const crown = best && p.score === best ? '★ ' : ''
-        return (
-          '<section style="--h:' +
-          hues[i] +
-          '"><strong>' +
-          crown +
-          p.score +
-          '층</strong><div class="skyTrack">' +
-          p.layers.map((v, j) => block(v, j)).join('') +
-          '</div><b>' +
-          esc(p.name) +
-          '</b><small>' +
-          status(p) +
-          '</small></section>'
-        )
-      })
-      .join('') +
-    '</div>'
+    '<div class="skyRace"><button id="skyField" aria-label="블록 놓기" style="--h:' +
+    hues[turn] +
+    '" ' +
+    (playing ? '' : 'disabled') +
+    '><strong>' +
+    title +
+    ' · ' +
+    p.floor +
+    '층</strong><span>' +
+    (phase === 'count'
+      ? '잠시 후 시작'
+      : p.last === 'miss'
+        ? '다시 도전!'
+        : p.combo
+          ? 'PERFECT × ' + p.combo
+          : '최고 ' + p.score + '층') +
+    '</span>' +
+    p.layers.map((v, i) => block(v, i)).join('') +
+    (playing ? block([0, p.layers.at(-1)[1]], p.layers.length, true) : '') +
+    '</button><div>' +
+    order +
+    '<p>폰 탭 · 스페이스바</p></div></div>'
   )
 }
-let frame, turn, started, notes
-function chime(p) {
-  if (notes?.state !== 'running') return
-  const osc = notes.createOscillator(),
-    gain = notes.createGain(),
-    t = notes.currentTime
+// Estimate host time using the midpoint of an acknowledged request.
+// No wall clock agreement between the phone and laptop is required.
+let offset,
+  best = Infinity,
+  frame,
+  close,
+  probe,
+  sound
+export function syncTower(s, ack) {
+  const now = performance.now()
+  if (ack?.op === 'syncTower' || ack?.op === 'drop') {
+    const rtt = now - ack.sent
+    if (rtt >= 0 && rtt < best && rtt < 600) {
+      best = rtt
+      offset = s.game.now - (now + ack.sent) / 2
+    }
+  }
+  if (offset == null) offset = s.game.now - now
+}
+function ding(p) {
+  if (sound?.state !== 'running') return
+  const osc = sound.createOscillator(),
+    gain = sound.createGain(),
+    t = sound.currentTime
   osc.frequency.value = p.last === 'miss' ? 160 : 330 * 2 ** (Math.min(12, p.combo * 2) / 12)
-  gain.gain.setValueAtTime(0.08, t)
-  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18)
-  osc.connect(gain).connect(notes.destination)
+  gain.gain.setValueAtTime(0.07, t)
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16)
+  osc.connect(gain).connect(sound.destination)
   osc.start()
-  osc.stop(t + 0.19)
+  osc.stop(t + 0.17)
 }
 export function animateTower(s, phone, send, busy) {
   cancelAnimationFrame(frame)
-  const pad = document.getElementById('skyDrop'),
-    moving = document.getElementById('crane')
-  if (!phone || !pad || !moving) {
-    turn = null
+  close?.()
+  const pad = document.getElementById(phone ? 'skyDrop' : 'skyField')
+  if (!pad) {
+    probe = null
     return
   }
-  const p = s.game.people[s.game.me],
-    id = s.match + ':' + p.seq
-  // Other players and clock ticks re-render the lobby; never restart our block.
-  if (turn !== id) {
-    if (turn) chime(p)
-    turn = id
-    started = performance.now()
+  const { match, game: g } = s,
+    p = g.people[g.turn],
+    turn = g.turn
+  if (phone && probe !== match + ':' + turn) {
+    probe = match + ':' + turn
+    best = Infinity
+    if (!busy()) send({ op: 'syncTower', match, turn, sent: performance.now() })
   }
-  let ms
-  function draw() {
-    ms = Math.max(0, Math.round(performance.now() - started))
-    moving.style.left = position(p, ms) / 3 + '%'
-    frame = requestAnimationFrame(draw)
+  if (g.phase !== 'play') return
+  const moving = document.getElementById('crane')
+  let shown
+  if (!phone) {
+    function draw() {
+      shown = Date.now()
+      moving.style.transform =
+        'translate3d(' + (position(p, Math.max(0, shown - p.at)) * 100) / p.layers.at(-1)[1] + '%,0,0)'
+      frame = requestAnimationFrame(draw)
+    }
+    draw()
   }
-  draw()
+  if (phone && p.seq) ding(p)
   function drop() {
-    if (busy() || ms < 120) return
-    try {
-      notes ??= new AudioContext()
-      if (notes.state === 'suspended') notes.resume().catch(() => {})
-    } catch {}
-    send({ op: 'drop', seq: p.seq, ms, match: s.match })
-    cancelAnimationFrame(frame)
-    moving.style.opacity = '.65'
+    if (busy()) return
+    if (phone)
+      try {
+        sound ??= new AudioContext()
+        if (sound.state === 'suspended') sound.resume().catch(() => {})
+      } catch {}
+    const sent = performance.now()
+    send({ op: 'drop', seq: p.seq, turn, at: phone ? Math.round(sent + offset) : shown, sent, match })
   }
   pad.onpointerdown = (e) => {
     if (e.isPrimary && e.button === 0) {
@@ -134,5 +179,18 @@ export function animateTower(s, phone, send, busy) {
   }
   pad.onclick = (e) => {
     if (!e.detail) drop()
+  }
+  if (!phone) {
+    const key = (e) => {
+      if (
+        e.code !== 'Space' ||
+        e.target.closest?.('input,textarea,select,button:not(#skyField),[contenteditable]')
+      )
+        return
+      e.preventDefault()
+      if (!e.repeat) drop()
+    }
+    document.addEventListener('keydown', key)
+    close = () => document.removeEventListener('keydown', key)
   }
 }

@@ -1,5 +1,7 @@
-// Inputs contain only elapsed animation time. The host recomputes the
-// contact from the same trajectory, never the network arrival position.
+// TV and laptop share a clock. Phones estimate that clock at handoff.
+// Reconstruct contact on the host, allowing only a bounded transit delay.
+export const turnMs = 20000
+export const countdown = 3000
 const base = () => [60, 180]
 export function position(p, ms) {
   const [x, w] = p.layers.at(-1),
@@ -10,9 +12,10 @@ export function position(p, ms) {
 }
 export class Tower {
   constructor(players, t) {
+    this.turn = 0
     this.phase = 'count'
     this.rev = 1
-    this.due = t + 3000
+    this.due = t + countdown
     this.people = players.map(({ name, key }) => ({
       name,
       key,
@@ -30,25 +33,40 @@ export class Tower {
     return this.rev
   }
   tick(t) {
+    // Safely restart only an in-flight tower when resuming an older simultaneous room.
+    if (this.turn == null) {
+      this.turn = 0
+      if (this.phase !== 'result') Object.assign(this, new Tower(this.people, t))
+    }
     if (this.phase === 'count' && t >= this.due) {
       this.phase = 'play'
-      this.due += 45000
+      this.people[this.turn].at = t
+      this.due = t + turnMs
       this.rev++
     }
     if (this.phase === 'play' && t >= this.due) {
-      this.phase = 'result'
-      this.due = 0
+      if (this.turn + 1 === this.people.length) {
+        this.phase = 'result'
+        this.due = 0
+      } else {
+        this.turn++
+        this.phase = 'count'
+        this.due = t + countdown
+      }
       this.rev++
     }
   }
   command(c, k, t) {
     this.tick(t)
-    const p = this.people.find((q) => q.key === k)
-    if (this.phase !== 'play' || !p || c.op !== 'drop' || c.seq !== p.seq) return '이미 지나간 블록이야.'
-    if (!Number.isInteger(c.ms) || c.ms < 0 || c.ms > t - p.at + 80 || t - p.at < 100)
-      return '블록을 다시 확인해 줘.'
+    const p = this.people[this.turn]
+    if (c.turn !== this.turn || (k !== null && p.key !== k)) return '지금은 다른 사람 차례야.'
+    if (c.op === 'syncTower') return
+    if (this.phase !== 'play' || c.op !== 'drop' || c.seq !== p.seq) return '이미 지나간 블록이야.'
+    const at = c.at
+    if (!Number.isSafeInteger(at) || at < p.at + 100 || at < t - 300 || at > t + 40)
+      return '입력이 늦었어. 다시 눌러 줘.'
     const [x, w] = p.layers.at(-1),
-      drop = position(p, c.ms)
+      drop = position(p, Math.min(t, at) - p.at)
     const error = Math.abs(drop - x),
       perfect = error <= 5
     p.at = t
@@ -74,10 +92,16 @@ export class Tower {
   view(k, t) {
     return {
       phase: this.phase,
+      turn: this.turn,
+      now: t,
       rev: this.rev,
       seconds: Math.max(0, Math.ceil((this.due - t) / 1000)),
       me: this.people.findIndex((p) => p.key === k),
-      people: this.people.map(({ key, at, ...p }) => p),
+      people: this.people.map(({ name, score, seq, floor, combo, last, at, layers }, i) =>
+        i === this.turn
+          ? { name, score, seq, floor, combo, last, ...(k === null ? { at, layers } : {}) }
+          : { name, score },
+      ),
     }
   }
 }

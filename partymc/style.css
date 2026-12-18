@@ -581,20 +581,31 @@ body.tv .rank {
  @keyframes downOpen{from{transform:rotateY(90deg)}to{transform:none}}
 }
 
-/* Skyline • private playfield and shared skyline */
-.towerClock{display:flex;align-items:center;justify-content:space-between;margin:4px auto 10px;max-width:940px}
-.towerClock b{font-size:1.45rem;font-variant-numeric:tabular-nums}
-.goldTime{color:#ffcd6b}
-#skyDrop,.skyTrack{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 70% 14%,#ffe9aa 0 10px,transparent 11px),radial-gradient(#ffffff80 1px,transparent 1px) 12px 28px/53px 73px,linear-gradient(170deg,#191e46,#414885 55%,#ce7890);border:1px solid #ffffff30;border-radius:18px}
-#skyDrop{display:block;width:100%;height:clamp(230px,49svh,480px);max-width:430px;padding:0;margin:auto;touch-action:none;user-select:none;transform:none;color:#fff;opacity:1}
-#skyDrop span,#skyDrop strong{position:absolute;inset:4% 0 auto;font-size:1rem;text-shadow:0 2px 5px #202246}
-#skyDrop strong{top:11%;color:#ffe49d;font-size:1.18rem}
-#skyDrop i,.skyTrack i{position:absolute;display:block;height:5.65%;border-radius:4px;background:linear-gradient(hsl(calc(var(--h) + var(--row)*4) 78% 77%),hsl(var(--h) 72% 52%));box-shadow:inset 0 2px #fff8,inset 0 -3px #0002}
-#skyDrop #crane{background:#fff2af;box-shadow:0 0 18px #ffd55c80,inset 0 -4px #e8a447}
-.skyTip{text-align:center;margin:10px auto}
-.city{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20%,110px),1fr));gap:8px;text-align:center}
-.city section{min-width:0}
-.city strong{color:hsl(var(--h) 95% 77%);font-size:clamp(16px,2vw,32px)}
-.city b,.city small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.skyTrack{height:clamp(120px,33svh,360px);margin:6px 0}
-@media(max-width:600px){.city{grid-template-columns:repeat(auto-fit,minmax(22%,1fr))}.city small{font-size:.65rem}.skyTrack{height:18svh}}
+
+.towerClock,.skyName{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:5px auto}
+#skyTime{color:#ffdb83;font-variant-numeric:tabular-nums}
+.skyRace{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:3vw}
+.skyName{padding:6px 10px;border-radius:10px;background:#ffffff09}
+.skyName span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.skyName b{flex-shrink:0}
+.skyName.now{background:#184c54;color:#94ffdd}
+#skyField,#skyDrop{touch-action:none;user-select:none;transform:none;width:100%}
+#skyDrop{height:30svh;font-size:2rem;background:#86ffdc;color:#132f42;border-radius:24px}
+#skyField{display:block;position:relative;overflow:hidden;width:100%;height:clamp(235px,52svh,650px);padding:0;opacity:1;color:white;background:radial-gradient(#ffffff77 1px,transparent 1px) 12px 28px/53px 73px,linear-gradient(170deg,#191e46,#414885 55%,#ce7890);border:1px solid #ffffff30;border-radius:18px}
+#skyField strong,#skyField span{position:absolute;inset:2% 0 auto;font-size:clamp(18px,3.7svh,36px);text-shadow:0 2px 5px #202246}
+#skyField span{top:11%;font-size:clamp(13px,2.9svh,24px);color:#ffe49d}
+#skyField i{position:absolute;display:block;height:5.65%;border-radius:4px;background:linear-gradient(hsl(calc(var(--h) + var(--row)*4) 78% 77%),hsl(var(--h) 72% 52%));box-shadow:inset 0 2px #fff8,inset 0 -3px #0002}
+#skyField #crane{background:#fff2af;box-shadow:0 0 18px #ffd55c80,inset 0 -4px #e8a447;will-change:transform}
+.tv #skyField{height:62svh}
+@media(max-width:600px){.skyRace{grid-template-columns:1fr}}
+
+.bjPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%;text-align:center;margin:6px 0}
+.bjPair section{background:#112431;border:2px solid #ffffff21;border-radius:10px;min-width:0;padding:5px 1px}
+.bjPair .bjNow{border-color:#f8d47b;background:#33483d;color:#fff3b9}
+.bjPair small,.bjPair strong{font-size:13px;display:block}
+.bjPair .fan i{width:36px;height:54px;font-size:17px;padding:3px}
+.bjPair .fan i+i{margin-left:-16px}
+.bjPair .fan:has(i:nth-child(5)) i+i{margin-left:-22px}
+.chair .bjPair{display:block}
+.chair .bjPair .fan i{width:26px;height:39px;font-size:12px}
+.chair .bjPair small,.chair .bjPair strong{font-size:12px}

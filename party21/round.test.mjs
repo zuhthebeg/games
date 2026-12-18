@@ -142,3 +142,58 @@ test('call both wagers, not the concealed natural, then reveal exactly once',()=
  assert.deepEqual(calls(last,v()),['blackjack','mixed'])
  assert.deepEqual(calls(v(),v()),[])
 })
+
+function splitRoom(cards,shoe,bet=30,dealer=[9,7]){
+ const g=room(1)
+ g.people[0].hand=cards
+ g.dealer=dealer;g.deck=shoe.slice().reverse()
+ g.command({op:'bet',amount:bet,round:1},'k0',10);g.tick(g.due)
+ return g
+}
+const play=(g,op)=>g.command({op,rev:g.rev,round:g.round},'k0',g.due-1)
+test('split requires identical rank, spare stake and no previous split',()=>{
+ for(const g of [splitRoom([10,11],[2,3]),splitRoom([7,20],[2,3],300)]){
+  assert.ok(play(g,'split'));assert.equal(g.deck.length,2)
+ }
+ const g=splitRoom([7,20],[7,3],150)
+ const before=g.view(null,0)
+ assert.equal(play(g,'split'),undefined)
+ assert.deepEqual(calls(before,g.view(null,0)),['split'])
+ assert.ok(play(g,'split'));assert.ok(play(g,'double'))
+ g.tick(g.due)
+ assert.equal(g.people[0].side,2)
+ assert.ok(play(g,'double'))
+ g.tick(g.due);g.tick(g.due)
+ assert.equal(g.people[0].chips,0)
+ assert.equal(g.over,true)
+})
+test('split hole cards, restore, independent doubles, one settlement and next round clears both',()=>{
+ let g=splitRoom([7,20],[2,3,9,10])
+ play(g,'split')
+ for(const key of [null,'other']){
+   const v=g.view(key,10).people[0]
+   assert.deepEqual(v.hand,[7,null]);assert.deepEqual(v.other.hand,[3,null])
+ }
+ play(g,'double')
+ g=Object.assign(new Party21(),JSON.parse(JSON.stringify(g)))
+ assert.equal(g.view('k0',100).people[0].side,2)
+ assert.equal(play(g,'double'),undefined)
+ assert.equal(g.phase,'dealer')
+ g.tick(g.due);g.tick(999999)
+ const v=g.view(null,0).people[0]
+ assert.deepEqual([v.firstChange,v.other.change,v.change,v.chips],[60,-60,0,300])
+ assert.deepEqual(v.other.hand,[3,20,10])
+ g.command({op:'next'},null,1000000)
+ assert.equal(g.view('k0',0).people[0].other,undefined)
+})
+test('split aces are ordinary 21; five-card 21 still beats natural',()=>{
+ const g=splitRoom([0,13],[9,12])
+ play(g,'split');g.tick(g.due)
+ assert.equal(g.people[0].chips,360)
+ const a=splitRoom([1,14],[2,2,3,4,6],30,[0,9])
+ play(a,'split')
+ for(let i=0;i<3;i++)play(a,'hit')
+ play(a,'stand');a.tick(a.due)
+ assert.equal(a.people[0].firstChange,30)
+ assert.equal(a.people[0].other.change,-30)
+})

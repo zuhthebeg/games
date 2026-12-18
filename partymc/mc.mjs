@@ -1,5 +1,5 @@
-import { calls } from '../party21/calls.mjs?v=up1'
-import { dealerAudio, soundEvents } from './dealer.mjs?v=up1'
+import { calls } from '../party21/calls.mjs?v=split1'
+import { dealerAudio, soundEvents } from './dealer.mjs?v=split1'
 
 // null = ordinary conversation. Empty string = wake now, wait for one command.
 export function wakeCommand(text) {
@@ -377,7 +377,7 @@ export function assistant({ host, query, receiveText, warn }) {
           else if (before.phase === 'discard' && g.phase === 'open') audio.effect('flip')
         } else {
           const old = before?.Stud ? null : before
-          for (const fx of soundEvents(old, g)) audio.effect(fx)
+          for (const fx of soundEvents(old, g)) audio.effect(fx, true)
           if (g && $('dealer').value === 'en') {
             const lines = calls(old, g)
             if (lines.length)

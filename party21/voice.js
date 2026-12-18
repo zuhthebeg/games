@@ -1,4 +1,4 @@
-import { dealerAudio } from '../partymc/dealer.mjs?v=up1'
+import { dealerAudio } from '../partymc/dealer.mjs?v=split1'
 import {microphone} from '../pockettable/listen.js?v=1'
 export function voice(command,caption){
  const clips=dealerAudio()
@@ -7,7 +7,7 @@ export function voice(command,caption){
  document.querySelector('#micInfo p').innerHTML='“딜러, 카드 돌려” · “딜러, 다음 판”<br>“딜러, 규칙 보여 줘” · “딜러, 닫아”<br>“딜러, 누구 차례야?” · “딜러, 마이크 꺼”'
  document.querySelector('#micInfo p+p').textContent='칩 선택과 카드 받기는 각자 폰에서만 가능해요.'
  const synth=window.speechSynthesis,local=()=>synth?.getVoices().find(v=>v.localService&&/^ko/i.test(v.lang))
- let enabled=true,fx=true,ctx,utter,timer
+ let enabled=true,fx=true,utter,timer
  const talk=document.querySelector('#talk'),effects=document.querySelector('#fx')
  const label=()=>talk.textContent='영어 콜 '+(enabled?'켬':'끔')
  label()
@@ -43,26 +43,9 @@ export function voice(command,caption){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
  document.addEventListener('click',()=>{
    clips.unlock()
-   if(!window.AudioContext||!fx)return
-   try{ctx??=new AudioContext();if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}
  },true)
  function sound(kind){
-   if(!fx||ctx?.state!=='running'||document.hidden)return
-   const card=kind==='deal'
-   for(const [i,f] of (card?[4700]:kind==='chip'?[2100,3200]:[523,659,784,1047]).entries()){
-     const t=ctx.currentTime+i*.085,g=ctx.createGain(),d=card?.14:.24
-     const src=card?ctx.createBufferSource():ctx.createOscillator()
-     if(card){
-       src.buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*d),ctx.sampleRate)
-       const data=src.buffer.getChannelData(0)
-       for(let j=0;j<data.length;j++)data[j]=Math.random()*2-1
-       const band=ctx.createBiquadFilter()
-       band.type='bandpass';band.frequency.setValueAtTime(f,t);band.frequency.exponentialRampToValueAtTime(630,t+d)
-       src.connect(band).connect(g)
-     }else{src.frequency.value=f;src.connect(g)}
-     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(card?.23:.047,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d)
-     g.connect(ctx.destination);src.start(t);src.stop(t+d)
-   }
+   if(fx)clips.effect(kind==='deal'?'card':kind,true)
  }
  return {say,sound,stop,call}
 }

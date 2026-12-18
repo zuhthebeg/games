@@ -15,12 +15,16 @@ export function total(cards){
   return ace&&n<=11?n+10:n
 }
 export const natural=h=>h.length===2&&total(h)===21
-export function profit(hand,house,stake){
+export const active=p=>p.side===2?p.other:p
+export const wager=p=>p.bet+(p.other?.bet||0)
+export const canDouble=p=>active(p).hand.length===2 && wager(p)+active(p).bet<=p.chips
+export const canSplit=p=>!p.other&&canDouble(p)&&p.hand[1]!=null&&p.hand[0]%13===p.hand[1]%13
+export function profit(hand,house,stake,split=false){
   const a=total(hand),b=total(house)
   if(a>21)return -stake
   if(five21(hand))return stake
-  if(natural(house))return natural(hand)?0:-stake
-  if(natural(hand))return Math.round(stake*1.5)
+  if(natural(house))return !split&&natural(hand)?0:-stake
+  if(!split&&natural(hand))return Math.round(stake*1.5)
   if(b>21||a>b)return stake
   return a===b?0:-stake
 }
@@ -34,11 +38,14 @@ export class Party21{
   get over(){return this.phase==='result'&&(this.round>=rounds||!this.people.some(p=>p.chips))}
   view(key,t){
     const me=this.people.findIndex(p=>p.key===key)
-    const people=this.people.map(({name,seen,ready,chips,hand,bet,change,note},i)=>({
-      name,online:t-seen<8500,ready,chips,hand:hand.map((v,j)=>j===1&&this.phase!=='result'&&(me!==i||this.phase==='bet')?null:v),change,
-      note:me!==i&&this.phase!=='result'&&['블랙잭','버스트','21점','다섯 장 이상 21'].includes(note)?'':note,
-      bet:this.phase==='bet'&&i!==me?null:bet,locked:!!bet||!chips
-    }))
+    const people=this.people.map(({name,seen,ready,chips,hand,bet,change,note,other,side,firstChange},i)=>{
+      const privateCard=this.phase!=='result'&&(me!==i||this.phase==='bet')
+      const hide=h=>h.map((card,j)=>j===1&&privateCard?null:card)
+      return {name,online:t-seen<8500,ready,chips,hand:hide(hand),change,
+        note:privateCard&&['블랙잭','버스트','21점','다섯 장 이상 21'].includes(note)?'':note,
+        bet:this.phase==='bet'&&i!==me?null:bet,locked:!!bet||!chips,
+        ...(other?{side,firstChange,other:{hand:hide(other.hand),bet:other.bet,change:other.change}}:{})}
+    })
     return {people,me,over:this.over,phase:this.phase,rev:this.rev,round:this.round,turn:this.turn,
       dealer:this.dealer.map((c,i)=>i===1&&this.phase!=='result'?null:c),
       left:Math.max(0,this.due-t)}
@@ -68,17 +75,35 @@ export class Party21{
       p.bet=c.amount
       if(ps.every(q=>q.bet||!q.chips))this.deal(t)
     }else if(this.phase==='play'&&ps[this.turn]===p&&c.rev===this.rev){
-      if(op==='stand')p.note='스탠드'
-      else if(op==='hit'||(op==='double'&&p.hand.length===2&&2*p.bet<=p.chips)){
-        if(op==='double')p.bet*=2
+      if(op==='split'&&canSplit(p)){
+        const hidden=p.hand.pop()
         p.hand.push(this.deck.pop())
-        const n=total(p.hand)
-        p.note=n>21?'버스트':op==='double'?'더블':five21(p.hand)?'다섯 장 이상 21':n===21?'21점':'히트'
-        if(n<21&&op==='hit'){this.due=t+15000;this.rev++;return}
-      }else return '지금은 할 수 없는 선택이에요.'
-      this.advance(t)
+        p.other={hand:[this.deck.pop(),hidden],bet:p.bet,change:0}
+        p.side=1
+        p.note='스플릿'
+        this.due=t+15000
+        if(total(p.hand)===21)this.finishHand(p,t)
+      }else{
+        const h=active(p)
+        if(op==='stand')p.note='스탠드'
+        else if(op==='hit'||(op==='double'&&canDouble(p))){
+          if(op==='double')h.bet*=2
+          h.hand.push(this.deck.pop())
+          const n=total(h.hand)
+          p.note=n>21?'버스트':op==='double'?'더블':five21(h.hand)?'다섯 장 이상 21':n===21?'21점':'히트'
+          if(n<21&&op==='hit'){this.due=t+15000;this.rev++;return}
+        }else return '지금은 할 수 없는 선택이에요.'
+        this.finishHand(p,t)
+      }
     }else return '차례가 바뀌었어요.'
     this.rev++
+  }
+  finishHand(p,t){
+    if(p.side===1){
+      p.side=2
+      if(total(p.other.hand)<21){p.note='두 번째 패';this.due=t+15000;return}
+    }
+    this.advance(t)
   }
   begin(t){
     this.round++
@@ -88,7 +113,7 @@ export class Party21{
     this.step=0
     this.dealer=[]
     this.deck=shuffle(Array.from({length:208},(_,i)=>i%52))
-    for(const p of this.people)Object.assign(p,{hand:p.chips?[this.deck.pop()]:[],bet:0,note:p.chips?'':'관전',change:0})
+    for(const p of this.people)Object.assign(p,{other:null,side:0,firstChange:0,hand:p.chips?[this.deck.pop()]:[],bet:0,note:p.chips?'':'관전',change:0})
     this.dealer.push(this.deck.pop())
     for(const p of this.people)if(p.chips)p.hand.push(this.deck.pop())
     this.dealer.push(this.deck.pop())
@@ -120,14 +145,16 @@ export class Party21{
       this.advance(t)
     }else if(this.phase==='play'){
       ps[this.turn].note='자동 멈춤'
-      this.advance(t)
+      this.finishHand(ps[this.turn],t)
     }else if(this.phase==='dealer'){
-      if(total(this.dealer)<17&&ps.some(p=>p.bet&&total(p.hand)<=21&&!natural(p.hand))){
+      if(total(this.dealer)<17&&ps.some(p=>p.bet&&(p.other?(total(p.hand)<=21||total(p.other.hand)<=21):total(p.hand)<=21&&!natural(p.hand)))){
         this.dealer.push(this.deck.pop())
         this.due=t+1450
       }else{
         for(const p of ps){
-          p.change=p.bet?profit(p.hand,this.dealer,p.bet):0
+          p.firstChange=p.bet?profit(p.hand,this.dealer,p.bet,!!p.other):0
+          if(p.other)p.other.change=profit(p.other.hand,this.dealer,p.other.bet,true)
+          p.change=p.firstChange+(p.other?.change||0)
           p.chips+=p.change
         }
         this.due=0

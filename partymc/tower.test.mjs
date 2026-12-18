@@ -14,25 +14,26 @@ function setup(n) {
   return c
 }
 const drop = (c, i, t, ms, seq = c.game.people[i].seq) =>
-  c.command({ op: 'drop', match: 1, seq, ms }, 'p' + i, t)
+  c.command({ op: 'drop', match: 1, seq, turn: i, at: c.game.people[i].at + ms }, 'p' + i, t)
 test('tower: server recomputes cuts, regrowth and a missed attempt retains high water mark', () => {
   const c = setup(1)
   assert.equal(intent('탑 쌓기 시작해'), 'tower')
   assert.deepEqual(games.arcade, ['song', 'flags', 'tower'])
   assert.ok(drop(c, 0, 100, 20))
+  c.tick(3010)
   assert.ok(drop(c, 0, 3320, 99999))
-  assert.equal(drop(c, 0, 4100, 800), undefined)
+  assert.equal(drop(c, 0, 3900, 800), undefined)
   const p = c.game.people[0]
   assert.equal(p.layers.at(-1)[1], 144)
-  assert.ok(drop(c, 0, 5010, 760, 0))
-  let t = 5200
+  assert.ok(drop(c, 0, 4100, 760, 0))
+  let t = 4700
   for (let i = 0; i < 3; i++) {
     assert.equal(drop(c, 0, t, Math.round(156000 / (205 + 10 * i))), undefined)
-    t += 1050
+    t += 740
   }
   assert.equal(p.combo, 3)
   assert.equal(p.layers.at(-1)[1], 150)
-  assert.equal(drop(c, 0, t + 1000, 1379), undefined)
+  assert.equal(drop(c, 0, t + 700, 1379), undefined)
   assert.equal(p.last, 'miss')
   assert.equal(p.floor, 0)
   assert.equal(p.score, 4)
@@ -48,18 +49,29 @@ test('tower: server recomputes cuts, regrowth and a missed attempt retains high 
 })
 test('tower: restored eight phones, no private keys in views, ties split, late events ignored', () => {
   let c = setup(8)
-  c.tick(3010)
-  for (let i = 0; i < 8; i++) assert.equal(drop(c, i, 4200, 985), undefined)
-  c = Object.assign(new Cup(), JSON.parse(JSON.stringify(c)))
-  c.tick(4700)
-  assert.equal(c.view('p5', 4700).game.me, 5)
-  assert.ok(c.view(null, 4700).game.people.every((p) => !('key' in p)))
-  assert.equal(drop(c, 5, 5400, 937), undefined)
-  assert.ok(c.command({ op: 'drop', ms: 890, seq: 2, match: 0 }, 'p5', 6900))
-  assert.ok(drop(c, 5, 7000, NaN))
-  c.tick(48010)
-  c.tick(53500)
-  c.tick(60000)
+  let t = 10
+  for (let i = 0; i < 8; i++) {
+    c.tick((t += 3000))
+    assert.equal(c.game.turn, i)
+    assert.equal(c.game.phase, 'play')
+    assert.ok(drop(c, (i + 1) % 8, t + 1000, 985))
+    assert.equal(drop(c, i, t + 1100, 985), undefined)
+    assert.ok(drop(c, i, t + 1150, 985, 0))
+    if (i === 5) {
+      c = Object.assign(new Cup(), JSON.parse(JSON.stringify(c)))
+      c.tick(t + 1200)
+      assert.equal(c.view('p5', t + 1200).game.me, 5)
+      assert.ok(c.view('p5', t + 1200).game.people.every((p) => !('key' in p) && !('layers' in p)))
+      assert.ok(c.command({ op: 'drop', turn: i, match: 0, seq: 1, at: t + 2040 }, null, t + 2040))
+      assert.equal(
+        c.command({ op: 'drop', turn: i, match: 1, seq: 1, at: t + 2040 }, null, t + 2040),
+        undefined,
+      )
+    }
+    c.tick((t += 20000))
+  }
+  c.tick(t + 5500)
+  c.tick(t + 6500)
   assert.equal(c.log.length, 1)
   assert.deepEqual(c.log[0].delta, [3, 3, 3, 3, 3, 7, 3, 3])
   assert.equal(c.log[0].raw[5], 2)
@@ -102,7 +114,8 @@ test('one QR arcade advances music → flags → tower and settles each once', (
   c.touch('p0', (t += 9000))
   c.tick(t)
   assert.equal(c.kind, 'tower')
-  assert.equal(c.command({ op: 'drop', seq: 0, match: 3, ms: 985 }, 'p0', t + 4200), undefined)
+  c.tick(t + 3001)
+  assert.equal(c.command({ op: 'drop', seq: 0, match: 3, turn: 0, at: t + 3986 }, 'p0', t + 3986), undefined)
   c.tick(t + 48000)
   c.tick(t + 54000)
   assert.equal(c.stage, 'final')

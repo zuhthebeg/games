@@ -1,3 +1,4 @@
+import { pair } from '../party21/pair.mjs?v=split1'
 import { five } from '../pockettable/holdem.mjs'
 // Private hint is derived in the participant's browser, not broadcast by the host.
 export function studRank(cards) {
@@ -19,8 +20,8 @@ export function studRank(cards) {
         '스트레이트 플러시',
       ][Math.floor(n / 759375)]
 }
-import { total, options, rounds, five21 } from '../party21/round.mjs?v=up1'
-import { pokerHands } from './tables.mjs?v=up1'
+import { total, options, rounds, five21, canSplit, canDouble, wager } from '../party21/round.mjs?v=split1'
+import { pokerHands } from './tables.mjs?v=split1'
 function hand(a, poker, mini = false, best = []) {
   const ranks = poker ? '23456789TJQKA' : 'A23456789TJQK',
     suits = poker ? '♣♦♥♠' : '♠♥♦♣'
@@ -142,19 +143,29 @@ export function felt(g, poker, esc) {
       }
     }
   } else if (p) {
-    my =
-      '<strong>내 칩 ' +
-      p.chips +
-      (p.bet ? ' · 베팅 ' + p.bet : '') +
-      (p.hand.length && !p.hand.includes(null) ? ' · ' + total(p.hand) + '점' : '') +
-      '</strong>' +
-      hand(p.hand, false)
-    if (g.phase === 'bet' && !p.locked) ops = options(p.chips).map(b=>act('bet',b.label,b.amount,b.all?'risk':'')).join('')
+    my = p.other
+      ? '<strong>내 칩 ' +
+        p.chips +
+        ' · 총 베팅 ' +
+        wager(p) +
+        '</strong>' +
+        pair(p, turn, end, (h) => hand(h, false))
+      : '<strong>내 칩 ' +
+        p.chips +
+        (p.bet ? ' · 베팅 ' + p.bet : '') +
+        (p.hand.length && !p.hand.includes(null) ? ' · ' + total(p.hand) + '점' : '') +
+        '</strong>' +
+        hand(p.hand, false)
+    if (g.phase === 'bet' && !p.locked)
+      ops = options(p.chips)
+        .map((b) => act('bet', b.label, b.amount, b.all ? 'risk' : ''))
+        .join('')
     if (turn)
       ops =
         act('hit', '한 장 더', '', 'go') +
         act('stand', '멈추기') +
-        (p.hand.length === 2 && p.bet*2<=p.chips ? act('double', '더블') : '')
+        (canDouble(p) ? act('double', '더블') : '') +
+        (canSplit(p) ? act('split', '스플릿 +' + p.bet, '', 'go') : '')
   }
   const center = g.Stud
     ? '<b>팟 ' +
@@ -190,13 +201,26 @@ export function felt(g, poker, esc) {
             : end
               ? (q.Rank || '') + (q.Won ? ' +' + q.Won : '')
               : q.Action || '대기'
-        : !q.hand.length?'관전':g.phase === 'bet'
-          ? q.locked
-            ? '선택 완료'
-            : '선택 중'
-          : end
-            ? (five21(q.hand)?'5장+ 21! ':q.hand.length===2&&total(q.hand)===21?'블랙잭! ':'')+(q.change > 0 ? '+' : '') + q.change + '칩'
-            : (q.note || '') + (q.hand.length && !q.hand.includes(null) ? ' ' + total(q.hand) + '점' : '')
+        : q.other
+          ? end
+            ? '합계 ' + (q.change > 0 ? '+' : '') + q.change + '칩'
+            : '스플릿'
+          : !q.hand.length
+            ? '관전'
+            : g.phase === 'bet'
+              ? q.locked
+                ? '선택 완료'
+                : '선택 중'
+              : end
+                ? (five21(q.hand)
+                    ? '5장+ 21! '
+                    : q.hand.length === 2 && total(q.hand) === 21
+                      ? '블랙잭! '
+                      : '') +
+                  (q.change > 0 ? '+' : '') +
+                  q.change +
+                  '칩'
+                : (q.note || '') + (q.hand.length && !q.hand.includes(null) ? ' ' + total(q.hand) + '점' : '')
       const cards = poker ? q.Show || q.Up || Array(q.Dealt).fill(null) : q.hand
       return (
         '<div class="chair ' +
@@ -208,7 +232,9 @@ export function felt(g, poker, esc) {
         '</b><em>' +
         (poker ? q.Stack : q.chips) +
         '</em></div>' +
-        hand(cards, poker, true, q.Best || []) +
+        (!poker && q.other
+          ? pair(q, g.turn === n, end, (h) => hand(h, false, true))
+          : hand(cards, poker, true, q.Best || [])) +
         '<small>' +
         stat +
         '</small></div>'
@@ -216,7 +242,8 @@ export function felt(g, poker, esc) {
     })
     .join('')
   return (
-    '<section class="felt ' + (!poker&&end?'opened ':'')+
+    '<section class="felt ' +
+    (!poker && end ? 'opened ' : '') +
     (g.Stud ? 'stud' : '') +
     '"><div class="tableHead"><b>' +
     (g.Stud ? '세븐포커' : poker ? '홀덤 포커' : '블랙잭') +

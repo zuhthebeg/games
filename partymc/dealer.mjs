@@ -7,14 +7,18 @@ export function soundEvents(before, g) {
   if (
     before &&
     (g.dealer.length > before.dealer.length ||
-      g.people.some((p, i) => p.hand.length > before.people[i].hand.length))
+      g.people.some(
+        (p, i) =>
+          p.hand.length > before.people[i].hand.length ||
+          (p.other?.hand.length || 0) > (before.people[i].other?.hand.length || 0),
+      ))
   )
     effects.push('card')
   if (before && g.people.some((p, i) => p.note === '버스트' && before.people[i].note !== '버스트'))
     effects.push('bust')
   if (before?.phase !== g.phase) {
     if (g.phase === 'result') effects.push('flip')
-    if(g.phase==='bet')effects.push('card')
+    if (g.phase === 'bet') effects.push('card')
     if (g.phase === 'result')
       effects.push(
         g.people.some((p) => p.change > 0) ? 'win' : g.people.every((p) => !p.change) ? 'draw' : 'lose',
@@ -62,7 +66,23 @@ export function dealerAudio() {
     }
   }
   function load(name) {
-    const key = name.startsWith('bj:')?'../party21/en/'+name.slice(3)+'.mp3':name.startsWith('dj:')?'../songquiz/voice/'+name.slice(3)+'.mp3':'../blackjack/sounds/'+name + (gender === 'female' ? '-ko-f' : '')+'.ogg?v=3'
+    const original = {
+      bet: 'bet',
+      deal: 'deal',
+      blackjack: 'blackjack',
+      bust: 'bust',
+      win: 'player-win',
+      lose: 'dealer-win',
+      push: 'push',
+    }
+    const clip = name.startsWith('bj:') && original[name.slice(3)]
+    const key = clip
+      ? '../blackjack/sounds/' + clip + '-en-f.ogg?v=3'
+      : name.startsWith('bj:')
+        ? '../party21/en/' + name.slice(3) + '.mp3'
+        : name.startsWith('dj:')
+          ? '../songquiz/voice/' + name.slice(3) + '.mp3'
+          : '../blackjack/sounds/' + name + (gender === 'female' ? '-ko-f' : '') + '.ogg?v=3'
     if (!cache.has(key))
       cache.set(
         key,
@@ -79,8 +99,40 @@ export function dealerAudio() {
       )
     return cache.get(key)
   }
-  function effect(type) {
+  // The original Blackjack synthesizes its chip, flip and outcome cues.
+  function classic(type) {
+    const tones = {
+      flip: [
+        [0, 0.08, 2200, 'square', 0.06],
+        [0.03, 0.05, 3400, 'square', 0.04],
+      ],
+      chip: [
+        [0, 0.06, 4800, 'triangle', 0.08],
+        [0.025, 0.04, 6200, 'triangle', 0.05],
+      ],
+      win: [0, 1, 2].map((i) => [i * 0.08, 0.12, 600 + i * 200, 'sine', 0.1]),
+      lose: [[0, 0.3, 200, 'sawtooth', 0.08]],
+    }[type === 'card' ? 'flip' : type]
+    if (!tones) return false
+    for (const [delay, duration, freq, wave, volume] of tones) {
+      const osc = ctx.createOscillator(),
+        gain = ctx.createGain(),
+        t = ctx.currentTime + delay
+      osc.frequency.value = freq
+      osc.type = wave
+      gain.gain.setValueAtTime(volume, t)
+      gain.gain.exponentialRampToValueAtTime(0.001, t + duration)
+      osc.connect(gain).connect(ctx.destination)
+      active.add(osc)
+      osc.onended = () => active.delete(osc)
+      osc.start(t)
+      osc.stop(t + duration)
+    }
+    return true
+  }
+  function effect(type, original = false) {
     if (ctx?.state !== 'running') return
+    if (original && classic(type)) return
     const card = type === 'card'
     notes[type].forEach((f, i) => {
       const t = ctx.currentTime + i * 0.075,
@@ -124,22 +176,23 @@ export function dealerAudio() {
     },
     async play(name, current, done) {
       if (!ctx) return false
-      const names=Array.isArray(name)?name:[name]
-      const buffers=await Promise.all(names.map(load))
+      const names = Array.isArray(name) ? name : [name]
+      const buffers = await Promise.all(names.map(load))
       if (!current()) return true
-      if (!buffers.length||buffers.some(b=>!b) || ctx.state !== 'running') return false
-      function playOne(){
-      if(!current())return
-      const src = (voice = ctx.createBufferSource())
-      src.buffer = buffers.shift()
-      src.connect(ctx.destination)
-      src.onended = () => {
-        if (voice === src) {
-          voice = null
-          if(buffers.length)playOne();else done()
+      if (!buffers.length || buffers.some((b) => !b) || ctx.state !== 'running') return false
+      function playOne() {
+        if (!current()) return
+        const src = (voice = ctx.createBufferSource())
+        src.buffer = buffers.shift()
+        src.connect(ctx.destination)
+        src.onended = () => {
+          if (voice === src) {
+            voice = null
+            if (buffers.length) playOne()
+            else done()
+          }
         }
-      }
-      src.start()
+        src.start()
       }
       playOne()
       return true

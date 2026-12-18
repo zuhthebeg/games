@@ -1,5 +1,5 @@
-import { Tower } from './tower.mjs?v=high1'
-import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=up1'
+import { Tower } from './tower.mjs?v=turn1'
+import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=split1'
 export const games = {
   both: ['song', 'flags'],
   tower: ['tower'],
@@ -192,6 +192,8 @@ export class Cup {
       if (this.kind === 'flags' && ['save', 'submit'].includes(c.Action)) return this.game.command(c, k, t)
       return '잘못된 입력이야.'
     }
+    if (this.stage === 'live' && this.kind === 'tower' && c.op === 'drop')
+      return c.match === this.match ? this.game.command(c, null, t) : '지난 경기야.'
     if (c.op === 'back' && ['live', 'interval', 'final'].includes(this.stage)) {
       if (this.practice) {
         this.log = []

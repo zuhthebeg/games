@@ -1,4 +1,4 @@
-import { Party21 } from '../party21/round.mjs?v=up1'
+import { Party21 } from '../party21/round.mjs?v=split1'
 import { Holdem } from '../pockettable/holdem.mjs'
 import { Seven } from './seven.mjs?v=up1'
 export const isTable = (k) => k === 'poker' || k === 'blackjack' || k === 'seven'
@@ -31,7 +31,7 @@ export function playTable(c, cmd, k, t) {
     return g.choose(cmd.op, cmd.amount, k, t)
   if (c.kind !== 'blackjack' && ['fold', 'call', 'raise'].includes(cmd.op) && cmd.round === g.hand)
     return g.command({ Op: cmd.op, Rev: cmd.rev, Amount: cmd.amount }, k, t)
-  if (c.kind === 'blackjack' && ['bet', 'hit', 'stand', 'double'].includes(cmd.op))
+  if (c.kind === 'blackjack' && ['bet', 'hit', 'stand', 'double', 'split'].includes(cmd.op))
     return g.command(cmd, k, t)
   return '이번 판의 선택을 확인해 줘.'
 }

@@ -1,7 +1,8 @@
-import {calls} from './calls.mjs?v=up1'
+import {pair} from './pair.mjs?v=split1'
+import {calls} from './calls.mjs?v=split1'
 import {connect} from '../lib/party/link.js'
-import {Party21,total,natural,rounds,options,five21} from './round.mjs?v=up1'
-import {voice} from './voice.js?v=up1'
+import {Party21,total,natural,rounds,options,five21,active,wager,canDouble,canSplit} from './round.mjs?v=split1'
+import {voice} from './voice.js?v=split1'
 const tv=!location.hash.startsWith('#p='),$=id=>document.getElementById(id),app=$('app'),guide=$('guide')
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const rabbit='<img class="rabbit" src="moon.svg" alt="달토끼 딜러">'
@@ -54,6 +55,7 @@ function lobby(){
 function seat(p,i){
  const mine=s.me===i,now=s.turn===i,result=s.phase==='result',bet=s.phase==='bet',
  winner=final()&&p.chips===Math.max(...s.people.map(x=>x.chips))
+ if(p.other)return '<article class="'+(now||winner?'active':'')+'"><div class="row"><strong>'+esc(p.name)+'</strong><b>'+p.chips+'칩</b></div>'+pair(p,now,result,(h,j)=>hand(h,'seat'+i+(j?'b':'')))+'<b>'+(result?'합계 '+signed(p.change)+'칩':'총 베팅 '+wager(p)+'칩')+'</b></article>'
  const status=!p.hand.length?'관전':result&&five21(p.hand)?'5장+ 21 승리 '+signed(p.change):bet?(p.locked?'선택 완료':'칩 선택 중'):result?(p.change>0?'승리 ':p.change<0?'패배 ':'무승부 ')+signed(p.change):now?'선택 중':p.note
  return '<article class="'+(now||winner?'active':'')+'"><div class="row"><strong>'+(winner?'🏆 ':'')+(i+1)+' · '+esc(p.name)+(mine?' (나)':'')+'</strong><b>'+p.chips+'칩</b></div>'+hand(p.hand,'seat'+i)+'<div class="row"><span>'+(p.hand.length&&!p.hand.includes(null)?total(p.hand)+'점 · ':'')+(!bet&&p.bet?p.bet+'칩':'')+'</span><b>'+(!p.online&&!result?'연결 중':status)+'</b></div></article>'
 }
@@ -66,8 +68,8 @@ function game(){
  if(!p)return head+'<p>진행 중인 게임이에요. 다음 경기부터 참가해 주세요.</p>'
  let actions=''
  if(bet)actions=!p.chips?'<p>관전 중</p>':p.bet?'<p>'+p.bet+'칩 선택 완료</p>':'<div class="bets choice">'+options(p.chips).map(b=>btn('bet'+b.amount,b.label+(b.label.endsWith('칩')?'':'칩'),b.all?'risk':'gold')).join('')+'</div><p>시간이 끝나면 최대 10칩 자동 베팅</p>'
- if(s.turn===s.me)actions='<div class="bets">'+btn('hit','히트<br><small>한 장 더</small>','gold')+btn('stand','스탠드<br><small>멈추기</small>')+(p.hand.length===2&&p.bet*2<=p.chips?btn('double','더블<br><small>'+p.bet*2+'칩 · 딱 한 장</small>'):'')+'</div><p>시간이 지나면 자동으로 멈춰요.</p>'
- if(result&&p.hand.length)actions='<h3>'+(five21(p.hand)?'5장 이상 21! ':natural(p.hand)?'블랙잭! ':total(p.hand)>21?'버스트! ':'')+(p.change===0?'무승부':signed(p.change)+'칩')+' · '+(1+s.people.filter(q=>q.chips>p.chips).length)+'위</h3>'
+ if(s.turn===s.me)actions='<div class="bets choice">'+btn('hit','히트<br><small>한 장 더</small>','gold')+btn('stand','스탠드<br><small>멈추기</small>')+(canDouble(p)?btn('double','더블<br><small>'+active(p).bet*2+'칩 · 딱 한 장</small>'):'')+(canSplit(p)?btn('split','스플릿 · +'+p.bet+'칩','gold'):'')+'</div><p>시간이 지나면 자동으로 멈춰요.</p>'
+ if(result&&p.hand.length)actions='<h3>'+(p.other?'두 패 합계 ':five21(p.hand)?'5장 이상 21! ':natural(p.hand)?'블랙잭! ':total(p.hand)>21?'버스트! ':'')+(p.change===0?'무승부':signed(p.change)+'칩')+' · '+(1+s.people.filter(q=>q.chips>p.chips).length)+'위</h3>'
  return head+seat(p,s.me)+actions
 }
 function send(op,extra={}){
@@ -97,7 +99,7 @@ function receive(next){
  if(s.phase==='lobby'||old.rev===s.rev)return
  let played=false
  const origin=app.querySelector('.rabbit').getBoundingClientRect()
- for(const [id,h,before] of [['dealer',s.dealer,old.dealer],...s.people.map((p,i)=>['seat'+i,p.hand,old.people[i]?.hand||[]])]){
+ for(const [id,h,before] of [['dealer',s.dealer,old.dealer],...s.people.flatMap((p,i)=>[['seat'+i,p.hand,old.people[i]?.hand||[]],...(p.other?[['seat'+i+'b',p.other.hand,old.people[i]?.other?.hand||[]]]:[])])]){
    const flip=before.includes(null)&&!h.includes(null)
    if(!h.length||(!flip&&h.length<=before.length&&s.round===old.round))continue
    if(!played)audio.sound('deal');played=true

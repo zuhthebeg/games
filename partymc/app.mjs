@@ -1,12 +1,12 @@
-import { towerScreen, animateTower } from './skyline.mjs?v=high1'
+import { towerScreen, animateTower, syncTower, updateClock } from './skyline.mjs?v=turn1'
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=high1'
-import { isTable } from './tables.mjs?v=up1'
-import { felt, cue, chips } from './felt.mjs?v=up1'
+import { Cup, labels, games } from './cup.mjs?v=turn1'
+import { isTable } from './tables.mjs?v=split1'
+import { felt, cue, chips } from './felt.mjs?v=split1'
 const music = (k) => games[k]?.[0] === 'song'
 const tipFor = (k) =>
   k === 'tower'
-    ? '블록이 겹칠 때 폰을 탭! 45초 동안 내 최고층으로 승부해.'
+    ? '한 명씩 20초! TV를 보며 내 폰을 탭하거나 노트북에서 스페이스바를 눌러.'
     : k === 'arcade'
       ? '음악 → 국기 → 탑쌓기 순서로 진행해.'
       : k === 'blackjack'
@@ -24,9 +24,9 @@ const tipFor = (k) =>
                   : '각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.'
 import { catalog, deck, select, shelves, surprise, resolveTheme } from '../songquiz/topics.mjs?v=up1'
 import { update, stop, prepare } from './player.mjs'
-import { randomTheme, assistant, leader } from './mc.mjs?v=high1'
+import { randomTheme, assistant, leader } from './mc.mjs?v=split1'
 
-import { dealerLine } from './dealer.mjs?v=up1'
+import { dealerLine } from './dealer.mjs?v=split1'
 const $ = (id) => document.getElementById(id),
   app = $('app')
 const esc = (x) =>
@@ -305,7 +305,7 @@ function display(s) {
     )
   }
   if (phone && !s.me) return '<h2>관전 중</h2>' + board(s.people)
-  if (s.kind === 'tower') return towerScreen(g, phone, esc)
+  if (s.kind === 'tower') return towerScreen(s, phone, esc)
   if (isTable(s.kind)) return felt(g, s.kind !== 'blackjack', esc)
   if (s.kind === 'song') {
     const result = g.phase === 'result'
@@ -466,12 +466,13 @@ function talk(s) {
       voice = false
     }
   } else if (s.stage === 'live' && s.kind === 'tower' && g) {
-    tag += ':' + g.phase
+    tag += ':' + g.turn + ':' + g.phase
+    const name = g.people[g.turn].name
     text =
       g.phase === 'count'
-        ? '블록이 겹칠 때 눌러 줘!'
+        ? name + '님 차례! TV를 봐 줘.'
         : g.phase === 'play'
-          ? '45초 최고층 대결 · 놓쳐도 계속 쌓아!'
+          ? name + '님 도전 중 · 떨어져도 계속 쌓아!'
           : '시간 종료! 최고 ' + Math.max(...g.people.map((p) => p.score)) + '층!'
     voice = g.phase !== 'play'
   } else if (s.stage === 'live' && g && isTable(s.kind)) {
@@ -520,11 +521,12 @@ function talk(s) {
       line,
     )
 }
-function receive(s) {
+function receive(s, ack) {
   if (s.Error) {
     warn(s.Error)
     return
   }
+  if (phone && s.stage === 'live' && s.kind === 'tower' && s.game) syncTower(s, ack)
   state = s
   if (host) {
     save(s)
@@ -567,12 +569,13 @@ function receive(s) {
   }
   if (host) mc.table(s.stage === 'live' && ['blackjack', 'seven'].includes(s.kind) ? s.game : null)
   talk(s)
+  if (s.stage === 'live' && s.kind === 'tower' && s.game && updateClock(s)) return
   const before = $('name')?.value
   const focus = document.activeElement?.id
   const open = app.querySelector('details[open]')?.querySelector('summary')?.textContent
   app.innerHTML =
     display(s) + recordList(s) + (host && s.stage === 'live' ? button('back', '경기 중단', 'mini') : '')
-  animateTower(s, phone, send, () => link?.busy)
+  animateTower(s, phone, tv ? (cmd) => channel.postMessage(cmd) : send, () => link?.busy)
   if (before && $('name') && !solo) $('name').value = before
   if (focus === 'name' && $('name')) $('name').focus()
   if (open)
@@ -660,6 +663,10 @@ async function connectRoom() {
     sessionStorage.setItem('screen:' + key, screenKey)
     channel = new BroadcastChannel(screenKey)
     channel.onmessage = (e) => {
+      if (e.data?.op === 'drop' && state?.kind === 'tower' && state.stage === 'live') {
+        const { match, turn, seq, at } = e.data
+        send({ op: 'drop', match, turn, seq, at })
+      }
       if (e.data === 'hello' && state) {
         last = ''
         receive(state)
@@ -721,7 +728,7 @@ async function query(action, text) {
   const g = s.game
   if (s.stage === 'live' && g && s.kind === 'tower') {
     if (action === 'rules')
-      return '45초 안에 최고층을 쌓아. 겹친 부분만 남고, 연속 퍼펙트 세 번부터 폭이 늘어. 떨어져도 최고층은 남아.'
+      return '한 명씩 20초야. TV를 보며 내 차례에 폰을 눌러. 겹친 부분만 남고, 연속 퍼펙트 세 번부터 폭이 늘어. 떨어져도 최고층은 남아.'
     if (['scores', 'report'].includes(action))
       return (
         g.people
@@ -729,7 +736,9 @@ async function query(action, text) {
           .sort((a, b) => b.score - a.score)
           .map((p) => p.name + ' ' + p.score + '층')
           .join(', ') +
-        ' · 남은 시간 ' +
+        ' · ' +
+        g.people[g.turn].name +
+        ' 차례 · 남은 시간 ' +
         g.seconds +
         '초.'
       )
@@ -749,7 +758,7 @@ async function query(action, text) {
             '한 장을 공개해. 공개패가 강한 사람부터 베팅하고, 일곱 장 중 가장 좋은 다섯 장으로 겨뤄. 동점은 팟을 나눠.'
           : s.kind !== 'blackjack'
             ? '손패 두 장과 공용 카드로 가장 강한 다섯 장을 만들어.'
-            : '첫 장을 보고 하프나 올인도 가능해. 21을 넘지 않고 딜러를 이겨. 5장 이상으로 21이면 딜러 블랙잭도 이겨.') +
+            : '같은 숫자나 문자 두 장이면 베팅액을 한 번 더 걸고 스플릿할 수 있어. 분할한 두 장 21은 일반 21이야. 21을 넘지 않고 딜러를 이겨. 5장 이상으로 21이면 딜러 블랙잭도 이겨.') +
         (s.practice ? ' 이긴 판마다 1점.' : ' 최종 칩 순위로 점수를 받아.')
       )
   }
