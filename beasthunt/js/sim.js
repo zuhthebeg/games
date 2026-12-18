@@ -1,15 +1,16 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh124';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh124';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh124';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh124';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh124';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh124';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh124';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh124';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh124';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261218bh124';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh124';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh125';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh125';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh125';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh125';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh125';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh125';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh125';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh125';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh125';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261218bh125';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261218bh125';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh125';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -264,6 +265,8 @@ export class Sim {
     if (charm) player.charm = charm;
     // Pre-hunt meal (2026-12-17): stored only when one was eaten, like the charm.
     if (meal) player.meal = meal;
+    // Shock trap (2026-12-18): one carried trap, stored only when bought, like the meal.
+    if (trapOfSave(save)) player.trap = 1;
     if(player.weapon==='ln'){player.shellAmmo=shellCapacity(player);player.shellReloadAt=0;}
     this.players = [player]; this.activeId = player.id;
     // Hunting companion (2026-12-15), only when the save brings one, so pet-less hunts keep
@@ -351,6 +354,7 @@ export class Sim {
       }
       if (p.input.lock) this.toggleLock();
       if (p.input.spirit) this.releaseSpirit();
+      if (p.input.trap) this.placeTrap();
       if (p.spT !== undefined) { if (!spiritOn(p, this.clock)) delete p.spT; else if (this.tick % SPIRIT.pulse === 0) this.burst('counter', p.x, 1, p.z, 3, 1.6, .45, 2); }
     }
     let dt = FIXED_DT;
@@ -381,12 +385,14 @@ export class Sim {
     if (this.network) out.network = this.network;
     if (this.pd) out.pd = this.pd;
     if (this.bd) out.bd = this.bd;
+    if (this.tr) out.tr = this.tr;
     return JSON.parse(JSON.stringify(out));
   }
   restore(snapshot) {
     if (!Object.hasOwn(snapshot,'network')) delete this.network;
     if (!Object.hasOwn(snapshot,'pd')) delete this.pd;
     if (!Object.hasOwn(snapshot,'bd')) delete this.bd;
+    if (!Object.hasOwn(snapshot,'tr')) delete this.tr;
     Object.assign(this, JSON.parse(JSON.stringify(snapshot))); this.applyRules(); this.events = [];
     // The queue is owner-local snapshot state, never a count or a second input
     // lifetime. Reject malformed/stale fields instead of replaying a command.
@@ -493,7 +499,7 @@ export class Sim {
   // spin). A hit/miss is resolved first by the real contact loop below.
   // Topple finisher (finish.js): ready while the beast is toppled, once per hunter per topple.
   finishReady(p = this.p) {
-    const m = this.m; if (!p || m.state !== 'topple' || m.hp <= 0 || this.over || p.finUsed) return false;
+    const m = this.m; if (!p || !(m.state === 'topple' || m.hold === 'trap') || m.hp <= 0 || this.over || p.finUsed) return false;
     if (this.network && p.weapon === 'kt') return false;
     return finishNear(p, finishPart(this.mParts()), !!WTYPES[p.weapon]?.heavy?.shot);
   }
@@ -504,6 +510,19 @@ export class Sim {
     if (part) p.yaw = Math.atan2(part.x - p.x, part.z - p.z);
     p.finUsed = true; p.fin = true; if (this.W.heavy.shot) p.counter = true;
     this.emit('finisher', { playerId: p.id, x: p.x, z: p.z }); this.sound('counter'); this.burst('counter', p.x, 1.2, p.z, 14, 6, .45, 3);
+  }
+  // Shock trap (trap.js): set at the feet while free to act; solo only.
+  placeTrap() {
+    const p = this.p; if (this.network || !p?.trap || this.tr || this.over || p.state !== 'idle') return false;
+    delete p.trap; this.tr = { x: p.x, z: p.z, at: this.clock + TRAP.arm };
+    this.emit('trapSet', { playerId: p.id, x: p.x, z: p.z }); this.sound('potion'); this.toast('trap_set', 'good'); this.burst('spark', p.x, .3, p.z, 8, 2, .4, 0);
+    return true;
+  }
+  updTrap() {
+    const tr = this.tr, m = this.m;
+    if (!tr || m.state === 'dead' || m.state === 'topple' || m.air || m.under || m.hold || !trapCaught(tr, this.mParts(), this.clock)) return;
+    delete this.tr; m.stag = 0; this.setMon('flinch', TRAP.hold, 'trap_hit', 'trap');
+    this.emit('trapHit', { x: tr.x, z: tr.z }); this.burst('spark', tr.x, .6, tr.z, 22, 6, .6, 2);
   }
   finishHit() { const p = this.p; delete p.fin; this.slow = Math.max(this.slow || 0, FINISH.slow); this.emit('finHit', { playerId: p.id }); this.toast('fin_hit', 'good'); }
   canLink() { const p=this.p,a=p.cur;return p.state==='atk'&&a&&p.hits>=(a.multi||1)&&p.t+1e-9>=Math.max(a.dur*.7,a.h1); }
@@ -528,7 +547,7 @@ export class Sim {
     if(p.comboStage!==undefined&&['hit','down','stun','dead'].includes(p.state))p.comboStage=0;
     if(recovery || this.over || p.comboWeapon && (p.comboWeapon!==this.wt || !['idle','atk'].includes(p.state))) this.clearCombo();
     if(p.comboGrace!==undefined){p.comboGrace-=dt;if(p.comboGrace<=1e-9){delete p.comboGrace;delete p.comboWeapon;}}
-    if (p.finUsed && this.m.state !== 'topple') delete p.finUsed;
+    if (p.finUsed && this.m.state !== 'topple' && this.m.hold !== 'trap') delete p.finUsed;
     if (!recovery && !this.over && (p.state === 'idle' || this.canLink()) && this.finishReady(p)) {
       const queued = p.state === 'atk' && p.comboNext && p.comboNext !== true && p.comboNext.button === 1;
       if (queued || this.take('heavy')) { delete p.comboNext; this.startFinish(); }
@@ -1405,7 +1424,7 @@ export class Sim {
     if (m.coat) this.updCoat();
     if (m.zones) this.updZones(dt);
     this.updVents();
-    if (!this.network) this.updBoulder(dt);
+    if (!this.network) { this.updBoulder(dt); this.updTrap(); }
     if (!m.air && !m.under && m.y < 1.5) pushOut(m, pillarSpots(this.q), this.pd, this.def.dims.bw * this.def.scale * .55);
     this.clampArena(m, this.R - 2);
   }

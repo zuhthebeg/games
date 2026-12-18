@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261218bh124",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261218bh125",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261218bh124",
- "bh/data":"./js/data.js?v=20261218bh124",
- "bh/models":"./js/models.js?v=20261218bh124",
- "bh/audio":"./js/audio.js?v=20261218bh124",
- "bh/input":"./js/input.js?v=20261218bh124",
- "bh/i18n":"./js/i18n.js?v=20261218bh124",
- "bh/game":"./js/game.js?v=20261218bh124"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261218bh125",
+ "bh/data":"./js/data.js?v=20261218bh125",
+ "bh/models":"./js/models.js?v=20261218bh125",
+ "bh/audio":"./js/audio.js?v=20261218bh125",
+ "bh/input":"./js/input.js?v=20261218bh125",
+ "bh/i18n":"./js/i18n.js?v=20261218bh125",
+ "bh/game":"./js/game.js?v=20261218bh125"
 }}
 </script>
 <style>
@@ -316,6 +316,7 @@ html[lang=en] #tTag{letter-spacing:.24em}
 #spBar.full{box-shadow:0 0 8px 1px #ffc43a;animation:spGlow .9s ease-in-out infinite alternate}#spBar.on #spFill{background:linear-gradient(90deg,#fff3b0,#ffc43a)}
 #spKey{position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);font:700 11px/1 sans-serif;text-decoration:none;color:#ffd36b;white-space:nowrap;display:none}#spBar.full #spKey{display:block}
 @keyframes spGlow{from{box-shadow:0 0 4px 0 #ffc43a}to{box-shadow:0 0 12px 2px #ffb03a}}
+.tb[data-act=trap]{right:84px;bottom:calc(198px + env(safe-area-inset-bottom));width:48px;height:48px;font-size:20px;border-color:#6fd3ff}.tb[data-act=trap][hidden]{display:none}
 .tb[data-act=spirit]{right:24px;bottom:calc(198px + env(safe-area-inset-bottom));width:48px;height:48px;font-size:20px;border-color:#ffb03a;opacity:.3}.tb[data-act=spirit].ready{opacity:1;box-shadow:0 0 12px #ffb03a}
 @media (prefers-reduced-motion:reduce){#spBar.full{animation:none}}
 .row{display:flex;gap:12px;margin-top:6px;font-size:14px;text-shadow:0 1px 3px #000}.row b{color:var(--gold)}
@@ -570,6 +571,7 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
     <button class="tb" data-act="roll">➤</button>
     <button class="tb" data-act="potion">✚</button>
     <button class="tb" data-act="spirit">🔥</button>
+    <button class="tb" data-act="trap" hidden>⚡</button>
   </div>
 
   <div id="result" class="overlay" hidden><div class="card"><h2 id="resTitle"></h2><div id="resRows"></div><div id="resGoals"></div><div id="resLoot"></div><div id="resNext"></div><p id="resWait" class="res-wait" hidden></p><button id="resPair" class="btn" hidden></button><button class="btn" id="resAgain" hidden></button><button class="btn alt" id="resOther" hidden></button><button class="btn" id="resForge" hidden></button><button class="btn" id="resBack"></button></div></div>
@@ -584,6 +586,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261218bh124&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261218bh125&ui=20261117roster1"></script>
 </body>
 </html>

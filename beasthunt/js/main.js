@@ -1,25 +1,26 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261218bh124';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261218bh124';
+import {storyRows, dailyRows} from './quest-board.js?v=20261218bh125';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261218bh125';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261218bh124';
+import { Coop } from './net/coop.js?v=20261218bh125';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261218bh124';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261218bh125';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261218bh124';
-import { tradeQuote, buyQuote } from './trade.js?v=20261218bh124';
-import { matSources } from './mat-source.js?v=20261218bh124';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261218bh124';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261218bh124';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261218bh124';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261218bh124';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261218bh124';
-import { attachHuntDebug } from './hunt-debug.js?v=20261218bh124';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh124';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261218bh124';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261218bh125';
+import { tradeQuote, buyQuote } from './trade.js?v=20261218bh125';
+import { matSources } from './mat-source.js?v=20261218bh125';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261218bh125';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261218bh125';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261218bh125';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261218bh125';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261218bh125';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261218bh125';
+import { attachHuntDebug } from './hunt-debug.js?v=20261218bh125';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh125';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261218bh125';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -65,6 +66,7 @@ function load() {
       // Hunt charms: chm = { own: [charm ids], on: worn id or '' }.
       // Pre-hunt meal: meal = a paid meal id, eaten by the next hunt.
       if ('meal' in migrated && !mealOfSave(migrated)) delete migrated.meal;
+      if ('trap' in migrated && !trapOfSave(migrated)) delete migrated.trap;
       if ('chm' in migrated && (!migrated.chm || !Array.isArray(migrated.chm.own) || typeof migrated.chm.on !== 'string')) delete migrated.chm;
       if ('tro' in migrated && (!migrated.tro || !Array.isArray(migrated.tro.own) || typeof migrated.tro.on !== 'string')) delete migrated.tro;
       if ('bty' in migrated && (!migrated.bty || typeof migrated.bty.d !== 'string' || !Number.isInteger(migrated.bty.m))) delete migrated.bty;
@@ -609,7 +611,10 @@ function renderHub() {
     $('meal').innerHTML = `<div class="mlh">${t('meal_title')} <small>${cur ? t('meal_ready') : t('meal_cost').replace('{n}', MEAL_COST)}</small></div><div class="mlr">` + MEAL_IDS.map((id) => {
       const on = cur === id, tip = t('meal_d_' + id);
       return `<button class="ml ${on ? 'on' : ''}" data-meal="${id}" aria-pressed="${on}" title="${tip}" ${on || can ? '' : 'disabled'}><b>${t('meal_' + id)}</b><small>${tip}</small></button>`;
-    }).join('') + '</div>'; }
+    }).join('') + '</div>';
+    // shock trap (2026-12-18): one paid trap, carried into the next solo hunt
+    const tOn = trapOfSave(save), tCan = tOn || (save.shards | 0) >= TRAP.cost;
+    $('meal').innerHTML += `<div class="mlh">${t('trap_title')} <small>${tOn ? t('trap_ready') : t('trap_cost').replace('{n}', TRAP.cost)}</small></div><div class="mlr"><button class="ml ${tOn ? 'on' : ''}" data-trap="1" aria-pressed="${tOn}" title="${t('trap_d')}" ${tCan ? '' : 'disabled'}><b>⚡ ${t('trap_name')}</b><small>${t('trap_d')}</small></button></div>`; }
   // forge
   const row = (key, name, tier, kind, stat) => {
     const u = UPG[tier], costHtml = u ? need(u[kind]).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}"${srcAt(x.k, x.have >= x.n)}>${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= u.shards ? 'ok' : 'no'}">${u.shards} ${t('currency')}</span>` : '';
@@ -624,8 +629,8 @@ function renderHub() {
   if (tab === 'bag') $('bag').innerHTML = bagPanel();
   // controls
   const C = input.isTouch
-    ? [['c_move', t('k_stick')], ['c_sprint', t('k_stickfar')], ['c_cam', t('k_drag')], ['c_atk', '⚔'], ['c_heavy', '✦'], ['c_roll', '➤'], ['c_potion', '✚'], ['c_spirit', '🔥'], ['c_lock', '◎']]
-    : [['c_move', 'WASD'], ['c_cam', t('k_mouse')], ['c_atk', t('k_lmb') + ' / J'], ['c_heavy', t('k_rmb') + ' / K'], ['c_roll', 'Space'], ['c_sprint', 'Shift'], ['c_potion', 'E'], ['c_spirit', 'F / R'], ['c_lock', 'Q']];
+    ? [['c_move', t('k_stick')], ['c_sprint', t('k_stickfar')], ['c_cam', t('k_drag')], ['c_atk', '⚔'], ['c_heavy', '✦'], ['c_roll', '➤'], ['c_potion', '✚'], ['c_spirit', '🔥'], ['c_trap', '⚡'], ['c_lock', '◎']]
+    : [['c_move', 'WASD'], ['c_cam', t('k_mouse')], ['c_atk', t('k_lmb') + ' / J'], ['c_heavy', t('k_rmb') + ' / K'], ['c_roll', 'Space'], ['c_sprint', 'Shift'], ['c_potion', 'E'], ['c_spirit', 'F / R'], ['c_trap', 'G / T'], ['c_lock', 'Q']];
   if (['hm','ln','kt','db'].includes(save.weapon)) C.forEach(r => { if (r[0] === 'c_heavy') r[0] = 'c_heavy_' + save.weapon; else if(r[0]==='c_roll' && save.weapon==='kt') r[0]='c_roll_kt'; else if (r[0] === 'c_atk' && save.weapon === 'ln') r[0] = 'c_atk_ln'; });
   $('controls').innerHTML = C.map(([k, v]) => `<span><em>${t(k)}</em><b>${v}</b></span>`).join('');
   $('resBack').textContent = t('back'); $('pauseTitle').textContent = t('paused'); $('resume').textContent = t('resume'); $('abandon').textContent = t('abandon');
@@ -645,6 +650,7 @@ $('hub').addEventListener('click', (e) => {
     if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'||save.weapon==='kt'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.pet) { const k = b.dataset.pet, greeting = ++petGreeting; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; void preloadPet(k).then(()=>{ if (greeting===petGreeting && save.pet===k && !hunt && !document.hidden) sfx('pet_'+k,{volume:.45}); }); } sfx('ui'); persist(); renderHub(); }
   else if (b.dataset.fk) { forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
+  else if (b.dataset.trap) { if (!pickTrap(save)) return; sfx(trapOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.meal) { if (!pickMeal(save, b.dataset.meal)) return; sfx(mealOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.chmm) { if (!makeCharm(save, b.dataset.chmm)) return; sfx('medal'); persist(); renderHub(); }
   else if (b.dataset.chm !== undefined) { const id = b.dataset.chm === 'off' ? NO_CHARM : b.dataset.chm; if (!wearCharm(save, id)) return; sfx('ui'); persist(); renderHub(); }
@@ -784,6 +790,8 @@ function startHunt(qid, session = null, debugOptions = null, paired = false) {
   hunt.paired = session ? !!session.paired : paired;
   // The paid meal is eaten by this hunt (the sim has already read it).
   if (typeof eatMeal === 'function' && eatMeal(save)) persist();
+  // A bought trap goes into this solo hunt (the sim has already read it); co-op keeps it.
+  if (!session && typeof takeTrap === 'function' && takeTrap(save)) persist();
   attachGSChargePresentation(hunt);
   attachBowChargePresentation(hunt);
   attachHuntDebug(hunt, {search:location.search, mount:$('stage'), initial:debugOptions, restart:options=>startHunt(qid,null,options)});

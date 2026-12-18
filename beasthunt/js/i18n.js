@@ -796,3 +796,7 @@ Object.assign(D['zh-TW'], { a_icecoat: '冰甲', coat_on: '變異體披上了冰
 Object.assign(D.ko, { fin_go: '결정타!', fin_hit: '결정타 적중!', fin_hint: '몬스터가 쓰러지면 머리 근처에서 강공격: 모으지 않고 바로 최대 힘 결정타(쓰러질 때마다 한 번)' });
 Object.assign(D.en, { fin_go: 'Finisher!', fin_hit: 'Finisher landed!', fin_hint: 'When the monster topples, press heavy near its head: a full-power finisher with no charge (once per topple)' });
 Object.assign(D['zh-TW'], { fin_go: '終結一擊！', fin_hit: '終結一擊命中！', fin_hint: '魔物倒地時在頭部附近按重攻擊：不用蓄力的全力終結一擊（每次倒地一次）' });
+// Shock trap (2026-12-18, round #25).
+Object.assign(D.ko, { trap_title: '번개 덫', trap_cost: '{n} 휘석 · 다음 혼자 사냥에 하나', trap_ready: '준비됨 · 혼자 사냥에 가져가요 (다시 누르면 환불)', trap_name: '번개 덫', trap_d: '발밑에 설치, 몬스터가 밟으면 5초 묶임(결정타 가능)', trap_set: '번개 덫 설치! 1초 뒤 작동', trap_hit: '번개 덫에 걸렸다! 지금 결정타', c_trap: '번개 덫 설치' });
+Object.assign(D.en, { trap_title: 'Shock trap', trap_cost: '{n} Luma · one for your next solo hunt', trap_ready: 'Ready · taken on your next solo hunt (tap again to refund)', trap_name: 'Shock trap', trap_d: 'Set at your feet; a monster that steps on it is held 5 s (finisher open)', trap_set: 'Shock trap set! Live in 1 s', trap_hit: 'Caught in the shock trap! Finisher now', c_trap: 'Set shock trap' });
+Object.assign(D['zh-TW'], { trap_title: '雷擊陷阱', trap_cost: '{n} 輝石 · 下一場單人狩獵一個', trap_ready: '已備好 · 下一場單人狩獵帶上（再按一次退款）', trap_name: '雷擊陷阱', trap_d: '設在腳下，魔物踩到會被定住 5 秒（可終結一擊）', trap_set: '雷擊陷阱已設置！1 秒後啟動', trap_hit: '踩中雷擊陷阱！快終結一擊', c_trap: '設置雷擊陷阱' });
