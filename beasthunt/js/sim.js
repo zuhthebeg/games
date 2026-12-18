@@ -1,19 +1,20 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh134';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh134';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh134';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh134';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh134';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh134';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh134';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh134';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh134';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261218bh134';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261218bh134';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261218bh134';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261218bh134';
-import { DIVE, diveSpeed } from './dive.js?v=20261218bh134';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh134';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh135';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh135';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261218bh135';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh135';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh135';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh135';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh135';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh135';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh135';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh135';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261218bh135';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261218bh135';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261218bh135';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261218bh135';
+import { DIVE, diveSpeed } from './dive.js?v=20261218bh135';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh135';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -407,6 +408,7 @@ export class Sim {
     if (this.tr) out.tr = this.tr;
     if (this.fb) out.fb = this.fb;
     if (this.fl) out.fl = this.fl;
+    if (this.bl) out.bl = this.bl;
     if (this.ms) out.ms = this.ms;
     if (this.mp) out.mp = this.mp;
     return JSON.parse(JSON.stringify(out));
@@ -418,6 +420,7 @@ export class Sim {
     if (!Object.hasOwn(snapshot,'tr')) delete this.tr;
     if (!Object.hasOwn(snapshot,'fb')) delete this.fb;
     if (!Object.hasOwn(snapshot,'fl')) delete this.fl;
+    if (!Object.hasOwn(snapshot,'bl')) delete this.bl;
     if (!Object.hasOwn(snapshot,'ms')) delete this.ms;
     if (!Object.hasOwn(snapshot,'mp')) delete this.mp;
     Object.assign(this, JSON.parse(JSON.stringify(snapshot))); this.applyRules(); this.events = [];
@@ -1566,7 +1569,7 @@ export class Sim {
     if (m.zones) this.updZones(dt);
     this.updVents();
     this.updMud(dt);
-    if (!this.network) { this.updBoulder(dt); this.updTrap(); this.updFlash(); }
+    if (!this.network) { this.updBoulder(dt); this.updTrap(); this.updFlash(); this.updPods(); }
     if (!m.air && !m.under && m.y < 1.5) pushOut(m, pillarSpots(this.q), this.pd, this.def.dims.bw * this.def.scale * .55);
     this.clampArena(m, this.R - 2);
   }
@@ -2483,6 +2486,33 @@ export class Sim {
     }
     if (bd.s >= BOULDER.len) { this.bd = { at: +(this.clock + BOULDER.back).toFixed(3) }; this.burst('dust', x, 1, z, 30, 9, 1); this.sound('break'); this.emit('boulder_end', { x, z }); }
   }
+  // Blast blooms (pod.js, solo only): an attack close by or an arrow lights a ready pod; the
+  // beast lights one by charging into it. A lit pod is a zone of kind 'pod' until it bursts.
+  updPods() {
+    const sp = podSpots(this.q), m = this.m; if (!sp.length || this.over) return;
+    const lit = {}; for (const z of m.zones || []) if (z.k === 'pod') lit[z.bi] = 1;
+    const light = (i, fuse, mon) => {
+      const L = podLook(this.def.biome); lit[i] = 1;
+      this.zone({ k: 'pod', bi: i, x: sp[i].x, z: sp[i].z, r: POD.r, d: fuse, dmg: POD.hurt, heavy: true, fx: L.fx, c: L.g, ...(mon ? { mon: 1 } : {}) });
+      this.burst('spark', sp[i].x, 1, sp[i].z, 10, 4, .5, 1); this.sound('potion');
+      if (!mon && !this.blTold) { this.blTold = 1; this.toast('pod_lit', 'good'); }
+    };
+    for (const p of this.players) if (p.state === 'atk' && p.t < .5) { const i = podNear(sp, this.bl, lit, p.x, p.z, POD.reach, this.clock); if (i >= 0) light(i, POD.fuse); }
+    for (const a of this.arrows) { const i = podNear(sp, this.bl, lit, a.x, a.z, POD.arrow, this.clock); if (i >= 0) { light(i, POD.fuse); a.life = 0; } }
+    if (m.state === 'atk' && !m.air && !m.under && m.y < 1) { const i = podNear(sp, this.bl, lit, m.x, m.z, POD.rad + this.def.dims.bw * this.def.scale * .5, this.clock); if (i >= 0) light(i, POD.mfuse, true); }
+  }
+  // The burst: everyone in it is knocked back; the beast is hurt and staggers, or goes down if
+  // it charged the pod itself. The pod grows back after POD.back s.
+  podBurst(z) {
+    const m = this.m; (this.bl ||= {})[z.bi] = +(this.clock + POD.back).toFixed(3);
+    this.hurtPlayers(q => q.state !== 'dead' && Math.hypot(q.x - z.x, q.z - z.z) < z.r, z.dmg, z.x, z.z, true);
+    this.burst(z.fx, z.x, .8, z.z, 40, 14, 1.1); this.burst('dust', z.x, .4, z.z, 20, 9, .9); this.sound('break'); this.emit('shake', { amount: .8 }); this.emit('podPop', { x: z.x, z: z.z });
+    if (m.state === 'dead' || m.air || m.under || Math.hypot(m.x - z.x, m.z - z.z) >= z.r + this.def.dims.bw * this.def.scale * .5) return;
+    if (m.hp > 1) m.hp = Math.max(1, m.hp - Math.round(m.maxHp * POD.dmg));
+    this.stop = Math.max(this.stop, .08);
+    if (z.mon && m.state !== 'topple') this.setMon('topple', POD.down, 'pod_down');
+    else if (m.state !== 'topple' && !(m.hold && m.dur - m.t > 1.5)) this.setMon('flinch', POD.stag, 'pod_hit'); else this.toast('pod_hit', 'good');
+  }
   // The burst: hunters in it take a light hit; the host (or solo) hurts and staggers the monster.
   ventBurst(z) {
     const m = this.m;
@@ -2549,6 +2579,9 @@ export class Sim {
       } else if (z.k === 'vent') {
         if (!z.done) { z.done = 1; this.ventBurst(z); }
         if (z.t >= z.d + VENT.life) Z.splice(i, 1);
+      } else if (z.k === 'pod') {
+        if (!z.done) { z.done = 1; this.podBurst(z); }
+        if (z.t >= z.d + .35) Z.splice(i, 1);
       } else {
         if (!z.done) { z.done = 1;
           if (z.root) { for (const q of this.players) { if (q.state === 'dead' || Math.hypot(q.x - z.x, q.z - z.z) >= z.r) continue; this.activeId = q.id; if (this.hurt(z.dmg, z.x, z.z, z.heavy)) q.snare = z.root * (q.charm === 'antler' ? CHARM.snare : 1); } this.activeId = active; }
