@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_walrus:'암초수염',m_rw:'암초수염',qs_q37:'성채게가 허문 방파제에 산호초를 등에 진 거수가 나타났다. 상아가 땅을 치면 밀려오는 파도를 향해 굴러라. 상아를 부수면 파도 한가운데 길이 열린다.',
+ a_breaker:'방파제 붕괴',a_walrus_hook:'상아 후리기',a_walrus_slam:'지느러미 찍기',a_walrus_slide:'뱃살 미끄럼',
+ part_head_walrus:'쌍상아',part_arms_walrus:'산호날',part_tail_walrus:'부채꼬리',part_legs_walrus:'앞지느러미',
+ brk_head_walrus:'파도 중앙 통로 개방',brk_arms_walrus:'파도 폭 감소',brk_tail_walrus:'파도 사거리 감소',
+ n_rw_hide:'암초수염 가죽',n_rw_fang:'암초수염 어금니',n_rw_horn:'물결 상아',n_rw_blade:'붉은 산호날',n_rw_tail:'부채꼬리 막',n_rw_gem:'해류 진주',tro_reefcrown:'물결 산호관'
+});
+Object.assign(D.en,{
+ mon_walrus:'Reef Walrus',m_rw:'Reef Walrus',qs_q37:'A beast bearing a living reef has claimed the breakwater the Bastion Crab tore down. When its tusks strike, roll into the wave. Break the tusks to open a path down the middle.',
+ a_breaker:'Breakwater',a_walrus_hook:'Tusk hook',a_walrus_slam:'Flipper smash',a_walrus_slide:'Belly slide',
+ part_head_walrus:'Twin tusks',part_arms_walrus:'Coral blades',part_tail_walrus:'Tail fan',part_legs_walrus:'Foreflippers',
+ brk_head_walrus:'Wave splits in two',brk_arms_walrus:'Narrower wave',brk_tail_walrus:'Shorter wave travel',
+ n_rw_hide:'Reef Walrus hide',n_rw_fang:'Reef Walrus molar',n_rw_horn:'Tide tusk',n_rw_blade:'Red coral blade',n_rw_tail:'Tail web',n_rw_gem:'Current pearl',tro_reefcrown:'Tide coral crown'
+});
+Object.assign(D['zh-TW'],{
+ mon_walrus:'礁鬚海象',m_rw:'礁鬚海象',qs_q37:'身披珊瑚礁的巨獸佔據了堡壘蟹摧毀的防波堤。長牙擊地時迎著浪翻滾。擊碎長牙就能在巨浪中央開出通道。',
+ a_breaker:'潰堤巨浪',a_walrus_hook:'長牙橫掃',a_walrus_slam:'鰭足重擊',a_walrus_slide:'滑腹衝撞',
+ part_head_walrus:'長牙',part_arms_walrus:'珊瑚刃',part_tail_walrus:'扇尾',part_legs_walrus:'前鰭',
+ brk_head_walrus:'巨浪中央開路',brk_arms_walrus:'縮小浪寬',brk_tail_walrus:'縮短浪程',
+ n_rw_hide:'礁鬚海象皮',n_rw_fang:'礁鬚臼齒',n_rw_horn:'潮汐長牙',n_rw_blade:'紅珊瑚刃',n_rw_tail:'扇尾膜',n_rw_gem:'洋流珍珠',tro_reefcrown:'潮汐珊瑚冠'
+});
+Object.assign(D.ko,{
  mon_lotus:'늪아귀꽃',m_ml:'늪아귀꽃',qs_q36:'독그물이 버린 거미줄에 뿌리를 내린 꽃이 사냥꾼을 노린다. 발밑의 원을 벗어난 뒤 꽃과 원을 잇는 선에서 비켜라. 뒤쪽 씨방을 깨면 뿌리가 뻗지 않는다.',
  a_germinate:'발자국 개화',a_lotus_trap:'꽃잎 물기',a_lotus_slam:'꽃턱 내리찍기',a_lotus_dash:'뿌리 질주',
  part_head_lotus:'포획 꽃잎',part_arms_lotus:'갈고리 가시',part_tail_lotus:'씨방',part_legs_lotus:'지지뿌리',
