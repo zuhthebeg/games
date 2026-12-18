@@ -792,3 +792,7 @@ Object.assign(D['zh-TW'], { bd_roll: '巨石滾動了！', bd_hit: '被巨石壓
 Object.assign(D.ko, { a_icecoat: '얼음 갑옷', coat_on: '뮤턴트가 얼음 갑옷을 둘렀다! 피해가 절반, 깨면 넘어져요', coat_brk: '얼음 갑옷을 깼다! 넘어짐', coat_off: '얼음 갑옷이 녹았다' });
 Object.assign(D.en, { a_icecoat: 'Ice coat', coat_on: 'The Mutant froze itself over! Half damage, break it to topple it', coat_brk: 'Ice coat shattered! Toppled', coat_off: 'The ice coat melted' });
 Object.assign(D['zh-TW'], { a_icecoat: '冰甲', coat_on: '變異體披上了冰甲！傷害減半，打碎就會倒地', coat_brk: '冰甲碎了！倒地', coat_off: '冰甲融化了' });
+// Topple finisher (2026-12-18, round #24).
+Object.assign(D.ko, { fin_go: '결정타!', fin_hit: '결정타 적중!', fin_hint: '몬스터가 쓰러지면 머리 근처에서 강공격: 모으지 않고 바로 최대 힘 결정타(쓰러질 때마다 한 번)' });
+Object.assign(D.en, { fin_go: 'Finisher!', fin_hit: 'Finisher landed!', fin_hint: 'When the monster topples, press heavy near its head: a full-power finisher with no charge (once per topple)' });
+Object.assign(D['zh-TW'], { fin_go: '終結一擊！', fin_hit: '終結一擊命中！', fin_hint: '魔物倒地時在頭部附近按重攻擊：不用蓄力的全力終結一擊（每次倒地一次）' });

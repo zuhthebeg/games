@@ -1,14 +1,15 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh123';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh123';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh123';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh123';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh123';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh123';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh123';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh123';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh123';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh123';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh124';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh124';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh124';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh124';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh124';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh124';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh124';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh124';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh124';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261218bh124';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh124';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -490,13 +491,28 @@ export class Sim {
   clearCombo() { const p=this.p;delete p.comboNext;delete p.comboGrace;delete p.comboWeapon;if('attack' in p.buffer)p.buffer.attack=0; }
   // A normal link cannot truncate the authored active interval (notably GS B
   // spin). A hit/miss is resolved first by the real contact loop below.
+  // Topple finisher (finish.js): ready while the beast is toppled, once per hunter per topple.
+  finishReady(p = this.p) {
+    const m = this.m; if (!p || m.state !== 'topple' || m.hp <= 0 || this.over || p.finUsed) return false;
+    if (this.network && p.weapon === 'kt') return false;
+    return finishNear(p, finishPart(this.mParts()), !!WTYPES[p.weapon]?.heavy?.shot);
+  }
+  startFinish() {
+    const p = this.p, part = finishPart(this.mParts());
+    delete p.just; delete p.bPending; delete p.heavyPressAt; delete p.heavyReleasedAfter;
+    this.startAtk(this.W.heavy, 1, -1, p.yaw, false);
+    if (part) p.yaw = Math.atan2(part.x - p.x, part.z - p.z);
+    p.finUsed = true; p.fin = true; if (this.W.heavy.shot) p.counter = true;
+    this.emit('finisher', { playerId: p.id, x: p.x, z: p.z }); this.sound('counter'); this.burst('counter', p.x, 1.2, p.z, 14, 6, .45, 3);
+  }
+  finishHit() { const p = this.p; delete p.fin; this.slow = Math.max(this.slow || 0, FINISH.slow); this.emit('finHit', { playerId: p.id }); this.toast('fin_hit', 'good'); }
   canLink() { const p=this.p,a=p.cur;return p.state==='atk'&&a&&p.hits>=(a.multi||1)&&p.t+1e-9>=Math.max(a.dur*.7,a.h1); }
   startAtk(move, frac, comboIdx, myaw, hasMv) {
     const p = this.p, m = this.m;
     this.clearCombo();if(comboIdx>=0)p.comboWeapon=this.wt;
     delete p.guardArm; delete p.guardRelease; delete p.bPending; delete p.rollShot;
     if (this.network) p.attackTick = Math.round(this.network.viewTick ?? this.tick);
-    delete p.counter; delete p.bite; p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
+    delete p.counter; delete p.fin; delete p.bite; p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
     p.comboStage = this.wt==='gs'&&comboIdx===6?1:comboIdx<0?0:comboIdx===5?4:comboIdx>=3?comboIdx-1:comboIdx+1;
     this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:move.branch||'normal',finisher:!!move.finisher});
     p.mv = move.mv !== undefined ? move.mv : move.mv0 + (move.mv1 - move.mv0) * Math.pow(frac, 1.3); p.frac = frac; if(this.wt==='hm'&&comboIdx===-2)p.mv=Math.max(0,p.mv-(p.spinRawSpent||0));
@@ -512,6 +528,11 @@ export class Sim {
     if(p.comboStage!==undefined&&['hit','down','stun','dead'].includes(p.state))p.comboStage=0;
     if(recovery || this.over || p.comboWeapon && (p.comboWeapon!==this.wt || !['idle','atk'].includes(p.state))) this.clearCombo();
     if(p.comboGrace!==undefined){p.comboGrace-=dt;if(p.comboGrace<=1e-9){delete p.comboGrace;delete p.comboWeapon;}}
+    if (p.finUsed && this.m.state !== 'topple') delete p.finUsed;
+    if (!recovery && !this.over && (p.state === 'idle' || this.canLink()) && this.finishReady(p)) {
+      const queued = p.state === 'atk' && p.comboNext && p.comboNext !== true && p.comboNext.button === 1;
+      if (queued || this.take('heavy')) { delete p.comboNext; this.startFinish(); }
+    }
     // Collapse repeated normal press edges to ONE successor, retained only for
     // this action. An edge arriving at/after its original 260ms deadline is not
     // admitted by step(), including while local hitstop pauses this updater.
@@ -634,7 +655,7 @@ export class Sim {
           if (a.shot && this.take('attack')) { this.startCombo(0, myaw, hasMv); break; }
           if (this.take('heavy')) { this.startHeavy(myaw, hasMv); break; }
         }
-        if (p.t >= a.dur) { p.state = 'idle'; p.spin = 0; delete p.counter; if(p.combo>=0 && p.comboWeapon===this.wt && !this.over)p.comboGrace=.15; }
+        if (p.t >= a.dur) { p.state = 'idle'; p.spin = 0; delete p.counter; delete p.fin; if(p.combo>=0 && p.comboWeapon===this.wt && !this.over)p.comboGrace=.15; }
         break;
       }
       case 'roll': {
@@ -806,6 +827,7 @@ export class Sim {
     const dx = best.x - p.x, dz = best.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - best.r * .7) / d;
     this.hitMonster(best.n, this.atk * p.mv * DMG_SCALE, p.x + dx * k, p.z + dz * k, p.mv, p.spinContact?'spin':undefined, p.spinContact?p.spinActionTick:undefined, by);
     if (this.wt === 'gs' && p.combo >= 0 && p.combo <= 2) p.bite = GS_BITE.dur;
+    if (p.fin) this.finishHit();
     return true;
   }
   fireArrow(overrideId,overrideMv,overrideYaw) {
@@ -821,7 +843,8 @@ export class Sim {
     const S = p.counter ? ARROW.counter : lerp(ARROW.spread, ARROW.full, clamp(p.frac || 0, 0, 1));
     yaw += (this.random() - .5) * 2 * S;
     const pitch = Math.atan2(ty - ARROW.y, dist) + (this.random() - .5) * 1.6 * S, h = Math.cos(pitch) * ARROW.speed;
-    this.arrows.push({ ...(this.network ? { moveId: overrideId??moveIdOf(p), actionTick: p.attackTick } : {}), id: projectileId, projectileId, owner: p.id, comboStage:p.comboStage,finisher:overrideId==='rollshot'?p.rollShot?.stage===3:!!p.cur?.finisher,...(p.cur?.shell?{shell:true}:{}),frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, y: ARROW.y, vx: Math.sin(yaw) * h, vz: Math.cos(yaw) * h, vy: Math.sin(pitch) * ARROW.speed, life: .75, raw: this.atk * (overrideMv??p.mv) * DMG_SCALE, mv: overrideMv??p.mv });
+    const fin = !overrideId && !!p.fin; delete p.fin;
+    this.arrows.push({ ...(fin ? { fin: true } : {}), ...(this.network ? { moveId: overrideId??moveIdOf(p), actionTick: p.attackTick } : {}), id: projectileId, projectileId, owner: p.id, comboStage:p.comboStage,finisher:overrideId==='rollshot'?p.rollShot?.stage===3:!!p.cur?.finisher,...(p.cur?.shell?{shell:true}:{}),frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, y: ARROW.y, vx: Math.sin(yaw) * h, vz: Math.cos(yaw) * h, vy: Math.sin(pitch) * ARROW.speed, life: .75, raw: this.atk * (overrideMv??p.mv) * DMG_SCALE, mv: overrideMv??p.mv });
     if(this.network && (p.cur?.shell || overrideId==='rollshot'))this.emit('projectileLaunch',{id:p.id,moveId:overrideId??moveIdOf(p),actionTick:p.attackTick,launchTick:Math.round(this.network.viewTick??this.tick),projectileId});
     this.sound('shot');
   }
@@ -2244,7 +2267,7 @@ export class Sim {
         if (this.m.state !== 'dead' && !this.m.under) { let bd = 1e9; for (const c of this.mParts()) { const dd = Math.hypot(a.x - c.x, a.z - c.z) - c.r, [y0, y1] = this.partBand(c.n); if (dd < .3 && dd < bd && a.y > y0 - .35 && a.y < y1 + .35) { bd = dd; hit = c; } } }
       }
       a.life -= dt;
-      if (hit) { this.activeId = a.owner; this.hitMonster(hit.n, a.raw, a.x, a.z, a.mv, a.moveId, a.actionTick, a.y,a); }
+      if (hit) { this.activeId = a.owner; this.hitMonster(hit.n, a.raw, a.x, a.z, a.mv, a.moveId, a.actionTick, a.y,a); if (a.fin && this.p && this.network?.role !== 'world') this.finishHit(); }
       if (hit || a.life <= 0) { this.arrows.splice(i, 1); }
     }
   }

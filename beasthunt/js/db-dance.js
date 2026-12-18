@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261218bh123';
+import { WTYPES } from './data.js?v=20261218bh124';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261218bh123';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261218bh124';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
