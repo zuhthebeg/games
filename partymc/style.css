@@ -609,3 +609,17 @@ body.tv .rank {
 .chair .bjPair{display:block}
 .chair .bjPair .fan i{width:26px;height:39px;font-size:12px}
 .chair .bjPair small,.chair .bjPair strong{font-size:12px}
+.heat h2{margin:.4em 0;font-size:clamp(1.5rem,4vw,2.8rem);color:#ffda96}
+#heatForm{flex-wrap:nowrap}
+#heatForm input{min-width:0;flex:1}
+.heatList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px;margin-top:14px}
+.heatList div{display:flex;gap:12px;align-items:center;padding:10px 12px 14px;border-radius:12px;background:linear-gradient(var(--tone),var(--tone)) bottom left/var(--deg) 4px no-repeat,#ffffff0c;overflow:hidden}
+.heatList b{overflow-wrap:anywhere;word-break:break-all}
+.heatList small{max-width:34%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.heatList strong{margin-left:auto;color:var(--tone)}
+@media(max-width:650px){.skyRace{grid-template-columns:1fr}.skyRace #skyField{height:45svh}}
+#heatSettings{margin:8px 0}
+#heatSettings a{color:#86e2dc;font-size:.8em}
+#secrets{width:100%;margin-top:8px}
+.heatList strong{flex-shrink:0;font-size:.88em}
+.heat h2+p{margin:4px 0 12px}

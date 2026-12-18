@@ -1,8 +1,8 @@
 /* 단어 온도 AI. 플레이어의 채점 표(rows)는 읽지 않는다.
-   공개 정보(힌트·온도, 자기 추측의 온도)와 별도 모델(multilingual-e5-small)로 만든 추정표(ai.bin)만으로 추리한다. */
+   공개 정보(힌트·온도, 자기 추측의 온도)와 후보별 근사 온도만으로 추리한다. */
 export const AI_NB = 40000;
 /* 유사도(%) — 채점 줄의 원래 값(0~100, 순위 보정)을 단조 변환한다.
-   원래 값 84 이상(숨길 단어마다 손으로 고른 상위 연상어 2~10개)이 95% 이상이 되도록 맞췄다. */
+   원래 값 84 이상(상위 연상어)이 95% 이상이 되도록 맞췄다. */
 export const HOT = 84, GOAL = 95;
 export function pct(v){ v = v|0; if (v >= 100) return 100; if (v >= HOT) return Math.min(99, GOAL + Math.round((v - HOT) * 4 / (93 - HOT))); return Math.max(0, Math.round(v * (GOAL - 1) / (HOT - 1))); }
 export function unpct(p){ if (p >= 100) return 100; if (p >= GOAL) return HOT + (p - GOAL) * (93 - HOT) / 4; return p * (HOT - 1) / (GOAL - 1); }
@@ -19,6 +19,7 @@ export function decodeAI(buf, nSecrets){
 }
 /* 후보 ci(숨길 단어 목록 번호)와 단어 wi 사이의 추정 온도. 모르는 단어면 null. */
 export function est(T, ci, wi){
+  if (T.estimate) return T.estimate(ci, wi);
   if (wi === undefined || wi === null || wi >= AI_NB) return null;
   const b = T.p[ci*T.half + (wi>>1)];
   const q = (wi & 1) ? (b & 15) : (b >> 4);
@@ -64,10 +65,11 @@ export function planHints(level, row, secret, vocab, rnd, opt){
   const [lo, hi] = L.band; const pre = [], fin = [];
   for (let i=0;i<lim;i++){
     const v = row[i]; const w = vocab[i];
+    if (o.allow && !o.allow[w]) continue;
     if (v >= HOT && v < 100){ if (okWord(w, secret, o.forbid, 1)) fin.push({ w, v, i }); }
     else if (v >= lo && v <= hi && okWord(w, secret, o.forbid, 2)) pre.push({ w, v, i });
   }
-  if (!fin.length) for (let i=lim;i<vocab.length;i++){ const v = row[i]; if (v >= HOT && v < 100 && okWord(vocab[i], secret, o.forbid, 1)) fin.push({ w:vocab[i], v, i }); }
+  if (!fin.length) for (let i=lim;i<vocab.length;i++){ const v = row[i]; if ((!o.allow || o.allow[vocab[i]]) && v >= HOT && v < 100 && okWord(vocab[i], secret, o.forbid, 1)) fin.push({ w:vocab[i], v, i }); }
   let last = null;
   if (fin.length){
     if (L.fin === 'near'){ fin.sort((a,b)=>b.v-a.v); last = fin[Math.floor(rnd()*Math.min(3, fin.length))]; }

@@ -1,8 +1,11 @@
-import { Tower } from './tower.mjs?v=turn1'
+import { Heat } from './heat.mjs?v=live1'
+import { lexicon } from '../wordheat/space.mjs?v=live1'
+import { Tower } from './tower.mjs?v=live1'
 import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=split1'
 export const games = {
   both: ['song', 'flags'],
   tower: ['tower'],
+  heat: ['heat'],
   arcade: ['song', 'flags', 'tower'],
   all: ['song', 'flags', 'blackjack', 'poker'],
   cards: ['blackjack', 'poker'],
@@ -29,6 +32,7 @@ export const labels = {
   song: '뮤직버저',
   flags: '국기특급',
   tower: '탑쌓기',
+  heat: '단어 온도',
   manual: '현장 경기',
   free: '자유 점수',
 }
@@ -48,6 +52,7 @@ export class Cup {
   topic = '타이틀·싱글'
   end = 0
   hydrate() {
+    if (this.game && this.kind === 'heat') return Object.setPrototypeOf(this.game, Heat.prototype)
     if (this.game && this.kind === 'tower') return Object.setPrototypeOf(this.game, Tower.prototype)
     if (this.game && isTable(this.kind)) return restoreTable(this.game, this.kind)
     if (this.game) Object.setPrototypeOf(this.game, this.kind === 'song' ? Room.prototype : Flags.prototype)
@@ -73,12 +78,16 @@ export class Cup {
       this.log.push({ id: this.match, kind: this.kind, delta, t, raw })
     this.rev++
   }
-  open(kind, t, queue) {
+  open(kind, t, queue, heat) {
     this.kind = kind
     this.match++
     this.rev++
     this.stage = 'live'
     this.advanceAt = 0
+    if (kind === 'heat') {
+      this.game = new Heat(this.players, t, heat)
+      return
+    }
     if (kind === 'tower') {
       this.game = new Tower(this.players, t)
       return
@@ -100,7 +109,10 @@ export class Cup {
     else g.command({ Action: 'start', Revision: g.rev }, null, t)
   }
   settle(t, balances) {
-    if (this.kind === 'tower') {
+    if (this.kind === 'heat') {
+      const raw = this.game.people.map((p) => p.score)
+      this.record(this.practice ? raw : points(raw), t, raw)
+    } else if (this.kind === 'tower') {
       const best = this.game.people.map((p) => p.score)
       this.record(this.practice ? best : points(best), t, best)
     } else if (balances) this.record(this.practice ? [this.wins] : points(balances), t, balances)
@@ -130,6 +142,10 @@ export class Cup {
     const g = this.game
     if (isTable(this.kind)) return tickTable(this, t)
     g.tick(t)
+    if (this.kind === 'heat') {
+      if (g.phase === 'done') this.settle(t)
+      return
+    }
     if (!['review', 'result', 'skip'].includes(g.phase)) return
     if (!this.advanceAt) {
       this.advanceAt = t + (g.phase === 'review' ? 7000 : g.phase === 'skip' ? 1600 : 5400)
@@ -186,14 +202,12 @@ export class Cup {
         return
       }
       if (this.stage !== 'live' || c.match !== this.match) return '현재 경기에서 사용할 수 없어.'
-      if (this.kind === 'tower') return this.game.command(c, k, t)
+      if (this.kind === 'tower' || this.kind === 'heat') return this.game.command(c, k, t)
       if (isTable(this.kind)) return playTable(this, c, k, t)
       if (this.kind === 'song' && c.op === 'guess') return this.game.command(c, k, t)
       if (this.kind === 'flags' && ['save', 'submit'].includes(c.Action)) return this.game.command(c, k, t)
       return '잘못된 입력이야.'
     }
-    if (this.stage === 'live' && this.kind === 'tower' && c.op === 'drop')
-      return c.match === this.match ? this.game.command(c, null, t) : '지난 경기야.'
     if (c.op === 'back' && ['live', 'interval', 'final'].includes(this.stage)) {
       if (this.practice) {
         this.log = []
@@ -251,11 +265,12 @@ export class Cup {
         return '참가자 1~8명이 모두 준비해야 해.'
       if (typeof c.type !== 'string' || !Object.hasOwn(games, c.type)) return '게임을 선택해 줘.'
       if (games[c.type][0] === 'song' && !c.queue?.length) return '다른 주제를 골라 줘.'
+      if (c.type === 'heat' && !lexicon()) return '단어장을 준비해 줘.'
       this.course = [...games[c.type]]
       this.practice = this.players.length === 1
       this.topic = c.topic
       this.locked = true
-      this.open(this.course.shift(), t, c.queue)
+      this.open(this.course.shift(), t, c.queue, c.heat)
     }
   }
   view(k, t) {

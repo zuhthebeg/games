@@ -1,30 +1,34 @@
-import { towerScreen, animateTower, syncTower, updateClock } from './skyline.mjs?v=turn1'
+import { heatScreen } from './heat.mjs?v=live1'
+import { prepareWords } from '../wordheat/space.mjs?v=live1'
+import { towerScreen, animateTower, handset, updateClock } from './skyline.mjs?v=live1'
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=turn1'
+import { Cup, labels, games } from './cup.mjs?v=live1'
 import { isTable } from './tables.mjs?v=split1'
 import { felt, cue, chips } from './felt.mjs?v=split1'
 const music = (k) => games[k]?.[0] === 'song'
 const tipFor = (k) =>
-  k === 'tower'
-    ? '한 명씩 20초! TV를 보며 내 폰을 탭하거나 노트북에서 스페이스바를 눌러.'
-    : k === 'arcade'
-      ? '음악 → 국기 → 탑쌓기 순서로 진행해.'
-      : k === 'blackjack'
-        ? '한 장 보고 베팅 · 5장 이상으로 21이면 딜러 블랙잭도 이겨.'
-        : k === 'seven'
-          ? '7장 중 가장 강한 5장 · 최대 5판. 7명부터 버리기 생략, 마지막 패가 부족하면 공용 1장.'
-          : k === 'casino'
-            ? '블랙잭 → 홀덤 → 세븐포커 · 각각 최대 5판'
-            : k === 'all'
-              ? '음악 → 국기 → 블랙잭 → 홀덤 순서로 자동 진행해. TV는 확장 화면으로 연결해 줘.'
-              : music(k)
-                ? 'TV를 확장 화면으로 연결해 줘.'
-                : k === 'flags'
-                  ? 'TV에서 본 국기를 기억해 줘.'
-                  : '각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.'
+  k === 'heat'
+    ? '3문제 · 15초씩 5턴. 정답 5점 · 가장 가까운 오답 2점, 아무도 못 맞히면 3점!'
+    : k === 'tower'
+      ? '한 명씩 20초! 내 폰에서 탑을 쌓고 TV에서 함께 봐.'
+      : k === 'arcade'
+        ? '음악 → 국기 → 탑쌓기 순서로 진행해.'
+        : k === 'blackjack'
+          ? '한 장 보고 베팅 · 5장 이상으로 21이면 딜러 블랙잭도 이겨.'
+          : k === 'seven'
+            ? '7장 중 가장 강한 5장 · 최대 5판. 7명부터 버리기 생략, 마지막 패가 부족하면 공용 1장.'
+            : k === 'casino'
+              ? '블랙잭 → 홀덤 → 세븐포커 · 각각 최대 5판'
+              : k === 'all'
+                ? '음악 → 국기 → 블랙잭 → 홀덤 순서로 자동 진행해. TV는 확장 화면으로 연결해 줘.'
+                : music(k)
+                  ? 'TV를 확장 화면으로 연결해 줘.'
+                  : k === 'flags'
+                    ? 'TV에서 본 국기를 기억해 줘.'
+                    : '각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.'
 import { catalog, deck, select, shelves, surprise, resolveTheme } from '../songquiz/topics.mjs?v=up1'
 import { update, stop, prepare } from './player.mjs'
-import { randomTheme, assistant, leader } from './mc.mjs?v=split1'
+import { randomTheme, assistant, leader } from './mc.mjs?v=live1'
 
 import { dealerLine } from './dealer.mjs?v=split1'
 const $ = (id) => document.getElementById(id),
@@ -147,6 +151,7 @@ function lobby(s) {
         '<div class="row"><select id="type" aria-label="게임">' +
         Object.entries({
           tower: '탑쌓기',
+          heat: '단어 온도',
           arcade: '3종 연속 · 음악 → 국기 → 탑쌓기',
           both: '뮤직버저 → 국기특급',
           cards: '블랙잭 → 홀덤 포커',
@@ -167,6 +172,9 @@ function lobby(s) {
         '>' +
         topics.map((x) => '<option ' + (x === topic ? 'selected' : '') + '>' + x + '</option>').join('') +
         '</select></div>' +
+        '<div id="heatSettings" ' +
+        (type === 'heat' ? '' : 'hidden') +
+        '><select id="heatMode" aria-label="출제 방식"><option value="classic">일반 · 한 단어</option><option value="pair">무한 조합 · 두 단어</option><option value="custom">직접 출제</option></select> <a href="../wordheat/credits.html" target="_blank" rel="noopener">단어 출처</a><input hidden id="secrets" autocomplete="off" type="password" placeholder="정답 1~3개 · 쉼표로 구분" aria-label="직접 출제"></div>' +
         button('start', s.people.length === 1 ? '1인 연습 시작' : '파티 시작', 'wide go') +
         '<p id="tip">' +
         tipFor(type) +
@@ -239,17 +247,19 @@ function recordList(s) {
               const stat =
                 v === undefined
                   ? ''
-                  : e.kind === 'tower'
-                    ? v + '층'
-                    : isTable(e.kind)
-                      ? v + '칩'
-                      : e.kind === 'manual'
-                        ? v + '등'
-                        : e.kind === 'flags'
-                          ? Math.floor(v / 10) + '점 · 연장 ' + (v % 10)
-                          : e.kind === 'song'
-                            ? v + '곡'
-                            : ''
+                  : e.kind === 'heat'
+                    ? v + '점'
+                    : e.kind === 'tower'
+                      ? v + '층'
+                      : isTable(e.kind)
+                        ? v + '칩'
+                        : e.kind === 'manual'
+                          ? v + '등'
+                          : e.kind === 'flags'
+                            ? Math.floor(v / 10) + '점 · 연장 ' + (v % 10)
+                            : e.kind === 'song'
+                              ? v + '곡'
+                              : ''
               return (
                 '<div class="rank"><strong>' +
                 esc(p.name) +
@@ -305,6 +315,7 @@ function display(s) {
     )
   }
   if (phone && !s.me) return '<h2>관전 중</h2>' + board(s.people)
+  if (s.kind === 'heat') return heatScreen(s, phone, esc)
   if (s.kind === 'tower') return towerScreen(s, phone, esc)
   if (isTable(s.kind)) return felt(g, s.kind !== 'blackjack', esc)
   if (s.kind === 'song') {
@@ -465,12 +476,22 @@ function talk(s) {
       text = '음악을 듣고 폰에서 골라 줘.'
       voice = false
     }
+  } else if (s.stage === 'live' && s.kind === 'heat' && g) {
+    tag += ':' + g.round + ':' + g.turn + ':' + g.phase
+    text = g.answer
+      ? '정답은 ' + g.answer + '!'
+      : g.phase === 'show'
+        ? '온도를 공개할게!'
+        : g.turn === 1
+          ? '제시된 주제에서 한 단어씩 적어 줘.'
+          : '다음 힌트를 확인해 봐.'
+    voice = !!g.answer || (g.turn === 1 && g.phase === 'guess')
   } else if (s.stage === 'live' && s.kind === 'tower' && g) {
     tag += ':' + g.turn + ':' + g.phase
     const name = g.people[g.turn].name
     text =
       g.phase === 'count'
-        ? name + '님 차례! TV를 봐 줘.'
+        ? name + '님 차례! 폰에서 쌓아 줘.'
         : g.phase === 'play'
           ? name + '님 도전 중 · 떨어져도 계속 쌓아!'
           : '시간 종료! 최고 ' + Math.max(...g.people.map((p) => p.score)) + '층!'
@@ -526,7 +547,7 @@ function receive(s, ack) {
     warn(s.Error)
     return
   }
-  if (phone && s.stage === 'live' && s.kind === 'tower' && s.game) syncTower(s, ack)
+
   state = s
   if (host) {
     save(s)
@@ -550,6 +571,17 @@ function receive(s, ack) {
     s.me,
     !!link,
   ])
+  if (
+    phone &&
+    s.stage === 'live' &&
+    s.kind === 'tower' &&
+    s.game &&
+    handset(s, send, () => link?.busy, esc)
+  ) {
+    last = key
+    talk(s)
+    return
+  }
   if (key === last) return
   last = key
   if (host && channel) {
@@ -570,12 +602,40 @@ function receive(s, ack) {
   if (host) mc.table(s.stage === 'live' && ['blackjack', 'seven'].includes(s.kind) ? s.game : null)
   talk(s)
   if (s.stage === 'live' && s.kind === 'tower' && s.game && updateClock(s)) return
+  if (
+    phone &&
+    s.kind === 'heat' &&
+    s.stage === 'live' &&
+    s.game?.phase === 'guess' &&
+    $('heatForm')?.dataset.key === [s.match, s.game.round, s.game.turn].join('-') &&
+    !s.game.people.find((p) => p.name === s.me)?.mine
+  ) {
+    $('heatClock').textContent = s.game.seconds + '초'
+    $('heatForm').parentElement.querySelector('small').textContent =
+      s.game.turn +
+      ' / ' +
+      s.game.limit +
+      '턴　제출 ' +
+      s.game.people.filter((p) => p.ready).length +
+      ' / ' +
+      s.people.length
+    return
+  }
+  const mode = $('heatMode')?.value,
+    secrets = $('secrets')?.value
   const before = $('name')?.value
   const focus = document.activeElement?.id
   const open = app.querySelector('details[open]')?.querySelector('summary')?.textContent
   app.innerHTML =
     display(s) + recordList(s) + (host && s.stage === 'live' ? button('back', '경기 중단', 'mini') : '')
-  animateTower(s, phone, tv ? (cmd) => channel.postMessage(cmd) : send, () => link?.busy)
+  animateTower(s, phone)
+  if (mode && $('heatMode')) {
+    $('heatMode').value = mode
+    $('secrets').value = secrets
+    $('secrets').hidden = mode !== 'custom'
+    if (focus === 'secrets') $('secrets').focus()
+    heatTip()
+  }
   if (before && $('name') && !solo) $('name').value = before
   if (focus === 'name' && $('name')) $('name').focus()
   if (open)
@@ -663,10 +723,6 @@ async function connectRoom() {
     sessionStorage.setItem('screen:' + key, screenKey)
     channel = new BroadcastChannel(screenKey)
     channel.onmessage = (e) => {
-      if (e.data?.op === 'drop' && state?.kind === 'tower' && state.stage === 'live') {
-        const { match, turn, seq, at } = e.data
-        send({ op: 'drop', match, turn, seq, at })
-      }
       if (e.data === 'hello' && state) {
         last = ''
         receive(state)
@@ -699,6 +755,18 @@ async function connectRoom() {
       return
     }
   }
+  if (host) {
+    const saved = JSON.parse(sessionStorage.getItem(slot(location.hash)) || '{}').room
+    if (saved?.kind === 'heat' && saved.stage === 'live') {
+      warn('단어장 복구 중…')
+      try {
+        await prepareWords()
+        warn('')
+      } catch {
+        return warn('단어장을 불러오지 못했어. 새로고침해 줘.')
+      }
+    }
+  }
   link = await connect('partymc', Cup, receive, (m) => ($('status').textContent = m))
   if (host) sessionStorage.setItem('screen:' + location.hash, screenKey)
 }
@@ -706,7 +774,30 @@ async function start(course, subject) {
   if (starting || state?.stage !== 'lobby' || solo) return
   starting = true
   try {
-    let queue = []
+    let queue = [],
+      heat
+    if (course === 'heat') {
+      const mode = $('heatMode')?.value
+      const custom =
+        mode === 'custom'
+          ? $('secrets')
+              .value.normalize('NFC')
+              .split(/[,，\s]+/)
+              .filter(Boolean)
+          : []
+      if (
+        mode === 'custom' &&
+        (!custom.length ||
+          custom.length > 3 ||
+          new Set(custom).size !== custom.length ||
+          custom.some((w) => !/^[가-힣]{2,12}$/.test(w)))
+      )
+        return warn('서로 다른 한글 단어 1~3개를 2~12글자로 적어 줘.')
+      heat = { pair: mode === 'pair', custom }
+      warn('단어장 준비 중… 처음 한 번 약 19MB')
+      const db = await prepareWords()
+      if (custom.some((w) => !db.ids.has(w))) return warn('사전에 없는 정답이 있어. 다른 단어로 바꿔 줘.')
+    }
     if (music(course)) {
       warn('선곡 중…')
       if (!tracks) tracks = catalog(await (await fetch('../voicematch/catalog.json')).json())
@@ -715,9 +806,13 @@ async function start(course, subject) {
       if (!queue.length) return warn('이 주제의 곡이 부족해. 다른 주제를 골라 줘.')
       await prepare()
     }
-    if (state.stage === 'lobby') send({ op: 'start', queue, topic: subject, type: course })
+    if (state.stage === 'lobby') send({ op: 'start', queue, topic: subject, type: course, heat })
   } catch {
-    warn('곡 목록이나 YouTube에 연결할 수 없어. 국기특급만 선택할 수도 있어.')
+    warn(
+      course === 'heat'
+        ? '단어장을 불러오지 못했어. 다시 시작해 줘.'
+        : '곡 목록이나 YouTube에 연결할 수 없어. 국기특급만 선택할 수도 있어.',
+    )
   } finally {
     starting = false
   }
@@ -726,9 +821,16 @@ async function query(action, text) {
   const s = state
   if (!s) return
   const g = s.game
+  if (s.stage === 'live' && g && s.kind === 'heat') {
+    if (action === 'rules' && g.limit === 7)
+      return '일곱 턴 안에 두 단어를 찾아. 단어 하나를 내면 두 온도가 나와. 정답은 각각 5점이야.'
+    if (action === 'rules')
+      return '한 문제에 다섯 턴이야. 정답은 모두 5점. 가장 가까운 오답은 2점, 정답자가 없으면 3점이야. 한 문제에 점수는 한 번만 받아.'
+    if (action === 'report') return g.round + '번째 문제, ' + g.turn + '번째 턴이야.'
+  }
   if (s.stage === 'live' && g && s.kind === 'tower') {
     if (action === 'rules')
-      return '한 명씩 20초야. TV를 보며 내 차례에 폰을 눌러. 겹친 부분만 남고, 연속 퍼펙트 세 번부터 폭이 늘어. 떨어져도 최고층은 남아.'
+      return '한 명씩 20초야. 내 차례에 폰에서 탑을 눌러. 겹친 부분만 남고, 연속 퍼펙트 세 번부터 폭이 늘어. 떨어져도 최고층은 남아.'
     if (['scores', 'report'].includes(action))
       return (
         g.people
@@ -792,7 +894,7 @@ async function query(action, text) {
         .join(', ') || '기록이 없어.'
     )
   if (action === 'rules' && !solo && s.people.length === 1 && s.stage !== 'live')
-    return '탑쌓기는 최고층이 점수야. 맞힌 곡과 국기 하나당 1점, 카드 게임은 이긴 판마다 1점. 대기실로 돌아오면 연습 점수는 초기화돼.'
+    return '단어 온도는 획득한 점수, 탑쌓기는 최고층이 점수야. 맞힌 곡과 국기 하나당 1점, 카드 게임은 이긴 판마다 1점. 대기실로 돌아오면 연습 점수는 초기화돼.'
   if (action === 'rules')
     return s.stage !== 'live'
       ? s.mode === 'free'
@@ -808,9 +910,19 @@ async function query(action, text) {
         : '국기특급 ' + g.Round + '라운드.'
       : '지금까지 ' + s.rounds + '경기를 마쳤어.'
   if (
-    ['tower', 'song', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all', 'next'].includes(
-      action,
-    )
+    [
+      'heat',
+      'tower',
+      'song',
+      'flags',
+      'blackjack',
+      'poker',
+      'seven',
+      'casino',
+      'cards',
+      'all',
+      'next',
+    ].includes(action)
   ) {
     if (!host || solo) return '게임 시작은 진행 노트북에서 가능해.'
     if (s.stage !== 'lobby') return '지금 판을 끝내고 대기실에서 시작해 줘.'
@@ -821,31 +933,53 @@ async function query(action, text) {
           .sort((a, b) => b.length - a.length)
           .find((v) => text.replaceAll(' ', '').includes(v.replaceAll(' ', '')))
     if (action === 'song' || key) type = 'both'
-    if (['tower', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all'].includes(action))
+    if (['heat', 'tower', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all'].includes(action))
       type = action
     topic = key || topic
     if ($('type')) {
       $('type').value = type
       $('topic').value = topic
       $('topic').hidden = !music(type)
+      $('heatSettings').hidden = type !== 'heat'
       $('tip').textContent = tipFor(type)
+      heatTip()
     }
     await start(type, topic)
     return
   }
   return '“현재 순위”, “종합 점수”, “규칙”이나 “진행 상황”을 물어봐.'
 }
+function heatTip() {
+  if (type === 'heat')
+    $('tip').textContent =
+      $('heatMode').value === 'custom'
+        ? '남은 문제는 자동 출제돼. 출제자는 정답을 아니까 관전해 줘.'
+        : $('heatMode').value === 'pair'
+          ? '3문제 · 7턴 안에 두 단어를 찾아. 하나당 5점!'
+          : tipFor(type)
+}
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'heatMode') {
+    $('secrets').hidden = e.target.value !== 'custom'
+    heatTip()
+  }
   if (e.target.id === 'period') $('until').hidden = e.target.value !== 'custom'
   if (e.target.id === 'topic') topic = e.target.value
   if (e.target.id === 'type') {
     type = e.target.value
     $('topic').hidden = !music(type)
+    $('heatSettings').hidden = type !== 'heat'
     $('tip').textContent = tipFor(type)
+    heatTip()
   }
 })
 document.addEventListener('submit', (e) => {
   e.preventDefault()
+  if (e.target.id === 'heatForm') {
+    const { round, turn } = state.game
+    send({ op: 'word', word: $('heatWord').value, round, turn, match: state.match })
+    return
+  }
   if (e.target.id === 'chat') {
     mc.ask($('question').value)
     $('question').value = ''

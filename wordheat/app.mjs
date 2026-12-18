@@ -1,4 +1,5 @@
-import { LEVELS, GOAL, pct, unpct, decodeAI, chooseGuess, planHints, mulberry } from './ai.mjs?v=3';
+import {prepareWords,lexicon,sample} from './space.mjs?v=live1';
+import { LEVELS, GOAL, pct, unpct, chooseGuess, planHints, mulberry } from './ai.mjs?v=live1';
 import { qrSVG } from './qr.mjs?v=4';
 
 const WORKER = 'wss://relay-do-poc.zuhejbeg.workers.dev';
@@ -61,17 +62,16 @@ function hintsEnd(d, secret, row){
 }
 
 /* ---------- data ---------- */
-const DATA = { meta:null, vocab:null, idx:null, rows:{}, names:{}, ai:null };
+const DATA = { meta:null, vocab:null, idx:null, rows:{}, names:{} };
 async function loadData(){
-  if (DATA.meta) return;
+  if (DATA.meta) { DATA.idx = (await prepareWords(DATA.vocab)).ids; return; }
   const [m, v] = await Promise.all([
     fetch('./ko/meta.json').then(r => { if (!r.ok) throw new Error('meta'); return r.json(); }),
     fetch('./ko/vocab.txt').then(r => { if (!r.ok) throw new Error('vocab'); return r.text(); })
   ]);
   DATA.meta = m;
   DATA.vocab = v.split('\n').filter(Boolean);
-  DATA.idx = new Map();
-  DATA.vocab.forEach((w,i) => { if (!DATA.idx.has(w)) DATA.idx.set(w, i); });
+  DATA.idx = (await prepareWords(DATA.vocab)).ids;
 }
 async function rowName(word){
   if (DATA.names[word]) return DATA.names[word];
@@ -81,15 +81,28 @@ async function rowName(word){
 }
 async function loadRow(word){
   if (DATA.rows[word]) return DATA.rows[word];
+  if (Object.keys(DATA.rows).length >= 12) delete DATA.rows[Object.keys(DATA.rows)[0]];
+  if (!DATA.meta.secrets.includes(word)){
+    const db = lexicon(), row = new Uint8Array(DATA.vocab.length);
+    if (!db.pool[word]) throw Error('unknown target');
+    const near = db.nearby(word).slice(0, 8);
+    for (let i=0; i<row.length; i++) row[i] = Math.min(83, Math.round(db.heat(word, DATA.vocab[i]) * .88));
+    near.slice(0, 6).forEach(({w}, j) => row[DATA.idx.get(w)] = 93 - j);
+    row[DATA.idx.get(word)] = 100;
+    DATA.meta.reveal[word] = near.map(x => x.w);
+    return DATA.rows[word] = row;
+  }
   const n = await rowName(word);
   const r = await fetch('./ko/rows/' + n + '.bin');
   if (!r.ok) throw new Error('row');
   return (DATA.rows[word] = new Uint8Array(await r.arrayBuffer()));
 }
-async function loadAI(){
-  if (DATA.ai) return DATA.ai;
-  const r = await fetch('./ko/ai.bin'); if (!r.ok) throw new Error('ai');
-  return (DATA.ai = decodeAI(await r.arrayBuffer(), DATA.meta.secrets.length));
+function boxes(){
+  if (!S.priv.boxes){
+    const words = sample(30, 'boxes');
+    S.priv.boxes = Array.from({length:6}, (_,i) => words.slice(i*5, i*5+5));
+  }
+  return S.priv.boxes;
 }
 
 /* ---------- state ---------- */
@@ -427,14 +440,21 @@ function leaveAll(){
   S.screen = 'home'; S.msg = ''; render(); loadRooms();
 }
 
-/* ---------- AI 루돌프: 자기 단어의 채점 줄만 읽고, 상대 단어는 공개 힌트와 별도 추정표로만 추리한다 ---------- */
+/* ---------- AI 루돌프: 자기 단어의 채점 줄만 읽고, 상대 단어는 공개 힌트와 후보별 근사 온도로만 추리한다 ---------- */
 let AI = null;
 function makeAI(level){
   const L = LEVELS[level] || LEVELS.normal;
   const rnd = mulberry(crypto.getRandomValues(new Uint32Array(1))[0]);
+  const candidates = boxes().flat(), db = lexicon();
+  const botWords = sample(2, 'bot', candidates);
+  // The bot knows the possible choices, not the picked word or its scoring row.
+  const estimates = { estimate(ci, wi){
+    if (!DATA.vocab[wi]) return null;
+    return Math.round(db.heat(candidates[ci], DATA.vocab[wi]) * .88 / 7) * 7;
+  }};
   const b = newBoard('루돌프'); b.gid = S.G.gid;
   S.boards[AI_ID] = b;
-  let secret = { 1:null, 2:null }; const used = [], onMe = { 1:[], 2:[] }, att = { 1:[], 2:[] }, plan = {};
+  let secret = { 1:null, 2:null }; const onMe = { 1:[], 2:[] }, att = { 1:[], 2:[] }, plan = {};
   let waiting = null, next = Date.now() + 900, busy = false, chUsed = false;
   const think = () => L.think[0] + rnd() * (L.think[1] - L.think[0]);
   const changed = () => { b.v++; afterChange(); };
@@ -442,7 +462,7 @@ function makeAI(level){
     const hb = S.me; const hints = hb.rd[r].hints || [];
     const prev = r === 2 && hb.rd[1].rv ? [hb.rd[1].rv] : [];
     const tried = new Set(att[r].map(g => g.w)); if (also) tried.add(also); const cands = [];
-    DATA.meta.secrets.forEach((w, ci) => {
+    candidates.forEach((w, ci) => {
       if (tried.has(w) || prev.includes(w)) return;
       if (hints.some(h => h.w === w || h.w.includes(w) || w.includes(h.w))) return;
       cands.push(ci);
@@ -450,8 +470,8 @@ function makeAI(level){
     /* 공개 값은 %라서 추정표 척도로 되돌려 비교한다. 95% 힌트는 무리를 정해 주니 가중치를 더 준다 */
     const clues = hints.map(h => ({ wi:DATA.idx.get(h.w), s:unpct(h.s), wt:h.s >= GOAL ? 1.6 : 1 }))
       .concat(att[r].filter(g => !g.ok).map(g => ({ wi:DATA.idx.get(g.w), s:unpct(g.s), wt:1.5 })));
-    const ci = chooseGuess(DATA.ai, level, cands, clues, rnd);
-    return ci === null ? null : DATA.meta.secrets[ci];
+    const ci = chooseGuess(estimates, level, cands, clues, rnd);
+    return ci === null ? null : candidates[ci];
   }
   function reveal(r){
     const d = b.rd[r]; if (d.rv || !secret[r]) return;
@@ -462,14 +482,12 @@ function makeAI(level){
     if (!S.G || S.mode !== 'ai' || isFinal()) return;
     const r = curRound(), ph = phase(r), d = b.rd[r];
     if (ph === 'box' && !d.sc){
-      const env = DATA.meta.envelopes[Math.floor(rnd() * DATA.meta.envelopes.length)];
-      let opts = env.filter(w => !used.includes(w)); if (!opts.length) opts = DATA.meta.secrets.filter(w => !used.includes(w));
-      const w = opts[Math.floor(rnd() * opts.length)];
-      await loadRow(w); secret[r] = w; used.push(w); d.sc = true; next = Date.now() + think(); changed(); return;
+      const w = botWords[r-1];
+      await loadRow(w); secret[r] = w; d.sc = true; next = Date.now() + think(); changed(); return;
     }
     if (ph === 'hint' && !d.hd){
       const row = await loadRow(secret[r]);
-      if (!plan[r]) plan[r] = planHints(level, row, secret[r], DATA.vocab, rnd, { T:DATA.ai, ci:DATA.meta.secrets.indexOf(secret[r]), n:DATA.meta.secrets.length });
+      if (!plan[r]) plan[r] = planHints(level, row, secret[r], DATA.vocab, rnd, { T:estimates, ci:-1, n:candidates.length, allow:db.pool });
       /* 계획이 바닥나면(95% 단어가 단어장 상위에 없을 때) 가장 가까운 연상어를 직접 낸다 */
       const w = plan[r][d.hints.length] || (autoHint(secret[r], row, d.hints) || {}).w;
       if (w) d.hints.push({ w, s:heatOf(row, w) });
@@ -520,7 +538,7 @@ function makeAI(level){
 }
 async function startAI(){
   S.msg = ''; S.screen = 'loading'; render();
-  try { await loadData(); await loadAI(); } catch(e){ S.screen = 'home'; return flash('데이터를 불러오지 못했어요. 새로고침해 주세요.', true); }
+  try { await loadData(); } catch(e){ S.screen = 'home'; return flash('데이터를 불러오지 못했어요. 새로고침해 주세요.', true); }
   if (!KP) await initKeys(null);
   S.mode = 'ai'; S.room = null; S.boards = {}; S.frozen = {};
   S.G = { gid:'ai-' + rid(6), players:[{ u:myId(), n:S.nick }, { u:AI_ID, n:'루돌프' }], host:myId(), at:Date.now() };
@@ -697,9 +715,9 @@ function renderBox(r, chatOpen){
   const d = S.me.rd[r];
   let h = '<div class="card"><h2>' + roundTitle(r, '선물상자') + '</h2>';
   if (!d.sc){
-    h += '<p>상자 하나를 열어 숨길 단어를 고르세요.</p><div class="grid">' + DATA.meta.envelopes.map((e, i) => '<button type="button" class="gift" data-b="' + i + '" aria-pressed="' + (S.openBox === i) + '" style="--box:' + BOX[i][0] + ';--rib:' + BOX[i][1] + '"><span class="lab">상자 ' + (i + 1) + '</span></button>').join('') + '</div>';
+    h += '<p>매 게임 새 단어 30개! 상자를 열어 숨길 단어를 고르세요.</p><div class="grid">' + boxes().map((e, i) => '<button type="button" class="gift" data-b="' + i + '" aria-pressed="' + (S.openBox === i) + '" style="--box:' + BOX[i][0] + ';--rib:' + BOX[i][1] + '"><span class="lab">상자 ' + (i + 1) + '</span></button>').join('') + '</div>';
     if (S.openBox !== null){
-      const ws = DATA.meta.envelopes[S.openBox];
+      const ws = boxes()[S.openBox];
       h += '<h3>상자 ' + (S.openBox + 1) + ' 안의 단어</h3><div class="grid two">' + ws.map(w => { const u = S.priv.used.includes(w); return '<button type="button" class="word" data-w="' + esc(w) + '"' + (u ? ' disabled' : '') + '>' + esc(w) + (u ? '<small>이미 썼어요</small>' : '') + '</button>'; }).join('') + '</div>';
     }
   } else {
