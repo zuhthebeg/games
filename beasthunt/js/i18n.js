@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_mandrill:'북채원',m_sm:'북채원',qs_q42:'비취공작의 숲에 북소리가 울린다. 양 주먹에 영지가 자란 북채원이 포자를 퍼뜨린다. 두 고리 중 하나의 빈 속에 섰다가 첫 박이 끝나면 테두리로 옮겨라. 손등의 영지를 깨면 속이 터지지 않는다.',
+ a_drum:'포자 두드림',a_mandrill_fang:'송곳니 물기',a_mandrill_slam:'주먹 찍기',a_mandrill_crawl:'네발 돌진',
+ part_head_mandrill:'붉은 볏',part_arms_mandrill:'북영지',part_tail_mandrill:'고사리 꼬리',part_legs_mandrill:'뒷발',
+ brk_head_mandrill:'고리 바깥 폭 감소',brk_arms_mandrill:'고리 안쪽 폭발 차단',brk_tail_mandrill:'후방 포자 차단',
+ n_sm_hide:'북채원 모피',n_sm_fang:'북채원 송곳니',n_sm_horn:'붉은 볏 조각',n_sm_blade:'북영지',n_sm_tail:'고사리 꼬리',n_sm_gem:'숲의 맥박',tro_bracket:'영지 부채관'
+});
+Object.assign(D.en,{
+ mon_mandrill:'Spore Mandrill',m_sm:'Spore Mandrill',qs_q42:'Drums echo through the Jade Peacock’s forest. Bracket fungi on two giant fists scatter spores. Stand in the hollow of either ring, then step onto its rim after the first beat. Break the brackets to stop the cores bursting.',
+ a_drum:'Spore drums',a_mandrill_fang:'Fang bite',a_mandrill_slam:'Hammer fist',a_mandrill_crawl:'Knuckle rush',
+ part_head_mandrill:'Red crest',part_arms_mandrill:'Drum brackets',part_tail_mandrill:'Fern tail',part_legs_mandrill:'Hind feet',
+ brk_head_mandrill:'Rims shrink',brk_arms_mandrill:'Core bursts stopped',brk_tail_mandrill:'Rear spores stopped',
+ n_sm_hide:'Mandrill pelt',n_sm_fang:'Mandrill fang',n_sm_horn:'Red crest shard',n_sm_blade:'Drum bracket',n_sm_tail:'Fern tail',n_sm_gem:'Forest pulse',tro_bracket:'Bracket fan crown'
+});
+Object.assign(D['zh-TW'],{
+ mon_mandrill:'靈芝鼓魈',m_sm:'靈芝鼓魈',qs_q42:'翡翠孔雀的森林裡響起鼓聲，巨拳上的靈芝灑出孢子。先站進任一圓環的空心處，第一拍過後移到環邊。擊破拳上的靈芝就能阻止中心爆發。',
+ a_drum:'孢子雙鼓',a_mandrill_fang:'獠牙咬擊',a_mandrill_slam:'雙拳重擊',a_mandrill_crawl:'四足猛衝',
+ part_head_mandrill:'紅冠',part_arms_mandrill:'鼓靈芝',part_tail_mandrill:'蕨尾',part_legs_mandrill:'後足',
+ brk_head_mandrill:'外環縮小',brk_arms_mandrill:'阻止中心爆發',brk_tail_mandrill:'阻止後方孢子',
+ n_sm_hide:'鼓魈毛皮',n_sm_fang:'鼓魈獠牙',n_sm_horn:'紅冠碎片',n_sm_blade:'鼓靈芝',n_sm_tail:'蕨尾',n_sm_gem:'森林脈搏',tro_bracket:'靈芝扇冠'
+});
+Object.assign(D.ko,{
  mon_caiman:'뇌전악어',m_vc:'뇌전악어',qs_q41:'늪아귀꽃 사이에 돛 하나가 솟았다. 빗물을 타고 번개가 갈라진다. 붉은 물길 사이에서 기다리다 턱 앞의 번개가 사라지면 파고들어라. 꼬리돛을 깨면 등 뒤가 안전하다.',
  a_fork:'갈래 번개',a_caiman_fang:'악어턱',a_caiman_slam:'수렁 내리찍기',a_caiman_crawl:'급류 돌진',
  part_head_caiman:'쌍뿔',part_arms_caiman:'전극 발톱',part_tail_caiman:'꼬리돛',part_legs_caiman:'뒷발',
