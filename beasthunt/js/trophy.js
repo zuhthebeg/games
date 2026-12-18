@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'smokeglass', mon: 'shark', q: 'q43', shards: 3200, mats: { kh_horn: 2, kh_blade: 2, kh_tail: 2 } },
   { id: 'bracket', mon: 'mandrill', q: 'q42', shards: 3200, mats: { sm_horn: 2, sm_blade: 2, sm_tail: 2 } },
   { id: 'stormfin', mon: 'caiman', q: 'q41', shards: 3200, mats: { vc_horn: 2, vc_blade: 2, vc_tail: 2 } },
   { id: 'frostcomb', mon: 'sickle', q: 'q39', shards: 3200, mats: { sd_horn: 2, sd_blade: 2, sd_tail: 2 } },
@@ -87,6 +88,20 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  smokeglass(g,[h,rx,rz,dz]) {
+    const glass=mat(0x202344), edge=mat(0x5daacc), hot=mat(0xff7723,{emissive:0xcb3305});
+    for(const s of [-1,1]){
+      const at=(x,y,z)=>[s*rx*x,h+y,dz+rz*z];
+      rod(g,at(0,.06,1),at(1.39,.08,.77),.061,.043,glass);
+      rod(g,at(1.39,.08,.77),at(.91,.05,-.51),.049,.03,edge);
+      rod(g,at(.91,.05,-.51),at(0,.03,-1),.03,.024,glass);
+      dot(g,at(1.29,.072,.915),.034,hot);
+      for(let i=0;i<3;i++){
+        rod(g,at(.26+.29*i,.087,.96),at(.46+.35*i,.14+.041*i,.83),.037,.003,hot);
+      }
+    }
+    rod(g,[0,h+.1,dz+rz*.52],[0,h+.37,dz-rz*.47],.089,.005,edge);
   },
   bracket(g,[h,rx,rz,dz]) {
     const jade=mat(0x1b5e4d), lacquer=mat(0xb82219), rim=mat(0xffaf23,{emissive:0x922b03});

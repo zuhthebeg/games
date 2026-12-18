@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_shark:'잿귀상어',m_kh:'잿귀상어',qs_q43:'쇳불멧돼지가 뒤엎은 잿더미 속을 귀상어가 헤엄친다. 넓은 머리로 앞을 내리치면 찍힌 자리를 피해 물러났다가 두 불벽 사이로 파고들어라. 가슴날을 깨면 불벽이 멎는다.',
+ a_press:'불가마 압착',a_shark_fang:'톱니 물기',a_shark_slam:'망치 찍기',a_shark_glide:'잿더미 활주',
+ part_head_shark:'쐐기돌',part_arms_shark:'가슴날',part_tail_shark:'갈래꼬리',part_legs_shark:'배지느러미',
+ brk_head_shark:'찍기 폭 감소',brk_arms_shark:'양쪽 불벽 차단',brk_tail_shark:'후방 분출 차단',
+ n_kh_hide:'잿귀상어 가죽',n_kh_fang:'잿귀상어 톱니',n_kh_horn:'쐐기돌',n_kh_blade:'가슴날',n_kh_tail:'갈래꼬리',n_kh_gem:'화구의 눈',tro_smokeglass:'흑요 망치관'
+});
+Object.assign(D.en,{
+ mon_shark:'Kiln Hammerhead',m_kh:'Kiln Hammerhead',qs_q43:'A hammerhead swims through ash churned up by the Forge Boar. Back out of its hammer strike, then slip between the closing walls of fire. Break the fin blades to stop the walls.',
+ a_press:'Kiln press',a_shark_fang:'Saw bite',a_shark_slam:'Hammer drop',a_shark_glide:'Ash slide',
+ part_head_shark:'Wedge',part_arms_shark:'Fin blades',part_tail_shark:'Forked tail',part_legs_shark:'Pelvic fins',
+ brk_head_shark:'Narrower strike',brk_arms_shark:'Stops the fire walls',brk_tail_shark:'Stops the rear jet',
+ n_kh_hide:'Kiln shark skin',n_kh_fang:'Saw tooth',n_kh_horn:'Hammer wedge',n_kh_blade:'Fin blade',n_kh_tail:'Forked tail',n_kh_gem:'Caldera eye',tro_smokeglass:'Obsidian Hammer Crown'
+});
+Object.assign(D['zh-TW'],{
+ mon_shark:'灰燼雙髻鯊',m_kh:'灰燼雙髻鯊',qs_q43:'雙髻鯊在熔鐵野豬翻起的火山灰裡游動。先後退避開槌擊，再鑽進兩道夾擊的火牆之間。擊破胸鰭刃就能阻止火牆。',
+ a_press:'熔爐夾擊',a_shark_fang:'鋸齒撕咬',a_shark_slam:'頭槌',a_shark_glide:'滑灰衝刺',
+ part_head_shark:'楔石',part_arms_shark:'胸鰭刃',part_tail_shark:'叉尾',part_legs_shark:'腹鰭',
+ brk_head_shark:'縮小槌擊寬度',brk_arms_shark:'阻止兩側火牆',brk_tail_shark:'阻止後方噴發',
+ n_kh_hide:'灰燼鯊皮',n_kh_fang:'鋸齒鯊牙',n_kh_horn:'楔石',n_kh_blade:'胸鰭刃',n_kh_tail:'叉尾',n_kh_gem:'火口之眼',tro_smokeglass:'黑曜槌冠'
+});
+Object.assign(D.ko,{
  mon_mandrill:'북채원',m_sm:'북채원',qs_q42:'비취공작의 숲에 북소리가 울린다. 양 주먹에 영지가 자란 북채원이 포자를 퍼뜨린다. 두 고리 중 하나의 빈 속에 섰다가 첫 박이 끝나면 테두리로 옮겨라. 손등의 영지를 깨면 속이 터지지 않는다.',
  a_drum:'포자 두드림',a_mandrill_fang:'송곳니 물기',a_mandrill_slam:'주먹 찍기',a_mandrill_crawl:'네발 돌진',
  part_head_mandrill:'붉은 볏',part_arms_mandrill:'북영지',part_tail_mandrill:'고사리 꼬리',part_legs_mandrill:'뒷발',
