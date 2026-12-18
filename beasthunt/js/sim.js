@@ -1,17 +1,18 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh129';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh129';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh129';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh129';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh129';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh129';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh129';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh129';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh129';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261218bh129';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261218bh129';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261218bh129';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh129';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh130';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh130';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh130';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh130';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh130';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh130';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh130';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh130';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh130';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261218bh130';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261218bh130';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261218bh130';
+import { DIVE, diveSpeed } from './dive.js?v=20261218bh130';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh130';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -628,6 +629,8 @@ export class Sim {
         }
       }
     }
+    if (p.dv && p.state !== 'roll') { delete p.dv; delete p.dv2; }
+    if (p.spr !== undefined && p.state !== 'idle') delete p.spr;
     if (p.just !== undefined) {
       if (recovery || !(p.state === 'roll' || p.state === 'idle' || p.state === 'guard' && this.wt === 'ln')) delete p.just;
       else if (p.buffer.attack > 0 || (this.wt!=='kt' && p.buffer.heavy > 0)) { this.take('attack'); this.take('heavy'); this.startCounter(myaw, hasMv); }
@@ -635,9 +638,9 @@ export class Sim {
     }
     switch (p.state) {
       case 'idle': {
-        const sprint = inp.sprint && hasMv && p.st > 1; if (sprint) { p.st -= 11 * dt * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .5; }
+        const sprint = inp.sprint && hasMv && p.st > 1; if (sprint) { p.st -= 11 * dt * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .5; p.spr = (p.spr || 0) + dt; } else if (p.spr !== undefined) delete p.spr;
         walk(W.speed * (sprint ? 1.45 : 1));
-        if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
+        if (this.take('roll') && p.st >= W.rollCost) { if (p.spr >= DIVE.need - 1e-9 && hasMv && p.st >= W.rollCost * DIVE.cost) this.startDive(myaw); else this.startRoll(myaw); break; }
         if (this.take('potion') && p.potions > 0 && p.hp < p.maxHp) { this.clearCombo();delete p.bPending; p.potions--; p.state = 'drink'; p.t = 0; this.sound('potion'); break; }
         if (this.take('attack')) { this.startCombo(0, myaw, hasMv); if((this.wt==='gs'||this.wt==='ln') && inp.attackHeld) p.guardArm=true; break; }
         if (this.take('heavy')) this.startHeavy(myaw, hasMv);
@@ -714,6 +717,7 @@ export class Sim {
       }
       case 'roll': {
         if(p.rollShot&&!p.rollShot.done&&p.t>=p.rollShot.at&&!recovery){p.rollShot.done=true;this.fireArrow('rollshot',p.rollShot.mv,p.rollShot.yaw);}
+        if (p.dv) { const v = diveSpeed(p.t) * dt; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; if (!p.dv2 && p.t >= DIVE.air) { p.dv2 = 1; this.emit('diveLand', { playerId: p.id, x: p.x, z: p.z }); this.burst('dust', p.x, .2, p.z, 10, 4, .5, 0); } if (p.t >= DIVE.dur) { p.state = 'idle'; delete p.dv; delete p.dv2; } break; }
         const k = p.t / .62, v = 12.5 * (1 - k * .65) * dt; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v;
         if (p.t >= .62) {p.state = 'idle';delete p.rollShot;}
         break;
@@ -764,7 +768,13 @@ export class Sim {
       if(this.lock)p.yaw=this.aimYawAt(p);
       return;
     }
-    const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
+    const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; delete p.dv; delete p.dv2; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
+  // Sprint dive (dive.js): a longer roll with longer i-frames that ends lying flat.
+  startDive(yaw) {
+    const p = this.p; this.clearCombo(); delete p.rollShot; delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; delete p.spr; delete p.dv2;
+    p.state = 'roll'; p.dv = 1; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * DIVE.cost * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = 1.1; p.inv = Math.max(p.inv, DIVE.iframe); p.spin = 0; p.clv = 0;
+    this.emit('dive', { playerId: p.id, x: p.x, z: p.z }); this.sound('roll'); this.burst('dust', p.x, .2, p.z, 7, 3, .45, 0);
+  }
   // Hunter spirit (2026-12-16): spirit.js. Releasing never touches state or timing, it
   // only starts the stand; a light stagger is shrugged off on the spot.
   gainSpirit(n) { const p = this.p; if (addSpirit(p, n, this.clock)) { this.emit('spiritFull', { playerId: p.id }); this.toast('spirit_full', 'good'); } }
@@ -916,7 +926,7 @@ export class Sim {
   hurt(dmg, sx, sz, heavy, chip) {
     if (this.network?.role === 'world' || (this.network && this.activeId !== this.network.localId)) return false;
     const p = this.p;
-    if (!chip && !this.over && p.state === 'roll' && p.t <= ROLL_IFRAME + charmIframe(p) + 1e-9) { if (!p.justRoll && this.wt!=='kt') this.perfectDodge(sx, sz); return false; }
+    if (!chip && !this.over && p.state === 'roll' && p.t <= (p.dv ? DIVE.iframe : ROLL_IFRAME) + charmIframe(p) + 1e-9) { if (!p.justRoll && this.wt!=='kt') this.perfectDodge(sx, sz); return false; }
     if (p.inv > 0 || p.dodgeSafe > 0 || p.state === 'dead' || p.state === 'down' || this.over) return false;
     const rolling=p.state==='roll';
     const keepBreak=this.wt==='gs' && p.state==='stun' && p.guardBroken, breakT=p.t;

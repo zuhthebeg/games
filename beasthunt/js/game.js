@@ -1,48 +1,49 @@
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261218bh129';
-import { ComboHUD } from './combo-hud.js?v=20261218bh129';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261218bh130';
+import { ComboHUD } from './combo-hud.js?v=20261218bh130';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261218bh129';
+import {buildMonsterActor} from './monster-actor.js?v=20261218bh130';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261218bh129';
+import { VERSION } from './net/protocol.js?v=20261218bh130';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, elemThreshold, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD, FORGE_ARC } from './sim.js?v=20261218bh129';
+import { Sim, R_ARENA, BLIZZARD, FORGE_ARC } from './sim.js?v=20261218bh130';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261218bh129';
-import { hammerSwingAt } from './hammer-timing.js?v=20261218bh129';
-import { lanceTipPair } from './lance-motion.js?v=20261218bh129';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261218bh130';
+import { hammerSwingAt } from './hammer-timing.js?v=20261218bh130';
+import { lanceTipPair } from './lance-motion.js?v=20261218bh130';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261218bh129';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261218bh129';
+import { GSSoundView } from './gs-sound.js?v=20261218bh130';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261218bh130';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261218bh129';
-import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261218bh129';
-import { redTop } from './recover.js?v=20261218bh129';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261218bh130';
+import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261218bh130';
+import { redTop } from './recover.js?v=20261218bh130';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261218bh129';
-import { pickWeather, applyWeather } from './weather.js?v=20261218bh129';
-import { wornDye } from './dye.js?v=20261218bh129';
-import { wornTrophy } from './trophy.js?v=20261218bh129';
-import { PetSoundView } from './pet-sound.js?v=20261218bh129';
-import { PetView } from './pet-view.js?v=20261218bh129';
-import { PillarView } from './pillar-view.js?v=20261218bh129';
-import { pillarSpots } from './pillars.js?v=20261218bh129';
-import { GatherView } from './gather-view.js?v=20261218bh129';
-import { gatherSpots, gatherWait } from './gather.js?v=20261218bh129';
-import { VentView } from './vent-view.js?v=20261218bh129';
-import { BoulderView } from './boulder-view.js?v=20261218bh129';
-import { CoatView } from './coat-view.js?v=20261218bh129';
-import { FinishView } from './finish-view.js?v=20261218bh129';
-import { finishPart } from './finish.js?v=20261218bh129';
-import { TrapView } from './trap-view.js?v=20261218bh129';
-import { BOULDER, boulderSpot, boulderPos, boulderReady } from './boulder.js?v=20261218bh129';
-import { ventSpots, ventRest } from './vents.js?v=20261218bh129';
-import { mudSpots, mudUnder } from './mud.js?v=20261218bh129';
-import { MudView } from './mud-view.js?v=20261218bh129';
-import { MiniMap, mapMarks } from './minimap.js?v=20261218bh129';
+import { ElemFx } from './elem-fx.js?v=20261218bh130';
+import { pickWeather, applyWeather } from './weather.js?v=20261218bh130';
+import { wornDye } from './dye.js?v=20261218bh130';
+import { wornTrophy } from './trophy.js?v=20261218bh130';
+import { PetSoundView } from './pet-sound.js?v=20261218bh130';
+import { PetView } from './pet-view.js?v=20261218bh130';
+import { PillarView } from './pillar-view.js?v=20261218bh130';
+import { pillarSpots } from './pillars.js?v=20261218bh130';
+import { GatherView } from './gather-view.js?v=20261218bh130';
+import { gatherSpots, gatherWait } from './gather.js?v=20261218bh130';
+import { VentView } from './vent-view.js?v=20261218bh130';
+import { BoulderView } from './boulder-view.js?v=20261218bh130';
+import { CoatView } from './coat-view.js?v=20261218bh130';
+import { FinishView } from './finish-view.js?v=20261218bh130';
+import { finishPart } from './finish.js?v=20261218bh130';
+import { TrapView } from './trap-view.js?v=20261218bh130';
+import { BOULDER, boulderSpot, boulderPos, boulderReady } from './boulder.js?v=20261218bh130';
+import { ventSpots, ventRest } from './vents.js?v=20261218bh130';
+import { mudSpots, mudUnder } from './mud.js?v=20261218bh130';
+import { DIVE, diveView, diveLift } from './dive.js?v=20261218bh130';
+import { MudView } from './mud-view.js?v=20261218bh130';
+import { MiniMap, mapMarks } from './minimap.js?v=20261218bh130';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -481,6 +482,7 @@ export class Hunt {
         case 'counter': if (e.playerId === this.localId) this.counterFx(e); break;
         case 'finisher': if (e.playerId === this.localId) this.finishFx(e); break;
         case 'mudStuck': this.mudStuck = e.i; break;
+        case 'diveLand': if (e.playerId === this.localId) this.shake = Math.max(this.shake, .18); break;
         case 'finHit': if (e.playerId === this.localId && !this.reducedMotion) { this.impactStop = Math.max(this.impactStop || 0, .16); this.shake = Math.max(this.shake, .9); this.fovPunch = Math.max(this.fovPunch || 0, 2.4); } break;
         case 'petHeal': this.petView?.field(e); break;
         case 'petRevive': this.burst('heal', e.x, 1.2, e.z, 18, 4, .8, -2); break;
@@ -1191,8 +1193,11 @@ export class Hunt {
     if (p.snare > 0 && dt > 0 && Math.random() < .5) this.burst('web', p.x + (Math.random() - .5) * .8, .3 + Math.random() * 1.2, p.z + (Math.random() - .5) * .8, 1, .6, .5, -1);
     if(!this.over && !this.paused && !document.hidden){this.gsSound?.update(p,this.p,p.id!==this.localId);this.weaponSound?.update(p,this.p,p.id!==this.localId);}
     clearEase(H);
-    const skinned=p.weapon==='hm' ? !!(H.gs && syncHunterHammer(p,H,dt,this.clock,WTYPES.hm)) : p.weapon==='ln' ? !!(H.ln && syncHunterLance(p,H,dt,this.clock,WTYPES.ln.heavy.charge)) : p.weapon==='gs' ? !!(H.gs && syncHunterGS(p,H,dt,this.clock)) : p.weapon==='bow' ? !!(H.bow && syncHunterBow(p,H,dt,this.clock)) : (p.weapon==='db'||p.weapon==='kt') ? !!(H.db && syncHunterDb(p,H,dt,this.clock)) : false;
-    if (skinned) settleHunter(H,p,dt,this.restoreGeneration,this.reducedMotion);
+    // A dive plays as roll-then-get-up (dive.js); the rest of syncHunter sees the real hunter.
+    let skinned; const real = p; { const p = diveView(real);
+    skinned=p.weapon==='hm' ? !!(H.gs && syncHunterHammer(p,H,dt,this.clock,WTYPES.hm)) : p.weapon==='ln' ? !!(H.ln && syncHunterLance(p,H,dt,this.clock,WTYPES.ln.heavy.charge)) : p.weapon==='gs' ? !!(H.gs && syncHunterGS(p,H,dt,this.clock)) : p.weapon==='bow' ? !!(H.bow && syncHunterBow(p,H,dt,this.clock)) : (p.weapon==='db'||p.weapon==='kt') ? !!(H.db && syncHunterDb(p,H,dt,this.clock)) : false;
+    if (skinned) settleHunter(H,p,dt,this.restoreGeneration,this.reducedMotion); }
+    const lift=diveLift(p); if (lift) H.root.position.y += lift;
     if (p.state==='charge') H.chargeLevel=Math.min(2,Math.floor(p.clv||0));
     if (crossedImpact(p,H)) {
       const visual=p.id===this.localId?p:{...p,frac:((H.chargeLevel||0)+.1)/3};
@@ -1267,7 +1272,8 @@ export class Hunt {
     } else if (p.state === 'charge') {
       if (p.weapon === 'bow') { P.alx = -1.55; P.arx = -1.15; P.ty = -.35; } else { P.arx = -2.9 + Math.sin(t * 40) * .03 * p.clv; P.tx = -.28; }
       P.ll = .3; P.lr = -.3; P.hy = .86;
-    } else if (p.state === 'roll') { P.hrx = p.t / .62 * TAU; P.hy = .55; P.arx = -1; P.alx = -1; P.ll = -1.2; P.lr = -1.2; direct = true; }
+    } else if (p.state === 'roll' && p.dv) { const k = clamp(p.t / DIVE.air, 0, 1); P.hrx = p.t < DIVE.air ? lerp(.3, 1.45, k) : lerp(1.45, 0, clamp((p.t - DIVE.slide) / (DIVE.dur - DIVE.slide), 0, 1)); P.hy = p.t < DIVE.air ? .7 : lerp(.25, .92, clamp((p.t - DIVE.slide) / (DIVE.dur - DIVE.slide), 0, 1)); P.arx = P.alx = -2.9; P.ll = P.lr = .2; direct = true; }
+    else if (p.state === 'roll') { P.hrx = p.t / .62 * TAU; P.hy = .55; P.arx = -1; P.alx = -1; P.ll = -1.2; P.lr = -1.2; direct = true; }
     else if (p.state === 'drink') { P.alx = -2.5; P.tx = -.2; }
     else if (p.state === 'hit') { P.tx = -.5; P.arx = .4; P.alx = .4; }
     else if (p.state === 'stun') { P.arx = -2.7; P.alx = -2.7; P.tx = .25; P.ty = Math.sin(t * 30) * .1; }
@@ -1335,6 +1341,8 @@ export class Hunt {
   // Rolling boulder: the first three hunts that bring the hunter near it say how to roll it.
   bdHint() { const sp = this.boulder?.sp, p = this.p; if (!sp || !p || !boulderReady(this.sim.bd, this.sim.clock) || Math.hypot(p.x - sp.x, p.z - sp.z) > 9) return; this.bdHinted = true; let n = 0; try { n = +localStorage.getItem('bh_bd_hint') || 0; } catch {} if (n < 3) { try { localStorage.setItem('bh_bd_hint', String(n + 1)); } catch {} this.ui?.toast('bd_hint', 'good'); } }
   // Mud pools: the first three hunts that bring the hunter into one say what they are for.
+  // First three hunts where the hunter sprints: say that dodging now dives.
+  diveHint() { this.diveHinted = true; let n = 0; try { n = +localStorage.getItem('bh_dive_hint') || 0; } catch {} if (n < 3) { try { localStorage.setItem('bh_dive_hint', String(n + 1)); } catch {} this.ui?.toast('dive_hint', 'good'); } }
   mudHint() { const p = this.p; if (!p || mudUnder(mudSpots(this.q), p.x, p.z, 3) < 0) return; this.mudHinted = true; let n = 0; try { n = +localStorage.getItem('bh_mud_hint') || 0; } catch {} if (n < 3) { try { localStorage.setItem('bh_mud_hint', String(n + 1)); } catch {} this.ui?.toast('mud_hint', 'good'); } }
   // Tech roll: the first three hunts with a knockdown say that a dodge press rolls you out.
   techHint() { this.techHinted = true; let n = 0; try { n = +localStorage.getItem('bh_tech_hint') || 0; } catch {} if (n < 3) { try { localStorage.setItem('bh_tech_hint', String(n + 1)); } catch {} this.ui?.toast('tech_hint', 'good'); } }
@@ -1342,7 +1350,7 @@ export class Hunt {
     const p = this.p, m = this.m, e = this.ui.el, left = Math.max(0, this.practice ? 180 - this.practice.elapsed : TIME_LIMIT - this.time);
     e.hp.style.width = (p.hp / p.maxHp * 100) + '%'; e.hpHeal.style.width = (Math.min(p.maxHp, p.hp + p.healLeft) / p.maxHp * 100) + '%';
     if (e.hpRed) { e.hpRed.style.width = (redTop(p) * 100) + '%'; e.hpRed.classList.toggle('flow', p.rh > 0 && this.sim.clock >= p.rhT); if (p.rh > 0 && !this.redHinted && !this.practice) this.redHint(); }
-    if (p.state === 'down' && !this.techHinted && !this.practice) this.techHint?.(); if (this.boulder && !this.bdHinted) this.bdHint?.(); if (this.mud && !this.mudHinted) this.mudHint?.();
+    if (p.state === 'down' && !this.techHinted && !this.practice) this.techHint?.(); if (this.boulder && !this.bdHinted) this.bdHint?.(); if (this.mud && !this.mudHinted) this.mudHint?.(); if (!this.diveHinted && p.spr >= DIVE.need) this.diveHint();
     e.st.style.width = p.st + '%'; this.spiritHud(p); this.trapHud?.(p); e.mon.style.width = ((this.session?.displayHp ?? m.hp) / m.maxHp * 100) + '%';
     e.timer.textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
     e.potions.textContent = p.potions; e.carts.textContent = Math.max(0, (this.session ? COOP_FAINTS : MAX_CARTS) - this.carts);
