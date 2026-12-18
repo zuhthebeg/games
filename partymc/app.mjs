@@ -1,5 +1,5 @@
 import { connect } from '../lib/party/link.js'
-import { Cup, labels } from './cup.mjs'
+import { Cup, labels } from './cup.mjs?v=2'
 import { catalog, deck, select, shelves } from '../songquiz/topics.mjs?v=3'
 import { update, stop, prepare } from './player.mjs'
 import { assistant, leader } from './mc.mjs'
@@ -102,7 +102,7 @@ function lobby(s) {
       ? '<div class="panel center"><img alt="참가 QR" id="qr" src="' +
         esc(host ? link?.qr || '' : s.qr) +
         '">' +
-        (host ? button('share', '초대 링크 복사', 'wide') : '') +
+        (host ? button('share', '초대 링크 복사', 'wide') + button('pcSeat', '이 PC로 참가', 'wide') : '') +
         '</div>'
       : ''
   let controls = ''
@@ -123,9 +123,9 @@ function lobby(s) {
         '>' +
         topics.map((x) => '<option ' + (x === topic ? 'selected' : '') + '>' + x + '</option>').join('') +
         '</select></div>' +
-        button('start', '파티 시작', 'wide go') +
+        button('start', s.people.length === 1 ? '1인 연습 시작' : '파티 시작', 'wide go') +
         '<p id="tip">재생 화면은 노트북에서만 보고 TV는 확장 화면으로 연결해 줘.</p>'
-    if (s.people.length) {
+    if (s.people.length > 1 || (s.mode === 'free' && s.people.length)) {
       const free = s.mode === 'free'
       controls +=
         '<details ' +
@@ -240,7 +240,7 @@ function display(s) {
       '<div class="panel"><small>' +
       s.rounds +
       ' 경기　/　누적 점수</small><h2>' +
-      (waiting ? '다음은 국기특급' : closed ? '모임 종료' : '종합 순위') +
+      (waiting ? '다음은 국기특급' : closed ? '모임 종료' : s.practice ? '연습 결과' : '종합 순위') +
       '</h2>' +
       board(s.people) +
       (waiting
@@ -249,7 +249,7 @@ function display(s) {
           '</p>'
         : '') +
       '</div>' +
-      (host && !closed ? button('back', '대기실로', 'wide') : '')
+      (host && !closed ? button('back', s.practice ? '연습 기록 비우고 대기실로' : '대기실로', 'wide') : '')
     )
   }
   if (phone && !s.me) return '<h2>관전 중</h2>' + board(s.people)
@@ -386,6 +386,8 @@ function talk(s) {
         '점으로 1위!'
       : '정산한 경기가 없어.'
   }
+  if (s.practice && ['final', 'closed'].includes(s.stage))
+    text = '연습 끝! 총 ' + s.people[0].score + '점이야.'
   if (s.stage === 'live' && g && s.kind === 'song') {
     tag += ':' + g.id + g.phase
     if (g.phase === 'count') text = '폰에서 노래 제목을 먼저 맞혀 줘!'
@@ -499,8 +501,8 @@ function setup() {
     recent = JSON.parse(localStorage.getItem(storage))
   } catch {}
   app.innerHTML =
-    '<div class="hero"><small>TV PARTY　 /　 02 — 08</small><h1>한 번 모이면,<br>끝까지 한 방.</h1><p>음악을 듣고, 국기를 기억하고.<br>티오가 진행하고 점수를 모아 줄게.</p>' +
-    button('new', 'QR 파티 만들기', 'go wide') +
+    '<div class="hero"><small>TV PARTY　 /　 01 — 08</small><h1>한 번 모이면,<br>끝까지 한 방.</h1><p>음악을 듣고, 국기를 기억하고.<br>티오가 진행하고 점수를 모아 줄게.</p>' +
+    button('new', 'QR 파티 만들기 · 1인 연습 가능', 'go wide') +
     button('offline', '점수판만 열기', 'wide') +
     (recent
       ? button('resume', recent.end > Date.now() ? '지난 모임 이어가기' : '마지막 기록 보기', 'wide')
@@ -638,6 +640,8 @@ async function query(action, text) {
         .map((p) => p.name + ' ' + p.score + '점')
         .join(', ') || '기록이 없어.'
     )
+  if (action === 'rules' && !solo && s.people.length === 1 && s.stage !== 'live')
+    return '연습에서는 맞힌 곡과 국기 하나당 1점. 대기실로 돌아오면 연습 점수는 초기화돼.'
   if (action === 'rules')
     return s.stage !== 'live'
       ? s.mode === 'free'
@@ -713,6 +717,8 @@ document.addEventListener('click', (e) => {
   if (!b || !state || tv) return
   const g = state.game,
     match = state.match
+  if (b.id === 'pcSeat' && host && link?.invite)
+    window.open(link.invite, '_blank', 'popup,width=410,height=780,noopener')
   if (b.id === 'ready') send({ op: 'ready', ready: !state.people.find((p) => p.name === state.me).ready })
   if (b.id === 'start') start(type, topic)
   if (b.id === 'back' && (state.stage !== 'live' || confirm('진행 중인 경기만 취소할까?')))

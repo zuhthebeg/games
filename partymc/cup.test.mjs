@@ -92,3 +92,52 @@ test('a new phone cannot take a seat, edit results or read a live hand after the
   assert.equal(c.view(stranger, 8).game, undefined)
   assert.ok(c.view('a', 8).game)
 })
+test('one player: ready required, 10 songs + 15 flags = 25, no tiebreak or rank conversion', () => {
+  const c = new Cup()
+  let t = 1
+  c.command({ op: 'create', end: 10000000 }, null, 0)
+  const start = {
+    op: 'start',
+    type: 'both',
+    queue: Array.from({ length: 10 }, () => ({ vid: 'hidden', answer: 2, choices: ['a', 'b', 'c', 'd'] })),
+  }
+  assert.ok(c.command(start, null, t))
+  c.command({ op: 'join', name: '민준' }, 'solo', t)
+  assert.ok(c.command(start, null, t))
+  c.command({ op: 'ready', ready: true }, 'solo', t)
+  assert.equal(c.command(start, null, t), undefined)
+  c.tick((t += 3001))
+  for (let id = 1; id <= 10; id++) {
+    c.command({ op: 'playing', match: 1, id }, null, t)
+    c.command({ op: 'guess', pick: 2, id, match: 1 }, 'solo', t)
+    c.tick(++t)
+    c.tick((t += 6000))
+  }
+  assert.equal(c.stage, 'interval')
+  c.touch('solo', (t += 9000))
+  c.tick(t)
+  for (let i = 1; i <= 3; i++) {
+    c.tick((t += 33100))
+    assert.equal(c.game.phase, 'pick')
+    c.command(
+      {
+        Action: 'submit',
+        Round: i,
+        Seq: 1,
+        Picks: c.game.answer.map((x) => c.game.board.indexOf(x)),
+        match: 2,
+      },
+      'solo',
+      t,
+    )
+    c.tick(++t)
+    c.tick((t += 7100))
+  }
+  assert.equal(c.stage, 'final')
+  assert.equal(c.view('solo', t).people[0].score, 25)
+  assert.equal(c.log.length, 2)
+  c.command({ op: 'back' }, null, t)
+  assert.equal(c.locked, false)
+  assert.equal(c.view(null, t).people[0].score, 0)
+  assert.equal(c.command({ op: 'join', name: '준이' }, 'new', t), undefined)
+})

@@ -63,13 +63,16 @@ export class Cup {
     if (kind === 'song') {
       g.people[0].remote = true
       g.command({ op: 'start', queue, topic: this.topic }, null, t)
-    } else g.command({ Action: 'start', Revision: g.rev }, null, t)
+    } else if (this.practice)
+      g.start(t) // Only the party host can start a one-seat practice round.
+    else g.command({ Action: 'start', Revision: g.rev }, null, t)
   }
   settle(t) {
     const g = this.game
     const raw =
       this.kind === 'song' ? g.people.map((p) => p.score) : g.roster.map((p) => p.Score * 10 + p.Bonus)
-    if (this.kind !== 'song' || g.done) this.record(points(raw), t, raw)
+    if (this.kind !== 'song' || g.done)
+      this.record(this.practice ? [this.kind === 'song' ? raw[0] : g.roster[0].Score] : points(raw), t, raw)
     else this.course = []
     this.stage = this.course.length ? 'interval' : 'final'
     this.advanceAt = t + 8500
@@ -148,6 +151,10 @@ export class Cup {
       return '잘못된 입력이야.'
     }
     if (c.op === 'back' && ['live', 'interval', 'final'].includes(this.stage)) {
+      if (this.practice) {
+        this.log = []
+        this.locked = this.practice = false
+      }
       this.stage = 'lobby'
       this.game = null
       this.course = []
@@ -196,11 +203,12 @@ export class Cup {
       return
     }
     if (c.op === 'start' && this.mode === 'cup') {
-      if (this.players.length < 2 || this.players.some((p) => p.local || !p.ready || !present(p, t)))
-        return '폰으로 참가한 2~8명이 모두 준비해야 해.'
+      if (this.players.length < 1 || this.players.some((p) => p.local || !p.ready || !present(p, t)))
+        return '참가자 1~8명이 모두 준비해야 해.'
       if (!['both', 'song', 'flags'].includes(c.type)) return
       if (c.type !== 'flags' && !c.queue?.length) return '다른 주제를 골라 줘.'
       this.course = c.type === 'both' ? ['flags'] : []
+      this.practice = this.players.length === 1
       this.topic = c.topic
       this.locked = true
       this.open(c.type === 'flags' ? 'flags' : 'song', t, c.queue)
@@ -215,6 +223,7 @@ export class Cup {
       end: this.end,
       rev: this.rev,
       locked: this.locked,
+      practice: this.practice,
       match: this.match,
       kind: this.kind,
       people: this.players.map((p, i) => ({
