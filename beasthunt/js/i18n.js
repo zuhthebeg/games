@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_sickle:'설겸룡',m_sd:'설겸룡',qs_q39:'서리상아가 건너던 얼음 호수에 설겸룡이 사냥터를 폈다. 붉은 칸이 터지면 그 자리로 옮겨 두 번째 낫을 피하라. 고개를 숙일 때 얼음낫을 깨면 두 번째 타격이 멎는다.',
+ a_floe:'갈라지는 빙판',a_sickle_fang:'갈고리 물기',a_sickle_slam:'쌍낫 찍기',a_sickle_crawl:'눈보라 질주',
+ part_head_sickle:'불꽃볏',part_arms_sickle:'얼음낫',part_tail_sickle:'서리깃',part_legs_sickle:'뒷발',
+ brk_head_sickle:'가장 먼 줄 해제',brk_arms_sickle:'두 번째 타격 차단',brk_tail_sickle:'가장 가까운 줄 해제',
+ n_sd_hide:'설겸룡 솜깃',n_sd_fang:'설겸룡 송곳니',n_sd_horn:'불꽃볏 조각',n_sd_blade:'얼음낫',n_sd_tail:'서리깃',n_sd_gem:'얼어붙은 새벽',tro_frostcomb:'서리볏 관'
+});
+Object.assign(D.en,{
+ mon_sickle:'Sickle Drake',m_sd:'Sickle Drake',qs_q39:'A Sickle Drake hunts on the lake where Frost Tusk used to cross. Once the red ice bursts, move onto it to avoid the second blow. Break the sickles as it bows to stop the second strike.',
+ a_floe:'Splitting floes',a_sickle_fang:'Hook bite',a_sickle_slam:'Twin sickles',a_sickle_crawl:'Snow rush',
+ part_head_sickle:'Flame crest',part_arms_sickle:'Ice sickles',part_tail_sickle:'Frost plumes',part_legs_sickle:'Hind feet',
+ brk_head_sickle:'Far row cleared',brk_arms_sickle:'No second strike',brk_tail_sickle:'Near row cleared',
+ n_sd_hide:'Drake down',n_sd_fang:'Sickle Drake fang',n_sd_horn:'Flame crest shard',n_sd_blade:'Ice sickle',n_sd_tail:'Frost plume',n_sd_gem:'Frozen dawn',tro_frostcomb:'Frostcomb crown'
+});
+Object.assign(D['zh-TW'],{
+ mon_sickle:'雪鐮龍',m_sd:'雪鐮龍',qs_q39:'霜牙猛獁渡過的冰湖成了雪鐮龍的獵場。紅色冰格爆裂後，立刻移入那些格子躲過第二擊。趁牠低頭時擊碎冰鐮，就能阻止第二擊。',
+ a_floe:'碎裂冰原',a_sickle_fang:'鉤喙咬擊',a_sickle_slam:'雙鐮重擊',a_sickle_crawl:'暴雪衝刺',
+ part_head_sickle:'焰冠',part_arms_sickle:'冰鐮',part_tail_sickle:'霜羽',part_legs_sickle:'後腳',
+ brk_head_sickle:'移除最遠一排',brk_arms_sickle:'阻止第二擊',brk_tail_sickle:'移除最近一排',
+ n_sd_hide:'雪鐮龍絨羽',n_sd_fang:'雪鐮龍獠牙',n_sd_horn:'焰冠碎片',n_sd_blade:'冰鐮',n_sd_tail:'霜羽',n_sd_gem:'凍結黎明',tro_frostcomb:'霜羽焰冠'
+});
+Object.assign(D.ko,{
  mon_chord:'종유익',m_cb:'종유익',qs_q38:'월식나방이 떠난 동굴에 노랫소리가 울린다. 종유석을 깎는 첫 울음을 옆으로 피한 뒤 등 뒤로 파고들어라. 귀를 깨면 반대편에서 돌아오는 메아리가 끊긴다.',
  a_sonar:'거꾸로 울리는 동굴',a_chord_fang:'덧니 물기',a_chord_slam:'날개 찍기',a_chord_crawl:'갈고리 질주',
  part_head_chord:'공명귀',part_arms_chord:'날개갈고리',part_tail_chord:'수정꼬리',part_legs_chord:'뒷발',
