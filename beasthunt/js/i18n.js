@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_lotus:'늪아귀꽃',m_ml:'늪아귀꽃',qs_q36:'독그물이 버린 거미줄에 뿌리를 내린 꽃이 사냥꾼을 노린다. 발밑의 원을 벗어난 뒤 꽃과 원을 잇는 선에서 비켜라. 뒤쪽 씨방을 깨면 뿌리가 뻗지 않는다.',
+ a_germinate:'발자국 개화',a_lotus_trap:'꽃잎 물기',a_lotus_slam:'꽃턱 내리찍기',a_lotus_dash:'뿌리 질주',
+ part_head_lotus:'포획 꽃잎',part_arms_lotus:'갈고리 가시',part_tail_lotus:'씨방',part_legs_lotus:'지지뿌리',
+ brk_head_lotus:'개화 범위 감소',brk_arms_lotus:'뿌리 폭 감소',brk_tail_lotus:'뿌리 추격 차단',
+ n_ml_hide:'왁스잎',n_ml_fang:'꽃니',n_ml_horn:'포획 꽃잎',n_ml_blade:'갈고리 가시',n_ml_tail:'늪꽃 씨방',n_ml_gem:'새벽 화분석',tro_dawnseed:'새벽꽃 이마관'
+});
+Object.assign(D.en,{
+ mon_lotus:'Mire Lotus',m_ml:'Mire Lotus',qs_q36:'Rooted in a Swamp Weaver’s abandoned web, this flower hunts by footsteps. Leave the circles at your feet, then step off the lines linking them to the flower. Break the rear seed pod to stop the roots.',
+ a_germinate:'Footfall bloom',a_lotus_trap:'Petal trap',a_lotus_slam:'Calyx slam',a_lotus_dash:'Root rush',
+ part_head_lotus:'Trap petals',part_arms_lotus:'Hook thorns',part_tail_lotus:'Seed pod',part_legs_lotus:'Stilt roots',
+ brk_head_lotus:'Smaller blooms',brk_arms_lotus:'Narrower roots',brk_tail_lotus:'No root follow-up',
+ n_ml_hide:'Waxy leaf',n_ml_fang:'Lotus fang',n_ml_horn:'Trap petal',n_ml_blade:'Hook thorn',n_ml_tail:'Lotus pod',n_ml_gem:'Dawn pollen gem',tro_dawnseed:'Dawnflower circlet'
+});
+Object.assign(D['zh-TW'],{
+ mon_lotus:'沼澤噬蓮',m_ml:'沼澤噬蓮',qs_q36:'在毒網蛛廢棄的絲網上生根的怪花開始獵食。先離開腳下的圓圈，再避開連接圓圈與花朵的直線。擊碎後方蓮蓬就能阻止樹根追擊。',
+ a_germinate:'足跡開花',a_lotus_trap:'花瓣咬擊',a_lotus_slam:'花顎重擊',a_lotus_dash:'飛根突進',
+ part_head_lotus:'捕食花瓣',part_arms_lotus:'鉤刺',part_tail_lotus:'蓮蓬',part_legs_lotus:'支柱根',
+ brk_head_lotus:'縮小開花範圍',brk_arms_lotus:'縮減樹根寬度',brk_tail_lotus:'阻止樹根追擊',
+ n_ml_hide:'蠟葉',n_ml_fang:'花牙',n_ml_horn:'捕食花瓣',n_ml_blade:'鉤刺',n_ml_tail:'沼蓮蓮蓬',n_ml_gem:'曙光花粉石',tro_dawnseed:'曉花額冠'
+});
+Object.assign(D.ko,{
  mon_ram:'벼랑산군',m_grm:'벼랑산군',qs_q35:'번개비늘이 떠난 절벽에서 산군이 뿔로 골바람을 모은다. 양쪽에서 좁혀 오는 바람을 향해 구르거나 등 뒤로 돌아라. 고개를 숙인 틈에 뿔을 깨면 가운데가 열린다.',
  a_crosswind:'협곡 조이기',a_ram_hook:'뿔 쳐올리기',a_ram_slam:'굽 내리찍기',a_ram_dash:'산등성이 돌진',
  part_head_ram:'회오리뿔',part_arms_ram:'앞다리 가시',part_tail_ram:'꼬리 날개',part_legs_ram:'발굽',

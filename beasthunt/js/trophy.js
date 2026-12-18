@@ -11,6 +11,7 @@ export const TROPHIES = Object.freeze([
   { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
+  { id: 'dawnseed', mon: 'lotus', q: 'q36', shards: 3200, mats: { ml_horn: 2, ml_blade: 2, ml_tail: 2 } },
   { id: 'windcrest', mon: 'ram', q: 'q35', shards: 3200, mats: { grm_horn: 2, grm_blade: 2, grm_tail: 2 } },
   { id: 'whorl', mon: 'opal', q: 'q34', shards: 3200, mats: { on_horn: 2, on_blade: 2, on_tail: 2 } },
   { id: 'ocelli', mon: 'jade', q: 'q33', shards: 3200, mats: { jp_horn: 2, jp_blade: 2, jp_tail: 2 } },
@@ -69,6 +70,20 @@ function rod(g, a, b, r0, r1, m, sides = 5) {
 function dot(g, p, r, m) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); s.position.set(...p); s.name = 'trophy-piece'; g.add(s); return s; }
 
 const BUILD = {
+  dawnseed(g,[h,rx,rz,dz]) {
+    const red=mat(0xf92d48), leaf=mat(0x239674), gold=mat(0xffcb37,{emissive:0x9e4702});
+    const at=(x,y,z)=>[rx*x,h+y,dz+rz*z];
+    for (const s of [-1,1]) {
+      rod(g,at(.53*s,.014,.51),at(.91*s,-.04,-.48),.024,.011,leaf);
+      rod(g,at(.17*s,.046,.68),at(.64*s,.025,.45),.025,.018,leaf);
+    }
+    for (let j=-2;j<=2;j++) {
+      const a=j*.64,d=(l)=>at(l*Math.sin(a),.036+l*.123*Math.cos(a),.71-l*.19);
+      rod(g,d(0),d(.57),.014,.032,red);
+      rod(g,d(.57),d(1),.032,.001,gold);
+    }
+    dot(g,at(0,.056,.81),.039,gold);
+  },
   windcrest(g,[h,rx,rz,dz]) {
     const brass=mat(0xffbf63), teal=mat(0x218095), sky=mat(0x72fff3,{emissive:0x155c80});
     for(const s of [-1,1]){
