@@ -11,6 +11,7 @@ export const TROPHIES = Object.freeze([
   { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
+  { id: 'echowing', mon: 'chord', q: 'q38', shards: 3200, mats: { cb_horn: 2, cb_blade: 2, cb_tail: 2 } },
   { id: 'reefcrown', mon: 'walrus', q: 'q37', shards: 3200, mats: { rw_horn: 2, rw_blade: 2, rw_tail: 2 } },
   { id: 'dawnseed', mon: 'lotus', q: 'q36', shards: 3200, mats: { ml_horn: 2, ml_blade: 2, ml_tail: 2 } },
   { id: 'windcrest', mon: 'ram', q: 'q35', shards: 3200, mats: { grm_horn: 2, grm_blade: 2, grm_tail: 2 } },
@@ -71,6 +72,19 @@ function rod(g, a, b, r0, r1, m, sides = 5) {
 function dot(g, p, r, m) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); s.position.set(...p); s.name = 'trophy-piece'; g.add(s); return s; }
 
 const BUILD = {
+  echowing(g,[h,rx,rz,dz]) {
+    const gold=mat(0xffb449), plum=mat(0x931543), echo=mat(0x95ffff,{emissive:0x14648e});
+    for(const side of [-1,1]){
+      const at=(x,y,z)=>[side*rx*x,h+y,dz+rz*z];
+      rod(g,at(0,.014,.9),at(.86,0,.39),.02,.022,gold);
+      for(let j=0;j<3;j++){
+        const root=at(.86,.006,.39),tip=at(1.52-j*.24,.12+j*.061,.39-j*.34);
+        rod(g,root,tip,.045,.005,plum);
+        rod(g,at(.84,.017,.51),tip,.012,.003,echo);
+      }
+    }
+    dot(g,[0,h+.034,dz+rz*.9],.046,echo);
+  },
   reefcrown(g,[h,rx,rz,dz]) {
     const ruby=mat(0xf72f37), ivory=mat(0xffdda5), tide=mat(0x40edff,{emissive:0x0d7272});
     for (const s of [-1,1]) {

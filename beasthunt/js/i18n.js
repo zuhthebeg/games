@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_chord:'종유익',m_cb:'종유익',qs_q38:'월식나방이 떠난 동굴에 노랫소리가 울린다. 종유석을 깎는 첫 울음을 옆으로 피한 뒤 등 뒤로 파고들어라. 귀를 깨면 반대편에서 돌아오는 메아리가 끊긴다.',
+ a_sonar:'거꾸로 울리는 동굴',a_chord_fang:'덧니 물기',a_chord_slam:'날개 찍기',a_chord_crawl:'갈고리 질주',
+ part_head_chord:'공명귀',part_arms_chord:'날개갈고리',part_tail_chord:'수정꼬리',part_legs_chord:'뒷발',
+ brk_head_chord:'메아리 차단',brk_arms_chord:'음파 각도 감소',brk_tail_chord:'첫 울음 사거리 감소',
+ n_cb_hide:'종유익 날개막',n_cb_fang:'종유익 송곳니',n_cb_horn:'공명귀 조각',n_cb_blade:'날개갈고리',n_cb_tail:'꼬리 수정',n_cb_gem:'동굴의 울림',tro_echowing:'메아리 날개관'
+});
+Object.assign(D.en,{
+ mon_chord:'Chord Bat',m_cb:'Chord Bat',qs_q38:'A song that carves stone rings through the cave the Eclipse Moth left behind. Sidestep the call and get behind the bat. Break its ears to stop the echo coming back from the far end.',
+ a_sonar:'Cavern call',a_chord_fang:'Fang snap',a_chord_slam:'Wing pound',a_chord_crawl:'Hook rush',
+ part_head_chord:'Singing ears',part_arms_chord:'Wing hooks',part_tail_chord:'Crystal tail',part_legs_chord:'Hind feet',
+ brk_head_chord:'No returning echo',brk_arms_chord:'Narrower sound cones',brk_tail_chord:'Shorter initial call',
+ n_cb_hide:'Chord Bat wing web',n_cb_fang:'Chord Bat fang',n_cb_horn:'Singing ear shard',n_cb_blade:'Wing hook',n_cb_tail:'Tail crystal',n_cb_gem:'Cavern heart',tro_echowing:'Echo wing circlet'
+});
+Object.assign(D['zh-TW'],{
+ mon_chord:'鐘乳蝠',m_cb:'鐘乳蝠',qs_q38:'月蝕蛾離去後，洞裡響起削蝕鐘乳石的歌聲。側身避開第一聲，繞到蝠背後。擊碎雙耳就能阻斷從遠處折返的回音。',
+ a_sonar:'空洞迴響',a_chord_fang:'獠牙啃咬',a_chord_slam:'翼擊',a_chord_crawl:'鉤爪疾奔',
+ part_head_chord:'共鳴耳',part_arms_chord:'翼鉤',part_tail_chord:'水晶尾',part_legs_chord:'後腳',
+ brk_head_chord:'阻斷回音',brk_arms_chord:'縮小音波角度',brk_tail_chord:'縮短第一聲射程',
+ n_cb_hide:'鐘乳蝠翼膜',n_cb_fang:'鐘乳蝠獠牙',n_cb_horn:'共鳴耳碎片',n_cb_blade:'翼鉤',n_cb_tail:'尾水晶',n_cb_gem:'洞窟之音',tro_echowing:'迴音翼冠'
+});
+Object.assign(D.ko,{
  mon_walrus:'암초수염',m_rw:'암초수염',qs_q37:'성채게가 허문 방파제에 산호초를 등에 진 거수가 나타났다. 상아가 땅을 치면 밀려오는 파도를 향해 굴러라. 상아를 부수면 파도 한가운데 길이 열린다.',
  a_breaker:'방파제 붕괴',a_walrus_hook:'상아 후리기',a_walrus_slam:'지느러미 찍기',a_walrus_slide:'뱃살 미끄럼',
  part_head_walrus:'쌍상아',part_arms_walrus:'산호날',part_tail_walrus:'부채꼬리',part_legs_walrus:'앞지느러미',
