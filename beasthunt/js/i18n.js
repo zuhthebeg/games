@@ -846,3 +846,7 @@ Object.assign(D['zh-TW'], { trap_title: '雷擊陷阱', trap_cost: '{n} 輝石 �
 Object.assign(D.ko, { mud_stuck: '몬스터가 진창에 박혔다!', mud_hint: '진창에선 모두 느려져요. 돌진하는 몬스터가 빠지면 잠깐 박혀요' });
 Object.assign(D.en, { mud_stuck: 'The monster is stuck in the mud!', mud_hint: 'Everyone wades slowly through mud. A charging monster that runs in gets stuck for a moment' });
 Object.assign(D['zh-TW'], { mud_stuck: '魔物陷進泥沼了！', mud_hint: '在泥沼裡大家都會變慢。衝鋒的魔物衝進來會陷住片刻' });
+// Maw's forage (sim.js FORAGE, 2026-12-18).
+Object.assign(D.ko, { fg_go: '모우가 약초를 먹으러 간다! 먹는 동안 머리를 3번 치면 목이 막혀요', fg_choke: '모우가 목이 막혀 쓰러졌다!', fg_done: '모우가 약초를 먹고 기운을 차렸다' });
+Object.assign(D.en, { fg_go: 'The Maw runs off to eat! Hit its head 3 times while it eats to make it choke', fg_choke: 'The Maw chokes and goes down!', fg_done: 'The Maw ate its fill and recovered' });
+Object.assign(D['zh-TW'], { fg_go: '巨口魔跑去吃草藥了！在牠進食時打頭 3 下就會噎住', fg_choke: '巨口魔噎住倒下了！', fg_done: '巨口魔吃飽恢復了體力' });

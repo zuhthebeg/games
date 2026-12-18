@@ -228,6 +228,8 @@ for (const [id,archetype] of [['bramble','boar'],['legacy_frost','frost'],['lega
 MONSTERS.bramble.atks.thorn = 2;
 // Mutant's own move (2026-12-18): it roars and freezes itself into an ice coat (sim.js COAT).
 MONSTERS.frost.atks.icecoat = 2;
+// Maw's own move (2026-12-18): it runs to a gathering spot to eat (sim.js FORAGE).
+MONSTERS.boar.atks.forage = 2.5;
 
 // Regional stats and persistent IDs stay unchanged; only anatomy is replaced.
 // Actor breaks mirror Warrok: head and arms break, legs build toward a topple.

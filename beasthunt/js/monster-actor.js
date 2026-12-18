@@ -1,12 +1,12 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261218bh128';
-import {attachHeadCrest} from './monster-break.js?v=20261218bh128';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261218bh128';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261218bh129';
+import {attachHeadCrest} from './monster-break.js?v=20261218bh129';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261218bh129';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261218bh128';
-import {deathPace} from './death-pace.js?v=20261218bh128';
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261218bh129';
+import {deathPace} from './death-pace.js?v=20261218bh129';
 export const MONSTER_ACTORS=Object.freeze({walrus:'ReefWalrus',lotus:'MireLotus',ram:'GaleRam',opal:'OpalNautilus',jade:'JadePeacock',forge:'ForgeBoar',rime:'RimeLynx',boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',orchid:'OrchidMantis',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
 const GLB_V={ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
@@ -105,7 +105,8 @@ export function buildMonsterActor(id,height){
    for(const wing of wings)if(wing.base)wing.bone.quaternion.copy(wing.base);
    w.inPlaceLeap=m.state==='atk'&&m.ak==='leap';
    let want='idle',one=false,dur=0;
-   if(m.state==='atk'&&m.atk){want=ATTACK[m.ak]||m.ak;one=true;const er=m.enr?.85:1;dur=m.atk.w*er+m.atk.a+m.atk.r*er;}
+   if(m.state==='atk'&&m.ak==='forage'){want=m.moving?'run':'swipe';}
+   else if(m.state==='atk'&&m.atk){want=ATTACK[m.ak]||m.ak;one=true;const er=m.enr?.85:1;dur=m.atk.w*er+m.atk.a+m.atk.r*er;}
    else if(['roar','flinch','topple','dead'].includes(m.state)){want=m.state;one=true;dur=m.dur||(m.state==='dead'?4.6:.95);}
    else if(m.moving)want=m.enr?'run':'walk';
    // Gobkit uses its own authored clip names, never a Mixamo retarget.
