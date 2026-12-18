@@ -367,3 +367,121 @@ body.tv .rank {
 .flags button:disabled:not(.picked) {
   border-color: transparent;
 }
+.felt {
+  background: radial-gradient(ellipse at top, #19564a, #092f31 75%);
+  border: 1px solid #adc18e77;
+  border-radius: 22px;
+  padding: clamp(10px, 2vw, 24px);
+  text-align: center;
+}
+.tableHead,
+.chair > div:first-child,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tableHead strong,
+.chair em {
+  color: #ffda87;
+  font-style: normal;
+  font-weight: 800;
+}
+.centerCards {
+  margin: 10px 0;
+  padding: 8px;
+  border-radius: 14px;
+  background: #03222970;
+}
+.fan {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 5px 0;
+}
+.fan i {
+  border-radius: 0.27em;
+  width: 1.85em;
+  min-height: 2.48em;
+  background: #fffaf0;
+  color: #112744;
+  font: bold clamp(21px, 3vw, 34px)/1.15 system-ui;
+  padding: 0.12em;
+  box-shadow: 0 2px 2px #0003;
+  font-variant-numeric: tabular-nums;
+}
+.fan i.ruby {
+  color: #c02c4b;
+}
+.fan span {
+  display: block;
+}
+.fan .down {
+  color: #d2ede4;
+  border: 2px solid;
+  background: repeating-linear-gradient(45deg, #256270 0 4px, #17445b 4px 8px);
+  display: grid;
+  place-content: center;
+}
+.miniFan {
+  gap: 2px;
+}
+.miniFan i {
+  font-size: clamp(14px, 1.6vw, 22px);
+}
+.actions {
+  margin: 12px auto;
+  justify-content: center;
+}
+.actions button {
+  flex: 1 0 auto;
+  min-height: 48px;
+  padding: 9px 12px;
+}
+.actions .risk {
+  background: #76304a;
+}
+.chairs {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 8px;
+}
+.chair {
+  background: #071b29a8;
+  padding: 9px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.chair small {
+  color: #c4e3dc;
+  letter-spacing: 0;
+}
+.chair.current {
+  outline: 2px solid #ffda87;
+  background: #503f24;
+}
+@media (max-width: 550px) {
+  .chairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 14px;
+  }
+  .chair {
+    padding: 6px;
+  }
+  .chair b {
+    word-break: break-all;
+  }
+  .chair small {
+    font-size: 12px;
+  }
+  .miniFan i {
+    font-size: 13px;
+  }
+  .felt .tableHead {
+    font-size: 14px;
+  }
+}

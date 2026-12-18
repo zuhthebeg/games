@@ -1,3 +1,13 @@
+import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=cards1'
+export const games = {
+  both: ['song', 'flags'],
+  all: ['song', 'flags', 'blackjack', 'poker'],
+  cards: ['blackjack', 'poker'],
+  blackjack: ['blackjack'],
+  poker: ['poker'],
+  song: ['song'],
+  flags: ['flags'],
+}
 import { Room } from '../songquiz/game.mjs?v=4'
 import { Flags } from '../flagtrip/party/rules.mjs?v=2'
 import { validName } from '../lib/party/random.mjs'
@@ -7,7 +17,14 @@ export function points(scores) {
     (x) => scores.filter((y) => x > y).length + (scores.filter((y) => x === y).length - 1) / 2,
   )
 }
-export const labels = { song: '뮤직버저', flags: '국기특급', manual: '현장 경기', free: '자유 점수' }
+export const labels = {
+  blackjack: '블랙잭',
+  poker: '홀덤 포커',
+  song: '뮤직버저',
+  flags: '국기특급',
+  manual: '현장 경기',
+  free: '자유 점수',
+}
 export function total(log, i) {
   return log.reduce((a, e) => a + (e.void ? 0 : e.delta[i] || 0), 0)
 }
@@ -24,6 +41,7 @@ export class Cup {
   topic = '타이틀·싱글'
   end = 0
   hydrate() {
+    if (this.game && isTable(this.kind)) return restoreTable(this.game, this.kind)
     if (this.game) Object.setPrototypeOf(this.game, this.kind === 'song' ? Room.prototype : Flags.prototype)
   }
   touch(key, t) {
@@ -37,6 +55,7 @@ export class Cup {
       this.rev,
       this.stage,
       this.game?.stamp(t),
+      this.game?.due ? Math.ceil((this.game.due - t) / 1000) : 0,
       Math.ceil((this.game?.end || 0) / 1000 - t / 1000) * (this.game?.end ? 1 : 0),
       ...this.players.map((p) => +present(p, t)),
     ].join('/')
@@ -52,6 +71,7 @@ export class Cup {
     this.rev++
     this.stage = 'live'
     this.advanceAt = 0
+    if (isTable(kind)) return beginTable(this, t)
     const g = (this.game = kind === 'song' ? new Room() : new Flags())
     for (const p of this.players) {
       if (kind === 'song') g.command({ op: 'join', name: p.name }, p.key, t)
@@ -67,13 +87,16 @@ export class Cup {
       g.start(t) // Only the party host can start a one-seat practice round.
     else g.command({ Action: 'start', Revision: g.rev }, null, t)
   }
-  settle(t) {
-    const g = this.game
-    const raw =
-      this.kind === 'song' ? g.people.map((p) => p.score) : g.roster.map((p) => p.Score * 10 + p.Bonus)
-    if (this.kind !== 'song' || g.done)
-      this.record(this.practice ? [this.kind === 'song' ? raw[0] : g.roster[0].Score] : points(raw), t, raw)
-    else this.course = []
+  settle(t, balances) {
+    if (balances) this.record(this.practice ? [this.wins] : points(balances), t, balances)
+    else {
+      const g = this.game
+      const raw =
+        this.kind === 'song' ? g.people.map((p) => p.score) : g.roster.map((p) => p.Score * 10 + p.Bonus)
+      if (this.kind !== 'song' || g.done)
+        this.record(this.practice ? [this.kind === 'song' ? raw[0] : g.roster[0].Score] : points(raw), t, raw)
+      else this.course = []
+    }
     this.stage = this.course.length ? 'interval' : 'final'
     this.advanceAt = t + 8500
     this.rev++
@@ -90,6 +113,7 @@ export class Cup {
     }
     if (this.stage !== 'live') return
     const g = this.game
+    if (isTable(this.kind)) return tickTable(this, t)
     g.tick(t)
     if (!['review', 'result', 'skip'].includes(g.phase)) return
     if (!this.advanceAt) {
@@ -146,6 +170,7 @@ export class Cup {
         return
       }
       if (this.stage !== 'live' || c.match !== this.match) return '현재 경기에서 사용할 수 없어.'
+      if (isTable(this.kind)) return playTable(this, c, k, t)
       if (this.kind === 'song' && c.op === 'guess') return this.game.command(c, k, t)
       if (this.kind === 'flags' && ['save', 'submit'].includes(c.Action)) return this.game.command(c, k, t)
       return '잘못된 입력이야.'
@@ -205,13 +230,13 @@ export class Cup {
     if (c.op === 'start' && this.mode === 'cup') {
       if (this.players.length < 1 || this.players.some((p) => p.local || !p.ready || !present(p, t)))
         return '참가자 1~8명이 모두 준비해야 해.'
-      if (!['both', 'song', 'flags'].includes(c.type)) return
-      if (c.type !== 'flags' && !c.queue?.length) return '다른 주제를 골라 줘.'
-      this.course = c.type === 'both' ? ['flags'] : []
+      if (typeof c.type !== 'string' || !Object.hasOwn(games, c.type)) return '게임을 선택해 줘.'
+      if (games[c.type][0] === 'song' && !c.queue?.length) return '다른 주제를 골라 줘.'
+      this.course = [...games[c.type]]
       this.practice = this.players.length === 1
       this.topic = c.topic
       this.locked = true
-      this.open(c.type === 'flags' ? 'flags' : 'song', t, c.queue)
+      this.open(this.course.shift(), t, c.queue)
     }
   }
   view(k, t) {
@@ -226,6 +251,7 @@ export class Cup {
       practice: this.practice,
       match: this.match,
       kind: this.kind,
+      next: this.course[0],
       people: this.players.map((p, i) => ({
         name: p.name,
         score: total(this.log, i),
@@ -239,7 +265,7 @@ export class Cup {
     }
     if (host) s.log = this.log
     if (this.game && (host || me)) {
-      s.game = this.game.view(k, t)
+      s.game = isTable(this.kind) ? tableView(this.game, k, t, this.kind) : this.game.view(k, t)
       if (this.kind === 'song') delete s.game.remote
     }
     return s

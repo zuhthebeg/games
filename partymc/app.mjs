@@ -1,8 +1,19 @@
 import { connect } from '../lib/party/link.js'
-import { Cup, labels } from './cup.mjs?v=2'
+import { Cup, labels, games } from './cup.mjs?v=cards1'
+import { isTable } from './tables.mjs?v=cards1'
+import { felt, cue, chips } from './felt.mjs?v=cards1'
+const music = (k) => games[k]?.[0] === 'song'
+const tipFor = (k) =>
+  k === 'all'
+    ? '음악 → 국기 → 블랙잭 → 홀덤 순서로 자동 진행해. TV는 확장 화면으로 연결해 줘.'
+    : music(k)
+      ? 'TV를 확장 화면으로 연결해 줘.'
+      : k === 'flags'
+        ? 'TV에서 본 국기를 기억해 줘.'
+        : '각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.'
 import { catalog, deck, select, shelves } from '../songquiz/topics.mjs?v=3'
 import { update, stop, prepare } from './player.mjs'
-import { assistant, leader } from './mc.mjs'
+import { assistant, leader } from './mc.mjs?v=cards1'
 
 const $ = (id) => document.getElementById(id),
   app = $('app')
@@ -113,18 +124,28 @@ function lobby(s) {
     if (!solo && s.mode !== 'free')
       controls +=
         '<div class="row"><select id="type" aria-label="게임">' +
-        Object.entries({ both: '뮤직버저 → 국기특급', song: '뮤직버저만', flags: '국기특급만' })
+        Object.entries({
+          both: '뮤직버저 → 국기특급',
+          cards: '블랙잭 → 홀덤 포커',
+          blackjack: '블랙잭',
+          poker: '홀덤 포커',
+          all: '4종 연속 · 음악 → 국기 → 블랙잭 → 홀덤',
+          song: '뮤직버저만',
+          flags: '국기특급만',
+        })
           .map(
             ([k, v]) => '<option value="' + k + '" ' + (k === type ? 'selected' : '') + '>' + v + '</option>',
           )
           .join('') +
         '</select><select aria-label="선곡" id="topic" ' +
-        (type === 'flags' ? 'hidden' : '') +
+        (!music(type) ? 'hidden' : '') +
         '>' +
         topics.map((x) => '<option ' + (x === topic ? 'selected' : '') + '>' + x + '</option>').join('') +
         '</select></div>' +
         button('start', s.people.length === 1 ? '1인 연습 시작' : '파티 시작', 'wide go') +
-        '<p id="tip">재생 화면은 노트북에서만 보고 TV는 확장 화면으로 연결해 줘.</p>'
+        '<p id="tip">' +
+        tipFor(type) +
+        '</p>'
     if (s.people.length > 1 || (s.mode === 'free' && s.people.length)) {
       const free = s.mode === 'free'
       controls +=
@@ -193,13 +214,15 @@ function recordList(s) {
               const stat =
                 v === undefined
                   ? ''
-                  : e.kind === 'manual'
-                    ? v + '등'
-                    : e.kind === 'flags'
-                      ? Math.floor(v / 10) + '점 · 연장 ' + (v % 10)
-                      : e.kind === 'song'
-                        ? v + '곡'
-                        : ''
+                  : isTable(e.kind)
+                    ? v + '칩'
+                    : e.kind === 'manual'
+                      ? v + '등'
+                      : e.kind === 'flags'
+                        ? Math.floor(v / 10) + '점 · 연장 ' + (v % 10)
+                        : e.kind === 'song'
+                          ? v + '곡'
+                          : ''
               return (
                 '<div class="rank"><strong>' +
                 esc(p.name) +
@@ -240,7 +263,7 @@ function display(s) {
       '<div class="panel"><small>' +
       s.rounds +
       ' 경기　/　누적 점수</small><h2>' +
-      (waiting ? '다음은 국기특급' : closed ? '모임 종료' : s.practice ? '연습 결과' : '종합 순위') +
+      (waiting ? '다음은 ' + labels[s.next] : closed ? '모임 종료' : s.practice ? '연습 결과' : '종합 순위') +
       '</h2>' +
       board(s.people) +
       (waiting
@@ -253,6 +276,7 @@ function display(s) {
     )
   }
   if (phone && !s.me) return '<h2>관전 중</h2>' + board(s.people)
+  if (isTable(s.kind)) return felt(g, s.kind === 'poker', esc)
   if (s.kind === 'song') {
     const result = g.phase === 'result'
     return (
@@ -372,7 +396,12 @@ function talk(s) {
     voice = true
   if (s.stage === 'setup') text = '티오가 진행할게. 먼저 모임 기간을 정해 줘.'
   if (s.stage === 'lobby') text = solo ? '현장 경기 결과를 기록해 줘.' : 'QR을 찍고 폰에서 준비를 눌러 줘.'
-  if (s.stage === 'interval') text = '이번 경기는 끝! 다음은 국기특급. TV에 나오는 국기 열 개를 기억해 줘.'
+  if (s.stage === 'interval')
+    text =
+      '이번 경기는 끝! 다음은 ' +
+      labels[s.next] +
+      '. ' +
+      (s.next === 'flags' ? 'TV에 나오는 국기 열 개를 기억해 줘.' : '폰에서 카드를 확인해 줘.')
   if (['final', 'closed'].includes(s.stage)) {
     const high = Math.max(...s.people.map((p) => p.score))
     text = s.rounds
@@ -402,6 +431,10 @@ function talk(s) {
       text = '음악을 듣고 폰에서 골라 줘.'
       voice = false
     }
+  } else if (s.stage === 'live' && g && isTable(s.kind)) {
+    tag += ':' + g.round + ':' + g.phase + ':' + g.turn + ':' + (g.Board?.length || 0)
+    text = cue(g, s.kind === 'poker')
+    voice = !['deal', 'reveal'].includes(g.phase)
   } else if (s.stage === 'live' && g) {
     tag += ':' + g.Round + g.Phase
     text = {
@@ -435,6 +468,7 @@ function receive(s) {
     s.game?.rev,
     s.game?.phase,
     s.game?.seconds,
+    s.game?.Seats?.map((p) => p?.Dealt),
     s.game?.Phase,
     s.game?.Round,
     Math.ceil(s.game?.Left / 1000) || 0,
@@ -455,7 +489,7 @@ function receive(s) {
     if (clean.game) {
       delete clean.game.vid
       delete clean.game.choices
-      if (clean.game.phase === 'result')
+      if (s.kind === 'song' && clean.game.phase === 'result')
         clean.game.choices = { [clean.game.answer]: s.game.choices[clean.game.answer] }
     }
     channel.postMessage({ ...clean, qr: link?.qr })
@@ -501,7 +535,7 @@ function setup() {
     recent = JSON.parse(localStorage.getItem(storage))
   } catch {}
   app.innerHTML =
-    '<div class="hero"><small>TV PARTY　 /　 01 — 08</small><h1>한 번 모이면,<br>끝까지 한 방.</h1><p>음악을 듣고, 국기를 기억하고.<br>티오가 진행하고 점수를 모아 줄게.</p>' +
+    '<div class="hero"><small>TV PARTY　 /　 01 — 08</small><h1>한 번 모이면,<br>끝까지 한 방.</h1><p>음악과 국기 퀴즈부터 블랙잭과 홀덤까지.<br>티오가 진행하고 점수를 모아 줄게.</p>' +
     button('new', 'QR 파티 만들기 · 1인 연습 가능', 'go wide') +
     button('offline', '점수판만 열기', 'wide') +
     (recent
@@ -593,7 +627,7 @@ async function start(course, subject) {
   starting = true
   try {
     let queue = []
-    if (course !== 'flags') {
+    if (music(course)) {
       warn('선곡 중…')
       if (!tracks) tracks = catalog(await (await fetch('../voicematch/catalog.json')).json())
       queue = deck(select(tracks, subject))
@@ -611,6 +645,21 @@ async function query(action, text) {
   const s = state
   if (!s) return
   const g = s.game
+  if (s.stage === 'live' && g && isTable(s.kind)) {
+    if (action === 'scores')
+      return chips(g, s.kind === 'poker')
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, n]) => name + ' ' + n + '칩')
+        .join(', ')
+    if (action === 'report') return labels[s.kind] + ' ' + g.round + '번째 판. ' + cue(g, s.kind === 'poker')
+    if (action === 'rules')
+      return (
+        (s.kind === 'poker'
+          ? '손패 두 장과 공용 카드로 가장 강한 다섯 장을 만들어.'
+          : '21을 넘지 않고 딜러보다 높게 만들어. 딜러는 17에서 멈춰.') +
+        (s.practice ? ' 이긴 판마다 1점.' : ' 최종 칩 순위로 점수를 받아.')
+      )
+  }
   if (action === 'scores') {
     if (s.stage === 'live' && g?.Round === 4)
       return (
@@ -641,7 +690,7 @@ async function query(action, text) {
         .join(', ') || '기록이 없어.'
     )
   if (action === 'rules' && !solo && s.people.length === 1 && s.stage !== 'live')
-    return '연습에서는 맞힌 곡과 국기 하나당 1점. 대기실로 돌아오면 연습 점수는 초기화돼.'
+    return '맞힌 곡과 국기 하나당 1점, 카드 게임은 이긴 판마다 1점. 대기실로 돌아오면 연습 점수는 초기화돼.'
   if (action === 'rules')
     return s.stage !== 'live'
       ? s.mode === 'free'
@@ -656,7 +705,7 @@ async function query(action, text) {
         ? '뮤직버저 ' + g.goal + '곡 중 ' + g.done + '곡 완료.'
         : '국기특급 ' + g.Round + '라운드.'
       : '지금까지 ' + s.rounds + '경기를 마쳤어.'
-  if (['song', 'flags', 'next'].includes(action)) {
+  if (['song', 'flags', 'blackjack', 'poker', 'cards', 'all', 'next'].includes(action)) {
     if (!host || solo) return '게임 시작은 진행 노트북에서 가능해.'
     if (s.stage !== 'lobby') return '지금 판을 끝내고 대기실에서 시작해 줘.'
     const key = topics
@@ -664,12 +713,13 @@ async function query(action, text) {
       .sort((a, b) => b.length - a.length)
       .find((v) => text.replaceAll(' ', '').includes(v.replaceAll(' ', '')))
     if (action === 'song' || key) type = 'both'
-    if (action === 'flags') type = 'flags'
+    if (['flags', 'blackjack', 'poker', 'cards', 'all'].includes(action)) type = action
     topic = key || topic
     if ($('type')) {
       $('type').value = type
       $('topic').value = topic
-      $('topic').hidden = $('tip').hidden = type === 'flags'
+      $('topic').hidden = !music(type)
+      $('tip').textContent = tipFor(type)
     }
     await start(type, topic)
     return
@@ -681,8 +731,8 @@ document.addEventListener('change', (e) => {
   if (e.target.id === 'topic') topic = e.target.value
   if (e.target.id === 'type') {
     type = e.target.value
-    $('topic').hidden = type === 'flags'
-    $('tip').hidden = type === 'flags'
+    $('topic').hidden = !music(type)
+    $('tip').textContent = tipFor(type)
   }
 })
 document.addEventListener('submit', (e) => {
@@ -717,6 +767,10 @@ document.addEventListener('click', (e) => {
   if (!b || !state || tv) return
   const g = state.game,
     match = state.match
+  if (phone && b.dataset.act && g && isTable(state.kind)) {
+    if (b.classList.contains('risk') && !confirm('남은 칩을 모두 걸까?')) return
+    return send({ op: b.dataset.act, amount: Number(b.dataset.amount), match, round: g.round, rev: g.rev })
+  }
   if (b.id === 'pcSeat' && host && link?.invite)
     window.open(link.invite, '_blank', 'popup,width=410,height=780,noopener')
   if (b.id === 'ready') send({ op: 'ready', ready: !state.people.find((p) => p.name === state.me).ready })

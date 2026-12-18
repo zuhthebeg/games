@@ -6,7 +6,19 @@ export function intent(text) {
   if (/규칙|방법|어떻게/.test(q)) return 'rules'
   if (/상황|몇번째|진행률|남았|리포트/.test(q)) return 'report'
   if (/시작|하자|틀어|부터|가자|다음게임/.test(q))
-    return /국기/.test(q) ? 'flags' : /노래|음악|뮤직/.test(q) ? 'song' : 'next'
+    return /네게임|4종|전체코스/.test(q)
+      ? 'all'
+      : /카드게임|블랙잭.*(포커|홀덤)/.test(q)
+        ? 'cards'
+        : /블랙잭|블랙젝/.test(q)
+          ? 'blackjack'
+          : /포커|홀덤/.test(q)
+            ? 'poker'
+            : /국기/.test(q)
+              ? 'flags'
+              : /노래|음악|뮤직/.test(q)
+                ? 'song'
+                : 'next'
   return 'help'
 }
 export function assistant({ host, query, receiveText, warn }) {
@@ -43,7 +55,9 @@ export function assistant({ host, query, receiveText, warn }) {
       if (rec !== r || blocked || talking) return
       for (let i = e.resultIndex; i < e.results.length; i++)
         if (e.results[i].isFinal) {
-          const q = e.results[i][0].transcript.trim().match(/^(?:티오|티 오|TIO)야[,.!?\s]*(.+)/i)
+          const q = e.results[i][0].transcript
+            .trim()
+            .match(/^(?:(?:티오|티 오|TIO)야|(?:엠\s*씨|M\s*C)(?:\s*님)?(?![a-z]))[,.!?\s]*(.+)/i)
           if (oneShot) {
             const text = e.results[i][0].transcript.trim()
             disable()
