@@ -1,16 +1,17 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh126';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh126';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh126';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh126';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh126';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh126';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh126';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh126';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh126';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261218bh126';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261218bh126';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh126';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh127';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh127';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh127';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh127';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh127';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh127';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh127';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh127';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh127';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261218bh127';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261218bh127';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261218bh127';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh127';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -387,6 +388,8 @@ export class Sim {
     if (this.pd) out.pd = this.pd;
     if (this.bd) out.bd = this.bd;
     if (this.tr) out.tr = this.tr;
+    if (this.ms) out.ms = this.ms;
+    if (this.mp) out.mp = this.mp;
     return JSON.parse(JSON.stringify(out));
   }
   restore(snapshot) {
@@ -394,6 +397,8 @@ export class Sim {
     if (!Object.hasOwn(snapshot,'pd')) delete this.pd;
     if (!Object.hasOwn(snapshot,'bd')) delete this.bd;
     if (!Object.hasOwn(snapshot,'tr')) delete this.tr;
+    if (!Object.hasOwn(snapshot,'ms')) delete this.ms;
+    if (!Object.hasOwn(snapshot,'mp')) delete this.mp;
     Object.assign(this, JSON.parse(JSON.stringify(snapshot))); this.applyRules(); this.events = [];
     // The queue is owner-local snapshot state, never a count or a second input
     // lifetime. Reject malformed/stale fields instead of replaying a command.
@@ -580,7 +585,8 @@ export class Sim {
     const fx = Math.sin(inp.aimYaw), fz = Math.cos(inp.aimYaw);
     let wx = fx * inp.moveZ / 127 - fz * inp.moveX / 127, wz = fz * inp.moveZ / 127 + fx * inp.moveX / 127; const ml = Math.hypot(wx, wz), hasMv = ml > .15, myaw = hasMv ? Math.atan2(wx, wz) : p.yaw;
     if (hasMv) { wx /= ml; wz /= ml; }
-    const walk = (sp) => { if (!hasMv) { p.moving = 0; return; } p.yaw = turn(p.yaw, myaw, 14 * dt); const v = sp * (p.snare > 0 ? .45 : 1) * Math.min(1, ml) * dt; p.x += wx * v; p.z += wz * v; p.walk += v; p.moving = sp / W.speed; };
+    const wade = mudUnder(mudSpots(this.q), p.x, p.z) >= 0 ? MUD.hunt : 1;
+    const walk = (sp) => { if (!hasMv) { p.moving = 0; return; } p.yaw = turn(p.yaw, myaw, 14 * dt); const v = sp * (p.snare > 0 ? .45 : 1) * wade * Math.min(1, ml) * dt; if (wade < 1 && this.tick % 14 === 0) this.burst(mudLook(this.def.biome).fx, p.x, .2, p.z, 3, 1.5, .4, 0); p.x += wx * v; p.z += wz * v; p.walk += v; p.moving = sp / W.speed; };
     if (!recovery && p.healLeft > 0) { const h = Math.min(p.healLeft, healRate(p.maxHp) * dt); p.healLeft -= h; p.hp = Math.min(p.maxHp, p.hp + h); }
     if (!recovery && p.rh !== undefined) tickRed(p, dt, this.clock, mealRed(p));
     // B decision is local-owner simulation state, bounded to one pending press.
@@ -1416,7 +1422,7 @@ export class Sim {
     let pf = null;
     if (m.petFocus) { pf = this.pets?.find(q => q.id === m.petFocus && q.st !== 'down') || null; if (m.state !== 'atk' && (!pf || this.clock > m.petFocusT)) { delete m.petFocus; delete m.petFocusT; pf = null; } }
     const T = pf || p;
-    const slw = m.slw && m.slw.end > this.clock ? m.slw.f : 1, spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1) * slw, dx = T.x - m.x, dz = T.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
+    const slw = m.slw && m.slw.end > this.clock ? m.slw.f : 1, spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1) * slw * (m.mud ? MUD.mon : 1), dx = T.x - m.x, dz = T.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
     m.t += dt; m.moving = 0; if (m.enr) { m.enrT -= dt; if (m.enrT <= 0) m.enr = false; }
     if ((m.psn || m.pend || m.slw || m.cry || m.doom) && this.network?.role !== 'owner' && this.elemTick(dt)) return;
     const alive = pf ? true : p.state !== 'dead';
@@ -1446,6 +1452,7 @@ export class Sim {
     if (m.coat) this.updCoat();
     if (m.zones) this.updZones(dt);
     this.updVents();
+    this.updMud(dt);
     if (!this.network) { this.updBoulder(dt); this.updTrap(); }
     if (!m.air && !m.under && m.y < 1.5) pushOut(m, pillarSpots(this.q), this.pd, this.def.dims.bw * this.def.scale * .55);
     this.clampArena(m, this.R - 2);
@@ -2203,6 +2210,23 @@ export class Sim {
       this.zone({ k: 'ring', x: m.x, z: m.z, r: 5 * s, v: 13, rmax: 17, d: 0, dmg: A.dmg * .5, heavy: false, hit: {}, fx: 'poison', c: 0x8cff4a }); }
   }
   // Arena vents (vents.js): the monster standing on a ready one wakes it; it bursts VENT.warn s later.
+  // Mud pools (mud.js): the beast wades at MUD.mon of its speed; running into a ready pool at
+  // full tilt sinks it for MUD.stick s. this.ms holds when each pool settles again, this.mp the
+  // beast's place a step ago (to tell its speed). Host or solo only: updMon runs nowhere else.
+  updMud(dt) {
+    const m = this.m, sp = mudSpots(this.q), prev = this.mp;
+    if (!sp.length) return;
+    this.mp = { x: m.x, z: m.z };
+    const i = m.air || m.under || m.state === 'dead' || m.y > 1 ? -1 : mudUnder(sp, m.x, m.z, this.def.dims.bw * this.def.scale);
+    if (i < 0) { delete m.mud; return; }
+    m.mud = 1;
+    const v = prev && dt > 0 ? Math.hypot(m.x - prev.x, m.z - prev.z) / dt : 0;
+    if (this.over || m.kb || m.state === 'topple' || !mudSticks(m.state, v, this.ms, i, this.clock)) return;
+    (this.ms ||= {})[i] = this.clock + MUD.cd;
+    this.setMon('flinch', MUD.stick, 'mud_stuck');
+    const fx = mudLook(this.def.biome).fx; this.burst(fx, m.x, .4, m.z, 26, 7, .8); this.burst('dust', m.x, .3, m.z, 16, 5, .7);
+    this.emit('shake', { amount: .5 }); this.emit('mudStuck', { i, x: m.x, z: m.z });
+  }
   updVents() {
     const m = this.m; if (m.air || m.under || m.state === 'dead' || this.over) return;
     const sp = ventSpots(this.q); if (!sp.length) return;

@@ -821,3 +821,7 @@ Object.assign(D['zh-TW'], { fin_go: '終結一擊！', fin_hit: '終結一擊命
 Object.assign(D.ko, { trap_title: '번개 덫', trap_cost: '{n} 휘석 · 다음 혼자 사냥에 하나', trap_ready: '준비됨 · 혼자 사냥에 가져가요 (다시 누르면 환불)', trap_name: '번개 덫', trap_d: '발밑에 설치, 몬스터가 밟으면 5초 묶임(결정타 가능)', trap_set: '번개 덫 설치! 1초 뒤 작동', trap_hit: '번개 덫에 걸렸다! 지금 결정타', c_trap: '번개 덫 설치' });
 Object.assign(D.en, { trap_title: 'Shock trap', trap_cost: '{n} Luma · one for your next solo hunt', trap_ready: 'Ready · taken on your next solo hunt (tap again to refund)', trap_name: 'Shock trap', trap_d: 'Set at your feet; a monster that steps on it is held 5 s (finisher open)', trap_set: 'Shock trap set! Live in 1 s', trap_hit: 'Caught in the shock trap! Finisher now', c_trap: 'Set shock trap' });
 Object.assign(D['zh-TW'], { trap_title: '雷擊陷阱', trap_cost: '{n} 輝石 · 下一場單人狩獵一個', trap_ready: '已備好 · 下一場單人狩獵帶上（再按一次退款）', trap_name: '雷擊陷阱', trap_d: '設在腳下，魔物踩到會被定住 5 秒（可終結一擊）', trap_set: '雷擊陷阱已設置！1 秒後啟動', trap_hit: '踩中雷擊陷阱！快終結一擊', c_trap: '設置雷擊陷阱' });
+// Mud pools (mud.js, 2026-12-18).
+Object.assign(D.ko, { mud_stuck: '몬스터가 진창에 박혔다!', mud_hint: '진창에선 모두 느려져요. 돌진하는 몬스터가 빠지면 잠깐 박혀요' });
+Object.assign(D.en, { mud_stuck: 'The monster is stuck in the mud!', mud_hint: 'Everyone wades slowly through mud. A charging monster that runs in gets stuck for a moment' });
+Object.assign(D['zh-TW'], { mud_stuck: '魔物陷進泥沼了！', mud_hint: '在泥沼裡大家都會變慢。衝鋒的魔物衝進來會陷住片刻' });

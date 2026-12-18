@@ -1,10 +1,10 @@
 // Hunt minimap (2026-12-17): a small round map in the hunt HUD showing the whole hunting ground,
 // turned so the camera's forward is up. It marks the monster (and which way it faces), the
-// hunters, the stone pillars (gone once smashed), the gathering spots (dim while regrowing) and
+// hunters, the stone pillars (gone once smashed), the mud pools, the gathering spots (dim while regrowing) and
 // the vents (dim while resting). Presentation only: it reads what the sim already holds, so
 // co-op, replays and the wire are untouched. Pure rules plus one 2D-canvas painter, no imports.
 export const MINIMAP = Object.freeze({ fps: 15, edge: 1.04 });
-export const MAP_COL = Object.freeze({ herb: '#7be08a', dew: '#7cc8ff', ore: '#ffb35c', vent: '#ff7b47', pillar: '#c9c2b2', mon: '#ff5a4e', me: '#ffffff', ally: '#5fe3d6', edge: '#c9a45c', rock: '#a58a6a' });
+export const MAP_COL = Object.freeze({ herb: '#7be08a', dew: '#7cc8ff', ore: '#ffb35c', vent: '#ff7b47', pillar: '#c9c2b2', mon: '#ff5a4e', me: '#ffffff', ally: '#5fe3d6', edge: '#c9a45c', rock: '#a58a6a', mud: '#7a5c3a' });
 // World (x, z) to map (u right, v up), radius 1 = the arena edge, forward (sin cy, cos cy) is up.
 export function toMap(x, z, cy, R) {
   const s = Math.sin(cy), c = Math.cos(cy), k = 1 / (R || 1);
@@ -14,10 +14,11 @@ export function toMap(x, z, cy, R) {
 // A heading in the world turned into a map angle (0 = up, clockwise positive).
 export const mapYaw = (yaw, cy) => yaw - cy;
 // Everything to draw, in draw order (ground marks first, hunters, then the monster on top).
-// w: { R, cy, pillars:[{x,z,up}], gather:[{x,z,k,ready}], vents:[{x,z,ready}],
+// w: { R, cy, mud:[{x,z}], pillars:[{x,z,up}], gather:[{x,z,k,ready}], vents:[{x,z,ready}],
 //      hunters:[{x,z,yaw,me,down}], mon:{x,z,yaw,hidden,dead} }
 export function mapMarks(w) {
   const out = [], P = (o) => toMap(o.x, o.z, w.cy, w.R);
+  for (const o of w.mud || []) { const [u, v] = P(o); out.push({ k: 'mud', u, v, r: 4.2 / (w.R || 1) }); }
   for (const o of w.pillars || []) if (o.up) { const [u, v] = P(o); out.push({ k: 'pillar', u, v }); }
   for (const o of w.vents || []) { const [u, v] = P(o); out.push({ k: 'vent', u, v, on: !!o.ready }); }
   if (w.boulder) { const [u, v] = P(w.boulder); out.push({ k: 'rock', u, v, on: !!w.boulder.ready }); }
@@ -47,7 +48,8 @@ export class MiniMap {
     const tri = (x, y, a, s, fill) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .72, s * .7); g.lineTo(0, s * .32); g.lineTo(-s * .72, s * .7); g.closePath(); g.fillStyle = fill; g.fill(); g.restore(); };
     for (const m of list) {
       const [x, y] = at(m);
-      if (m.k === 'pillar') { const s = px * .035; g.fillStyle = MAP_COL.pillar; g.fillRect(x - s, y - s, s * 2, s * 2); }
+      if (m.k === 'mud') { g.beginPath(); g.arc(x, y, Math.max(px * .04, m.r * r), 0, Math.PI * 2); g.fillStyle = MAP_COL.mud; g.globalAlpha = .7; g.fill(); g.globalAlpha = 1; }
+      else if (m.k === 'pillar') { const s = px * .035; g.fillStyle = MAP_COL.pillar; g.fillRect(x - s, y - s, s * 2, s * 2); }
       else if (m.k === 'vent') { const s = px * .03; g.globalAlpha = m.on ? 1 : .35; g.beginPath(); g.moveTo(x, y - s * 1.2); g.lineTo(x + s, y + s * .8); g.lineTo(x - s, y + s * .8); g.closePath(); g.fillStyle = MAP_COL.vent; g.fill(); g.globalAlpha = 1; }
       else if (m.k === 'rock') { const s = px * .042; g.globalAlpha = m.on ? 1 : .55; g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fillStyle = MAP_COL.rock; g.fill(); g.lineWidth = Math.max(1, px * .012); g.strokeStyle = '#2a2420'; g.stroke(); g.globalAlpha = 1; }
       else if (m.k === 'herb' || m.k === 'dew' || m.k === 'ore') { const s = px * .035; g.beginPath(); g.arc(x, y, m.on ? s * (.9 + .2 * pulse) : s * .8, 0, Math.PI * 2); if (m.on) { g.fillStyle = MAP_COL[m.k]; g.fill(); } else { g.lineWidth = Math.max(1, px * .012); g.strokeStyle = MAP_COL[m.k]; g.globalAlpha = .5; g.stroke(); g.globalAlpha = 1; } }
