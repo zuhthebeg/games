@@ -11,6 +11,7 @@ export const TROPHIES = Object.freeze([
   { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
+  { id: 'windcrest', mon: 'ram', q: 'q35', shards: 3200, mats: { grm_horn: 2, grm_blade: 2, grm_tail: 2 } },
   { id: 'whorl', mon: 'opal', q: 'q34', shards: 3200, mats: { on_horn: 2, on_blade: 2, on_tail: 2 } },
   { id: 'ocelli', mon: 'jade', q: 'q33', shards: 3200, mats: { jp_horn: 2, jp_blade: 2, jp_tail: 2 } },
   { id: 'kiln', mon: 'forge', q: 'q32', shards: 3200, mats: { fb_horn: 2, fb_blade: 2, fb_tail: 2 } },
@@ -68,6 +69,15 @@ function rod(g, a, b, r0, r1, m, sides = 5) {
 function dot(g, p, r, m) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); s.position.set(...p); s.name = 'trophy-piece'; g.add(s); return s; }
 
 const BUILD = {
+  windcrest(g,[h,rx,rz,dz]) {
+    const brass=mat(0xffbf63), teal=mat(0x218095), sky=mat(0x72fff3,{emissive:0x155c80});
+    for(const s of [-1,1]){
+      const at=(x,y,z)=>[s*(rx*.6+x),h+y,dz+rz*z];
+      const arc=[at(0,0,.3),at(.034,.077,.1),at(.077,.101,-.28),
+        at(.098,.058,-.68),at(.116,-.013,-.43),at(.117,-.02,.16),at(.097,.036,.54)];
+      arc.slice(1).forEach((p,i)=>rod(g,arc[i],p,.029-i*.004,.025-i*.004,i===5?sky:i<2?brass:teal,7));
+    }
+  },
   whorl(g,[h,rx,rz,dz]) {
     const gold=mat(0xeeb25d), shell=mat(0x65d8d7), gem=mat(0xff6241);
     const path=[];

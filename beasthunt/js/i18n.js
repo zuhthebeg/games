@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_ram:'벼랑산군',m_grm:'벼랑산군',qs_q35:'번개비늘이 떠난 절벽에서 산군이 뿔로 골바람을 모은다. 양쪽에서 좁혀 오는 바람을 향해 구르거나 등 뒤로 돌아라. 고개를 숙인 틈에 뿔을 깨면 가운데가 열린다.',
+ a_crosswind:'협곡 조이기',a_ram_hook:'뿔 쳐올리기',a_ram_slam:'굽 내리찍기',a_ram_dash:'산등성이 돌진',
+ part_head_ram:'회오리뿔',part_arms_ram:'앞다리 가시',part_tail_ram:'꼬리 날개',part_legs_ram:'발굽',
+ brk_head_ram:'가운데 안전 통로 생성',brk_arms_ram:'바람 피해 감소',brk_tail_ram:'바람 사거리 감소',
+ n_grm_hide:'산군 양털',n_grm_fang:'산군 앞니',n_grm_horn:'회오리뿔',n_grm_blade:'청록 가시',n_grm_tail:'바람 꼬리깃',n_grm_gem:'풍혈석',tro_windcrest:'쌍바람 뿔관'
+});
+Object.assign(D.en,{
+ mon_ram:'Gale Ram',m_grm:'Gale Ram',qs_q35:'A Gale Ram gathers wind on the cliffs the Storm Pangolin left behind. Roll into either closing gust or circle behind it. Break the horns when it bows to open a safe path down the middle.',
+ a_crosswind:'Canyon vise',a_ram_hook:'Horn toss',a_ram_slam:'Hoof slam',a_ram_dash:'Ridge rush',
+ part_head_ram:'Spiral horns',part_arms_ram:'Foreleg spurs',part_tail_ram:'Tail vanes',part_legs_ram:'Hooves',
+ brk_head_ram:'Safe centre lane',brk_arms_ram:'Weaker gusts',brk_tail_ram:'Shorter gusts',
+ n_grm_hide:'Ram fleece',n_grm_fang:'Ram incisor',n_grm_horn:'Spiral horn',n_grm_blade:'Teal spur',n_grm_tail:'Wind vane',n_grm_gem:'Gale stone',tro_windcrest:'Twin gale crown'
+});
+Object.assign(D['zh-TW'],{
+ mon_ram:'風嶺巨羊',m_grm:'風嶺巨羊',qs_q35:'雷鱗穿山甲離開了峭壁，風嶺巨羊用雙角聚攏谷風。朝兩側夾擊的風牆翻滾或繞到背後。趁牠低頭時擊碎雙角，中央就能安全通行。',
+ a_crosswind:'峽谷夾擊',a_ram_hook:'角挑',a_ram_slam:'重蹄踏擊',a_ram_dash:'山脊突進',
+ part_head_ram:'螺旋角',part_arms_ram:'前腿棘刺',part_tail_ram:'尾翼',part_legs_ram:'蹄',
+ brk_head_ram:'中央出現安全通道',brk_arms_ram:'風牆傷害降低',brk_tail_ram:'風牆射程縮短',
+ n_grm_hide:'巨羊毛',n_grm_fang:'巨羊門牙',n_grm_horn:'螺旋角',n_grm_blade:'青碧棘刺',n_grm_tail:'風尾羽',n_grm_gem:'風穴石',tro_windcrest:'雙風角冠'
+});
+Object.assign(D.ko,{
  mon_opal:'나선패',m_on:'나선패',qs_q34:'수정 거상이 부서진 자리에 나선패가 둥지를 틀었다. 몸을 비틀면 앞뒤로 빛이 돈다. 붉은 부채꼴 안쪽으로 바짝 붙어라. 껍데기가 기울 때 뒷거울을 깨면 뒤쪽 빛이 꺼진다.',
  a_helix:'쌍거울 회전광',a_opal_pinch:'갈고리 집기',a_opal_slam:'촉수 내리찍기',a_opal_jet:'분사 돌진',
  part_head_opal:'이마 렌즈',part_arms_opal:'수정 갈고리',part_tail_opal:'뒷거울',part_legs_opal:'받침팔',
