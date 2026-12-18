@@ -17,7 +17,7 @@ export function diveView(p) {
   if (p.state !== 'roll' || !(p.dv || p.t > .72)) return p;
   const v = Object.create(p);
   if (p.t < DIVE.air) { v.t = p.t / DIVE.air * .62 * .6; return v; }
-  v.state = 'down'; v.t = .55 + (p.t - DIVE.air) / (DIVE.dur - DIVE.air) * .6;
+  v.state = 'down'; v.t = .5 + (p.t - DIVE.air) / (DIVE.dur - DIVE.air) * .45; // standing again right at the end
   return v;
 }
 // Height the body is lifted during the airborne part.

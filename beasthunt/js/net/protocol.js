@@ -1,6 +1,6 @@
 // Compact wire-only schema. This module never mutates simulation objects.
 // R20 graded normal move indices/damage and bounded owner combo semantics.
-import { PET_STATES } from '../pets.js?v=20261218bh130';
+import { PET_STATES } from '../pets.js?v=20261218bh131';
 export const VERSION = 59;
 export const SNAPSHOT_TICKS = 4;
 const q = (n, scale = 100) => Math.round(n * scale);
