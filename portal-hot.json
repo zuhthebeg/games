@@ -1,25 +1,25 @@
 {
-  "asOf": "2026-12-17T12:00:00Z",
+  "asOf": "2026-12-18T12:00:00Z",
   "hot": [
     "voicematch",
     "beasthunt",
-    "footprints",
     "animalface",
+    "footprints",
     "songquiz"
   ],
   "order": [
     "voicematch",
     "beasthunt",
-    "footprints",
     "animalface",
+    "footprints",
     "songquiz",
-    "jokerrun",
     "gostop",
+    "gomoku",
+    "rhythmproto",
+    "jokerrun",
     "pockettable",
-    "flagtrip",
-    "wrongnote",
-    "blockblast",
+    "blackjack",
     "party21",
-    "d2r-runewords"
+    "pikmin"
   ]
 }
