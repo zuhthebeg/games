@@ -1,23 +1,30 @@
+import { towerScreen, animateTower } from './skyline.mjs?v=high1'
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=up1'
+import { Cup, labels, games } from './cup.mjs?v=high1'
 import { isTable } from './tables.mjs?v=up1'
 import { felt, cue, chips } from './felt.mjs?v=up1'
 const music = (k) => games[k]?.[0] === 'song'
 const tipFor = (k) =>
-  k==='blackjack'?'한 장 보고 베팅 · 5장 이상으로 21이면 딜러 블랙잭도 이겨.':k === 'seven'
-    ? '7장 중 가장 강한 5장 · 최대 5판. 7명부터 버리기 생략, 마지막 패가 부족하면 공용 1장.'
-    : k === 'casino'
-      ? '블랙잭 → 홀덤 → 세븐포커 · 각각 최대 5판'
-      : k === 'all'
-        ? '음악 → 국기 → 블랙잭 → 홀덤 순서로 자동 진행해. TV는 확장 화면으로 연결해 줘.'
-        : music(k)
-          ? 'TV를 확장 화면으로 연결해 줘.'
-          : k === 'flags'
-            ? 'TV에서 본 국기를 기억해 줘.'
-            : '각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.'
-import { catalog, deck, select, shelves,surprise,resolveTheme } from '../songquiz/topics.mjs?v=up1'
+  k === 'tower'
+    ? '블록이 겹칠 때 폰을 탭! 45초 동안 내 최고층으로 승부해.'
+    : k === 'arcade'
+      ? '음악 → 국기 → 탑쌓기 순서로 진행해.'
+      : k === 'blackjack'
+        ? '한 장 보고 베팅 · 5장 이상으로 21이면 딜러 블랙잭도 이겨.'
+        : k === 'seven'
+          ? '7장 중 가장 강한 5장 · 최대 5판. 7명부터 버리기 생략, 마지막 패가 부족하면 공용 1장.'
+          : k === 'casino'
+            ? '블랙잭 → 홀덤 → 세븐포커 · 각각 최대 5판'
+            : k === 'all'
+              ? '음악 → 국기 → 블랙잭 → 홀덤 순서로 자동 진행해. TV는 확장 화면으로 연결해 줘.'
+              : music(k)
+                ? 'TV를 확장 화면으로 연결해 줘.'
+                : k === 'flags'
+                  ? 'TV에서 본 국기를 기억해 줘.'
+                  : '각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.'
+import { catalog, deck, select, shelves, surprise, resolveTheme } from '../songquiz/topics.mjs?v=up1'
 import { update, stop, prepare } from './player.mjs'
-import { randomTheme, assistant, leader } from './mc.mjs?v=up1'
+import { randomTheme, assistant, leader } from './mc.mjs?v=high1'
 
 import { dealerLine } from './dealer.mjs?v=up1'
 const $ = (id) => document.getElementById(id),
@@ -40,7 +47,7 @@ const flag = (n) =>
   '% ' +
   (Math.floor(n / 10) / 14) * 100 +
   '%"></div>'
-const topics = [...new Set([...Object.values(shelves).flat(),surprise])]
+const topics = [...new Set([...Object.values(shelves).flat(), surprise])]
 let link,
   state,
   last = '',
@@ -59,7 +66,16 @@ const storage = 'tio.cup.v1',
 const board = (people, score = 'score') =>
   [...people]
     .sort((a, b) => b[score] - a[score])
-    .map((p) => '<div class="rank"><strong>' + esc(p.name) + '</strong><b>' + p[score] + '점</b></div>')
+    .map(
+      (p) =>
+        '<div class="rank"><strong>' +
+        esc(p.name) +
+        '</strong>' +
+        (p.height == null ? '' : '<small>최고 ' + p.height + '층</small>') +
+        '<b>' +
+        p[score] +
+        '점</b></div>',
+    )
     .join('')
 
 function save(s) {
@@ -130,6 +146,8 @@ function lobby(s) {
       controls +=
         '<div class="row"><select id="type" aria-label="게임">' +
         Object.entries({
+          tower: '탑쌓기',
+          arcade: '3종 연속 · 음악 → 국기 → 탑쌓기',
           both: '뮤직버저 → 국기특급',
           cards: '블랙잭 → 홀덤 포커',
           blackjack: '블랙잭',
@@ -221,15 +239,17 @@ function recordList(s) {
               const stat =
                 v === undefined
                   ? ''
-                  : isTable(e.kind)
-                    ? v + '칩'
-                    : e.kind === 'manual'
-                      ? v + '등'
-                      : e.kind === 'flags'
-                        ? Math.floor(v / 10) + '점 · 연장 ' + (v % 10)
-                        : e.kind === 'song'
-                          ? v + '곡'
-                          : ''
+                  : e.kind === 'tower'
+                    ? v + '층'
+                    : isTable(e.kind)
+                      ? v + '칩'
+                      : e.kind === 'manual'
+                        ? v + '등'
+                        : e.kind === 'flags'
+                          ? Math.floor(v / 10) + '점 · 연장 ' + (v % 10)
+                          : e.kind === 'song'
+                            ? v + '곡'
+                            : ''
               return (
                 '<div class="rank"><strong>' +
                 esc(p.name) +
@@ -272,7 +292,9 @@ function display(s) {
       ' 경기　/　누적 점수</small><h2>' +
       (waiting ? '다음은 ' + labels[s.next] : closed ? '모임 종료' : s.practice ? '연습 결과' : '종합 순위') +
       '</h2>' +
-      board(s.people) +
+      board(
+        s.latest?.kind === 'tower' ? s.people.map((p, i) => ({ ...p, height: s.latest.raw[i] })) : s.people,
+      ) +
       (waiting
         ? '<p>' +
           (s.people.every((p) => p.online) ? '곧 자동으로 시작해.' : '참가자 재연결을 기다리고 있어.') +
@@ -283,6 +305,7 @@ function display(s) {
     )
   }
   if (phone && !s.me) return '<h2>관전 중</h2>' + board(s.people)
+  if (s.kind === 'tower') return towerScreen(g, phone, esc)
   if (isTable(s.kind)) return felt(g, s.kind !== 'blackjack', esc)
   if (s.kind === 'song') {
     const result = g.phase === 'result'
@@ -408,7 +431,11 @@ function talk(s) {
       '이번 경기는 끝! 다음은 ' +
       labels[s.next] +
       '. ' +
-      (s.next === 'flags' ? 'TV에 나오는 국기 열 개를 기억해 줘.' : '폰에서 카드를 확인해 줘.')
+      (s.next === 'tower'
+        ? '블록이 겹칠 때 폰을 눌러 줘.'
+        : s.next === 'flags'
+          ? 'TV에 나오는 국기 열 개를 기억해 줘.'
+          : '폰에서 카드를 확인해 줘.')
   if (['final', 'closed'].includes(s.stage)) {
     const high = Math.max(...s.people.map((p) => p.score))
     text = s.rounds
@@ -438,6 +465,15 @@ function talk(s) {
       text = '음악을 듣고 폰에서 골라 줘.'
       voice = false
     }
+  } else if (s.stage === 'live' && s.kind === 'tower' && g) {
+    tag += ':' + g.phase
+    text =
+      g.phase === 'count'
+        ? '블록이 겹칠 때 눌러 줘!'
+        : g.phase === 'play'
+          ? '45초 최고층 대결 · 놓쳐도 계속 쌓아!'
+          : '시간 종료! 최고 ' + Math.max(...g.people.map((p) => p.score)) + '층!'
+    voice = g.phase !== 'play'
   } else if (s.stage === 'live' && g && isTable(s.kind)) {
     tag += ':' + g.round + ':' + g.phase + ':' + g.turn + ':' + (g.Board?.length || 0)
     if (g.Stud) tag += ':' + g.Street
@@ -455,10 +491,34 @@ function talk(s) {
     }[g.Phase]
     voice = g.Phase !== 'watch'
   }
-  const dj=s.stage==='live'&&s.kind==='song'&&g
-  const call=dj&&(g.phase==='count'?'start':g.phase==='result'?(g.winner?(g.done%2?'yes':'nice'):'no'):g.phase==='skip'?'skip':null)
-  const line = call?(g.over?['dj:ko-'+call,'dj:ko-end']:'dj:ko-'+call):s.stage === 'live' && s.kind === 'blackjack' && g ? dealerLine(g) : null
-  if (text) announce(text, tag, (voice||!!line)&&!(s.stage==='live'&&s.kind==='blackjack'&&$('dealer').value==='en'), line)
+  const dj = s.stage === 'live' && s.kind === 'song' && g
+  const call =
+    dj &&
+    (g.phase === 'count'
+      ? 'start'
+      : g.phase === 'result'
+        ? g.winner
+          ? g.done % 2
+            ? 'yes'
+            : 'nice'
+          : 'no'
+        : g.phase === 'skip'
+          ? 'skip'
+          : null)
+  const line = call
+    ? g.over
+      ? ['dj:ko-' + call, 'dj:ko-end']
+      : 'dj:ko-' + call
+    : s.stage === 'live' && s.kind === 'blackjack' && g
+      ? dealerLine(g)
+      : null
+  if (text)
+    announce(
+      text,
+      tag,
+      (voice || !!line) && !(s.stage === 'live' && s.kind === 'blackjack' && $('dealer').value === 'en'),
+      line,
+    )
 }
 function receive(s) {
   if (s.Error) {
@@ -512,6 +572,7 @@ function receive(s) {
   const open = app.querySelector('details[open]')?.querySelector('summary')?.textContent
   app.innerHTML =
     display(s) + recordList(s) + (host && s.stage === 'live' ? button('back', '경기 중단', 'mini') : '')
+  animateTower(s, phone, send, () => link?.busy)
   if (before && $('name') && !solo) $('name').value = before
   if (focus === 'name' && $('name')) $('name').focus()
   if (open)
@@ -642,8 +703,8 @@ async function start(course, subject) {
     if (music(course)) {
       warn('선곡 중…')
       if (!tracks) tracks = catalog(await (await fetch('../voicematch/catalog.json')).json())
-      subject=resolveTheme(tracks,subject)
-      queue = deck(select(tracks, subject),tracks)
+      subject = resolveTheme(tracks, subject)
+      queue = deck(select(tracks, subject), tracks)
       if (!queue.length) return warn('이 주제의 곡이 부족해. 다른 주제를 골라 줘.')
       await prepare()
     }
@@ -658,6 +719,21 @@ async function query(action, text) {
   const s = state
   if (!s) return
   const g = s.game
+  if (s.stage === 'live' && g && s.kind === 'tower') {
+    if (action === 'rules')
+      return '45초 안에 최고층을 쌓아. 겹친 부분만 남고, 연속 퍼펙트 세 번부터 폭이 늘어. 떨어져도 최고층은 남아.'
+    if (['scores', 'report'].includes(action))
+      return (
+        g.people
+          .slice()
+          .sort((a, b) => b.score - a.score)
+          .map((p) => p.name + ' ' + p.score + '층')
+          .join(', ') +
+        ' · 남은 시간 ' +
+        g.seconds +
+        '초.'
+      )
+  }
   if (s.stage === 'live' && g && isTable(s.kind)) {
     if (action === 'scores')
       return chips(g, s.kind !== 'blackjack')
@@ -707,7 +783,7 @@ async function query(action, text) {
         .join(', ') || '기록이 없어.'
     )
   if (action === 'rules' && !solo && s.people.length === 1 && s.stage !== 'live')
-    return '맞힌 곡과 국기 하나당 1점, 카드 게임은 이긴 판마다 1점. 대기실로 돌아오면 연습 점수는 초기화돼.'
+    return '탑쌓기는 최고층이 점수야. 맞힌 곡과 국기 하나당 1점, 카드 게임은 이긴 판마다 1점. 대기실로 돌아오면 연습 점수는 초기화돼.'
   if (action === 'rules')
     return s.stage !== 'live'
       ? s.mode === 'free'
@@ -722,15 +798,22 @@ async function query(action, text) {
         ? '뮤직버저 ' + g.goal + '곡 중 ' + g.done + '곡 완료.'
         : '국기특급 ' + g.Round + '라운드.'
       : '지금까지 ' + s.rounds + '경기를 마쳤어.'
-  if (['song', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all', 'next'].includes(action)) {
+  if (
+    ['tower', 'song', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all', 'next'].includes(
+      action,
+    )
+  ) {
     if (!host || solo) return '게임 시작은 진행 노트북에서 가능해.'
     if (s.stage !== 'lobby') return '지금 판을 끝내고 대기실에서 시작해 줘.'
-    const key = randomTheme(text) ? surprise : topics
-      .slice()
-      .sort((a, b) => b.length - a.length)
-      .find((v) => text.replaceAll(' ', '').includes(v.replaceAll(' ', '')))
+    const key = randomTheme(text)
+      ? surprise
+      : topics
+          .slice()
+          .sort((a, b) => b.length - a.length)
+          .find((v) => text.replaceAll(' ', '').includes(v.replaceAll(' ', '')))
     if (action === 'song' || key) type = 'both'
-    if (['flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all'].includes(action)) type = action
+    if (['tower', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all'].includes(action))
+      type = action
     topic = key || topic
     if ($('type')) {
       $('type').value = type

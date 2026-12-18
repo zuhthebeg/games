@@ -1,6 +1,9 @@
+import { Tower } from './tower.mjs?v=high1'
 import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=up1'
 export const games = {
   both: ['song', 'flags'],
+  tower: ['tower'],
+  arcade: ['song', 'flags', 'tower'],
   all: ['song', 'flags', 'blackjack', 'poker'],
   cards: ['blackjack', 'poker'],
   blackjack: ['blackjack'],
@@ -25,6 +28,7 @@ export const labels = {
   seven: '세븐포커',
   song: '뮤직버저',
   flags: '국기특급',
+  tower: '탑쌓기',
   manual: '현장 경기',
   free: '자유 점수',
 }
@@ -44,6 +48,7 @@ export class Cup {
   topic = '타이틀·싱글'
   end = 0
   hydrate() {
+    if (this.game && this.kind === 'tower') return Object.setPrototypeOf(this.game, Tower.prototype)
     if (this.game && isTable(this.kind)) return restoreTable(this.game, this.kind)
     if (this.game) Object.setPrototypeOf(this.game, this.kind === 'song' ? Room.prototype : Flags.prototype)
   }
@@ -74,6 +79,10 @@ export class Cup {
     this.rev++
     this.stage = 'live'
     this.advanceAt = 0
+    if (kind === 'tower') {
+      this.game = new Tower(this.players, t)
+      return
+    }
     if (isTable(kind)) return beginTable(this, t)
     const g = (this.game = kind === 'song' ? new Room() : new Flags())
     for (const p of this.players) {
@@ -91,7 +100,10 @@ export class Cup {
     else g.command({ Action: 'start', Revision: g.rev }, null, t)
   }
   settle(t, balances) {
-    if (balances) this.record(this.practice ? [this.wins] : points(balances), t, balances)
+    if (this.kind === 'tower') {
+      const best = this.game.people.map((p) => p.score)
+      this.record(this.practice ? best : points(best), t, best)
+    } else if (balances) this.record(this.practice ? [this.wins] : points(balances), t, balances)
     else {
       const g = this.game
       const raw =
@@ -125,6 +137,7 @@ export class Cup {
     }
     if (t < this.advanceAt) return
     this.advanceAt = 0
+    if (this.kind === 'tower') return this.settle(t)
     if (this.kind === 'song') {
       if (g.done >= g.goal || !g.queue.length) this.settle(t)
       else g.command({ op: 'next' }, null, t)
@@ -173,6 +186,7 @@ export class Cup {
         return
       }
       if (this.stage !== 'live' || c.match !== this.match) return '현재 경기에서 사용할 수 없어.'
+      if (this.kind === 'tower') return this.game.command(c, k, t)
       if (isTable(this.kind)) return playTable(this, c, k, t)
       if (this.kind === 'song' && c.op === 'guess') return this.game.command(c, k, t)
       if (this.kind === 'flags' && ['save', 'submit'].includes(c.Action)) return this.game.command(c, k, t)
