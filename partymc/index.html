@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#11172c" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>티오의 파티룸 · COCY</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" as="image" href="../flagtrip/flags.webp" />
+  </head>
+  <body>
+    <header>
+      <a href="/">COCY <span>/ PARTY</span></a>
+      <nav id="buttons" hidden>
+        <button id="screen">TV 창 열기</button><button id="voice">소리 켜기</button
+        ><button id="mic">마이크 켜기</button>
+      </nav>
+    </header>
+    <main>
+      <aside>
+        <div class="face"><i></i><i></i></div>
+        <div>
+          <small id="role">TIO　/　파티 MC</small>
+          <div id="speech" aria-live="polite">파티룸 준비 중…</div>
+        </div>
+      </aside>
+      <div id="error" role="alert"></div>
+      <div id="status"></div>
+      <div id="player"></div>
+      <div id="app"></div>
+      <form id="chat" hidden>
+        <input
+          id="question"
+          maxlength="90"
+          placeholder="티오에게 물어보기 · 지금 몇 점이야?"
+          aria-label="티오에게 말하기"
+          required
+        /><button>전송</button>
+      </form>
+      <details id="guide" hidden>
+        <summary>티오에게 이렇게 말해 봐</summary>
+        <p>“티오야, 지금 누가 이겨?” · “티오야, 규칙 알려줘”</p>
+        <p>노트북에서: “티오야, 2000년대 노래부터 시작해” · “티오야, 국기 게임 하자”</p>
+        <p>
+          음악과 안내 음성이 나올 땐 마이크가 쉬어요. 채팅은 언제든 가능해요. 폰에서는 내 화면에만 답이
+          보여요.
+        </p>
+      </details>
+    </main>
+    <script src="../lib/party/qr.js"></script>
+    <script type="module" src="app.mjs"></script>
+  </body>
+</html>

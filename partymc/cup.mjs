@@ -1,0 +1,238 @@
+import { Room } from '../songquiz/game.mjs?v=4'
+import { Flags } from '../flagtrip/party/rules.mjs?v=2'
+import { validName } from '../lib/party/random.mjs'
+
+export function points(scores) {
+  return scores.map(
+    (x) => scores.filter((y) => x > y).length + (scores.filter((y) => x === y).length - 1) / 2,
+  )
+}
+export const labels = { song: '뮤직버저', flags: '국기특급', manual: '현장 경기', free: '자유 점수' }
+export function total(log, i) {
+  return log.reduce((a, e) => a + (e.void ? 0 : e.delta[i] || 0), 0)
+}
+const present = (p, t) => p.local || t - p.last < 7500
+export class Cup {
+  players = []
+  log = []
+  rev = 0
+  match = 0
+  stage = 'setup'
+  game = null
+  kind = ''
+  course = []
+  topic = '타이틀·싱글'
+  end = 0
+  hydrate() {
+    if (this.game) Object.setPrototypeOf(this.game, this.kind === 'song' ? Room.prototype : Flags.prototype)
+  }
+  touch(key, t) {
+    const p = this.players.find((p) => p.key === key)
+    if (p) p.last = t
+    this.hydrate()
+    this.game?.touch(key, t)
+  }
+  stamp(t) {
+    return [
+      this.rev,
+      this.stage,
+      this.game?.stamp(t),
+      Math.ceil((this.game?.end || 0) / 1000 - t / 1000) * (this.game?.end ? 1 : 0),
+      ...this.players.map((p) => +present(p, t)),
+    ].join('/')
+  }
+  record(delta, t, raw) {
+    if (!this.log.some((e) => e.id === this.match))
+      this.log.push({ id: this.match, kind: this.kind, delta, t, raw })
+    this.rev++
+  }
+  open(kind, t, queue) {
+    this.kind = kind
+    this.match++
+    this.rev++
+    this.stage = 'live'
+    this.advanceAt = 0
+    const g = (this.game = kind === 'song' ? new Room() : new Flags())
+    for (const p of this.players) {
+      if (kind === 'song') g.command({ op: 'join', name: p.name }, p.key, t)
+      else {
+        g.command({ Action: 'join', Name: p.name }, p.key, t)
+        g.command({ Action: 'ready' }, p.key, t)
+      }
+    }
+    if (kind === 'song') {
+      g.people[0].remote = true
+      g.command({ op: 'start', queue, topic: this.topic }, null, t)
+    } else g.command({ Action: 'start', Revision: g.rev }, null, t)
+  }
+  settle(t) {
+    const g = this.game
+    const raw =
+      this.kind === 'song' ? g.people.map((p) => p.score) : g.roster.map((p) => p.Score * 10 + p.Bonus)
+    if (this.kind !== 'song' || g.done) this.record(points(raw), t, raw)
+    else this.course = []
+    this.stage = this.course.length ? 'interval' : 'final'
+    this.advanceAt = t + 8500
+    this.rev++
+  }
+  tick(t) {
+    this.hydrate()
+    if (this.end && t >= this.end && this.stage !== 'closed') {
+      this.stage = 'closed'
+      this.game = null
+      this.rev++
+    }
+    if (this.stage === 'interval' && t >= this.advanceAt && this.players.every((p) => present(p, t))) {
+      this.open(this.course.shift(), t)
+    }
+    if (this.stage !== 'live') return
+    const g = this.game
+    g.tick(t)
+    if (!['review', 'result', 'skip'].includes(g.phase)) return
+    if (!this.advanceAt) {
+      this.advanceAt = t + (g.phase === 'review' ? 7000 : g.phase === 'skip' ? 1600 : 5400)
+      this.rev++
+    }
+    if (t < this.advanceAt) return
+    this.advanceAt = 0
+    if (this.kind === 'song') {
+      if (g.done >= g.goal || !g.queue.length) this.settle(t)
+      else g.command({ op: 'next' }, null, t)
+    } else {
+      g.command({ Action: 'next', Revision: g.rev }, null, t)
+      if (g.phase === 'result') this.settle(t)
+    }
+    this.rev++
+  }
+  command(c, k, t) {
+    this.tick(t)
+    if (!c || this.stage === 'closed') return '종료된 모임이야.'
+    const host = k === null,
+      me = this.players.find((p) => p.key === k)
+    if (this.stage === 'setup') {
+      if (!host || c.op !== 'create' || !Number.isFinite(c.end) || c.end <= t || c.end > t + 32 * 86400000)
+        return '기간을 확인해 줘.'
+      this.end = c.end
+      this.mode = c.mode === 'free' ? 'free' : 'cup'
+      this.stage = 'lobby'
+      this.rev++
+      return
+    }
+    if (c.op === 'join' && this.stage === 'lobby' && !me && !this.locked) {
+      if (
+        this.players.length >= 8 ||
+        !validName(c.name) ||
+        this.players.some((p) => p.name.toLowerCase() === c.name.trim().toLowerCase())
+      )
+        return '이름 중복 또는 정원 초과 (1~8자)'
+      this.players.push({
+        name: c.name.trim(),
+        key: host ? 'local' + this.rev : k,
+        last: t,
+        local: host,
+        ready: host,
+      })
+      this.rev++
+      return
+    }
+    if (!host) {
+      if (!me) return '참가자만 조작할 수 있어.'
+      if (c.op === 'ready' && this.stage === 'lobby') {
+        me.ready = !!c.ready
+        this.rev++
+        return
+      }
+      if (this.stage !== 'live' || c.match !== this.match) return '현재 경기에서 사용할 수 없어.'
+      if (this.kind === 'song' && c.op === 'guess') return this.game.command(c, k, t)
+      if (this.kind === 'flags' && ['save', 'submit'].includes(c.Action)) return this.game.command(c, k, t)
+      return '잘못된 입력이야.'
+    }
+    if (c.op === 'back' && ['live', 'interval', 'final'].includes(this.stage)) {
+      this.stage = 'lobby'
+      this.game = null
+      this.course = []
+      this.advanceAt = 0
+      this.rev++
+      return
+    }
+    if (
+      this.stage === 'live' &&
+      this.kind === 'song' &&
+      c.match === this.match &&
+      ['skip', 'playing', 'ended'].includes(c.op)
+    ) {
+      return this.game.command(c, null, t)
+    }
+    if (this.stage !== 'lobby') return
+    if (c.op === 'remove' && !this.locked && Number.isInteger(c.i) && this.players[c.i]) {
+      this.players.splice(c.i, 1)
+      this.rev++
+      return
+    }
+    if (c.op === 'undo') {
+      const e = this.log.findLast((e) => !e.void)
+      if (e && e.id === c.id) {
+        e.void = true
+        this.rev++
+      }
+      return
+    }
+    if (!this.players.length) return '먼저 참가해 줘.'
+    if (c.op === 'score' && c.rev === this.rev) {
+      const a = c.values
+      if (
+        !Array.isArray(a) ||
+        a.length !== this.players.length ||
+        !a.every((x) => Number.isInteger(x) && Math.abs(x) <= 999)
+      )
+        return '정수로 입력해 줘.'
+      const free = this.mode === 'free'
+      if (!free && (a.length < 2 || a.some((x) => x < 1 || x > a.length)))
+        return '각 참가자의 등수를 입력해 줘.'
+      this.kind = free ? 'free' : 'manual'
+      this.locked = true
+      this.match++
+      this.record(free ? a : points(a.map((x) => -x)), t, a)
+      return
+    }
+    if (c.op === 'start' && this.mode === 'cup') {
+      if (this.players.length < 2 || this.players.some((p) => p.local || !p.ready || !present(p, t)))
+        return '폰으로 참가한 2~8명이 모두 준비해야 해.'
+      if (!['both', 'song', 'flags'].includes(c.type)) return
+      if (c.type !== 'flags' && !c.queue?.length) return '다른 주제를 골라 줘.'
+      this.course = c.type === 'both' ? ['flags'] : []
+      this.topic = c.topic
+      this.locked = true
+      this.open(c.type === 'flags' ? 'flags' : 'song', t, c.queue)
+    }
+  }
+  view(k, t) {
+    const host = k === null,
+      me = this.players.find((p) => p.key === k)
+    const s = {
+      stage: this.stage,
+      mode: this.mode,
+      end: this.end,
+      rev: this.rev,
+      locked: this.locked,
+      match: this.match,
+      kind: this.kind,
+      people: this.players.map((p, i) => ({
+        name: p.name,
+        score: total(this.log, i),
+        online: present(p, t),
+        ready: p.ready,
+        local: p.local,
+      })),
+      me: me?.name,
+      latest: this.log.findLast((e) => !e.void),
+      rounds: this.log.filter((e) => !e.void).length,
+    }
+    if (host) s.log = this.log
+    if (this.game && (host || me)) {
+      s.game = this.game.view(k, t)
+      if (this.kind === 'song') delete s.game.remote
+    }
+    return s
+  }
+}

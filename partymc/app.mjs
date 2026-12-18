@@ -1,0 +1,739 @@
+import { connect } from '../lib/party/link.js'
+import { Cup, labels } from './cup.mjs'
+import { catalog, deck, select, shelves } from '../songquiz/topics.mjs?v=3'
+import { update, stop, prepare } from './player.mjs'
+import { assistant, leader } from './mc.mjs'
+
+const $ = (id) => document.getElementById(id),
+  app = $('app')
+const esc = (x) =>
+  String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+const phone = location.hash.startsWith('#p='),
+  tv = location.hash.startsWith('#tv='),
+  host = !tv && !phone
+const warn = (m) => ($('error').textContent = m)
+const send = (o) => {
+  warn('')
+  if (link?.send(o) === false) warn('앞선 입력을 확인 중이야. 잠시 후 다시 눌러 줘.')
+}
+const button = (id, text, cls = '', attr = '') =>
+  '<button id="' + id + '" class="' + cls + '" ' + attr + '>' + text + '</button>'
+const flag = (n) =>
+  '<div class="flag" style="background-position:' +
+  ((n % 10) / 9) * 100 +
+  '% ' +
+  (Math.floor(n / 10) / 14) * 100 +
+  '%"></div>'
+const topics = [...new Set(Object.values(shelves).flat())]
+let link,
+  state,
+  last = '',
+  lastTalk = '',
+  lastSave = '',
+  channel,
+  tracks,
+  starting = false,
+  screenKey,
+  topic = topics[0],
+  type = 'both',
+  solo = false,
+  mc
+const storage = 'tio.cup.v1',
+  slot = (h) => 'display:partymc:' + h.slice(1)
+const board = (people, score = 'score') =>
+  [...people]
+    .sort((a, b) => b[score] - a[score])
+    .map((p) => '<div class="rank"><strong>' + esc(p.name) + '</strong><b>' + p[score] + '점</b></div>')
+    .join('')
+
+function save(s) {
+  if (!host || s.stage === 'setup') return
+  const hash = location.hash
+  try {
+    const value = sessionStorage.getItem(slot(hash))
+    if (!value || value === lastSave) return
+    localStorage.setItem(storage, JSON.stringify({ hash, value, end: s.end, solo }))
+    lastSave = value
+  } catch {
+    warn('이 브라우저에서는 모임 기록을 보존할 수 없어.')
+  }
+}
+function announce(text, tag, voice = true) {
+  if (tag === lastTalk) return
+  lastTalk = tag
+  $('speech').textContent = text
+  if (host && voice) mc.speak(text)
+}
+function lobby(s) {
+  if (phone) {
+    const p = s.people.find((p) => p.name === s.me)
+    if (!p)
+      return s.locked
+        ? '<h2>관전 중</h2>' + board(s.people)
+        : '<form id="join"><input required id="name" maxlength="8" placeholder="닉네임" aria-label="닉네임"><button class="go">참가</button></form>'
+    return (
+      '<h2>' +
+      esc(s.me) +
+      '</h2>' +
+      button('ready', p.ready ? '준비 완료 ✓' : '준비하기', p.ready ? 'wide' : 'go wide') +
+      '<div class="panel">' +
+      board(s.people) +
+      '</div>'
+    )
+  }
+  const roster = s.people
+    .map(
+      (p, i) =>
+        '<div class="rank"><strong>' +
+        esc(p.name) +
+        '</strong><small>' +
+        (p.local ? '현장' : !p.online ? '재연결 대기' : p.ready ? '준비 ✓' : '입장') +
+        '</small><b>' +
+        p.score +
+        '점</b>' +
+        (host && !s.locked
+          ? '<button data-remove="' + i + '" class="mini" aria-label="참가 취소">×</button>'
+          : '') +
+        '</div>',
+    )
+    .join('')
+  const qr =
+    !solo && (!s.locked || s.people.some((p) => !p.online))
+      ? '<div class="panel center"><img alt="참가 QR" id="qr" src="' +
+        esc(host ? link?.qr || '' : s.qr) +
+        '">' +
+        (host ? button('share', '초대 링크 복사', 'wide') : '') +
+        '</div>'
+      : ''
+  let controls = ''
+  if (host) {
+    if (!s.locked && solo)
+      controls +=
+        '<form id="join"><input id="name" required maxlength="8" placeholder="이름 또는 팀명"><button>추가</button></form>'
+    if (!solo && s.mode !== 'free')
+      controls +=
+        '<div class="row"><select id="type" aria-label="게임">' +
+        Object.entries({ both: '뮤직버저 → 국기특급', song: '뮤직버저만', flags: '국기특급만' })
+          .map(
+            ([k, v]) => '<option value="' + k + '" ' + (k === type ? 'selected' : '') + '>' + v + '</option>',
+          )
+          .join('') +
+        '</select><select aria-label="선곡" id="topic" ' +
+        (type === 'flags' ? 'hidden' : '') +
+        '>' +
+        topics.map((x) => '<option ' + (x === topic ? 'selected' : '') + '>' + x + '</option>').join('') +
+        '</select></div>' +
+        button('start', '파티 시작', 'wide go') +
+        '<p id="tip">재생 화면은 노트북에서만 보고 TV는 확장 화면으로 연결해 줘.</p>'
+    if (s.people.length) {
+      const free = s.mode === 'free'
+      controls +=
+        '<details ' +
+        (solo ? 'open' : '') +
+        '><summary>' +
+        (free ? '점수 더하기' : '현장 게임 등수 기록') +
+        '</summary><form id="scores" data-rev="' +
+        s.rev +
+        '"><div style="width:100%">' +
+        s.people
+          .map(
+            (p, i) =>
+              '<label class="rank"><strong>' +
+              esc(p.name) +
+              '</strong><input type="number" min="' +
+              (free ? -999 : 1) +
+              '" max="' +
+              (free ? 999 : s.people.length) +
+              '" required value="' +
+              (free ? '0' : '') +
+              '" placeholder="' +
+              (free ? '점' : '등수') +
+              '"></label>',
+          )
+          .join('') +
+        '</div><button>확인 후 반영</button></form></details>'
+    }
+    if (s.latest) controls += button('undo', '직전 기록 취소', 'mini')
+  }
+  return (
+    '<div class="' +
+    (qr ? 'cols' : '') +
+    '">' +
+    qr +
+    '<div class="panel"><small>' +
+    s.rounds +
+    ' 경기 · ' +
+    esc(new Date(s.end).toLocaleString('ko-KR')) +
+    '까지</small><h2>' +
+    (solo ? '우리 점수판' : '대기실 · ' + s.people.length + '/8') +
+    '</h2>' +
+    roster +
+    controls +
+    '</div></div>'
+  )
+}
+function recordList(s) {
+  if (!host || !s.log?.length || s.stage === 'live') return ''
+  return (
+    '<details><summary>경기별 기록</summary>' +
+    s.log
+      .slice()
+      .reverse()
+      .map(
+        (e) =>
+          '<div class="panel"><small>' +
+          new Date(e.t).toLocaleString('ko-KR') +
+          ' · ' +
+          labels[e.kind] +
+          (e.void ? ' · 취소됨' : '') +
+          '</small>' +
+          s.people
+            .map((p, i) => {
+              const v = e.raw?.[i]
+              const stat =
+                v === undefined
+                  ? ''
+                  : e.kind === 'manual'
+                    ? v + '등'
+                    : e.kind === 'flags'
+                      ? Math.floor(v / 10) + '점 · 연장 ' + (v % 10)
+                      : e.kind === 'song'
+                        ? v + '곡'
+                        : ''
+              return (
+                '<div class="rank"><strong>' +
+                esc(p.name) +
+                '</strong><small>' +
+                stat +
+                '</small><b>' +
+                (e.delta[i] > 0 ? '+' : '') +
+                e.delta[i] +
+                '점</b></div>'
+              )
+            })
+            .join('') +
+          '</div>',
+      )
+      .join('') +
+    '</details>'
+  )
+}
+function display(s) {
+  const g = s.game
+  if (s.stage === 'setup') {
+    if (!host) return '진행자가 모임을 준비하고 있어.'
+    return (
+      '<div class="hero"><small>PARTY　/　01</small><h1>' +
+      (solo ? '모임 점수판' : '얼마나 놀까?') +
+      '</h1><form id="create"><select id="period" aria-label="기간"><option value="today">오늘 자정까지</option><option value="week">이번 일요일까지</option><option value="custom">종료 시각 지정</option></select><input hidden type="datetime-local" id="until">' +
+      (solo
+        ? '<select id="mode"><option value="cup">등수로 적립</option><option value="free">자유 점수</option></select>'
+        : '') +
+      '<button class="go">시작</button></form><p>이 브라우저에 최근 모임 하나를 저장해. 중간에 껐다가 같은 기기에서 이어갈 수 있어.</p></div>'
+    )
+  }
+  if (s.stage === 'lobby') return lobby(s)
+  if (s.stage !== 'live') {
+    const waiting = s.stage === 'interval',
+      closed = s.stage === 'closed'
+    return (
+      '<div class="panel"><small>' +
+      s.rounds +
+      ' 경기　/　누적 점수</small><h2>' +
+      (waiting ? '다음은 국기특급' : closed ? '모임 종료' : '종합 순위') +
+      '</h2>' +
+      board(s.people) +
+      (waiting
+        ? '<p>' +
+          (s.people.every((p) => p.online) ? '곧 자동으로 시작해.' : '참가자 재연결을 기다리고 있어.') +
+          '</p>'
+        : '') +
+      '</div>' +
+      (host && !closed ? button('back', '대기실로', 'wide') : '')
+    )
+  }
+  if (phone && !s.me) return '<h2>관전 중</h2>' + board(s.people)
+  if (s.kind === 'song') {
+    const result = g.phase === 'result'
+    return (
+      '<div class="panel"><small>뮤직버저　' +
+      Math.min(g.goal, g.done + Number(!result)) +
+      ' / ' +
+      g.goal +
+      '　·　' +
+      esc(g.topic) +
+      '</small>' +
+      (result
+        ? '<h2>' +
+          esc(g.choices[g.answer]) +
+          '</h2><p>' +
+          esc(g.artist) +
+          ' · ' +
+          esc(g.winner || '정답자 없음') +
+          '</p>'
+        : g.phase === 'play'
+          ? '<h2>' + g.seconds + '초</h2>'
+          : g.phase === 'count'
+            ? '<h2>' + g.seconds + '</h2>'
+            : g.phase === 'skip'
+              ? '이 곡은 건너뛸게.'
+              : '재생 준비 중…') +
+      (phone && g.phase === 'play'
+        ? '<div class="choices">' +
+          g.choices
+            .map(
+              (name, i) =>
+                '<button data-pick="' +
+                i +
+                '" class="' +
+                (g.pick === i ? 'picked' : '') +
+                '" ' +
+                (g.pick != null ? 'disabled' : '') +
+                '>' +
+                esc(name) +
+                '</button>',
+            )
+            .join('') +
+          '</div>'
+        : board(g.people)) +
+      '</div>' +
+      (host && g.vid ? button('skip', '재생 문제 · 곡 제외', 'mini') : '')
+    )
+  }
+  const phase = g.Phase,
+    me = g.People.find((p) => p.ID === g.Me),
+    review = phase === 'review'
+  const head = '<small>국기특급　' + (g.Round === 4 ? '연장전' : g.Round + ' / 3') + '</small>'
+  if (phase === 'watch' || phase === 'count') {
+    const n = (g.Round === 4 ? 10 : 30) - Math.ceil(g.Left / 1000)
+    if (phase === 'count' || phone)
+      return (
+        head + '<div class="big">' + (phase === 'count' ? Math.ceil(g.Left / 1000) : 'TV를 봐 줘') + '</div>'
+      )
+    return (
+      head +
+      '<div class="solo">' +
+      flag(g.Seen[n % 10]) +
+      '</div><div class="center">' +
+      (n + 1) +
+      ' / ' +
+      (g.Round === 4 ? 10 : 30) +
+      '</div>'
+    )
+  }
+  return (
+    head +
+    '<h2>' +
+    (review
+      ? '정답 공개'
+      : Math.ceil(g.Left / 1000) +
+        '초　' +
+        (phone
+          ? me.Done
+            ? '제출 완료'
+            : me.Active
+              ? g.Picks.length + '/5'
+              : '연장전 관전'
+          : g.People.filter((p) => p.Done).length + '명 제출')) +
+    '</h2><div class="flags">' +
+    g.Board.map((n, i) => {
+      const hit = review ? g.Answer.includes(n) : g.Picks?.includes(i),
+        wrong = review && !hit && g.Picks?.includes(i)
+      return (
+        '<button data-flag="' +
+        i +
+        '" aria-label="' +
+        (i + 1) +
+        '번" ' +
+        (!phone || review || me?.Done || !me?.Active ? 'disabled' : '') +
+        ' class="' +
+        (hit ? 'picked' : wrong ? 'wrong' : '') +
+        '">' +
+        flag(n) +
+        '</button>'
+      )
+    }).join('') +
+    '</div>' +
+    (phone && me.Active && !me.Done
+      ? button('submit', '제출하기', 'wide go', g.Picks.length !== 5 ? 'disabled' : '')
+      : '') +
+    (review
+      ? '<p>' +
+        g.People.map((p) => esc(p.Name) + ' ' + p.Score + (g.Round === 4 ? ' +' + p.Bonus : '')).join('　') +
+        '</p>'
+      : '')
+  )
+}
+function talk(s) {
+  const g = s.game,
+    key = s.match + ':' + s.stage
+  let text = '',
+    tag = key,
+    voice = true
+  if (s.stage === 'setup') text = '티오가 진행할게. 먼저 모임 기간을 정해 줘.'
+  if (s.stage === 'lobby') text = solo ? '현장 경기 결과를 기록해 줘.' : 'QR을 찍고 폰에서 준비를 눌러 줘.'
+  if (s.stage === 'interval') text = '이번 경기는 끝! 다음은 국기특급. TV에 나오는 국기 열 개를 기억해 줘.'
+  if (['final', 'closed'].includes(s.stage)) {
+    const high = Math.max(...s.people.map((p) => p.score))
+    text = s.rounds
+      ? '종합 ' +
+        s.people
+          .filter((p) => p.score === high)
+          .map((p) => p.name)
+          .join(', ') +
+        ', ' +
+        high +
+        '점으로 1위!'
+      : '정산한 경기가 없어.'
+  }
+  if (s.stage === 'live' && g && s.kind === 'song') {
+    tag += ':' + g.id + g.phase
+    if (g.phase === 'count') text = '폰에서 노래 제목을 먼저 맞혀 줘!'
+    if (g.phase === 'result')
+      text =
+        (g.winner ? g.winner + ' 정답! ' : '정답은 ') +
+        g.choices[g.answer] +
+        '. ' +
+        (g.over ? '최종 점수를 볼게.' : g.done % 2 === 0 ? leader(g.people) : '다음 곡 갈게.')
+    if (g.phase === 'skip') text = '재생할 수 없는 곡이야.'
+    if (g.vid) {
+      text = '음악을 듣고 폰에서 골라 줘.'
+      voice = false
+    }
+  } else if (s.stage === 'live' && g) {
+    tag += ':' + g.Round + g.Phase
+    text = {
+      count: g.Round === 4 ? '공동 선두만 연장전!' : '국기 열 개를 기억해 줘.',
+      watch: '화면에 집중!',
+      pick: '봤던 국기 다섯 개를 골라 줘.',
+      review: g.People.filter((p) => p.Active)
+        .map((p) => p.Name + ' ' + p.Hits + '개')
+        .join(', '),
+    }[g.Phase]
+    voice = g.Phase !== 'watch'
+  }
+  if (text) announce(text, tag, voice)
+}
+function receive(s) {
+  if (s.Error) {
+    warn(s.Error)
+    return
+  }
+  state = s
+  if (host) {
+    save(s)
+    update(s, send, warn)
+    mc.quiet(!!s.game?.vid)
+  }
+  const key = JSON.stringify([
+    s.rev,
+    s.stage,
+    s.match,
+    s.people,
+    s.game?.rev,
+    s.game?.phase,
+    s.game?.seconds,
+    s.game?.Phase,
+    s.game?.Round,
+    Math.ceil(s.game?.Left / 1000) || 0,
+    s.game?.Seq,
+    s.game?.People,
+    s.me,
+    !!link,
+  ])
+  if (key === last) return
+  last = key
+  if (host && channel) {
+    const clean = structuredClone(s)
+    delete clean.log
+    if (clean.game?.Seen) {
+      const n = (clean.game.Round === 4 ? 10 : 30) - Math.ceil(clean.game.Left / 1000)
+      clean.game.Seen = clean.game.Phase === 'watch' ? { [n % 10]: clean.game.Seen[n % 10] } : {}
+    }
+    if (clean.game) {
+      delete clean.game.vid
+      delete clean.game.choices
+      if (clean.game.phase === 'result')
+        clean.game.choices = { [clean.game.answer]: s.game.choices[clean.game.answer] }
+    }
+    channel.postMessage({ ...clean, qr: link?.qr })
+  }
+  talk(s)
+  const before = $('name')?.value
+  const focus = document.activeElement?.id
+  const open = app.querySelector('details[open]')?.querySelector('summary')?.textContent
+  app.innerHTML =
+    display(s) + recordList(s) + (host && s.stage === 'live' ? button('back', '경기 중단', 'mini') : '')
+  if (before && $('name') && !solo) $('name').value = before
+  if (focus === 'name' && $('name')) $('name').focus()
+  if (open)
+    for (const d of app.querySelectorAll('details'))
+      if (d.querySelector('summary')?.textContent === open) d.open = true
+  $('chat').hidden = tv || s.stage === 'setup'
+  $('guide').hidden = $('chat').hidden
+}
+function setup() {
+  $('role').textContent = tv ? 'TIO / TV' : phone ? 'TIO / PLAYER' : 'TIO / MC'
+  if (tv) {
+    document.body.className = 'tv'
+    channel = new BroadcastChannel(location.hash.slice(4))
+    channel.onmessage = (e) => receive(e.data)
+    channel.postMessage('hello')
+    return
+  }
+  mc = assistant({
+    host,
+    query,
+    receiveText: (msg) => {
+      $('speech').textContent = msg
+    },
+    warn,
+  })
+  if (phone || location.hash.startsWith('#h=')) {
+    connectRoom()
+    return
+  }
+  $('speech').textContent = '안녕, 오늘 진행은 티오가 맡을게.'
+  let recent
+  try {
+    recent = JSON.parse(localStorage.getItem(storage))
+  } catch {}
+  app.innerHTML =
+    '<div class="hero"><small>TV PARTY　 /　 02 — 08</small><h1>한 번 모이면,<br>끝까지 한 방.</h1><p>음악을 듣고, 국기를 기억하고.<br>티오가 진행하고 점수를 모아 줄게.</p>' +
+    button('new', 'QR 파티 만들기', 'go wide') +
+    button('offline', '점수판만 열기', 'wide') +
+    (recent
+      ? button('resume', recent.end > Date.now() ? '지난 모임 이어가기' : '마지막 기록 보기', 'wide')
+      : '') +
+    '</div>'
+  if (recent)
+    $('resume').onclick = () => {
+      mc.enable()
+      history.replaceState(null, '', recent.hash)
+      sessionStorage.setItem(slot(recent.hash), recent.value)
+      solo = recent.solo
+      connectRoom()
+    }
+  const create = (local) => {
+    if (recent && !confirm('새 모임의 첫 저장 시 기존 이어하기가 교체돼. 계속할까?')) return
+    solo = local
+    mc.enable()
+    connectRoom()
+  }
+  $('new').onclick = () => create(false)
+  $('offline').onclick = () => create(true)
+}
+async function connectRoom() {
+  if (host) {
+    if (!location.hash) history.replaceState(null, '', '#h=' + crypto.randomUUID())
+    const key = location.hash
+    try {
+      const r = JSON.parse(localStorage.getItem(storage))
+      if (r?.hash === key) {
+        solo = r.solo
+        sessionStorage.setItem(slot(key), r.value)
+      }
+    } catch {}
+    if (
+      navigator.locks &&
+      !(await new Promise((resolve) => {
+        navigator.locks.request('tio:' + key, { ifAvailable: true }, (lock) => {
+          resolve(!!lock)
+          if (lock) return new Promise((done) => addEventListener('pagehide', done, { once: true }))
+        })
+      }))
+    ) {
+      app.textContent = '이미 열려 있는 진행 창으로 돌아가 줘.'
+      return
+    }
+    $('buttons').hidden = false
+    screenKey = sessionStorage.getItem('screen:' + key) || crypto.randomUUID()
+    sessionStorage.setItem('screen:' + key, screenKey)
+    channel = new BroadcastChannel(screenKey)
+    channel.onmessage = (e) => {
+      if (e.data === 'hello' && state) {
+        last = ''
+        receive(state)
+      }
+    }
+    $('screen').onclick = () => window.open('./#tv=' + screenKey, '_blank', 'noopener')
+    if (solo) {
+      let room = Object.assign(new Cup(), JSON.parse(sessionStorage.getItem(slot(key)) || '{}').room)
+      function sync() {
+        const t = Date.now()
+        room.tick(t)
+        if (room.rev !== state?.rev) {
+          try {
+            sessionStorage.setItem(slot(key), JSON.stringify({ room }))
+          } catch {
+            warn('저장 공간 부족')
+          }
+          receive(room.view(null, t))
+        }
+      }
+      link = {
+        send(c) {
+          const error = room.command(c, null, Date.now())
+          sync()
+          if (error) warn(error)
+        },
+      }
+      sync()
+      setInterval(sync, 1000)
+      return
+    }
+  }
+  link = await connect('partymc', Cup, receive, (m) => ($('status').textContent = m))
+  if (host) sessionStorage.setItem('screen:' + location.hash, screenKey)
+}
+async function start(course, subject) {
+  if (starting || state?.stage !== 'lobby' || solo) return
+  starting = true
+  try {
+    let queue = []
+    if (course !== 'flags') {
+      warn('선곡 중…')
+      if (!tracks) tracks = catalog(await (await fetch('../voicematch/catalog.json')).json())
+      queue = deck(select(tracks, subject))
+      if (!queue.length) return warn('이 주제의 곡이 부족해. 다른 주제를 골라 줘.')
+      await prepare()
+    }
+    if (state.stage === 'lobby') send({ op: 'start', queue, topic: subject, type: course })
+  } catch {
+    warn('곡 목록이나 YouTube에 연결할 수 없어. 국기특급만 선택할 수도 있어.')
+  } finally {
+    starting = false
+  }
+}
+async function query(action, text) {
+  const s = state
+  if (!s) return
+  const g = s.game
+  if (action === 'scores') {
+    if (s.stage === 'live' && g?.Round === 4)
+      return (
+        '연장전. ' +
+        [...g.People]
+          .sort((a, b) => b.Score - a.Score || b.Bonus - a.Bonus)
+          .map((p) => p.Name + ' ' + p.Score + '점' + (p.Active ? ' 연장 ' + p.Bonus + '개' : ''))
+          .join(', ')
+      )
+    const a =
+      s.stage === 'live' && g
+        ? g.people || g.People.map((p) => ({ name: p.Name, score: p.Score + p.Bonus }))
+        : s.people
+    return a.length
+      ? leader(a) +
+          ' ' +
+          [...a]
+            .sort((a, b) => b.score - a.score)
+            .map((p) => p.name + ' ' + p.score + '점')
+            .join(', ')
+      : '아직 참가자가 없어.'
+  }
+  if (action === 'total')
+    return (
+      [...s.people]
+        .sort((a, b) => b.score - a.score)
+        .map((p) => p.name + ' ' + p.score + '점')
+        .join(', ') || '기록이 없어.'
+    )
+  if (action === 'rules')
+    return s.stage !== 'live'
+      ? s.mode === 'free'
+        ? '기록할 점수를 입력하고 확인해 줘.'
+        : '4명이면 1등부터 3, 2, 1, 0점. 동점은 해당 순위 점수를 나눠 가져.'
+      : s.kind === 'song'
+        ? '30초 안에 노래 제목을 제일 먼저 맞히면 1점. 기회는 한 번이야.'
+        : 'TV에서 본 국기 다섯 개를 폰에서 고르고 제출해 줘. 하나당 1점이야.'
+  if (action === 'report')
+    return s.stage === 'live' && g
+      ? s.kind === 'song'
+        ? '뮤직버저 ' + g.goal + '곡 중 ' + g.done + '곡 완료.'
+        : '국기특급 ' + g.Round + '라운드.'
+      : '지금까지 ' + s.rounds + '경기를 마쳤어.'
+  if (['song', 'flags', 'next'].includes(action)) {
+    if (!host || solo) return '게임 시작은 진행 노트북에서 가능해.'
+    if (s.stage !== 'lobby') return '지금 판을 끝내고 대기실에서 시작해 줘.'
+    const key = topics
+      .slice()
+      .sort((a, b) => b.length - a.length)
+      .find((v) => text.replaceAll(' ', '').includes(v.replaceAll(' ', '')))
+    if (action === 'song' || key) type = 'both'
+    if (action === 'flags') type = 'flags'
+    topic = key || topic
+    if ($('type')) {
+      $('type').value = type
+      $('topic').value = topic
+      $('topic').hidden = $('tip').hidden = type === 'flags'
+    }
+    await start(type, topic)
+    return
+  }
+  return '“현재 순위”, “종합 점수”, “규칙”이나 “진행 상황”을 물어봐.'
+}
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'period') $('until').hidden = e.target.value !== 'custom'
+  if (e.target.id === 'topic') topic = e.target.value
+  if (e.target.id === 'type') {
+    type = e.target.value
+    $('topic').hidden = type === 'flags'
+    $('tip').hidden = type === 'flags'
+  }
+})
+document.addEventListener('submit', (e) => {
+  e.preventDefault()
+  if (e.target.id === 'chat') {
+    mc.ask($('question').value)
+    $('question').value = ''
+    return
+  }
+  if (e.target.id === 'create') {
+    const d = new Date()
+    d.setHours(24, 0, 0, 0)
+    if ($('period').value === 'week') d.setDate(d.getDate() + ((7 - new Date().getDay()) % 7))
+    const end = $('period').value === 'custom' ? Date.parse($('until').value) : +d
+    send({ op: 'create', end, mode: $('mode')?.value })
+  }
+  if (e.target.id === 'join') send({ op: 'join', name: $('name').value })
+  if (e.target.id === 'scores') {
+    const values = [...e.target.querySelectorAll('input')].map((i) => +i.value)
+    if (
+      confirm(
+        state.people
+          .map((p, i) => p.name + ' ' + values[i] + (state.mode === 'free' ? '점' : '등'))
+          .join(', ') + ' 반영할까?',
+      )
+    )
+      send({ op: 'score', rev: +e.target.dataset.rev, values })
+  }
+})
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b || !state || tv) return
+  const g = state.game,
+    match = state.match
+  if (b.id === 'ready') send({ op: 'ready', ready: !state.people.find((p) => p.name === state.me).ready })
+  if (b.id === 'start') start(type, topic)
+  if (b.id === 'back' && (state.stage !== 'live' || confirm('진행 중인 경기만 취소할까?')))
+    send({ op: 'back' })
+  if (b.id === 'skip' && confirm('이 곡을 점수에서 제외할까?')) send({ op: 'skip', id: g.id, match })
+  if (b.id === 'undo' && confirm('마지막 점수 반영을 취소할까?')) send({ op: 'undo', id: state.latest.id })
+  if (b.dataset.remove != null) send({ op: 'remove', i: +b.dataset.remove })
+  if (b.dataset.pick != null) send({ op: 'guess', pick: +b.dataset.pick, id: g.id, match })
+  if (b.dataset.flag != null || b.id === 'submit') {
+    const i = +b.dataset.flag,
+      a = g.Picks
+    const Picks = b.id === 'submit' ? a : a.includes(i) ? a.filter((n) => n !== i) : [...a, i]
+    if (Picks.length <= 5)
+      send({ Action: b.id === 'submit' ? 'submit' : 'save', Round: g.Round, Seq: g.Seq + 1, Picks, match })
+  }
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && host && state?.game?.vid) send({ op: 'skip', id: state.game.id, match: state.match })
+})
+addEventListener('pagehide', () => {
+  stop()
+  mc?.close()
+})
+setup()

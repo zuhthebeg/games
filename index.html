@@ -552,6 +552,13 @@
             const partyInfo=document.getElementById('partyInfo');
             partyInfo.hidden=!party;
             partyInfo.textContent=tt('partyInfo');
+            if(party){
+                const mc=document.createElement('a');
+                mc.href='/partymc/';
+                mc.style.cssText='display:inline-block;background:#88f3cf;color:#10283a;padding:10px 16px;border-radius:20px;font-weight:800;text-decoration:none;margin:6px';
+                mc.textContent=LANG==='ko'?'🎙 티오와 파티 시작 · 점수판':LANG==='en'?'🎙 Party MC · Scores (한국어)':'🎙 派對主持 · 計分板 (한국어)';
+                partyInfo.prepend(mc);
+            }
             const info = document.getElementById('hotInfo');
             const hotTab = currentFilter==='hot';
             const now = Date.now();
