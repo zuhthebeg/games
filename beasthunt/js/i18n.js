@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_caiman:'뇌전악어',m_vc:'뇌전악어',qs_q41:'늪아귀꽃 사이에 돛 하나가 솟았다. 빗물을 타고 번개가 갈라진다. 붉은 물길 사이에서 기다리다 턱 앞의 번개가 사라지면 파고들어라. 꼬리돛을 깨면 등 뒤가 안전하다.',
+ a_fork:'갈래 번개',a_caiman_fang:'악어턱',a_caiman_slam:'수렁 내리찍기',a_caiman_crawl:'급류 돌진',
+ part_head_caiman:'쌍뿔',part_arms_caiman:'전극 발톱',part_tail_caiman:'꼬리돛',part_legs_caiman:'뒷발',
+ brk_head_caiman:'정면 먼 물길 차단',brk_arms_caiman:'양옆 방전 차단',brk_tail_caiman:'후방 방전 차단',
+ n_vc_hide:'뇌전악어 가죽',n_vc_fang:'뇌전악어 이빨',n_vc_horn:'쌍뿔 조각',n_vc_blade:'전극 발톱',n_vc_tail:'꼬리돛',n_vc_gem:'늪의 섬광',tro_stormfin:'뇌광 지느러미관'
+});
+Object.assign(D.en,{
+ mon_caiman:'Volt Caiman',m_vc:'Volt Caiman',qs_q41:'A sail rises among the Mire Lotuses. Lightning forks along the rain channels. Stand between red branches, then rush in when the spark in front of its jaws fades. Break the tail sail to make the rear safe.',
+ a_fork:'Forked lightning',a_caiman_fang:'Jaw snap',a_caiman_slam:'Mire slam',a_caiman_crawl:'Torrent rush',
+ part_head_caiman:'Twin horns',part_arms_caiman:'Arc claws',part_tail_caiman:'Tail sail',part_legs_caiman:'Hind feet',
+ brk_head_caiman:'Far centre channel cut',brk_arms_caiman:'Side channels cut',brk_tail_caiman:'Rear channels cut',
+ n_vc_hide:'Caiman hide',n_vc_fang:'Caiman tooth',n_vc_horn:'Twin horn shard',n_vc_blade:'Arc claw',n_vc_tail:'Tail sail',n_vc_gem:'Marsh flash',tro_stormfin:'Stormfin crown'
+});
+Object.assign(D['zh-TW'],{
+ mon_caiman:'雷帆鱷',m_vc:'雷帆鱷',qs_q41:'沼澤花叢間升起一面背帆，雷電沿著雨水分流。站在紅色水道之間，等巨顎前的閃電消失後再衝上前。擊破尾帆就能在背後安全反擊。',
+ a_fork:'岔流閃電',a_caiman_fang:'巨顎咬擊',a_caiman_slam:'泥沼重擊',a_caiman_crawl:'激流突進',
+ part_head_caiman:'雙角',part_arms_caiman:'電極爪',part_tail_caiman:'尾帆',part_legs_caiman:'後足',
+ brk_head_caiman:'阻斷正前方遠處水道',brk_arms_caiman:'阻斷兩側放電',brk_tail_caiman:'阻斷後方放電',
+ n_vc_hide:'雷帆鱷皮',n_vc_fang:'雷帆鱷牙',n_vc_horn:'雙角碎片',n_vc_blade:'電極爪',n_vc_tail:'尾帆',n_vc_gem:'澤中閃光',tro_stormfin:'雷光鰭冠'
+});
+Object.assign(D.ko,{
  mon_sickle:'설겸룡',m_sd:'설겸룡',qs_q39:'서리상아가 건너던 얼음 호수에 설겸룡이 사냥터를 폈다. 붉은 칸이 터지면 그 자리로 옮겨 두 번째 낫을 피하라. 고개를 숙일 때 얼음낫을 깨면 두 번째 타격이 멎는다.',
  a_floe:'갈라지는 빙판',a_sickle_fang:'갈고리 물기',a_sickle_slam:'쌍낫 찍기',a_sickle_crawl:'눈보라 질주',
  part_head_sickle:'불꽃볏',part_arms_sickle:'얼음낫',part_tail_sickle:'서리깃',part_legs_sickle:'뒷발',

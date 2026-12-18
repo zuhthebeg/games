@@ -1,52 +1,52 @@
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261219bh136';
-import { ComboHUD } from './combo-hud.js?v=20261219bh136';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261219bh137';
+import { ComboHUD } from './combo-hud.js?v=20261219bh137';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261219bh136';
+import {buildMonsterActor} from './monster-actor.js?v=20261219bh137';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261219bh136';
+import { VERSION } from './net/protocol.js?v=20261219bh137';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, elemThreshold, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD, FORGE_ARC } from './sim.js?v=20261219bh136';
+import { Sim, R_ARENA, BLIZZARD, FORGE_ARC } from './sim.js?v=20261219bh137';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261219bh136';
-import { hammerSwingAt } from './hammer-timing.js?v=20261219bh136';
-import { lanceTipPair } from './lance-motion.js?v=20261219bh136';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261219bh137';
+import { hammerSwingAt } from './hammer-timing.js?v=20261219bh137';
+import { lanceTipPair } from './lance-motion.js?v=20261219bh137';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261219bh136';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261219bh136';
+import { GSSoundView } from './gs-sound.js?v=20261219bh137';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261219bh137';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261219bh136';
-import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261219bh136';
-import { redTop } from './recover.js?v=20261219bh136';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261219bh137';
+import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261219bh137';
+import { redTop } from './recover.js?v=20261219bh137';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261219bh136';
-import { pickWeather, applyWeather } from './weather.js?v=20261219bh136';
-import { wornDye } from './dye.js?v=20261219bh136';
-import { wornTrophy } from './trophy.js?v=20261219bh136';
-import { PetSoundView } from './pet-sound.js?v=20261219bh136';
-import { PetView } from './pet-view.js?v=20261219bh136';
-import { PillarView } from './pillar-view.js?v=20261219bh136';
-import { pillarSpots } from './pillars.js?v=20261219bh136';
-import { GatherView } from './gather-view.js?v=20261219bh136';
-import { gatherSpots, gatherWait } from './gather.js?v=20261219bh136';
-import { VentView } from './vent-view.js?v=20261219bh136';
-import { BoulderView } from './boulder-view.js?v=20261219bh136';
-import { CoatView } from './coat-view.js?v=20261219bh136';
-import { FinishView } from './finish-view.js?v=20261219bh136';
-import { finishPart } from './finish.js?v=20261219bh136';
-import { TrapView } from './trap-view.js?v=20261219bh136';
-import { FlashView } from './flash-view.js?v=20261219bh136';
-import { BOULDER, boulderSpot, boulderPos, boulderReady } from './boulder.js?v=20261219bh136';
-import { ventSpots, ventRest } from './vents.js?v=20261219bh136';
-import { mudSpots, mudUnder } from './mud.js?v=20261219bh136';
-import { podSpots, podRest } from './pod.js?v=20261219bh136';
-import { PodView } from './pod-view.js?v=20261219bh136';
-import { DIVE, diveView, diveLift } from './dive.js?v=20261219bh136';
-import { MudView } from './mud-view.js?v=20261219bh136';
-import { MiniMap, mapMarks } from './minimap.js?v=20261219bh136';
+import { ElemFx } from './elem-fx.js?v=20261219bh137';
+import { pickWeather, applyWeather } from './weather.js?v=20261219bh137';
+import { wornDye } from './dye.js?v=20261219bh137';
+import { wornTrophy } from './trophy.js?v=20261219bh137';
+import { PetSoundView } from './pet-sound.js?v=20261219bh137';
+import { PetView } from './pet-view.js?v=20261219bh137';
+import { PillarView } from './pillar-view.js?v=20261219bh137';
+import { pillarSpots } from './pillars.js?v=20261219bh137';
+import { GatherView } from './gather-view.js?v=20261219bh137';
+import { gatherSpots, gatherWait } from './gather.js?v=20261219bh137';
+import { VentView } from './vent-view.js?v=20261219bh137';
+import { BoulderView } from './boulder-view.js?v=20261219bh137';
+import { CoatView } from './coat-view.js?v=20261219bh137';
+import { FinishView } from './finish-view.js?v=20261219bh137';
+import { finishPart } from './finish.js?v=20261219bh137';
+import { TrapView } from './trap-view.js?v=20261219bh137';
+import { FlashView } from './flash-view.js?v=20261219bh137';
+import { BOULDER, boulderSpot, boulderPos, boulderReady } from './boulder.js?v=20261219bh137';
+import { ventSpots, ventRest } from './vents.js?v=20261219bh137';
+import { mudSpots, mudUnder } from './mud.js?v=20261219bh137';
+import { podSpots, podRest } from './pod.js?v=20261219bh137';
+import { PodView } from './pod-view.js?v=20261219bh137';
+import { DIVE, diveView, diveLift } from './dive.js?v=20261219bh137';
+import { MudView } from './mud-view.js?v=20261219bh137';
+import { MiniMap, mapMarks } from './minimap.js?v=20261219bh137';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -192,6 +192,24 @@ export class Hunt {
     const zm = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
     const disc = flat(new THREE.CircleGeometry(1, 40)), ring = flat(new THREE.RingGeometry(.86, 1, 64)), edge = flat(new THREE.RingGeometry(.93, 1, 48));
     this.zonePool = [];
+    if (this.sim.q.mon === 'caiman') {
+      // Twelve channels at most. A pair of batched strips: rounded ground
+      // footprints and a zigzag filament that lifts as each branch fires.
+      this.channels=[0,1].map(j=>{
+        const geo=new THREE.BufferGeometry(),idx=[];
+        for(let i=0;i<12;i++)for(let k=0;k<14;k++){
+          const a=i*30+2*k;
+          idx.push(a,a+1,a+2,a+2,a+1,a+3);
+        }
+        geo.setIndex(idx);
+        for(const key of ['position','color'])geo.setAttribute(key,new THREE.BufferAttribute(new Float32Array(360*3),3));
+        const mat=zm();mat.vertexColors=true;mat.opacity=j?.98:.54;
+        const o=new THREE.Mesh(geo,mat);
+        o.visible=false;o.frustumCulled=false;o.renderOrder=3+j;sc.add(o);return o;
+      });
+      this.voltTint=new THREE.Color();
+      this.voltKinks=[0,.11,-.09,.17,-.23,.31,-.41,.13,-.21,.25,-.28,.14,-.15,.1,0];
+    }
     if (this.sim.q.mon === 'sickle') {
       // Six cells per beat. Batch the fill, bevel and shattered seam.
       const rim=flat(new THREE.RingGeometry(.657,.7071,4,1,PI/4));
@@ -779,7 +797,7 @@ export class Hunt {
       for (const piece of pieces) {
         // Long petals and tusks would stick through the soil with the
         // default pebble bounce. Wilt them over their first descent.
-        if(['lotus','walrus','chord','sickle'].includes(this.sim?.q?.mon))piece.userData.wilt=new THREE.Box3().setFromObject(piece,true).getSize(new THREE.Vector3()).length()*.5;
+        if(['lotus','walrus','chord','sickle','caiman'].includes(this.sim?.q?.mon))piece.userData.wilt=new THREE.Box3().setFromObject(piece,true).getSize(new THREE.Vector3()).length()*.5;
         this.scene.add(piece); const a = Math.random() * TAU, s = 2 + Math.random() * 2.5;
         (this.debris ||= []).push({ m: piece, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 4 + Math.random() * 3, rx: (Math.random() - .5) * 14, rz: (Math.random() - .5) * 14, rest: false });
         this.burst(fx || (crystal ? 'ice' : part === 'head' ? 'dust' : 'spark'), piece.position.x, piece.position.y, piece.position.z, 10, 5, .5);
@@ -930,6 +948,32 @@ export class Hunt {
   syncZones() {
     if (!this.zonePool) return;
     const m = this.m, Z = m.zones || [], now = performance.now() / 1000;
+    if(this.channels){
+      const f=this.sim.liveChannels();
+      this.channels.forEach((o,j)=>{
+        o.visible=!!f;
+        if(!f)return;
+        const geo=o.geometry,{position,color}=geo.attributes;
+        geo.setDrawRange(0,f.lines.length*84);
+        f.lines.forEach(({x,z,ex,ez,hot,charge},i)=>{
+          const dx=ex-x,dz=ez-z,len=Math.hypot(dx,dz),u=dx/len,v=dz/len;
+          for(let k=0;k<=14;k++){
+            const t=k/14,a=(k<4?k-4:k>10?k-10:0)*PI/8;
+            const along=j?t*len:Math.min(1,Math.max(0,(k-4)/6))*len+f.r*Math.sin(a);
+            const kink=j?this.voltKinks[k]*f.r:0;
+            const width=j?(hot?.119:.045+.05*charge):Math.cos(a)*f.r;
+            const y=j?.138+(hot?.62:.063)*Math.abs(kink):.093;
+            const c=this.voltTint.setHex(j?(hot?0xffffb4:t<=charge?0xffde4d:0xff7b3a):hot?0x7b23ff:charge>.78?0xff3011:0xba1426);
+            for(let n=0;n<2;n++){
+              const off=kink+(n?width:-width),id=i*30+k*2+n;
+              position.setXYZ(id,x+along*u+off*v,y,z+along*v-off*u);
+              color.setXYZ(id,c.r,c.g,c.b);
+            }
+          }
+        });
+        position.needsUpdate=color.needsUpdate=true;
+      });
+    }
     if(this.floes){
       const f=this.sim.drakeIce();
       const spikes=this.iceSpikes;
@@ -1404,7 +1448,7 @@ export class Hunt {
     const ray=this.sim?.q?.mon==='ray';
     let dist = this.cd;
     // Keep both lamps in view on portrait screens without moving the aim point.
-    const wideArms=['chord','sickle'].includes(this.sim?.q?.mon);
+    const wideArms=['chord','sickle','caiman'].includes(this.sim?.q?.mon);
     if(wideArms)dist=Math.max(dist,Math.min(19,7.26/this.cam.aspect)*this.def.scale);
     if(ray)dist=Math.max(dist,Math.min(17,8/this.cam.aspect)*this.def.scale/1.15);
     if(reef){
@@ -1430,7 +1474,7 @@ export class Hunt {
     this.aimLast = c.n;
     mk.position.set(c.x, y, c.z); mk.quaternion.copy(this.cam.quaternion);
     // Same size on screen near or far, so it never hides the part it marks.
-    const cd = this.cam.position.distanceTo?.(mk.position) ?? 10; mk.scale.setScalar(clamp(cd * .042, .3, 1.3) * k * (1 + Math.sin(this.clock * 6) * .05));
+    const cd = this.cam.position.distanceTo?.(mk.position) ?? 10; mk.scale.setScalar(clamp(cd * (this.sim.q.mon==='caiman'?.024:.042), .3, 1.3) * k * (1 + Math.sin(this.clock * 6) * .05));
   }
   // Minimap: none in practice; hidden when switched off in settings or once the hunt is over.
   updMap(dt) {
