@@ -13,8 +13,9 @@ const tipFor = (k) =>
         : '각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.'
 import { catalog, deck, select, shelves } from '../songquiz/topics.mjs?v=3'
 import { update, stop, prepare } from './player.mjs'
-import { assistant, leader } from './mc.mjs?v=cards1'
+import { assistant, leader } from './mc.mjs?v=voice1'
 
+import { dealerLine } from './dealer.mjs?v=voice1'
 const $ = (id) => document.getElementById(id),
   app = $('app')
 const esc = (x) =>
@@ -69,11 +70,11 @@ function save(s) {
     warn('이 브라우저에서는 모임 기록을 보존할 수 없어.')
   }
 }
-function announce(text, tag, voice = true) {
+function announce(text, tag, voice = true, line) {
   if (tag === lastTalk) return
   lastTalk = tag
   $('speech').textContent = text
-  if (host && voice) mc.speak(text)
+  if (host && voice) mc.speak(text, line, true)
 }
 function lobby(s) {
   if (phone) {
@@ -447,7 +448,8 @@ function talk(s) {
     }[g.Phase]
     voice = g.Phase !== 'watch'
   }
-  if (text) announce(text, tag, voice)
+  const line = s.stage === 'live' && s.kind === 'blackjack' && g ? dealerLine(g) : null
+  if (text) announce(text, tag, voice || !!line, line)
 }
 function receive(s) {
   if (s.Error) {
@@ -494,6 +496,7 @@ function receive(s) {
     }
     channel.postMessage({ ...clean, qr: link?.qr })
   }
+  if (host) mc.table(s.stage === 'live' && s.kind === 'blackjack' ? s.game : null)
   talk(s)
   const before = $('name')?.value
   const focus = document.activeElement?.id

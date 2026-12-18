@@ -13,6 +13,10 @@
     <header>
       <a href="/">COCY <span>/ PARTY</span></a>
       <nav id="buttons" hidden>
+        <select id="dealer" aria-label="블랙잭 딜러 목소리">
+          <option value="female">딜러 · 여성</option>
+          <option value="male">딜러 · 남성</option>
+        </select>
         <button id="screen">TV 창 열기</button><button id="voice">소리 켜기</button
         ><button id="mic">마이크 켜기</button>
       </nav>
@@ -21,7 +25,7 @@
       <aside>
         <div class="face"><i></i><i></i></div>
         <div>
-          <small id="role">TIO　/　파티 MC</small>
+          <small id="role">TIO　/　파티 MC</small> <small id="ear" role="status"></small>
           <div id="speech" aria-live="polite">파티룸 준비 중…</div>
         </div>
       </aside>
@@ -40,15 +44,22 @@
       </form>
       <details id="guide" hidden>
         <summary>티오에게 이렇게 말해 봐</summary>
+        <label id="narratorLabel" hidden
+          >MC 목소리
+          <select id="narrator"></select
+        ></label>
         <p>“티오야, 지금 누가 이겨?” · “티오야, 규칙 알려줘”</p>
-        <p>노트북에서: “MC, 블랙잭 시작해” · “MC님, 포커 하자”</p>
         <p>
-          음악과 안내 음성이 나올 땐 마이크가 쉬어요. 채팅은 언제든 가능해요. 폰에서는 내 화면에만 답이
-          보여요.
+          노트북에서 “MC” 또는 “티오”를 부르고 응답음 뒤 7초 안에 질문해 봐. “MC, 블랙잭 시작해” · “MC님, 포커
+          하자”
+        </p>
+        <p>
+          한국어 팩은 듣기용이고, 딜러 선택은 블랙잭 녹음만 바꿔요. 음악과 안내 음성이 나올 땐 마이크가
+          쉬어요. 채팅은 언제든 가능해요. 폰에서는 내 화면에만 답이 보여요.
         </p>
       </details>
     </main>
     <script src="../lib/party/qr.js"></script>
-    <script type="module" src="app.mjs?v=cards1"></script>
+    <script type="module" src="app.mjs?v=voice1"></script>
   </body>
 </html>
