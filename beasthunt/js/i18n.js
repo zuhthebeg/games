@@ -624,6 +624,30 @@ Object.assign(D['zh-TW'],{
  n_sd_hide:'雪鐮龍絨羽',n_sd_fang:'雪鐮龍獠牙',n_sd_horn:'焰冠碎片',n_sd_blade:'冰鐮',n_sd_tail:'霜羽',n_sd_gem:'凍結黎明',tro_frostcomb:'霜羽焰冠'
 });
 Object.assign(D.ko,{
+ mon_scarab:'화포 풍뎅이',m_cs:'화포 풍뎅이',qs_q40:'삼두 용암뱀이 떠난 용암 들판에 화포 풍뎅이가 알을 품었다. 꽁무니 포신이 하늘로 들리면 불타는 알이 사냥꾼 발밑으로 떨어지고, 뒤에 서 있으면 폭풍에 휩쓸린다. 포신을 깨면 알이 하나 줄고 뒤 폭발이 멎는다. 뿔을 깨면 알이 늦게 터진다.',
+ a_brood:'알 포격',a_scarab_gore:'뿔 들이받기',a_scarab_slam:'앞발 내려찍기',a_scarab_ram:'뿔 돌진',
+ part_head_scarab:'코뿔',part_arms_scarab:'가시 앞발',part_tail_scarab:'꽁무니 포신',part_legs_scarab:'다리',
+ brk_head_scarab:'알이 늦게 터짐',brk_arms_scarab:'앞발 가시 부러짐',brk_tail_scarab:'알 하나 줄고 뒤 폭발 멎음',
+ n_cs_hide:'흑요 겉날개',n_cs_fang:'화포 풍뎅이 턱',n_cs_horn:'코뿔 조각',n_cs_blade:'가시 앞발',n_cs_tail:'포신 파편',n_cs_gem:'불씨 알',tro_magmahorn:'용암뿔 관',
+ brood_hint:'포신이 들렸다! 붉은 원에서 벗어나고 뒤에 서지 마라'
+});
+Object.assign(D.en,{
+ mon_scarab:'Cannon Scarab',m_cs:'Cannon Scarab',qs_q40:'A Cannon Scarab has laid its clutch on the lava field the Magma Hydra left. When the barrel on its back tips up, burning eggs fall at the hunters\' feet, and anyone behind it is caught in the blast. Break the barrel for one egg fewer and no back blast. Break the horn and the eggs burst later.',
+ a_brood:'Brood volley',a_scarab_gore:'Horn gore',a_scarab_slam:'Foreleg slam',a_scarab_ram:'Horn charge',
+ part_head_scarab:'Horn',part_arms_scarab:'Spiked forelegs',part_tail_scarab:'Rear cannon',part_legs_scarab:'Legs',
+ brk_head_scarab:'Eggs burst later',brk_arms_scarab:'Foreleg spikes broken',brk_tail_scarab:'One egg fewer, no back blast',
+ n_cs_hide:'Obsidian wing case',n_cs_fang:'Cannon Scarab mandible',n_cs_horn:'Horn shard',n_cs_blade:'Spiked foreleg',n_cs_tail:'Barrel fragment',n_cs_gem:'Ember egg',tro_magmahorn:'Magma horn circlet',
+ brood_hint:'The barrel is up! Leave the red circles and keep out from behind it'
+});
+Object.assign(D['zh-TW'],{
+ mon_scarab:'火砲金龜',m_cs:'火砲金龜',qs_q40:'熔岩三頭蛇離開後的熔岩原上，火砲金龜產下了卵。尾部砲管朝天抬起時，燃燒的卵會落到獵人腳下，站在牠身後會被爆風捲走。擊碎砲管可少一顆卵並止住後方爆炸；擊碎角則卵會更晚爆開。',
+ a_brood:'卵砲齊射',a_scarab_gore:'犄角頂撞',a_scarab_slam:'前足重擊',a_scarab_ram:'犄角衝鋒',
+ part_head_scarab:'犄角',part_arms_scarab:'棘刺前足',part_tail_scarab:'尾部砲管',part_legs_scarab:'腳',
+ brk_head_scarab:'卵延遲爆開',brk_arms_scarab:'前足棘刺斷裂',brk_tail_scarab:'少一顆卵、後方爆炸停止',
+ n_cs_hide:'黑曜鞘翅',n_cs_fang:'火砲金龜顎',n_cs_horn:'犄角碎片',n_cs_blade:'棘刺前足',n_cs_tail:'砲管碎片',n_cs_gem:'餘燼之卵',tro_magmahorn:'熔岩角冠',
+ brood_hint:'砲管抬起了！離開紅圈，別站在牠身後'
+});
+Object.assign(D.ko,{
  mon_chord:'종유익',m_cb:'종유익',qs_q38:'월식나방이 떠난 동굴에 노랫소리가 울린다. 종유석을 깎는 첫 울음을 옆으로 피한 뒤 등 뒤로 파고들어라. 귀를 깨면 반대편에서 돌아오는 메아리가 끊긴다.',
  a_sonar:'거꾸로 울리는 동굴',a_chord_fang:'덧니 물기',a_chord_slam:'날개 찍기',a_chord_crawl:'갈고리 질주',
  part_head_chord:'공명귀',part_arms_chord:'날개갈고리',part_tail_chord:'수정꼬리',part_legs_chord:'뒷발',

@@ -21,5 +21,6 @@ node ../../test/monster-floor-calibrate.mjs SwampWeaver                         
 | `lantern.py` | Source Lantern (근원등불) | q17 | floating abyssal angler with a glowing lure, fin rays and a tail fan; lure beam (both ways below half health), prism rain, light rings |
 | `moth.py` | Eclipse Moth (월식나방) | q24 | four cambered wings, feathered antennae, articulated streamers, eclipse and cross stitch |
 | `scorp.py` | Sand-tail Scorpion (모래꼬리 전갈) | q27 | eight-legged desert scorpion, two pincers, a five-segment tail with an amber venom sting; sting stab with a venom puddle, sand whirlpool that drags hunters in |
+| `scarab.py` | Cannon Scarab (화포 풍뎅이) | q40 | volcano beetle with an obsidian magma-veined shell, a rhinoceros horn, two spiked forelegs and a rear cannon; brood volley of eggs that land on the hunters and burst in turn, back blast behind it |
 
 Clip names match sim attack keys (`web`, `pool`, `hop`, ...); `swipe`/`smash`/`rush` stand for bite/stomp/charge. Authored timing follows the `MA` windup/active/recover split in `js/sim.js` (`kit.phases`). Breakable parts are named `BRK_<head|arms|tail>_<stub|tip...>`; bump `GLB_V.<Name>` in `js/monster-actor.js` whenever a GLB changes.

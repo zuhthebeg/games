@@ -180,7 +180,7 @@ export function sfx(name, options = {}) {
 // Korean names are the ones used for audio file and folder names.
 export const MON_KO = Object.freeze({ bramble: '가시엄니', legacy_frost: '서리갈기', legacy_ember: '잿불뿔', reaper: '수정낫', weaver: '독그물', gale: '폭풍날개',
   boar: '모우', frost: '뮤턴트', ember: '펌킨헐크', warrok: '워록', wyrm: '모래굴뱀', crab: '성채게', lantern: '근원등불',
-  toad: '수렁두꺼비', pangolin: '번개비늘', mammoth: '서리상아', hydra: '삼두 용암뱀', golem: '수정 거상', moth: '월식나방', stag: '이끼뿔 사슴', crane: '홍련학', sickle: '설겸룡', chord: '종유익', walrus: '암초수염', lotus: '늪아귀꽃', ram: '벼랑산군', opal: '나선패', jade: '비취공작', forge: '쇳불멧돼지', rime: '설흔표', orchid: '홍련사마귀', bell: '종울토', ray: '유리너울', atlas: '해루귀', scorp: '모래꼬리 전갈' });
+  toad: '수렁두꺼비', pangolin: '번개비늘', mammoth: '서리상아', hydra: '삼두 용암뱀', golem: '수정 거상', moth: '월식나방', stag: '이끼뿔 사슴', crane: '홍련학', sickle: '설겸룡', scarab: '화포 풍뎅이', chord: '종유익', walrus: '암초수염', lotus: '늪아귀꽃', ram: '벼랑산군', opal: '나선패', jade: '비취공작', forge: '쇳불멧돼지', rime: '설흔표', orchid: '홍련사마귀', bell: '종울토', ray: '유리너울', atlas: '해루귀', scorp: '모래꼬리 전갈' });
 
 // ---------- monster voices (user-made recordings, 2026-12-15) ----------
 // Folder names are the Korean monster names the files were delivered under; a monster

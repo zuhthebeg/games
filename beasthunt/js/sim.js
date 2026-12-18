@@ -1,20 +1,20 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261218bh135';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261218bh135';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261218bh135';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261218bh135';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261218bh135';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261218bh135';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261218bh135';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261218bh135';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261218bh135';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261218bh135';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261218bh135';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261218bh135';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261218bh135';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261218bh135';
-import { DIVE, diveSpeed } from './dive.js?v=20261218bh135';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261218bh135';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261219bh136';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261219bh136';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261219bh136';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261219bh136';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261219bh136';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261219bh136';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261219bh136';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261219bh136';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261219bh136';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261219bh136';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261219bh136';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261219bh136';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261219bh136';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261219bh136';
+import { DIVE, diveSpeed } from './dive.js?v=20261219bh136';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261219bh136';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -161,6 +161,7 @@ export const MA = {
   // and the tail drills into the sand to open a whirlpool that drags hunters to its centre.
   sting: { w: .85, a: .3, r: .9, min: 0, max: 10, ang: .9, dmg: 30, heavy: 1 },
   whirl: { w: 1.0, a: .4, r: 1.0, min: 0, max: 26, ang: 9, dmg: 28, heavy: 1 },
+  brood: { w: 1.2, a: .5, r: 1.2, min: 0, max: 24, ang: 9, dmg: 26, heavy: 1 },
   // Crystal Reaper (2026-12-17): both scythes slam down and crystal spikes run out along three
   // lines in a fan (five when enraged, one once the scythes are broken). Stand between lines.
   reap: { w: 1.05, a: .6, r: 1.0, min: 0, max: 18, ang: 1.2, dmg: 24, heavy: 1 },
@@ -174,8 +175,8 @@ export const MA = {
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, forage: 0, whirl: 0, roots: 2, bloom: 0, reap: 2, thorn: 3.5, icecoat: 0 };
-const NEW_ATK = new Set(['forage', 'icecoat', 'thorn', 'reap', 'floe', 'sonar', 'breaker', 'germinate', 'crosswind', 'helix', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, forage: 0, whirl: 0, brood: 0, roots: 2, bloom: 0, reap: 2, thorn: 3.5, icecoat: 0 };
+const NEW_ATK = new Set(['forage', 'brood', 'icecoat', 'thorn', 'reap', 'floe', 'sonar', 'breaker', 'germinate', 'crosswind', 'helix', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -243,6 +244,10 @@ export const FORAGE = { hp: .8, cd: 70, run: 1.45, give: 6, near: 1.3, eat: 4.5,
 export const THORN = { v: 19, v2: 21, gap: 2.4, gap2: 1.7, gapHead: 3.6, r: 1.35, d: .55, len: 22, dmg: .6 };
 export const STING = { reach: 8.5, reach2: 10, broken: 6, w: 1.1, pool: 2.6, life: 4.5, tick: .25 };
 export const WHIRL = { pr: 5.5, pull: 3.2, d: 1.6, r: 2.4, gap2: .6, side: 7 };
+// Cannon Scarab's brood volley (2026-12-19): eggs lobbed from the rear cannon onto the hunters,
+// bursting one after another; a back blast behind it as it fires. Tail break: one egg fewer and
+// no back blast. Head break: every fuse burns .45 s longer.
+export const BROOD = { n: 3, n2: 5, aim: 2, near: 3, spread: 3.5, r: 2.6, d: 1.5, gap: .3, slow: .45, back: 5, ang: .75, blast: .7 };
 export const CAGE = { n: 10, R: 4.2, pr: 1.4, gap: 2, rise: .15, life: 1.9, boom: 1.6, max: 3 };
 export const FIST = { reach: 18, out: .6, back: .75, side: 4, r: 1.6, lag: .3 };
 export const ORBIT = { n: 4, n2: 6, w: 2.2, r0: 3.5, r1: 11.5, period: 3, r: 1.4 };
@@ -1661,6 +1666,23 @@ export class Sim {
   // ---------- later monsters' patterns (web … nova) ----------
   arand(i) { let h = (this.m.seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   stingReach() { const m = this.m; return m.broke.tail ? STING.broken : m.phase ? STING.reach2 : STING.reach; }
+  // The volley: one egg on each of up to two hunters, the rest scattered round the target.
+  broodFire(p) {
+    const m = this.m, s = this.def.scale, dm = this.def.dims, A = m.atk;
+    this.hideTele(); this.sound('fire'); this.emit('shake', { amount: .45 });
+    const [mx, mz] = this.mPt(0, -(dm.hz + dm.tailLen * .6));
+    this.burst('fire', mx, (dm.projectileY ?? dm.h) * s, mz, 18, 7, .5);
+    const live = this.players.filter(q => q.state !== 'dead' && q.state !== 'down' && Math.hypot(q.x - p.x, q.z - p.z) > 1);
+    const aims = [p, ...live].slice(0, BROOD.aim), n = (m.enr ? BROOD.n2 : BROOD.n) - (m.broke.tail ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const at = aims[i] || p, a = this.arand(i * 2 + 7) * TAU, r = aims[i] ? 0 : (BROOD.near + this.arand(i * 2 + 8) * BROOD.spread) * s;
+      this.zone({ k: 'egg', x: at.x + Math.sin(a) * r, z: at.z + Math.cos(a) * r, sx: mx, sz: mz, r: BROOD.r * s, d: BROOD.d + i * BROOD.gap + (m.broke.head ? BROOD.slow : 0), dmg: A.dmg, heavy: true, fx: 'fire', c: 0xff7a1a });
+    }
+    if (m.broke.tail) return;
+    const [rx, rz] = this.mPt(0, -dm.hz);
+    this.hurtPlayers(q => Math.hypot(q.x - rx, q.z - rz) < BROOD.back * s && Math.abs(angDiff(Math.atan2(q.x - rx, q.z - rz), m.yaw + PI)) < BROOD.ang, A.dmg * BROOD.blast, rx, rz, true);
+    this.burst('fire', rx, .6, rz, 16, 8, .5);
+  }
   zone(z) { const t = { x: z.x, z: z.z }; this.clampArena(t, this.R - 1); (this.m.zones ||= []).push({ t: 0, d: 0, ...z, x: t.x, z: t.z }); }
   // The first set cools completely before the complementary tiles light.
   // A broken part only deletes cells, never renumbers or moves them.
@@ -1837,6 +1859,13 @@ export class Sim {
   newWind(k, wk, W, dt, p, hx, hz) {
     const m = this.m, s = this.def.scale, dm = this.def.dims;
     if (k === 'forage') return this.forageWind(wk, dt);
+    if (k === 'brood') {
+      if (!m.broodSeen) { m.broodSeen = 1; this.toast('brood_hint', 'bad'); }
+      const [mx, mz] = this.mPt(0, -(dm.hz + dm.tailLen * .6));
+      this.emit('chanceBurst', { chance: .4, args: ['fire', mx, (dm.projectileY ?? dm.h) * s, mz, 1, 3, .4, 0] });
+      if (!m.broke.tail) { const [rx, rz] = this.mPt(0, -dm.hz); this.showTele('cone', rx, rz, m.yaw + PI, BROOD.back * s, BROOD.back * s, wk); }
+      return;
+    }
     if(k==='highwater'){
       this.burst('water',m.x,9.45*s/1.8,m.z,2,3,.32,1);
     }
@@ -2128,6 +2157,7 @@ export class Sim {
           }
         }
       }
+      else if (k === 'brood') this.broodFire(p);
       else if (k === 'roots') { m.rx = hx; m.rz = hz; m.ryaw = toP; this.sound('stomp'); this.hideTele(); }
       else if (k === 'sting') { this.hideTele(); this.sound('swingH');
         // A long, narrow stab straight ahead; an unbroken barb leaves venom where it lands.

@@ -11,6 +11,7 @@ export const TROPHIES = Object.freeze([
   { id: 'plume', mon: 'gale', q: 'q14', shards: 600, mats: { g_blade: 1, g_hide: 2 } },
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
+  { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
   { id: 'frostcomb', mon: 'sickle', q: 'q39', shards: 3200, mats: { sd_horn: 2, sd_blade: 2, sd_tail: 2 } },
   { id: 'echowing', mon: 'chord', q: 'q38', shards: 3200, mats: { cb_horn: 2, cb_blade: 2, cb_tail: 2 } },
   { id: 'reefcrown', mon: 'walrus', q: 'q37', shards: 3200, mats: { rw_horn: 2, rw_blade: 2, rw_tail: 2 } },
@@ -73,6 +74,18 @@ function rod(g, a, b, r0, r1, m, sides = 5) {
 function dot(g, p, r, m) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); s.position.set(...p); s.name = 'trophy-piece'; g.add(s); return s; }
 
 const BUILD = {
+  magmahorn(g,[h,rx,rz,dz]) {
+    const gold=mat(0xffb347), coal=mat(0x1c1418,{metalness:.35,roughness:.3}), lava=mat(0xff7a1a,{emissive:0xc23a06});
+    for(const side of [-1,1]){
+      const at=(x,y,z)=>[side*rx*x,h+y,dz+rz*z];
+      rod(g,at(0,.012,1),at(.92,.016,.2),.02,.02,gold);
+      rod(g,at(.48,.03,.86),at(.66,.17,.98),.035,.004,coal);
+    }
+    const at=(y,z)=>[0,h+y,dz+rz*z];
+    rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
+    rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
+    dot(g,at(.05,1.06),.042,lava);
+  },
   frostcomb(g,[h,rx,rz,dz]) {
     const gold=mat(0xffbe49), red=mat(0xdc301a), ice=mat(0x8beeff,{emissive:0x185994});
     for(const side of [-1,1]){
