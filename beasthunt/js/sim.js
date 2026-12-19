@@ -1,20 +1,20 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261219bh140';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261219bh140';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261219bh140';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261219bh140';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261219bh140';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261219bh140';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261219bh140';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261219bh140';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261219bh140';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261219bh140';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261219bh140';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261219bh140';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261219bh140';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261219bh140';
-import { DIVE, diveSpeed } from './dive.js?v=20261219bh140';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261219bh140';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261219bh141';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261219bh141';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261219bh141';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261219bh141';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261219bh141';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261219bh141';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261219bh141';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261219bh141';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261219bh141';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261219bh141';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261219bh141';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261219bh141';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261219bh141';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261219bh141';
+import { DIVE, diveSpeed } from './dive.js?v=20261219bh141';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261219bh141';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -135,6 +135,7 @@ export const MA = {
   // shards wheeling round it, swinging out wide and back in close.
   cage: { w: .9, a: 1.9, r: 1.0, min: 0, max: 30, ang: 9, dmg: 34, heavy: 1 },
   fist: { w: .8, a: 1.6, r: .9, min: 4, max: 26, ang: 1.0, dmg: 30, heavy: 1 },
+  eaves: { w: 1.75, a: 1.4, r: 2.05, min: 0, max: 11, ang: .76, dmg: 27, heavy: 1 },
   sundial: { w: 1.4, a: 1.8, r: 2, min: 0, max: 12, ang: .74, dmg: 27, heavy: 1 },
   press: { w: 1.4, a: 1.4, r: 2, min: 0, max: 12, ang: .74, dmg: 28, heavy: 1 },
   drum: { w: 1.4, a: 1.4, r: 2, min: 0, max: 12, ang: .74, dmg: 28, heavy: 1 },
@@ -180,7 +181,7 @@ export const MA = {
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
   tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, forage: 0, whirl: 0, brood: 0, roots: 2, bloom: 0, reap: 2, thorn: 3.5, icecoat: 0 };
-const NEW_ATK = new Set(['forage', 'brood', 'icecoat', 'thorn', 'reap', 'sundial', 'press', 'drum', 'fork', 'floe', 'sonar', 'breaker', 'germinate', 'crosswind', 'helix', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+const NEW_ATK = new Set(['forage', 'brood', 'icecoat', 'thorn', 'reap', 'eaves', 'sundial', 'press', 'drum', 'fork', 'floe', 'sonar', 'breaker', 'germinate', 'crosswind', 'helix', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -262,6 +263,7 @@ export const ORBIT = { n: 4, n2: 6, w: 2.2, r0: 3.5, r1: 11.5, period: 3, r: 1.4
 // The lighthouse adds height to the silhouette, not to melee targets.
 const REEF_BAND = { head:[.15,.85], body:[.14,1.03], arms:[.06,.69], legs:[0,.43], tail:[.1,.5] };
 // Low slung jaws and wrists: the sail, not the head, accounts for most of the height.
+const OWL_BAND = { head:[.49,2.08], body:[.28,1.23], arms:[.27,1.94], legs:[0,.64], tail:[.18,1.04] };
 const SUN_BAND = { head:[.49,2], body:[.03,1.22], arms:[.44,1.92], legs:[0,.62], tail:[.11,1.12] };
 const PRESS_BAND = { head:[.46,1.32], body:[.12,1.2], arms:[.02,.97], legs:[0,.76], tail:[.15,1.56] };
 const DRUM_BAND = { head:[.74,1.83], body:[.39,1.6], arms:[.04,1.35], legs:[0,.76], tail:[.34,1.39] };
@@ -488,7 +490,24 @@ export class Sim {
       hood=.38*dip+1.2*strike+.29*flare+.45*rest;
       fold=.48*dip-.12*flare;
     }
+    // Follow the raised wrists, then the owl's bow during recovery.
+    let brow=0,reach=0,liftWing=0;
+    if(this.m.ak==='eaves' && this.m.drift){
+      const m=this.m,rate=(m.drift.rage?.85:1)*(this.q.elite?ELITE.pace:1);
+      const t=m.t-m.atk.w*rate;
+      const u=t<0?m.t/rate:1.75+Math.min(t,1.4)+Math.max(0,t-1.4)/rate;
+      const pulse=(c,l,r)=>ease(clamp(1-(u<c?(c-u)/l:(u-c)/r),0,1));
+      const load=pulse(.55,.51,.59),raise=pulse(1.33,.77,.42),gust=pulse(1.8,.31,.68);
+      const fan=pulse(2.55,.71,.3),fall=pulse(2.9,.25,.66),low=pulse(3.6,.65,1.54);
+      brow=.28*load-.61*raise+.69*gust-.28*fan+.77*fall+.79*low;
+      reach=-.44*load+.43*raise+.49*gust+.55*fan;
+      liftWing=-.21*load+1.82*raise+1.42*gust+1.28*fan+.24*fall+.11*low;
+    }
     const add = (n, lx, lz, r) => {
+      if(this.q.mon==='owl'){
+        if(n==='head')lz+=brow;
+        if(n==='arms'&&!this.m.broke.arms){lx+=Math.sign(lx)*reach;lz+=liftWing;}
+      }
       if(this.q.mon==='cobra'){
         if(n==='head')lz+=crown;
         if(n==='arms'){lx-=Math.sign(lx)*fold;lz+=hood;}
@@ -570,7 +589,7 @@ export class Sim {
     const d = this.def.dims; return (d.sweepR ?? (d.hz + (this.m.broke.tail ? 1.4 : d.tailLen) + .6)) * this.def.scale; }
   // Height band of a part right now (metres, world).
   partBand(n) {
-    const d = this.def, H = d.dims.h * d.scale, f = (this.q.mon==='atlas' ? REEF_BAND : this.q.mon==='cobra' ? SUN_BAND : this.q.mon==='shark' ? PRESS_BAND : this.q.mon==='mandrill' ? DRUM_BAND : this.q.mon==='caiman' ? CAIMAN_BAND : d.biped ? PART_BAND.biped : PART_BAND.quad)[n] || [.3, 1.3], k = POSE_LOW[this.m.state] || 1, lift = this.m.y || 0;
+    const d = this.def, H = d.dims.h * d.scale, f = (this.q.mon==='atlas' ? REEF_BAND : this.q.mon==='owl' ? OWL_BAND : this.q.mon==='cobra' ? SUN_BAND : this.q.mon==='shark' ? PRESS_BAND : this.q.mon==='mandrill' ? DRUM_BAND : this.q.mon==='caiman' ? CAIMAN_BAND : d.biped ? PART_BAND.biped : PART_BAND.quad)[n] || [.3, 1.3], k = POSE_LOW[this.m.state] || 1, lift = this.m.y || 0;
     return [f[0] * H * k + lift, f[1] * H * k + lift];
   }
   swingBand(a) {
@@ -1115,8 +1134,8 @@ export class Sim {
     const late = Math.max(0, (viewTick-event.startTick)/60);
     const wind = this.m.state === 'atk' ? this.m.atk.w*(this.m.enr ? .85 : 1) : this.m.state === 'roar' ? .5 : 0;
     // Leave a readable warning even on a delayed, locked attack.
-    if (this.m.state === 'atk' && (this.m.ak === 'sundial' || this.m.ak === 'press' || this.m.ak === 'drum' || this.m.ak === 'fork' || this.m.ak === 'floe' || this.m.ak === 'sonar' || this.m.ak === 'breaker' || this.m.ak === 'germinate' || this.m.ak === 'crosswind' || this.m.ak === 'helix' || this.m.ak === 'plumage' || this.m.ak === 'trace' || this.m.ak === 'smelting')) {
-      const rage = this.m.ak === 'sundial' ? this.m.sun?.rage : this.m.ak === 'press' ? this.m.furnace?.rage : this.m.ak === 'drum' ? this.m.grove?.rage : this.m.ak === 'fork' ? this.m.drainage?.rage : this.m.ak === 'floe' ? this.m.iceGrid?.rage : this.m.ak === 'sonar' ? this.m.note?.rage : this.m.ak === 'breaker' ? this.m.surf?.rage : this.m.ak === 'germinate' ? this.m.budEnr : this.m.ak === 'crosswind' ? this.m.galeEnr : this.m.ak === 'helix' ? this.m.coilEnr : this.m.ak === 'plumage' ? this.m.fanEnr : this.m.ak === 'trace' ? this.m.traceEnr : this.m.kilnEnr;
+    if (this.m.state === 'atk' && (this.m.ak === 'eaves' || this.m.ak === 'sundial' || this.m.ak === 'press' || this.m.ak === 'drum' || this.m.ak === 'fork' || this.m.ak === 'floe' || this.m.ak === 'sonar' || this.m.ak === 'breaker' || this.m.ak === 'germinate' || this.m.ak === 'crosswind' || this.m.ak === 'helix' || this.m.ak === 'plumage' || this.m.ak === 'trace' || this.m.ak === 'smelting')) {
+      const rage = this.m.ak === 'eaves' ? this.m.drift?.rage : this.m.ak === 'sundial' ? this.m.sun?.rage : this.m.ak === 'press' ? this.m.furnace?.rage : this.m.ak === 'drum' ? this.m.grove?.rage : this.m.ak === 'fork' ? this.m.drainage?.rage : this.m.ak === 'floe' ? this.m.iceGrid?.rage : this.m.ak === 'sonar' ? this.m.note?.rage : this.m.ak === 'breaker' ? this.m.surf?.rage : this.m.ak === 'germinate' ? this.m.budEnr : this.m.ak === 'crosswind' ? this.m.galeEnr : this.m.ak === 'helix' ? this.m.coilEnr : this.m.ak === 'plumage' ? this.m.fanEnr : this.m.ak === 'trace' ? this.m.traceEnr : this.m.kilnEnr;
       const lead = this.m.atk.w * (rage ? .85 : 1) * (this.q.elite ? ELITE.pace : 1);
       this.m.t = Math.min(late, Math.max(0, lead - .8));
       this.m.hitPlayers = {}; this.m.hitP = false;
@@ -1453,6 +1472,7 @@ export class Sim {
     m.tx=m.x+t*dx; m.tz=m.z+t*dz;
   }
   setMon(state, dur, toast, hold) { const m = this.m; delete m.petAt;
+    if(m.ak==='eaves') delete m.drift;
     if(m.ak==='sundial') delete m.sun;
     if(m.ak==='press') delete m.furnace;
     if(m.ak==='drum') delete m.grove;
@@ -1551,6 +1571,7 @@ export class Sim {
       m.prints = [[target.x, target.z], ...[3, 7].map(i => trail[i] || trail.at(-1) || [target.x, target.z])];
       m.traceEnr = !!m.enr;
     }
+    if (k === 'eaves') m.drift={x:m.x,z:m.z,yaw:m.yaw,rage:!!m.enr,scale:this.def.scale};
     if (k === 'sundial') m.sun={x:m.x,z:m.z,yaw:m.yaw,rage:!!m.enr,scale:this.def.scale};
     if (k === 'press') m.furnace={x:m.x,z:m.z,yaw:m.yaw,rage:!!m.enr,scale:this.def.scale};
     if (k === 'drum') m.grove={x:m.x,z:m.z,yaw:m.yaw,rage:!!m.enr,scale:this.def.scale};
@@ -1637,13 +1658,13 @@ export class Sim {
     this.clampArena(m, this.R - 2);
   }
   updMonAtk(dt, dist, toP, ad, spd) {
-    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'sundial' ? m.sun?.rage : k === 'press' ? m.furnace?.rage : k === 'drum' ? m.grove?.rage : k === 'fork' ? m.drainage?.rage : k === 'floe' ? m.iceGrid?.rage : k === 'sonar' ? m.note?.rage : k === 'breaker' ? m.surf?.rage : k === 'germinate' ? m.budEnr : k === 'crosswind' ? m.galeEnr : k === 'helix' ? m.coilEnr : k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
+    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'eaves' ? m.drift?.rage : k === 'sundial' ? m.sun?.rage : k === 'press' ? m.furnace?.rage : k === 'drum' ? m.grove?.rage : k === 'fork' ? m.drainage?.rage : k === 'floe' ? m.iceGrid?.rage : k === 'sonar' ? m.note?.rage : k === 'breaker' ? m.surf?.rage : k === 'germinate' ? m.budEnr : k === 'crosswind' ? m.galeEnr : k === 'helix' ? m.coilEnr : k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
     const coop = this.network?.role === 'world' || this.network?.role === 'owner';
     const fwd = (v) => { m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; };
     const wind = m.t < W, act = !wind && m.t < W + A.a, wk = m.t / W, tA = m.t - W;
     const [hx, hz] = this.mPt(0, dm.headZ + .6);
     if (wind) {
-      const track = k==='sundial' || k==='press' || k==='drum' || k==='fork' || k==='floe' || k==='sonar' || k==='breaker' || k==='germinate' || k==='crosswind' || k==='helix' || k==='plumage' || k==='smelting' || k==='trace' || k==='shear' || k==='chime' || (k==='refraction' && wk>=.25) || (k==='twinpeck' && wk>=.6) || (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= .85 ? 0 : TRACK[k] ?? 2;
+      const track = k==='eaves' || k==='sundial' || k==='press' || k==='drum' || k==='fork' || k==='floe' || k==='sonar' || k==='breaker' || k==='germinate' || k==='crosswind' || k==='helix' || k==='plumage' || k==='smelting' || k==='trace' || k==='shear' || k==='chime' || (k==='refraction' && wk>=.25) || (k==='twinpeck' && wk>=.6) || (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= .85 ? 0 : TRACK[k] ?? 2;
       m.yaw = turn(m.yaw, toP, track * dt);
       if (k === 'bite') this.showTele('cone', hx - Math.sin(m.yaw) * 1.2 * s, hz - Math.cos(m.yaw) * 1.2 * s, m.yaw, 4.2 * s, 4.2 * s, wk);
       else if (k === 'sweep') this.showTele('circle', m.x, m.z, 0, this.sweepR(), this.sweepR(), wk);
@@ -1703,6 +1724,7 @@ export class Sim {
     }
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
     if (m.t >= W + A.a + A.r * er) {
+      if (k === 'eaves') delete m.drift;
       if (k === 'sundial') delete m.sun;
       if (k === 'press') delete m.furnace;
       if (k === 'drum') delete m.grove;
@@ -1746,6 +1768,22 @@ export class Sim {
     this.burst('fire', rx, .6, rz, 16, 8, .5);
   }
   zone(z) { const t = { x: z.x, z: z.z }; this.clampArena(t, this.R - 1); (this.m.zones ||= []).push({ t: 0, d: 0, ...z, x: t.x, z: t.z }); }
+  // The wing shadows are fixed shelter during the gust, then the only
+  // lanes hit by the collapsing snow. Cuts never add a dangerous cell.
+  snowEaves() {
+    const m=this.m;
+    if(m.state!=='atk'||m.ak!=='eaves'||!m.drift)return null;
+    const {x,z,yaw,rage,scale}=m.drift;
+    const wind=m.atk.w*(rage?.85:1)*(this.q.elite?ELITE.pace:1);
+    const t=m.t-wind,beat=t<.24?0:1;
+    if(t>=1.4 || (beat && m.broke.tail))return null;
+    const age=beat?t-1.12:t,half=m.broke.head?1.05:2.4;
+    const shade=[[-6.4,-2.4],[2.4,6.4]];
+    const lanes=beat?shade:[[-half,half]];
+    if(!beat&&!m.broke.arms)lanes.push([-11,-6.4],[6.4,11]);
+    return {x,z,yaw,scale,beat,lanes,shelter:beat?[]:shade,back:-2,front:12,
+      hot:age>=0,charge:clamp(1+age/(beat?.88:wind),0,1)};
+  }
   // Crown, hood, rattle. The cast cannot pivot after the first warning.
   // A broken reflector leaves its whole time slot free for a counter.
   sunDial() {
@@ -2071,6 +2109,25 @@ export class Sim {
   newAct(k, tA, dt, p, hx, hz, toP) {
     const m = this.m, d = this.def, s = d.scale, dm = d.dims, A = m.atk, ak = tA / A.a, first = !m.flag;
     if (k === 'forage') return this.forageAct(tA, dt);
+    if (k === 'eaves') {
+      const f=this.snowEaves();
+      if(!f?.hot)return;
+      const c=Math.cos(f.yaw),s=Math.sin(f.yaw);
+      if(m.fired<=f.beat){
+        m.fired=f.beat+1;
+        this.sound(f.beat?'stomp':'ice');this.emit('shake',{amount:f.beat?.54:.33});
+        for(const [l,r] of f.lanes)for(let i=0;i<6;i++){
+          const x=(l+r)*.5*f.scale,z=(i*2+.5)*f.scale;
+          this.burst('ice',f.x+c*x+s*z,.23,f.z-s*x+c*z,4,5,.43);
+        }
+      }
+      this.hurtPlayers(q=>{
+        const dx=(q.x-f.x)/f.scale,dz=(q.z-f.z)/f.scale;
+        const x=c*dx-s*dz,z=s*dx+c*dz;
+        return z>=f.back&&z<=f.front&&f.lanes.some(([l,r])=>x>=l&&x<=r);
+      },A.dmg,f.x,f.z,true,true);
+      return;
+    }
     if (k === 'sundial') {
       const f=this.sunDial();
       if(!f?.hot)return;

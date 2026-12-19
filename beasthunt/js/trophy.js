@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'snowtuft', mon: 'owl', q: 'q45', shards: 3200, mats: { do_horn: 2, do_blade: 2, do_tail: 2 } },
   { id: 'suneye', mon: 'cobra', q: 'q44', shards: 3200, mats: { sun_horn: 2, sun_blade: 2, sun_tail: 2 } },
   { id: 'smokeglass', mon: 'shark', q: 'q43', shards: 3200, mats: { kh_horn: 2, kh_blade: 2, kh_tail: 2 } },
   { id: 'bracket', mon: 'mandrill', q: 'q42', shards: 3200, mats: { sm_horn: 2, sm_blade: 2, sm_tail: 2 } },
@@ -89,6 +90,18 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  snowtuft(g,[h,rx,rz,dz]) {
+    const frost=mat(0xaeeaff), dusk=mat(0x243351), amber=mat(0xffac28,{emissive:0xf89010});
+    for(const s of [-1,1]){
+      const at=(x,y,z)=>[s*rx*x,h+y,dz+rz*z];
+      rod(g,at(0,.04,.99),at(.99,.05,.04),.042,.056,dusk);
+      rod(g,at(.99,.05,.04),at(0,.06,-1),.042,.04,frost);
+      for(let i=0;i<3;i++)
+        rod(g,at(.72,.054,.53-.19*i),at(1.32-.13*i,.52-.091*i,.29-.29*i),.083,.004,i===1?dusk:frost);
+      rod(g,at(0,.047,1),at(.78,.19,.6),.036,.018,frost);
+      dot(g,at(.38,.065,.89),.044,amber);
+    }
   },
   suneye(g,[h,rx,rz,dz]) {
     const gold=mat(0xfabf44), jade=mat(0x106878), sun=mat(0xffdb85,{emissive:0xfe8104});

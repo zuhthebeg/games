@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_owl:'눈처마부엉이',m_do:'눈처마부엉이',qs_q45:'설흔표도 피하는 절벽의 사냥꾼. 날개에 쌓인 눈이 처마처럼 얼어붙었다. 눈보라가 치면 양 날개 아래 푸른 그늘로 피하고, 그늘이 붉어지면 가운데로 파고들어라.',
+ a_eaves:'무너지는 눈처마',a_owl_peck:'부리 쪼기',a_owl_slam:'가슴 찍기',a_owl_glide:'설원 활공',
+ part_head_owl:'얼음 눈썹',part_arms_owl:'처마깃',part_tail_owl:'눈부채꼬리',part_legs_owl:'갈고리발',
+ brk_head_owl:'정면 눈보라 폭 감소',brk_arms_owl:'바깥 눈보라 차단',brk_tail_owl:'그늘의 낙설 차단',
+ n_do_hide:'눈처마부엉이 솜깃',n_do_fang:'눈처마부엉이 부리',n_do_horn:'얼음 눈썹',n_do_blade:'처마깃',n_do_tail:'눈부채꼬리',n_do_gem:'설야의 동공',tro_snowtuft:'설야 귀깃관'
+});
+Object.assign(D.en,{
+ mon_owl:'Drift Owl',m_do:'Drift Owl',qs_q45:'Even the Rime Lynx avoids the cliff where this owl nests. Snow freezes in shelves on its wings. Shelter in either blue shadow during the blizzard, then cut to the middle when it turns red.',
+ a_eaves:'Falling cornice',a_owl_peck:'Hooked peck',a_owl_slam:'Keel slam',a_owl_glide:'Snow glide',
+ part_head_owl:'Ice brow',part_arms_owl:'Cornice quills',part_tail_owl:'Snow fan',part_legs_owl:'Talons',
+ brk_head_owl:'Narrows the middle squall',brk_arms_owl:'Stops the outer squalls',brk_tail_owl:'Prevents snow falling in the shadows',
+ n_do_hide:'Drift Owl down',n_do_fang:'Drift Owl beak',n_do_horn:'Ice brow',n_do_blade:'Cornice quill',n_do_tail:'Snow fan',n_do_gem:'Winter night eye',tro_snowtuft:'Night Tuft Crown'
+});
+Object.assign(D['zh-TW'],{
+ mon_owl:'雪簷鴞',m_do:'雪簷鴞',qs_q45:'連雪痕豹也避開的峭壁獵手。積雪在雙翼上凍成屋簷。暴風雪來時躲進任一側的藍色翼影，影子轉紅時切回中央。',
+ a_eaves:'雪簷崩落',a_owl_peck:'鉤喙啄擊',a_owl_slam:'胸骨重擊',a_owl_glide:'雪原滑翔',
+ part_head_owl:'冰眉',part_arms_owl:'雪簷羽',part_tail_owl:'雪扇尾',part_legs_owl:'鉤爪',
+ brk_head_owl:'縮窄正面風雪',brk_arms_owl:'阻止外側風雪',brk_tail_owl:'阻止翼影落雪',
+ n_do_hide:'雪簷鴞絨羽',n_do_fang:'雪簷鴞喙',n_do_horn:'冰眉',n_do_blade:'雪簷羽',n_do_tail:'雪扇尾',n_do_gem:'雪夜之瞳',tro_snowtuft:'雪夜耳羽冠'
+});
+Object.assign(D.ko,{
  mon_cobra:'사금코브라',m_sun:'사금코브라',qs_q44:'종울토가 파낸 사금으로 목주름을 물들인 뱀이다. 빛이 정면, 양옆, 뒤를 차례로 태운다. 옆에서 기다렸다가 정면의 빛이 꺼지면 머리를 노려라.',
  a_sundial:'불볕 해시계',a_cobra_fang:'송곳 물기',a_cobra_slam:'이마 찍기',a_cobra_glide:'모래 질주',
  part_head_cobra:'금관뿔',part_arms_cobra:'눈무늬 목주름',part_tail_cobra:'방울꼬리',part_legs_cobra:'똬리',
