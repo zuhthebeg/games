@@ -43,33 +43,30 @@ test('secret and pending stay private across resume, same-turn tie', () => {
   assert.equal(g.round, 2)
   assert.equal(g.phase, 'guess')
 })
-test('two separate temperatures, partial solve, stale entry, timeout', () => {
-  const g = new Heat(people.slice(0, 1), 0, { pair: true })
-  const [a, b] = g.answers
-  word(g, 0, a)
-  assert.equal(g.phase, 'show')
-  assert.equal(g.view(null, 0).answer, undefined)
-  assert.equal(g.view(null, 0).clues[0][0], a + ' ✓')
-  g.tick(g.due)
-  assert.ok(word(g, 0, a))
-  word(g, 0, b)
-  assert.equal(g.history[1].s[0], null)
-  assert.equal(g.people[0].score, 10)
-  assert.equal(g.phase, 'result')
-  g.tick(g.due)
-  word(g, 0, g.words[0])
-  for (let i = 0; i < 40; i++) g.tick(g.due)
-  assert.equal(g.phase, 'done')
-  assert.equal(g.people[0].score, 16)
-})
-test('8 players 7 turns stay within private relay message limit', () => {
-  const g = new Heat(people, 0, { pair: true })
-  const tried = sample(56, 'long', g.words)
-  for (let t = 0; t < 7; t++) {
-    for (let i = 0; i < 8; i++) word(g, i, tried.pop())
-    if (t !== 6) g.tick(g.due)
+test('even stale pair requests start three successive single-word puzzles', () => {
+  const custom = ['고양이', '강아지', '도토리']
+  const g = new Heat(people.slice(0, 1), 0, { pair: true, custom })
+  for (const answer of custom) {
+    assert.deepEqual(g.answers, [answer])
+    assert.equal(g.view(null, 0).clues.length, 1)
+    assert.equal(g.limit, 5)
+    word(g, 0, answer)
+    assert.equal(g.phase, 'result')
+    assert.deepEqual(g.history[0].s, [100])
+    assert.ok(word(g, 0, answer))
+    g.tick(g.due)
   }
-  assert.equal(g.history.length, 56)
+  assert.equal(g.phase, 'done')
+  assert.equal(g.people[0].score, 15)
+})
+test('8 players 5 turns stay within private relay message limit', () => {
+  const g = new Heat(people, 0)
+  const tried = sample(40, 'long', g.words)
+  for (let t = 0; t < 5; t++) {
+    for (let i = 0; i < 8; i++) word(g, i, tried.pop())
+    if (t !== 4) g.tick(g.due)
+  }
+  assert.equal(g.history.length, 40)
   assert.ok(Buffer.byteLength(JSON.stringify(g.view('key1', 0))) < 9500)
 })
 import { canonical, wordKeys, word as nativeWord, clues } from './wordpack.mjs?v=i18n1'
@@ -79,8 +76,8 @@ test('International pack round trips, clues and simultaneous native guesses', ()
     for (const k of wordKeys) {
       assert.equal(canonical(nativeWord(k, loc)), k)
       assert.ok(db.ids.has(k))
-      const hints = clues(db,k,[k],loc,2)
-      assert.equal(hints.length,7)
+      const hints = clues(db,k,[k],loc,1)
+      assert.equal(hints.length,5)
       assert.ok(hints.every(h => h && !/[가-힣]/.test(h) && h !== nativeWord(k,loc)))
     }
     const g = new Heat(people.slice(0, 2), 0, { language: loc, custom: ['고양이'] })
@@ -127,6 +124,6 @@ test('30 seconds per turn in all modes; reveal immediately when all submit', () 
     for (const p of g.people) {
       g.command({ op: 'word', word: g.answers[0], round: g.round, turn: g.turn }, p.key, next + 500)
     }
-    assert.equal(g.phase, options.pair ? 'show' : 'result')
+    assert.equal(g.phase, 'result')
   }
 })

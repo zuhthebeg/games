@@ -99,7 +99,6 @@ const data = new Map([
   ['선곡', ['Playlist', '選曲']],
   ['출제 방식', ['Puzzle type', '出題方式']],
   ['일반 · 한 단어', ['Classic · 1 word', '經典 · 一個詞']],
-  ['무한 조합 · 두 단어', ['Remix · 2 words', '無限組合 · 兩個詞']],
   ['직접 출제', ['Custom words', '自己出題']],
   ['단어 출처', ['Word sources', '詞庫來源']],
   ['정답 1~3개 · 쉼표로 구분', ['1–3 answers, comma-separated', '輸入 1～3 個答案，用逗號分隔']],
@@ -351,10 +350,6 @@ const data = new Map([
       'Blank rounds are generated. The host knows the answers and should sit out.',
       '剩下的題目會自動產生，出題者請觀戰。',
     ],
-  ],
-  [
-    '3문제 · 7턴 안에 두 단어를 찾아. 하나당 5점!',
-    ['3 puzzles · solve both words in 7 turns, 5 points each!', '3 題，每題 7 回合猜兩個詞，各 5 分！'],
   ],
   ['반영할까?', ['Save these scores?', '確認計分？']],
   ['남은 칩을 모두 걸까?', ['Go all in?', '要全下嗎？']],

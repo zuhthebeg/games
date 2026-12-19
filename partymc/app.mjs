@@ -2,12 +2,12 @@ import { observeProfile, displayName, seatName } from '../lib/party/profile.mjs?
 let memberName = ''
 import { scoreboard } from './scoreboard.mjs?v=score1'
 import { canonical } from './wordpack.mjs?v=i18n1'
-import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=nick1'
-import { heatScreen } from './heat.mjs?v=nick1'
+import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=single1'
+import { heatScreen } from './heat.mjs?v=single1'
 import { prepareWords } from '../wordheat/space.mjs?v=i18n1'
 import { towerScreen, animateTower, handset, updateClock } from './skyline.mjs?v=i18n1'
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=nick1'
+import { Cup, labels, games } from './cup.mjs?v=single1'
 import { isTable } from './tables.mjs?v=i18n1'
 import { felt, cue, chips } from './felt.mjs?v=i18n1'
 const music = (k) => games[k]?.[0] === 'song'
@@ -216,8 +216,6 @@ function lobby(s) {
         t('출제 방식') +
         '"><option value="classic">' +
         t('일반 · 한 단어') +
-        '</option><option value="pair">' +
-        t('무한 조합 · 두 단어') +
         '</option><option value="custom">' +
         t('직접 출제') +
         '</option></select> <a href="../wordheat/credits.html" target="_blank" rel="noopener">' +
@@ -916,7 +914,7 @@ async function start(course, subject) {
           custom.some((w) => !/^[가-힣]{2,12}$/.test(w)))
       )
         return warn(t('서로 다른 한글 단어 1~3개를 2~12글자로 적어 줘.'))
-      heat = { pair: mode === 'pair', custom, language: lang }
+      heat = { custom, language: lang }
       warn(t('단어장 준비 중… 처음 한 번 약 19MB'))
       const db = await prepareWords()
       if (custom.some((w) => !db.ids.has(w))) return warn(t('사전에 없는 정답이 있어. 다른 단어로 바꿔 줘.'))
@@ -1096,9 +1094,7 @@ function heatTip() {
     $('tip').textContent =
       $('heatMode').value === 'custom'
         ? t('남은 문제는 자동 출제돼. 출제자는 정답을 아니까 관전해 줘.')
-        : $('heatMode').value === 'pair'
-          ? t('3문제 · 7턴 안에 두 단어를 찾아. 하나당 5점!')
-          : tipFor(type)
+        : tipFor(type)
 }
 document.addEventListener('change', (e) => {
   if (e.target.id === 'heatMode') {

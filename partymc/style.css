@@ -645,12 +645,12 @@ body:has(#sbToggle:not([hidden])) {padding-bottom:calc(80px + env(safe-area-inse
 }
 #sbToggle[aria-expanded=true]{border-color:#81f7d0;color:#81f7d0}
 #sbPanel {
- top:max(14px,env(safe-area-inset-top));width:min(350px,calc(100vw - 24px));
+ top:max(14px,env(safe-area-inset-top));width:min(430px,calc(100vw - 24px));
  background:#151c35fa;border-radius:20px;max-height:calc(100dvh - 34px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
  overflow:auto;overscroll-behavior:contain;z-index:31;padding:0 15px 14px;
  font-size:16px;overflow-wrap:anywhere
 }
-.tv #sbPanel{font-size:clamp(18px,1.7vw,34px);width:min(33vw,22em);min-width:min(300px,90vw)}
+.tv #sbPanel{font-size:clamp(18px,1.7vw,34px);width:min(40vw,26em);min-width:min(300px,90vw)}
 .sbTop,.sbTV,.sbLine,.sbActions {display:flex;align-items:center;gap:8px}
 .sbTop{position:sticky;top:0;padding:8px 0;background:#151c35;z-index:1}
 #sbGrip{cursor:grab;touch-action:none;user-select:none;flex:1;padding:9px 0;color:#91f5da}

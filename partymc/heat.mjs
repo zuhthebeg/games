@@ -1,15 +1,16 @@
 import { canonical, word, wordKeys, clues } from './wordpack.mjs?v=i18n1'
-import { t } from './lang.mjs?v=nick1'
+import { t } from './lang.mjs?v=single1'
 import { lexicon, sample } from '../wordheat/space.mjs?v=i18n1'
 const initials = (w) =>
   [...w]
     .map((c) => 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((c.charCodeAt(0) - 44032) / 588)])
     .join(' ')
 export class Heat {
-  constructor(players, t, { pair = false, custom = [], language = 'ko' } = {}) {
+  constructor(players, t, { custom = [], language = 'ko' } = {}) {
     this.people = players.map(({ name, key }) => ({ name, key, score: 0 }))
-    this.size = pair ? 2 : 1
-    this.limit = pair ? 7 : 5
+    // Only restored matches from older hosts can still have two targets.
+    this.size = 1
+    this.limit = 5
     this.language = language
     this.words = custom.concat(
       sample(
