@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_eater:'호박핥개',m_ae:'호박핥개',qs_q46:'이끼뿔 사슴이 긁어 놓은 소나무에서 송진과 개미를 핥아 먹는다. 곧게 뻗는 송진실을 옆으로 피하라. 한쪽 앞발을 들면 그쪽으로 실이 휘어 돌아온다. 빈 곳으로 파고들어 낮아진 코를 노려라.',
+ a_resin:'송진실 낚아채기',a_eater_hook:'갈고리 긁기',a_eater_dig:'개미집 파기',a_eater_run:'코밀이 돌진',
+ part_head_eater:'호박 콧날',part_arms_eater:'송진 갈고리',part_tail_eater:'수액솔 꼬리',part_legs_eater:'뒷다리',
+ brk_head_eater:'직선 공격 폭 감소',brk_arms_eater:'회수 공격 폭 감소',brk_tail_eater:'실 회수 공격 차단',
+ n_ae_hide:'호박핥개 갈기',n_ae_fang:'호박핥개 코뼈',n_ae_horn:'호박 콧날',n_ae_blade:'송진 갈고리',n_ae_tail:'수액솔 꼬리',n_ae_gem:'봉인된 여왕개미',tro_copal:'송진실 머리띠'
+});
+Object.assign(D.en,{
+ mon_eater:'Amber Eater',m_ae:'Amber Eater',qs_q46:'It licks sap and ants from the pines scored by the Mossback Stag. Sidestep the straight resin thread. Watch the raised paw: the thread curves back on that side. Slip inside the bend and strike the lowered snout.',
+ a_resin:'Resin cast',a_eater_hook:'Hook rake',a_eater_dig:'Nest breaker',a_eater_run:'Snout rush',
+ part_head_eater:'Amber ridge',part_arms_eater:'Resin hooks',part_tail_eater:'Sap brush',part_legs_eater:'Hind legs',
+ brk_head_eater:'Narrows the cast',brk_arms_eater:'Narrows the return',brk_tail_eater:'Cancels the return',
+ n_ae_hide:'Amber Eater mane',n_ae_fang:'Amber Eater nasal bone',n_ae_horn:'Amber ridge',n_ae_blade:'Resin hook',n_ae_tail:'Sap brush',n_ae_gem:'Queen ant in amber',tro_copal:'Copal Fillet'
+});
+Object.assign(D['zh-TW'],{
+ mon_eater:'琥珀食蟻獸',m_ae:'琥珀食蟻獸',qs_q46:'牠在苔角鹿磨角的松樹上舔食松脂和螞蟻。側身躲開直射的松脂絲。看準抬起的前爪，絲線會從那一側彎回。鑽進弧線內側，趁牠低頭攻擊長吻。',
+ a_resin:'松脂絲回鉤',a_eater_hook:'鉤爪撕抓',a_eater_dig:'搗毀蟻巢',a_eater_run:'長吻突進',
+ part_head_eater:'琥珀鼻刃',part_arms_eater:'松脂鉤爪',part_tail_eater:'樹液刷尾',part_legs_eater:'後腿',
+ brk_head_eater:'縮窄直射範圍',brk_arms_eater:'縮窄回鉤範圍',brk_tail_eater:'阻止回鉤攻擊',
+ n_ae_hide:'琥珀食蟻獸鬃毛',n_ae_fang:'琥珀食蟻獸鼻骨',n_ae_horn:'琥珀鼻刃',n_ae_blade:'松脂鉤爪',n_ae_tail:'樹液刷尾',n_ae_gem:'琥珀中的蟻后',tro_copal:'松脂絲頭帶'
+});
+Object.assign(D.ko,{
  mon_owl:'눈처마부엉이',m_do:'눈처마부엉이',qs_q45:'설흔표도 피하는 절벽의 사냥꾼. 날개에 쌓인 눈이 처마처럼 얼어붙었다. 눈보라가 치면 양 날개 아래 푸른 그늘로 피하고, 그늘이 붉어지면 가운데로 파고들어라.',
  a_eaves:'무너지는 눈처마',a_owl_peck:'부리 쪼기',a_owl_slam:'가슴 찍기',a_owl_glide:'설원 활공',
  part_head_owl:'얼음 눈썹',part_arms_owl:'처마깃',part_tail_owl:'눈부채꼬리',part_legs_owl:'갈고리발',

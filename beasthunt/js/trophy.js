@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'copal', mon: 'eater', q: 'q46', shards: 3200, mats: { ae_horn: 2, ae_blade: 2, ae_tail: 2 } },
   { id: 'snowtuft', mon: 'owl', q: 'q45', shards: 3200, mats: { do_horn: 2, do_blade: 2, do_tail: 2 } },
   { id: 'suneye', mon: 'cobra', q: 'q44', shards: 3200, mats: { sun_horn: 2, sun_blade: 2, sun_tail: 2 } },
   { id: 'smokeglass', mon: 'shark', q: 'q43', shards: 3200, mats: { kh_horn: 2, kh_blade: 2, kh_tail: 2 } },
@@ -90,6 +91,21 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  copal(g,[h,rx,rz,dz]) {
+    const onyx=mat(0x302135), honey=mat(0xffa109,{emissive:0xb53b02}), bone=mat(0xffdda2);
+    for(const s of [-1,1]){
+      const at=(x,y,z)=>[s*rx*x,h+y,dz+rz*z];
+      rod(g,at(0,.055,1),at(1,.04,.02),.037,.058,onyx);
+      rod(g,at(1,.04,.02),at(.05,.03,-1),.056,.04,onyx);
+      rod(g,at(0,.12,1),at(.97,.145,.48),.024,.039,bone);
+      for(let i=0;i<3;i++){
+        const y=.055+.067*i;
+        rod(g,at(.24+.21*i,y,.94-.189*i),at(.93+.1*i,y+.084,.34-.38*i),.074,.008,i===1?honey:onyx);
+      }
+      rod(g,at(0,.02,1.08),at(.31,.33,.67),.057,.008,honey);
+    }
+    dot(g,[0,h+.099,dz+rz*1.12],.075,honey);
   },
   snowtuft(g,[h,rx,rz,dz]) {
     const frost=mat(0xaeeaff), dusk=mat(0x243351), amber=mat(0xffac28,{emissive:0xf89010});

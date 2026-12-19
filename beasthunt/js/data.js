@@ -427,6 +427,17 @@ MONSTERS.scorp = {
 };
 
 // An optional coda. q22 still opens elite hunts even on a pre-moth save.
+// Amber Eater: a straight filament cast, then a one-sided bow on the return.
+MONSTERS.eater = {
+  hp: 32600, scale: 1, speed: 6.34, turn: 2.15, dmg: 4.1, biome: 'forest', proj: null, actor: 'AmberEater', loot: 'parts', fx: 'sand',
+  dims: { h: 2.286, bw: 1.18, bh: 1.11, hz: 1.61, headZ: 3, tailLen: 3.25, tailN: 3, tailW: .86,
+    legX: .84, legZ: -1.22, legCoords:[[1,-1.22],[-1,-1.22]], armX: 1.17, armZ: 2.28, projectileY: 1.38 },
+  parts: { head: 1.41, body: .85, legs: 1.04, arms: 1.3, tail: 1.25 },
+  brk: { head: 1650, arms: 1410, tail: 1550, legs: 2130 },
+  atks: { resin: 6.64, bite: 2.63, stomp: 1.84, charge: 1.81 },
+  atks2: { resin: 7.1, bite: 2.4, stomp: 2.1, charge: 2.21 },
+  atkLabel: { bite:'eater_hook', stomp:'eater_dig', charge:'eater_run' },
+};
 // Drift Owl: shelter under either wing, then leave before the snow shelf collapses.
 MONSTERS.owl = {
   hp: 32800, scale: 1, speed: 6.18, turn: 2.28, dmg: 4.12, biome: 'snow', proj: null, actor: 'DriftOwl', loot: 'parts', fx: 'ice',
@@ -720,6 +731,7 @@ export const QUESTS = Object.freeze([
   quest('q43', 'shark', 5, 5, 33600, 4.16, 1.08, 22400, 730, true),
   quest('q44', 'cobra', 5, 5, 33650, 4.165, 1.08, 22600, 740, true),
   quest('q45', 'owl', 5, 5, 33700, 4.17, 1.08, 22800, 750, true),
+  quest('q46', 'eater', 5, 5, 33750, 4.18, 1.08, 23000, 760, true),
 ]);
 // Old dusk repeats fold into the dawn quest of the same monster.
 export const RETIRED = Object.freeze({ q4: 'q1', q5: 'q2', q6: 'q3', q8: 'q7' });
@@ -743,7 +755,7 @@ function openIn(list, id, clears) {
   let far = -1; list.forEach((x, j) => { if (clears[x.id] || Object.entries(RETIRED).some(([o, to]) => to === x.id && clears[o])) far = j; });
   return i <= far + 1;
 }
-export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id) || ((q.id === 'q29' || q.id === 'q30' || q.id === 'q31' || q.id === 'q32' || q.id === 'q33' || q.id === 'q34' || q.id === 'q35' || q.id === 'q36' || q.id === 'q37' || q.id === 'q38' || q.id === 'q39' || q.id === 'q40' || q.id === 'q41' || q.id === 'q42' || q.id === 'q43' || q.id === 'q44' || q.id === 'q45') && clears.q26?.n > 0) || openIn(QUESTS, q.id, clears); }
+export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id) || ((q.id === 'q29' || q.id === 'q30' || q.id === 'q31' || q.id === 'q32' || q.id === 'q33' || q.id === 'q34' || q.id === 'q35' || q.id === 'q36' || q.id === 'q37' || q.id === 'q38' || q.id === 'q39' || q.id === 'q40' || q.id === 'q41' || q.id === 'q42' || q.id === 'q43' || q.id === 'q44' || q.id === 'q45' || q.id === 'q46') && clears.q26?.n > 0) || openIn(QUESTS, q.id, clears); }
 // The story list as it stood before the 2026-12-13 monster additions.
 export const LEGACY_ORDER = Object.freeze(['q9', 'q10', 'q11', 'q12', 'q1', 'q2', 'q3', 'q7']);
 export function keptOpen(clears = {}) { const list = LEGACY_ORDER.map((id) => QUESTS.find((q) => q.id === id)); return LEGACY_ORDER.filter((id) => openIn(list, id, clears)); }
@@ -763,7 +775,7 @@ export function sizeRules(size) {
 export const sizeClass = (s) => !Number.isFinite(s) ? '' : s >= SIZE.king ? 'king' : s <= SIZE.mini ? 'mini' : '';
 // Every monster has its own material prefix (2026-12-13): Maw, Mutant and Pumpkinhulk used to
 // share the beasts' b/f/e, so a Maw dropped Bramble hide. They now drop m/u/h.
-export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', stag: 'j', moth: 'y', crane: 'r', sickle: 'sd', owl: 'do', cobra: 'sun', shark: 'kh', mandrill: 'sm', caiman: 'vc', scarab: 'cs', chord: 'cb', walrus: 'rw', lotus: 'ml', ram: 'grm', opal: 'on', jade: 'jp', forge: 'fb', rime: 'rl', orchid: 'n', bell: 'q', ray: 'i', atlas: 't', scorp: 's' };
+export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', stag: 'j', moth: 'y', crane: 'r', sickle: 'sd', eater: 'ae', owl: 'do', cobra: 'sun', shark: 'kh', mandrill: 'sm', caiman: 'vc', scarab: 'cs', chord: 'cb', walrus: 'rw', lotus: 'ml', ram: 'grm', opal: 'on', jade: 'jp', forge: 'fb', rime: 'rl', orchid: 'n', bell: 'q', ray: 'i', atlas: 't', scorp: 's' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 // Coop: the third party faint leaves that hunter down to watch the others; the fourth fails the hunt.
@@ -809,7 +821,7 @@ function partLoot(q, broke, rnd, p, out, add) {
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q23: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q27: 7, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q24: 15, q25: 15, q26: 15, q28: 15, q29: 15, q30: 15, q31: 15, q32: 15, q33: 15, q34: 15, q35: 15, q36: 15, q37: 15, q38: 15, q39: 15, q40: 15, q41: 15, q42: 15, q43: 15, q44: 15, q45: 15 });
+export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q23: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q27: 7, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q24: 15, q25: 15, q26: 15, q28: 15, q29: 15, q30: 15, q31: 15, q32: 15, q33: 15, q34: 15, q35: 15, q36: 15, q37: 15, q38: 15, q39: 15, q40: 15, q41: 15, q42: 15, q43: 15, q44: 15, q45: 15, q46: 15 });
 // Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
   if (q.stars) return q.stars;
@@ -870,6 +882,7 @@ export const ELEM_WEAK = Object.freeze({
   mammoth: { fire: 1.3, thunder: 1.15, ice: .8 },
   hydra: { ice: 1.3, poison: 1.15, fire: .8 },
   sickle: { fire: 1.35, thunder: 1.15, ice: .65 },
+  eater: { ice: 1.35, fire: 1.15, thunder: .6 },
   owl: { fire: 1.35, thunder: 1.15, ice: .55 },
   cobra: { ice: 1.35, thunder: 1.15, fire: .55 },
   shark: { ice: 1.35, poison: 1.15, fire: .55 },

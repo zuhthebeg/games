@@ -1,7 +1,7 @@
 // Daily bounties (2026-12-15): three hunts a day, each with a twist, for a bonus on top of the
 // quest reward. Pure rules: the day key and the open quests in, the bounties out. The save
 // keeps the day, paid slots and the quest pool used to assign those slots (save.bty).
-import { MONSTERS, PREFIX, WTYPES, TIME_LIMIT, lootTable } from './data.js?v=20261219bh141';
+import { MONSTERS, PREFIX, WTYPES, TIME_LIMIT, lootTable } from './data.js?v=20261219bh142';
 
 export const BOUNTY = Object.freeze({ n: 3, fast: Math.round(TIME_LIMIT * .7), topples: 2, parts: 2, pay: .8 });
 const KINDS = ['fast', 'topple', 'weapon', 'parts'];
