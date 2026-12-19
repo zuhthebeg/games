@@ -1,10 +1,11 @@
+import { scoreboard } from './scoreboard.mjs?v=score1'
 import { canonical } from './wordpack.mjs?v=i18n1'
-import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=i18n1'
+import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=score1'
 import { heatScreen } from './heat.mjs?v=i18n1'
 import { prepareWords } from '../wordheat/space.mjs?v=i18n1'
 import { towerScreen, animateTower, handset, updateClock } from './skyline.mjs?v=i18n1'
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=i18n1'
+import { Cup, labels, games } from './cup.mjs?v=score1'
 import { isTable } from './tables.mjs?v=i18n1'
 import { felt, cue, chips } from './felt.mjs?v=i18n1'
 const music = (k) => games[k]?.[0] === 'song'
@@ -46,6 +47,7 @@ const send = (o) => {
   warn('')
   if (link?.send(o) === false) warn(t('앞선 입력을 확인 중이야. 잠시 후 다시 눌러 줘.'))
 }
+const scores = scoreboard({ host, tv, send, esc, broadcast: (msg) => channel?.postMessage(msg) })
 const button = (id, text, cls = '', attr = '') =>
   '<button id="' + id + '" class="' + cls + '" ' + attr + '>' + text + '</button>'
 const flag = (n) =>
@@ -139,7 +141,7 @@ function lobby(s) {
         p.score +
         t('점') +
         '</b>' +
-        (host && !s.locked
+        (host && !s.locked && !s.log?.some((e) => !e.void && e.delta[i])
           ? '<button data-remove="' + i + '" class="mini" aria-label="' + t('참가 취소') + '">×</button>'
           : '') +
         '</div>',
@@ -294,7 +296,7 @@ function recordList(s) {
           '<div class="panel"><small>' +
           new Date(e.t).toLocaleString(speechLang) +
           ' · ' +
-          t(labels[e.kind]) +
+          (e.kind === 'adjust' ? (e.note ? esc(e.note) : t('활동 점수')) : t(labels[e.kind])) +
           (e.void ? ' ' + t('· 취소됨') : '') +
           '</small>' +
           s.people
@@ -323,7 +325,7 @@ function recordList(s) {
                 stat +
                 '</small><b>' +
                 (e.delta[i] > 0 ? '+' : '') +
-                e.delta[i] +
+                (e.delta[i] ?? 0) +
                 t('점') +
                 '</b></div>'
               )
@@ -542,17 +544,19 @@ function talk(s) {
           : t('폰에서 카드를 확인해 줘.'))
   if (['final', 'closed'].includes(s.stage)) {
     const high = Math.max(...s.people.map((p) => p.score))
-    text = s.rounds
-      ? t('종합') +
-        ' ' +
-        s.people
-          .filter((p) => p.score === high)
-          .map((p) => p.name)
-          .join(', ') +
-        ', ' +
-        high +
-        t('점으로 1위!')
-      : t('정산한 경기가 없어.')
+    tag += '/' + s.rev
+    text =
+      s.rounds || s.people.some((p) => p.score)
+        ? t('종합') +
+          ' ' +
+          s.people
+            .filter((p) => p.score === high)
+            .map((p) => p.name)
+            .join(', ') +
+          ', ' +
+          high +
+          t('점으로 1위!')
+        : t('정산한 경기가 없어.')
   }
   if (s.practice && ['final', 'closed'].includes(s.stage))
     text = t('연습 끝! 총') + ' ' + s.people[0].score + t('점이야.')
@@ -639,11 +643,12 @@ function talk(s) {
 }
 function receive(s, ack) {
   if (s.Error) {
-    warn(s.Error)
+    warn(t(s.Error))
     return
   }
 
   state = s
+  scores.update(s)
   if (host) {
     save(s)
     update(s, send, warn)
@@ -745,7 +750,9 @@ function setup() {
   if (tv) {
     document.body.className = 'tv'
     channel = new BroadcastChannel(location.hash.slice(4))
-    channel.onmessage = (e) => receive(e.data)
+    channel.onmessage = (e) => {
+      if (!scores.message(e.data) && e.data?.stage) receive(e.data)
+    }
     channel.postMessage('hello')
     return
   }
@@ -833,11 +840,13 @@ async function connectRoom() {
     sessionStorage.setItem('screen:' + key, screenKey)
     channel = new BroadcastChannel(screenKey)
     channel.onmessage = (e) => {
+      if (scores.message(e.data)) return
       if (e.data === 'hello' && state) {
         last = ''
         receive(state)
       }
     }
+    channel.postMessage('scoreQuery')
     $('screen').onclick = () => window.open('./?lang=' + lang + '#tv=' + screenKey, '_blank', 'noopener')
     if (solo) {
       let room = Object.assign(new Cup(), JSON.parse(sessionStorage.getItem(slot(key)) || '{}').room)
@@ -857,7 +866,7 @@ async function connectRoom() {
         send(c) {
           const error = room.command(c, null, Date.now())
           sync()
-          if (error) warn(error)
+          if (error) warn(t(error))
         },
       }
       sync()

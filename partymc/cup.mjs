@@ -35,6 +35,7 @@ export const labels = {
   heat: '단어 온도',
   manual: '현장 경기',
   free: '자유 점수',
+  adjust: '활동 점수',
 }
 export function total(log, i) {
   return log.reduce((a, e) => a + (e.void ? 0 : e.delta[i] || 0), 0)
@@ -208,9 +209,33 @@ export class Cup {
       if (this.kind === 'flags' && ['save', 'submit'].includes(c.Action)) return this.game.command(c, k, t)
       return '잘못된 입력이야.'
     }
+    // Host-only ledger. Never advance the match id or alter a game's turn.
+    if (c.op === 'adjust') {
+      const a = c.values
+      if (c.rev !== this.rev) return '화면이 바뀌었어요. 다시 확인해 주세요.'
+      if (
+        !Array.isArray(a) ||
+        a.length !== this.players.length ||
+        !Array.from(a).every((n) => Number.isInteger(n) && Math.abs(n) <= 999) ||
+        !a.some(Boolean)
+      )
+        return '정수로 입력해 줘.'
+      const note = typeof c.note === 'string' ? c.note.trim().slice(0, 30) : ''
+      this.log.push({ id: 'extra:' + this.rev, kind: 'adjust', delta: [...a], note, t })
+      this.rev++
+      return
+    }
+    if (c.op === 'undoAdjust') {
+      const e = this.log.findLast((x) => x.kind === 'adjust' && !x.void)
+      if (e && e.id === c.id) {
+        e.void = true
+        this.rev++
+      }
+      return
+    }
     if (c.op === 'back' && ['live', 'interval', 'final'].includes(this.stage)) {
       if (this.practice) {
-        this.log = []
+        this.log = this.log.filter((e) => e.kind === 'adjust')
         this.locked = this.practice = false
       }
       this.stage = 'lobby'
@@ -230,12 +255,14 @@ export class Cup {
     }
     if (this.stage !== 'lobby') return
     if (c.op === 'remove' && !this.locked && Number.isInteger(c.i) && this.players[c.i]) {
+      if (this.log.some((e) => !e.void && e.delta[c.i])) return '활동 점수가 있는 참가자야.'
+      for (const e of this.log) e.delta.splice(c.i, 1)
       this.players.splice(c.i, 1)
       this.rev++
       return
     }
     if (c.op === 'undo') {
-      const e = this.log.findLast((e) => !e.void)
+      const e = this.log.findLast((e) => !e.void && e.kind !== 'adjust')
       if (e && e.id === c.id) {
         e.void = true
         this.rev++
@@ -294,8 +321,8 @@ export class Cup {
         local: p.local,
       })),
       me: me?.name,
-      latest: this.log.findLast((e) => !e.void),
-      rounds: this.log.filter((e) => !e.void).length,
+      latest: this.log.findLast((e) => !e.void && e.kind !== 'adjust'),
+      rounds: this.log.filter((e) => !e.void && e.kind !== 'adjust').length,
     }
     if (host) s.log = this.log
     if (this.game && (host || me)) {

@@ -141,3 +141,78 @@ test('one player: ready required, 10 songs + 15 flags = 25, no tiebreak or rank 
   assert.equal(c.view(null, t).people[0].score, 0)
   assert.equal(c.command({ op: 'join', name: '준이' }, 'new', t), undefined)
 })
+
+test('extra points coexist with the live match, automatic settlement and undo', () => {
+  let c = party()
+  c.command({ op: 'start', type: 'tower' }, null, 2)
+  const cmd = { op: 'adjust', rev: c.rev, values: [3, 0, -1, 1], note: 'Charades' }
+  for (const k of ['a', 'b']) c.command(cmd, k, 3)
+  for (const values of [[1], [0, 0, 0, 0], [1.1, 0, 0, 0], ['5', 0, 0, 0], [1000, 0, 0, 0]])
+    c.command({ ...cmd, values }, null, 3)
+  assert.equal(c.log.length, 0)
+  const before = JSON.stringify(c.game)
+  c.command(cmd, null, 3)
+  c.command(cmd, null, 3)
+  assert.equal(JSON.stringify(c.game), before)
+  assert.equal(c.log.length, 1)
+  assert.equal(c.view(null, 4).rounds, 0)
+  assert.equal(c.view('b', 4).log, undefined)
+  assert(!JSON.stringify(c.view('b', 4)).includes('Charades'))
+  assert.deepEqual(
+    c.view('a', 4).people.map((p) => p.score),
+    cmd.values,
+  )
+  c = Object.assign(new Cup(), JSON.parse(JSON.stringify(c)))
+  c.tick(5)
+  assert.equal(c.kind, 'tower')
+  assert.equal(c.match, 1)
+  c.game.people.forEach((p, i) => (p.score = i))
+  c.settle(100)
+  c.settle(101)
+  assert.deepEqual(
+    c.view('c', 102).people.map((p) => p.score),
+    [3, 1, 1, 4],
+  )
+  assert.equal(c.view(null, 102).rounds, 1)
+  const undo = { op: 'undoAdjust', id: c.log[0].id }
+  c.command(undo, 'c', 103)
+  assert.equal(c.log[0].void, undefined)
+  c.command(undo, null, 104)
+  assert.deepEqual(
+    c.view('c', 105).people.map((p) => p.score),
+    [0, 1, 2, 3],
+  )
+  assert.equal(c.view(null, 105).latest.kind, 'tower')
+  c.command({ ...cmd, rev: c.rev }, null, 106)
+  c.command(undo, null, 107)
+  c.command({ ...cmd, rev: c.rev }, null, c.end)
+  assert.equal(c.log.length, 3)
+  assert.equal(c.view('a', c.end).people[0].score, 3)
+})
+test('activity points survive practice reset and lobby roster changes', () => {
+  const c = new Cup()
+  c.command({ op: 'create', end: 5000 }, null, 0)
+  const join = (name) => {
+    c.command({ op: 'join', name }, name, 1)
+    c.command({ op: 'ready', ready: true }, name, 1)
+  }
+  join('A')
+  c.command({ op: 'start', type: 'tower' }, null, 2)
+  c.command({ op: 'adjust', values: [2], rev: c.rev }, null, 3)
+  c.settle(4)
+  c.command({ op: 'back' }, null, 5)
+  join('B')
+  const stale = { op: 'adjust', values: [2, 1], rev: c.rev }
+  join('C')
+  c.command(stale, null, 6)
+  c.command({ op: 'remove', i: 0 }, null, 7)
+  c.command({ op: 'adjust', values: [0, 0, 6], rev: c.rev }, null, 8)
+  c.command({ op: 'remove', i: 1 }, null, 9)
+  assert.deepEqual(
+    c.view('A', 10).people.map((p) => [p.name, p.score]),
+    [
+      ['A', 2],
+      ['C', 6],
+    ],
+  )
+})

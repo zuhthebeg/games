@@ -1,5 +1,10 @@
 import { language } from '../songquiz/lang.mjs'
 const data = new Map([
+  ['활동 점수', ['Activity points', '活動分數']],
+  [
+    '활동 점수가 있는 참가자야.',
+    ['Undo activity points before removing this player.', '請先撤銷該玩家的活動分數。'],
+  ],
   [
     '3문제 · 15초씩 5턴. 정답 5점 · 가장 가까운 오답 2점, 아무도 못 맞히면 3점!',
     [
