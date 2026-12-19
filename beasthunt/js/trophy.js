@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'tidefin', mon: 'goby', q: 'q47', shards: 3200, mats: { sg_horn: 2, sg_blade: 2, sg_tail: 2 } },
   { id: 'copal', mon: 'eater', q: 'q46', shards: 3200, mats: { ae_horn: 2, ae_blade: 2, ae_tail: 2 } },
   { id: 'snowtuft', mon: 'owl', q: 'q45', shards: 3200, mats: { do_horn: 2, do_blade: 2, do_tail: 2 } },
   { id: 'suneye', mon: 'cobra', q: 'q44', shards: 3200, mats: { sun_horn: 2, sun_blade: 2, sun_tail: 2 } },
@@ -91,6 +92,20 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  tidefin(g,[h,rx,rz,dz]) {
+    const reef=mat(0x0b5368), sun=mat(0xff7839), pearl=mat(0x77fff9,{emissive:0x16797f});
+    for(const s of [-1,1]){
+      const at=(x,y,z)=>[s*rx*x,h+y,dz+rz*z];
+      rod(g,at(0,.063,1),at(1,.026,0),.064,.045,reef);
+      rod(g,at(1,.026,0),at(0,.04,-1),.045,.034,reef);
+      for(let i=0;i<5;i++){
+        const end=at(1.25+.045*i,.16+.071*i,-.85+.27*i);
+        rod(g,at(.91,.025,.29+.07*i),end,.069,.02,sun);
+        dot(g,end,.029,pearl);
+      }
+    }
+    dot(g,[0,h+.084,dz+rz*1.04],.094,pearl);
   },
   copal(g,[h,rx,rz,dz]) {
     const onyx=mat(0x302135), honey=mat(0xffa109,{emissive:0xb53b02}), bone=mat(0xffdda2);
