@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_cobra:'사금코브라',m_sun:'사금코브라',qs_q44:'종울토가 파낸 사금으로 목주름을 물들인 뱀이다. 빛이 정면, 양옆, 뒤를 차례로 태운다. 옆에서 기다렸다가 정면의 빛이 꺼지면 머리를 노려라.',
+ a_sundial:'불볕 해시계',a_cobra_fang:'송곳 물기',a_cobra_slam:'이마 찍기',a_cobra_glide:'모래 질주',
+ part_head_cobra:'금관뿔',part_arms_cobra:'눈무늬 목주름',part_tail_cobra:'방울꼬리',part_legs_cobra:'똬리',
+ brk_head_cobra:'정면 빛 폭 감소',brk_arms_cobra:'양옆 빛 차단',brk_tail_cobra:'후방 빛 차단',
+ n_sun_hide:'사금코브라 허물',n_sun_fang:'사금코브라 송곳니',n_sun_horn:'금관뿔',n_sun_blade:'눈무늬 목주름',n_sun_tail:'방울꼬리',n_sun_gem:'한낮의 눈',tro_suneye:'태양눈 이마장식'
+});
+Object.assign(D.en,{
+ mon_cobra:'Sun Cobra',m_sun:'Sun Cobra',qs_q44:'The cobra gilds its hood with gold dust unearthed by the Bell Hare. Sunlight scorches the front, both flanks, then the rear. Wait at its side and strike the head as the first flare fades.',
+ a_sundial:'Scorching sundial',a_cobra_fang:'Fang snap',a_cobra_slam:'Crown slam',a_cobra_glide:'Sand dash',
+ part_head_cobra:'Diadem',part_arms_cobra:'Eyed hood',part_tail_cobra:'Rattle',part_legs_cobra:'Coils',
+ brk_head_cobra:'Narrows the first flare',brk_arms_cobra:'Stops both flank flares',brk_tail_cobra:'Stops the rear flare',
+ n_sun_hide:'Sun Cobra skin',n_sun_fang:'Sun Cobra fang',n_sun_horn:'Gilded horn',n_sun_blade:'Eyed hood',n_sun_tail:'Rattle',n_sun_gem:'Eye of noon',tro_suneye:'Sun Eye Circlet'
+});
+Object.assign(D['zh-TW'],{
+ mon_cobra:'砂金眼鏡蛇',m_sun:'砂金眼鏡蛇',qs_q44:'用鳴鐘兔挖出的砂金為頸褶鍍金的巨蛇。日光依序灼燒前方、兩側與後方。先站在側面，等前方的光熄滅後再攻擊頭部。',
+ a_sundial:'烈日之晷',a_cobra_fang:'尖牙咬擊',a_cobra_slam:'金冠重擊',a_cobra_glide:'沙地突進',
+ part_head_cobra:'金冠角',part_arms_cobra:'眼紋頸褶',part_tail_cobra:'響尾',part_legs_cobra:'蛇身',
+ brk_head_cobra:'縮小前方光照範圍',brk_arms_cobra:'阻止兩側日光',brk_tail_cobra:'阻止後方日光',
+ n_sun_hide:'砂金蛇蛻',n_sun_fang:'砂金蛇牙',n_sun_horn:'金冠角',n_sun_blade:'眼紋頸褶',n_sun_tail:'響尾',n_sun_gem:'正午之眼',tro_suneye:'日眼額飾'
+});
+Object.assign(D.ko,{
  mon_shark:'잿귀상어',m_kh:'잿귀상어',qs_q43:'쇳불멧돼지가 뒤엎은 잿더미 속을 귀상어가 헤엄친다. 넓은 머리로 앞을 내리치면 찍힌 자리를 피해 물러났다가 두 불벽 사이로 파고들어라. 가슴날을 깨면 불벽이 멎는다.',
  a_press:'불가마 압착',a_shark_fang:'톱니 물기',a_shark_slam:'망치 찍기',a_shark_glide:'잿더미 활주',
  part_head_shark:'쐐기돌',part_arms_shark:'가슴날',part_tail_shark:'갈래꼬리',part_legs_shark:'배지느러미',
