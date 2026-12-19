@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_loom:'파현해마',m_hs:'파현해마',qs_q51:'해루귀가 지나는 물길에 꼬리를 걸고 조류를 뜯어 울린다. 세 줄 사이에서 첫 울림을 피한 뒤 방금 울린 자리로 옮겨라. 현지느러미를 부수면 두 번째 울림이 멎는다.',
+ a_arpeggio:'엇갈린 울림',a_loom_nip:'송곳니 찌르기',a_loom_dip:'볏 내리찍기',a_loom_glide:'급류 돌진',
+ part_head_loom:'조율니',part_arms_loom:'현지느러미',part_tail_loom:'공명 꼬리',part_legs_loom:'배지느러미',
+ brk_head_loom:'울림 폭 감소',brk_arms_loom:'두 번째 울림 차단',brk_tail_loom:'울림 길이 감소',
+ n_hs_hide:'파현해마 비늘',n_hs_fang:'파현해마 이빨',n_hs_horn:'조율니',n_hs_blade:'현지느러미',n_hs_tail:'공명 꼬리',n_hs_gem:'해명주',tro_lyre:'물결 하프관'
+});
+Object.assign(D.en,{
+ mon_loom:'Harp Steed',m_hs:'Harp Steed',qs_q51:'It anchors its tail in the wake of Tide Atlas and plucks the current. Stand between the three strings, then step onto a spent one. Break its harp fins to silence the reply.',
+ a_arpeggio:'Counterpoint',a_loom_nip:'Tusk jab',a_loom_dip:'Crest slam',a_loom_glide:'Riptide rush',
+ part_head_loom:'Tuning tusks',part_arms_loom:'Harp fins',part_tail_loom:'Sounding tail',part_legs_loom:'Pelvic fins',
+ brk_head_loom:'Narrower strings',brk_arms_loom:'Silences the reply',brk_tail_loom:'Shorter strings',
+ n_hs_hide:'Harp Steed scale',n_hs_fang:'Harp Steed tooth',n_hs_horn:'Tuning tusk',n_hs_blade:'Harp fin',n_hs_tail:'Sounding tail',n_hs_gem:'Song pearl',tro_lyre:'Tidal Lyre'
+});
+Object.assign(D['zh-TW'],{
+ mon_loom:'波弦海馬',m_hs:'波弦海馬',qs_q51:'牠以尾巴攀住海流，在海樓龜身後撥水為琴。先站在三道琴弦之間，再移到剛響過的位置。破壞琴鰭可阻止第二次鳴響。',
+ a_arpeggio:'交錯鳴響',a_loom_nip:'獠牙刺擊',a_loom_dip:'冠角重擊',a_loom_glide:'激流突進',
+ part_head_loom:'調音牙',part_arms_loom:'琴鰭',part_tail_loom:'共鳴尾',part_legs_loom:'腹鰭',
+ brk_head_loom:'縮小弦寬',brk_arms_loom:'阻止第二次鳴響',brk_tail_loom:'縮短琴弦',
+ n_hs_hide:'波弦海馬鱗',n_hs_fang:'波弦海馬牙',n_hs_horn:'調音牙',n_hs_blade:'琴鰭',n_hs_tail:'共鳴尾',n_hs_gem:'海鳴珠',tro_lyre:'潮汐琴冠'
+});
+Object.assign(D.ko,{
  mon_slag:'화로검룡',m_sl:'화로검룡',qs_q50:'쇳불멧돼지가 녹인 광석을 먹고 등판에 열을 모은다. 등판이 벌어지면 붉은 원에서 앞뒤로 벗어나라. 꼬리가 땅을 찍으면 불덩이가 좌우로 갈라진다.',
  a_caldera:'갈라지는 화탄',a_slag_crop:'부리 찍기',a_slag_stamp:'앞발 짓밟기',a_slag_ram:'뿔 돌진',
  part_head_slag:'화로뿔',part_arms_slag:'어깨 쐐기',part_tail_slag:'분화침',part_legs_slag:'뒷다리',
