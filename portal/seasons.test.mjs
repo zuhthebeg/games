@@ -44,6 +44,11 @@ test('TV party opens shared modes without changing the solo registry',()=>{
  assert.ok(choices.some(a=>a.url.endsWith('/flagtrip/')))
  assert.equal(partyGames.pockettable.path,'/pockettable/')
  assert.ok(partyGames.songquiz.dj)
+ for (const LANG of ['en','zh-TW']){
+   const card=runInNewContext(definitions+';partyCard',{LANG,tt:k=>k})
+   for(const [id,mode] of Object.entries({stackeye:'tower',wordheat:'heat',songquiz:'song',flagtrip:'flags',party21:'blackjack',pockettable:'poker'}))
+     assert.ok(card(id,'').includes('/partymc/?game='+mode+'&lang='+LANG))
+ }
  assert.equal(partyGames.stackeye.path,'/partymc/?game=tower')
  assert.equal(partyGames.wordheat.path,'/partymc/?game=heat')
  for(const game of Object.values(partyGames)){

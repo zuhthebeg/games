@@ -458,14 +458,16 @@
             stackeye:{path:'/partymc/?game=tower',ko:['탑쌓기','TV · 1~8명','한 명씩 20초! 폰에서 쌓고 TV로 최고층에 도전해.'],en:['Tower Stack','TV · 1–8 players','Take turns stacking on your phone. Beat the top floor in 20 seconds!'],'zh-TW':['疊疊塔','大螢幕 · 1–8 人','輪流挑戰 20 秒！在手機上疊方塊，大螢幕同步轉播。']},
             wordheat:{path:'/partymc/?game=heat',ko:['단어 온도','TV · 1~8명','폰에 한 단어씩 적어 봐. 동시에 열린 온도를 보고 정답을 찾아!'],en:['Word Heat','TV · 1–8 players','Guess on your phone. Compare temperatures together to find the secret word.'],'zh-TW':['猜詞溫度計','大螢幕 · 1–8 人','用手機猜詞，全員同步揭曉溫度，越熱就越接近答案！']},
             flagtrip: {path:'/flagtrip/party/', ko:['국기특급','TV · 2~8명','함께 국기를 외우고 각자 폰에서 기억나는 국기를 찾아.'],en:['Flag Express','TV · 2–8 players','Memorize flags on TV, then pick the ones you saw on your phone.'],'zh-TW':['國旗特快車','大螢幕 · 2–8 人','一起看大螢幕記國旗，再用手機選出看過的旗子。']},
-            party21: {path:'/party21/',ko:['파티 블랙잭','TV · 1~8명','달토끼와 21점 대결! 각자 폰으로 한 장 더 받을지 결정해요.'],en:['Party Blackjack','TV · 1–8 players · KO','Beat the rabbit dealer. Hit or stand on your phone over five rounds.'],'zh-TW':['派對 21 點','大螢幕 · 1–8 人 · 韓文','和月兔莊家比 21 點！用手機決定要牌或停牌。']},
-            pockettable: {path:'/pockettable/',ko:['포켓 테이블','TV · 2~8명','공용 카드는 TV에, 내 패는 폰에. 마지막 한 명까지 홀덤 대결!'],en:['Pocket Table','TV · 2–8 players · KO','Community cards on TV, private hands on phones. Last player standing wins.'],'zh-TW':['口袋牌桌','大螢幕 · 2–8 人 · 韓文','公牌看大螢幕，底牌看手機。德州撲克淘汰賽！']},
-            songquiz: {path:'/songquiz/',dj:true,ko:['뮤직버저','음악 · 1~8명','DJ도 폰으로 참가해. 제목이 보일 수 있으니 재생 화면 대신 각자 폰을 봐!'],en:['Music Buzzer','Music · 1–8 players','The DJ can play too! Look at your phones, not the video title.'],'zh-TW':['音樂搶答','音樂 · 1–8 人','DJ 也能參加！別看影片標題，聽音樂用手機搶答。']}
+            party21: {path:'/party21/',ko:['파티 블랙잭','TV · 1~8명','달토끼와 21점 대결! 각자 폰으로 한 장 더 받을지 결정해요.'],en:['Party Blackjack','TV · 1–8 players','Beat the dealer. Hit or stand on your phone over five rounds.'],'zh-TW':['派對 21 點','大螢幕 · 1–8 人','和莊家比 21 點！用手機決定要牌或停牌。']},
+            pockettable: {path:'/pockettable/',ko:['포켓 테이블','TV · 2~8명','공용 카드는 TV에, 내 패는 폰에. 마지막 한 명까지 홀덤 대결!'],en:['Pocket Table','TV · 1–8 players','Community cards on TV, private hands on phones. Most chips after five hands wins.'],'zh-TW':['口袋牌桌','大螢幕 · 1–8 人','公牌看大螢幕，底牌看手機。五局結算，比誰籌碼多！']},
+            songquiz: {path:'/songquiz/',dj:true,ko:['뮤직버저','음악 · 1~8명','DJ도 폰으로 참가해. 제목이 보일 수 있으니 재생 화면 대신 각자 폰을 봐!'],en:['Music Buzzer','Music · 1–8 players','Listen together and race to name 10 songs on your phones.'],'zh-TW':['音樂搶答','音樂 · 1–8 人','一起聽歌，手機搶答！猜 10 首，比誰最快。']}
         };
         function partyCard(id,icon) {
             const game=partyGames[id];
             const [title,role,desc]=game[LANG] || game.ko;
-            return `<a class="card" href="${game.path}${game.path.startsWith('/partymc/')?'&lang='+LANG:''}">
+            const mode=LANG!=='ko' && ({party21:'blackjack',pockettable:'poker',flagtrip:'flags',songquiz:'song'})[id];
+            const path=mode?'/partymc/?game='+mode:game.path;
+            return `<a class="card" href="${path}${path.startsWith('/partymc/')?'&lang='+LANG:''}">
                 <img class="card-icon" src="${icon}" alt="">
                 <span class="role${game.dj?' dj':''}">${role}</span>
                 <span class="card-title">${title}</span>

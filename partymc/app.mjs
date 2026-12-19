@@ -55,6 +55,7 @@ const flag = (n) =>
   (Math.floor(n / 10) / 14) * 100 +
   '%"></div>'
 const topics = [...new Set([...Object.values(shelves).flat(), surprise])]
+const preset = new URLSearchParams(location.search).get('game')
 let link,
   state,
   last = '',
@@ -65,9 +66,7 @@ let link,
   starting = false,
   screenKey,
   topic = topics[0],
-  type = ['heat', 'tower', 'song'].includes(new URLSearchParams(location.search).get('game'))
-    ? new URLSearchParams(location.search).get('game')
-    : 'both',
+  type = Object.hasOwn(games, preset) && games[preset].length === 1 ? preset : 'both',
   solo = false,
   mc
 const storage = 'tio.cup.v1',
@@ -769,11 +768,17 @@ function setup() {
   } catch {}
   app.innerHTML =
     '<div class="hero"><small>TV PARTY　 /　 01 — 08</small><h1>' +
-    t('한 번 모이면,') +
-    '<br>' +
-    t('끝까지 한 방.') +
+    (type === 'both' ? t('한 번 모이면,') + '<br>' + t('끝까지 한 방.') : t(labels[type])) +
     '</h1><p>' +
-    t('음악과 국기 퀴즈부터 블랙잭·홀덤·세븐포커까지.') +
+    (type === 'both'
+      ? t('음악과 국기 퀴즈부터 블랙잭·홀덤·세븐포커까지.')
+      : type === 'song'
+        ? {
+            ko: '친구들과 10곡 대결! 각자 폰으로 QR을 찍고 노래 제목을 맞혀 봐.',
+            en: 'Name 10 songs with friends. Scan the QR code and play on your phones.',
+            'zh-TW': '揪朋友猜 10 首歌！每人用手機掃一次 QR Code，就能搶答歌名。',
+          }[lang]
+        : tipFor(type)) +
     '<br>' +
     t('티오가 진행하고 점수를 모아 줄게.') +
     '</p>' +
