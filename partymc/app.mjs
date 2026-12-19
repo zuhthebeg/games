@@ -1,36 +1,39 @@
-import { heatScreen } from './heat.mjs?v=live1'
-import { prepareWords } from '../wordheat/space.mjs?v=live1'
-import { towerScreen, animateTower, handset, updateClock } from './skyline.mjs?v=live1'
+import { canonical } from './wordpack.mjs?v=i18n1'
+import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=i18n1'
+import { heatScreen } from './heat.mjs?v=i18n1'
+import { prepareWords } from '../wordheat/space.mjs?v=i18n1'
+import { towerScreen, animateTower, handset, updateClock } from './skyline.mjs?v=i18n1'
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=live1'
-import { isTable } from './tables.mjs?v=split1'
-import { felt, cue, chips } from './felt.mjs?v=split1'
+import { Cup, labels, games } from './cup.mjs?v=i18n1'
+import { isTable } from './tables.mjs?v=i18n1'
+import { felt, cue, chips } from './felt.mjs?v=i18n1'
 const music = (k) => games[k]?.[0] === 'song'
 const tipFor = (k) =>
   k === 'heat'
-    ? '3문제 · 15초씩 5턴. 정답 5점 · 가장 가까운 오답 2점, 아무도 못 맞히면 3점!'
+    ? t('3문제 · 15초씩 5턴. 정답 5점 · 가장 가까운 오답 2점, 아무도 못 맞히면 3점!')
     : k === 'tower'
-      ? '한 명씩 20초! 내 폰에서 탑을 쌓고 TV에서 함께 봐.'
+      ? t('한 명씩 20초! 내 폰에서 탑을 쌓고 TV에서 함께 봐.')
       : k === 'arcade'
-        ? '음악 → 국기 → 탑쌓기 순서로 진행해.'
+        ? t('음악 → 국기 → 탑쌓기 순서로 진행해.')
         : k === 'blackjack'
-          ? '한 장 보고 베팅 · 5장 이상으로 21이면 딜러 블랙잭도 이겨.'
+          ? t('한 장 보고 베팅 · 5장 이상으로 21이면 딜러 블랙잭도 이겨.')
           : k === 'seven'
-            ? '7장 중 가장 강한 5장 · 최대 5판. 7명부터 버리기 생략, 마지막 패가 부족하면 공용 1장.'
+            ? t('7장 중 가장 강한 5장 · 최대 5판. 7명부터 버리기 생략, 마지막 패가 부족하면 공용 1장.')
             : k === 'casino'
-              ? '블랙잭 → 홀덤 → 세븐포커 · 각각 최대 5판'
+              ? t('블랙잭 → 홀덤 → 세븐포커 · 각각 최대 5판')
               : k === 'all'
-                ? '음악 → 국기 → 블랙잭 → 홀덤 순서로 자동 진행해. TV는 확장 화면으로 연결해 줘.'
+                ? t('음악 → 국기 → 블랙잭 → 홀덤 순서로 자동 진행해. TV는 확장 화면으로 연결해 줘.')
                 : music(k)
-                  ? 'TV를 확장 화면으로 연결해 줘.'
+                  ? t('TV를 확장 화면으로 연결해 줘.')
                   : k === 'flags'
-                    ? 'TV에서 본 국기를 기억해 줘.'
-                    : '각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.'
+                    ? t('TV에서 본 국기를 기억해 줘.')
+                    : t('각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.')
 import { catalog, deck, select, shelves, surprise, resolveTheme } from '../songquiz/topics.mjs?v=up1'
-import { update, stop, prepare } from './player.mjs'
-import { randomTheme, assistant, leader } from './mc.mjs?v=live1'
+import { update, stop, prepare } from './player.mjs?v=i18n1'
+import { randomTheme, assistant, leader } from './mc.mjs?v=i18n1'
 
 import { dealerLine } from './dealer.mjs?v=split1'
+initLanguage()
 const $ = (id) => document.getElementById(id),
   app = $('app')
 const esc = (x) =>
@@ -38,10 +41,10 @@ const esc = (x) =>
 const phone = location.hash.startsWith('#p='),
   tv = location.hash.startsWith('#tv='),
   host = !tv && !phone
-const warn = (m) => ($('error').textContent = m)
+const warn = (m) => ($('error').textContent = t(m))
 const send = (o) => {
   warn('')
-  if (link?.send(o) === false) warn('앞선 입력을 확인 중이야. 잠시 후 다시 눌러 줘.')
+  if (link?.send(o) === false) warn(t('앞선 입력을 확인 중이야. 잠시 후 다시 눌러 줘.'))
 }
 const button = (id, text, cls = '', attr = '') =>
   '<button id="' + id + '" class="' + cls + '" ' + attr + '>' + text + '</button>'
@@ -62,7 +65,9 @@ let link,
   starting = false,
   screenKey,
   topic = topics[0],
-  type = 'both',
+  type = ['heat', 'tower', 'song'].includes(new URLSearchParams(location.search).get('game'))
+    ? new URLSearchParams(location.search).get('game')
+    : 'both',
   solo = false,
   mc
 const storage = 'tio.cup.v1',
@@ -75,10 +80,11 @@ const board = (people, score = 'score') =>
         '<div class="rank"><strong>' +
         esc(p.name) +
         '</strong>' +
-        (p.height == null ? '' : '<small>최고 ' + p.height + '층</small>') +
+        (p.height == null ? '' : '<small>' + t('최고') + ' ' + p.height + t('층') + '</small>') +
         '<b>' +
         p[score] +
-        '점</b></div>',
+        t('점') +
+        '</b></div>',
     )
     .join('')
 
@@ -91,7 +97,7 @@ function save(s) {
     localStorage.setItem(storage, JSON.stringify({ hash, value, end: s.end, solo }))
     lastSave = value
   } catch {
-    warn('이 브라우저에서는 모임 기록을 보존할 수 없어.')
+    warn(t('이 브라우저에서는 모임 기록을 보존할 수 없어.'))
   }
 }
 function announce(text, tag, voice = true, line) {
@@ -105,13 +111,19 @@ function lobby(s) {
     const p = s.people.find((p) => p.name === s.me)
     if (!p)
       return s.locked
-        ? '<h2>관전 중</h2>' + board(s.people)
-        : '<form id="join"><input required id="name" maxlength="8" placeholder="닉네임" aria-label="닉네임"><button class="go">참가</button></form>'
+        ? '<h2>' + t('관전 중') + '</h2>' + board(s.people)
+        : '<form id="join"><input required id="name" maxlength="8" placeholder="' +
+            t('닉네임') +
+            '" aria-label="' +
+            t('닉네임') +
+            '"><button class="go">' +
+            t('참가') +
+            '</button></form>'
     return (
       '<h2>' +
       esc(s.me) +
       '</h2>' +
-      button('ready', p.ready ? '준비 완료 ✓' : '준비하기', p.ready ? 'wide' : 'go wide') +
+      button('ready', p.ready ? t('준비 완료 ✓') : t('준비하기'), p.ready ? 'wide' : 'go wide') +
       '<div class="panel">' +
       board(s.people) +
       '</div>'
@@ -123,59 +135,97 @@ function lobby(s) {
         '<div class="rank"><strong>' +
         esc(p.name) +
         '</strong><small>' +
-        (p.local ? '현장' : !p.online ? '재연결 대기' : p.ready ? '준비 ✓' : '입장') +
+        (p.local ? t('현장') : !p.online ? t('재연결 대기') : p.ready ? t('준비 ✓') : t('입장')) +
         '</small><b>' +
         p.score +
-        '점</b>' +
+        t('점') +
+        '</b>' +
         (host && !s.locked
-          ? '<button data-remove="' + i + '" class="mini" aria-label="참가 취소">×</button>'
+          ? '<button data-remove="' + i + '" class="mini" aria-label="' + t('참가 취소') + '">×</button>'
           : '') +
         '</div>',
     )
     .join('')
   const qr =
     !solo && (!s.locked || s.people.some((p) => !p.online))
-      ? '<div class="panel center"><img alt="참가 QR" id="qr" src="' +
+      ? '<div class="panel center"><img alt="' +
+        t('참가 QR') +
+        '" id="qr" src="' +
         esc(host ? link?.qr || '' : s.qr) +
         '">' +
-        (host ? button('share', '초대 링크 복사', 'wide') + button('pcSeat', '이 PC로 참가', 'wide') : '') +
+        (host
+          ? button('share', t('초대 링크 복사'), 'wide') + button('pcSeat', t('이 PC로 참가'), 'wide')
+          : '') +
         '</div>'
       : ''
   let controls = ''
   if (host) {
     if (!s.locked && solo)
       controls +=
-        '<form id="join"><input id="name" required maxlength="8" placeholder="이름 또는 팀명"><button>추가</button></form>'
+        '<form id="join"><input id="name" required maxlength="8" placeholder="' +
+        t('이름 또는 팀명') +
+        '"><button>' +
+        t('추가') +
+        '</button></form>'
     if (!solo && s.mode !== 'free')
       controls +=
-        '<div class="row"><select id="type" aria-label="게임">' +
+        '<div class="row"><select id="type" aria-label="' +
+        t('게임') +
+        '">' +
         Object.entries({
-          tower: '탑쌓기',
-          heat: '단어 온도',
-          arcade: '3종 연속 · 음악 → 국기 → 탑쌓기',
-          both: '뮤직버저 → 국기특급',
-          cards: '블랙잭 → 홀덤 포커',
-          blackjack: '블랙잭',
-          poker: '홀덤 포커',
-          seven: '세븐포커',
-          casino: '카드 3종 · 블랙잭 → 홀덤 → 세븐포커',
-          all: '4종 연속 · 음악 → 국기 → 블랙잭 → 홀덤',
-          song: '뮤직버저만',
-          flags: '국기특급만',
+          tower: t('탑쌓기'),
+          heat: t('단어 온도'),
+          arcade: t('3종 연속 · 음악 → 국기 → 탑쌓기'),
+          both: t('뮤직버저 → 국기특급'),
+          cards: t('블랙잭 → 홀덤 포커'),
+          blackjack: t('블랙잭'),
+          poker: t('홀덤 포커'),
+          seven: t('세븐포커'),
+          casino: t('카드 3종 · 블랙잭 → 홀덤 → 세븐포커'),
+          all: t('4종 연속 · 음악 → 국기 → 블랙잭 → 홀덤'),
+          song: t('뮤직버저만'),
+          flags: t('국기특급만'),
         })
           .map(
             ([k, v]) => '<option value="' + k + '" ' + (k === type ? 'selected' : '') + '>' + v + '</option>',
           )
           .join('') +
-        '</select><select aria-label="선곡" id="topic" ' +
+        '</select><select aria-label="' +
+        t('선곡') +
+        '" id="topic" ' +
         (!music(type) ? 'hidden' : '') +
         '>' +
-        topics.map((x) => '<option ' + (x === topic ? 'selected' : '') + '>' + x + '</option>').join('') +
+        topics
+          .map(
+            (x) =>
+              '<option value="' +
+              esc(x) +
+              '" ' +
+              (x === topic ? 'selected' : '') +
+              '>' +
+              esc(songs.t(x)) +
+              '</option>',
+          )
+          .join('') +
         '</select></div>' +
         '<div id="heatSettings" ' +
         (type === 'heat' ? '' : 'hidden') +
-        '><select id="heatMode" aria-label="출제 방식"><option value="classic">일반 · 한 단어</option><option value="pair">무한 조합 · 두 단어</option><option value="custom">직접 출제</option></select> <a href="../wordheat/credits.html" target="_blank" rel="noopener">단어 출처</a><input hidden id="secrets" autocomplete="off" type="password" placeholder="정답 1~3개 · 쉼표로 구분" aria-label="직접 출제"></div>' +
-        button('start', s.people.length === 1 ? '1인 연습 시작' : '파티 시작', 'wide go') +
+        '><select id="heatMode" aria-label="' +
+        t('출제 방식') +
+        '"><option value="classic">' +
+        t('일반 · 한 단어') +
+        '</option><option value="pair">' +
+        t('무한 조합 · 두 단어') +
+        '</option><option value="custom">' +
+        t('직접 출제') +
+        '</option></select> <a href="../wordheat/credits.html" target="_blank" rel="noopener">' +
+        t('단어 출처') +
+        '</a><input hidden id="secrets" autocomplete="off" type="password" placeholder="' +
+        t('정답 1~3개 · 쉼표로 구분') +
+        '" aria-label="' +
+        t('직접 출제') +
+        '"></div>' +
+        button('start', s.people.length === 1 ? t('1인 연습 시작') : t('파티 시작'), 'wide go') +
         '<p id="tip">' +
         tipFor(type) +
         '</p>'
@@ -185,7 +235,7 @@ function lobby(s) {
         '<details ' +
         (solo ? 'open' : '') +
         '><summary>' +
-        (free ? '점수 더하기' : '현장 게임 등수 기록') +
+        (free ? t('점수 더하기') : t('현장 게임 등수 기록')) +
         '</summary><form id="scores" data-rev="' +
         s.rev +
         '"><div style="width:100%">' +
@@ -201,13 +251,15 @@ function lobby(s) {
               '" required value="' +
               (free ? '0' : '') +
               '" placeholder="' +
-              (free ? '점' : '등수') +
+              (free ? t('점') : t('등수')) +
               '"></label>',
           )
           .join('') +
-        '</div><button>확인 후 반영</button></form></details>'
+        '</div><button>' +
+        t('확인 후 반영') +
+        '</button></form></details>'
     }
-    if (s.latest) controls += button('undo', '직전 기록 취소', 'mini')
+    if (s.latest) controls += button('undo', t('직전 기록 취소'), 'mini')
   }
   return (
     '<div class="' +
@@ -216,10 +268,13 @@ function lobby(s) {
     qr +
     '<div class="panel"><small>' +
     s.rounds +
-    ' 경기 · ' +
-    esc(new Date(s.end).toLocaleString('ko-KR')) +
-    '까지</small><h2>' +
-    (solo ? '우리 점수판' : '대기실 · ' + s.people.length + '/8') +
+    ' ' +
+    t('경기 ·') +
+    ' ' +
+    esc(new Date(s.end).toLocaleString(speechLang)) +
+    t('까지') +
+    '</small><h2>' +
+    (solo ? t('우리 점수판') : t('대기실 ·') + ' ' + s.people.length + '/8') +
     '</h2>' +
     roster +
     controls +
@@ -229,17 +284,19 @@ function lobby(s) {
 function recordList(s) {
   if (!host || !s.log?.length || s.stage === 'live') return ''
   return (
-    '<details><summary>경기별 기록</summary>' +
+    '<details><summary>' +
+    t('경기별 기록') +
+    '</summary>' +
     s.log
       .slice()
       .reverse()
       .map(
         (e) =>
           '<div class="panel"><small>' +
-          new Date(e.t).toLocaleString('ko-KR') +
+          new Date(e.t).toLocaleString(speechLang) +
           ' · ' +
-          labels[e.kind] +
-          (e.void ? ' · 취소됨' : '') +
+          t(labels[e.kind]) +
+          (e.void ? ' ' + t('· 취소됨') : '') +
           '</small>' +
           s.people
             .map((p, i) => {
@@ -248,17 +305,17 @@ function recordList(s) {
                 v === undefined
                   ? ''
                   : e.kind === 'heat'
-                    ? v + '점'
+                    ? v + t('점')
                     : e.kind === 'tower'
-                      ? v + '층'
+                      ? v + t('층')
                       : isTable(e.kind)
-                        ? v + '칩'
+                        ? v + t('칩')
                         : e.kind === 'manual'
-                          ? v + '등'
+                          ? v + t('등')
                           : e.kind === 'flags'
-                            ? Math.floor(v / 10) + '점 · 연장 ' + (v % 10)
+                            ? Math.floor(v / 10) + t('점 · 연장') + ' ' + (v % 10)
                             : e.kind === 'song'
-                              ? v + '곡'
+                              ? v + t('곡')
                               : ''
               return (
                 '<div class="rank"><strong>' +
@@ -268,7 +325,8 @@ function recordList(s) {
                 '</small><b>' +
                 (e.delta[i] > 0 ? '+' : '') +
                 e.delta[i] +
-                '점</b></div>'
+                t('점') +
+                '</b></div>'
               )
             })
             .join('') +
@@ -281,15 +339,31 @@ function recordList(s) {
 function display(s) {
   const g = s.game
   if (s.stage === 'setup') {
-    if (!host) return '진행자가 모임을 준비하고 있어.'
+    if (!host) return t('진행자가 모임을 준비하고 있어.')
     return (
       '<div class="hero"><small>PARTY　/　01</small><h1>' +
-      (solo ? '모임 점수판' : '얼마나 놀까?') +
-      '</h1><form id="create"><select id="period" aria-label="기간"><option value="today">오늘 자정까지</option><option value="week">이번 일요일까지</option><option value="custom">종료 시각 지정</option></select><input hidden type="datetime-local" id="until">' +
+      (solo ? t('모임 점수판') : t('얼마나 놀까?')) +
+      '</h1><form id="create"><select id="period" aria-label="' +
+      t('기간') +
+      '"><option value="today">' +
+      t('오늘 자정까지') +
+      '</option><option value="week">' +
+      t('이번 일요일까지') +
+      '</option><option value="custom">' +
+      t('종료 시각 지정') +
+      '</option></select><input hidden type="datetime-local" id="until">' +
       (solo
-        ? '<select id="mode"><option value="cup">등수로 적립</option><option value="free">자유 점수</option></select>'
+        ? '<select id="mode"><option value="cup">' +
+          t('등수로 적립') +
+          '</option><option value="free">' +
+          t('자유 점수') +
+          '</option></select>'
         : '') +
-      '<button class="go">시작</button></form><p>이 브라우저에 최근 모임 하나를 저장해. 중간에 껐다가 같은 기기에서 이어갈 수 있어.</p></div>'
+      '<button class="go">' +
+      t('시작') +
+      '</button></form><p>' +
+      t('이 브라우저에 최근 모임 하나를 저장해. 중간에 껐다가 같은 기기에서 이어갈 수 있어.') +
+      '</p></div>'
     )
   }
   if (s.stage === 'lobby') return lobby(s)
@@ -299,34 +373,46 @@ function display(s) {
     return (
       '<div class="panel"><small>' +
       s.rounds +
-      ' 경기　/　누적 점수</small><h2>' +
-      (waiting ? '다음은 ' + labels[s.next] : closed ? '모임 종료' : s.practice ? '연습 결과' : '종합 순위') +
+      ' ' +
+      t('경기　/　누적 점수') +
+      '</small><h2>' +
+      (waiting
+        ? t('다음은') + ' ' + t(labels[s.next])
+        : closed
+          ? t('모임 종료')
+          : s.practice
+            ? t('연습 결과')
+            : t('종합 순위')) +
       '</h2>' +
       board(
         s.latest?.kind === 'tower' ? s.people.map((p, i) => ({ ...p, height: s.latest.raw[i] })) : s.people,
       ) +
       (waiting
         ? '<p>' +
-          (s.people.every((p) => p.online) ? '곧 자동으로 시작해.' : '참가자 재연결을 기다리고 있어.') +
+          (s.people.every((p) => p.online) ? t('곧 자동으로 시작해.') : t('참가자 재연결을 기다리고 있어.')) +
           '</p>'
         : '') +
       '</div>' +
-      (host && !closed ? button('back', s.practice ? '연습 기록 비우고 대기실로' : '대기실로', 'wide') : '')
+      (host && !closed
+        ? button('back', s.practice ? t('연습 기록 비우고 대기실로') : t('대기실로'), 'wide')
+        : '')
     )
   }
-  if (phone && !s.me) return '<h2>관전 중</h2>' + board(s.people)
+  if (phone && !s.me) return '<h2>' + t('관전 중') + '</h2>' + board(s.people)
   if (s.kind === 'heat') return heatScreen(s, phone, esc)
   if (s.kind === 'tower') return towerScreen(s, phone, esc)
   if (isTable(s.kind)) return felt(g, s.kind !== 'blackjack', esc)
   if (s.kind === 'song') {
     const result = g.phase === 'result'
     return (
-      '<div class="panel"><small>뮤직버저　' +
+      '<div class="panel"><small>' +
+      t('뮤직버저') +
+      '　' +
       Math.min(g.goal, g.done + Number(!result)) +
       ' / ' +
       g.goal +
       '　·　' +
-      esc(g.topic) +
+      esc(songs.t(g.topic)) +
       '</small>' +
       (result
         ? '<h2>' +
@@ -334,15 +420,15 @@ function display(s) {
           '</h2><p>' +
           esc(g.artist) +
           ' · ' +
-          esc(g.winner || '정답자 없음') +
+          esc(g.winner || t('정답자 없음')) +
           '</p>'
         : g.phase === 'play'
-          ? '<h2>' + g.seconds + '초</h2>'
+          ? '<h2>' + g.seconds + t('초') + '</h2>'
           : g.phase === 'count'
             ? '<h2>' + g.seconds + '</h2>'
             : g.phase === 'skip'
-              ? '이 곡은 건너뛸게.'
-              : '재생 준비 중…') +
+              ? t('이 곡은 건너뛸게.')
+              : t('재생 준비 중…')) +
       (phone && g.phase === 'play'
         ? '<div class="choices">' +
           g.choices
@@ -362,18 +448,22 @@ function display(s) {
           '</div>'
         : board(g.people)) +
       '</div>' +
-      (host && g.vid ? button('skip', '재생 문제 · 곡 제외', 'mini') : '')
+      (host && g.vid ? button('skip', t('재생 문제 · 곡 제외'), 'mini') : '')
     )
   }
   const phase = g.Phase,
     me = g.People.find((p) => p.ID === g.Me),
     review = phase === 'review'
-  const head = '<small>국기특급　' + (g.Round === 4 ? '연장전' : g.Round + ' / 3') + '</small>'
+  const head =
+    '<small>' + t('국기특급') + '　' + (g.Round === 4 ? t('연장전') : g.Round + ' / 3') + '</small>'
   if (phase === 'watch' || phase === 'count') {
     const n = (g.Round === 4 ? 10 : 30) - Math.ceil(g.Left / 1000)
     if (phase === 'count' || phone)
       return (
-        head + '<div class="big">' + (phase === 'count' ? Math.ceil(g.Left / 1000) : 'TV를 봐 줘') + '</div>'
+        head +
+        '<div class="big">' +
+        (phase === 'count' ? Math.ceil(g.Left / 1000) : t('TV를 봐 줘')) +
+        '</div>'
       )
     return (
       head +
@@ -390,16 +480,17 @@ function display(s) {
     head +
     '<h2>' +
     (review
-      ? '정답 공개'
+      ? t('정답 공개')
       : Math.ceil(g.Left / 1000) +
-        '초　' +
+        t('초') +
+        '　' +
         (phone
           ? me.Done
-            ? '제출 완료'
+            ? t('제출 완료')
             : me.Active
               ? g.Picks.length + '/5'
-              : '연장전 관전'
-          : g.People.filter((p) => p.Done).length + '명 제출')) +
+              : t('연장전 관전')
+          : g.People.filter((p) => p.Done).length + t('명 제출'))) +
     '</h2><div class="flags">' +
     g.Board.map((n, i) => {
       const hit = review ? g.Answer.includes(n) : g.Picks?.includes(i),
@@ -409,7 +500,8 @@ function display(s) {
         i +
         '" aria-label="' +
         (i + 1) +
-        '번" ' +
+        t('번') +
+        '" ' +
         (!phone || review || me?.Done || !me?.Active ? 'disabled' : '') +
         ' class="' +
         (hit ? 'picked' : wrong ? 'wrong' : '') +
@@ -420,7 +512,7 @@ function display(s) {
     }).join('') +
     '</div>' +
     (phone && me.Active && !me.Done
-      ? button('submit', '제출하기', 'wide go', g.Picks.length !== 5 ? 'disabled' : '')
+      ? button('submit', t('제출하기'), 'wide go', g.Picks.length !== 5 ? 'disabled' : '')
       : '') +
     (review
       ? '<p>' +
@@ -435,66 +527,69 @@ function talk(s) {
   let text = '',
     tag = key,
     voice = true
-  if (s.stage === 'setup') text = '티오가 진행할게. 먼저 모임 기간을 정해 줘.'
-  if (s.stage === 'lobby') text = solo ? '현장 경기 결과를 기록해 줘.' : 'QR을 찍고 폰에서 준비를 눌러 줘.'
+  if (s.stage === 'setup') text = t('티오가 진행할게. 먼저 모임 기간을 정해 줘.')
+  if (s.stage === 'lobby')
+    text = solo ? t('현장 경기 결과를 기록해 줘.') : t('QR을 찍고 폰에서 준비를 눌러 줘.')
   if (s.stage === 'interval')
     text =
-      '이번 경기는 끝! 다음은 ' +
-      labels[s.next] +
+      t('이번 경기는 끝! 다음은') +
+      ' ' +
+      t(labels[s.next]) +
       '. ' +
       (s.next === 'tower'
-        ? '블록이 겹칠 때 폰을 눌러 줘.'
+        ? t('블록이 겹칠 때 폰을 눌러 줘.')
         : s.next === 'flags'
-          ? 'TV에 나오는 국기 열 개를 기억해 줘.'
-          : '폰에서 카드를 확인해 줘.')
+          ? t('TV에 나오는 국기 열 개를 기억해 줘.')
+          : t('폰에서 카드를 확인해 줘.'))
   if (['final', 'closed'].includes(s.stage)) {
     const high = Math.max(...s.people.map((p) => p.score))
     text = s.rounds
-      ? '종합 ' +
+      ? t('종합') +
+        ' ' +
         s.people
           .filter((p) => p.score === high)
           .map((p) => p.name)
           .join(', ') +
         ', ' +
         high +
-        '점으로 1위!'
-      : '정산한 경기가 없어.'
+        t('점으로 1위!')
+      : t('정산한 경기가 없어.')
   }
   if (s.practice && ['final', 'closed'].includes(s.stage))
-    text = '연습 끝! 총 ' + s.people[0].score + '점이야.'
+    text = t('연습 끝! 총') + ' ' + s.people[0].score + t('점이야.')
   if (s.stage === 'live' && g && s.kind === 'song') {
     tag += ':' + g.id + g.phase
-    if (g.phase === 'count') text = '폰에서 노래 제목을 먼저 맞혀 줘!'
+    if (g.phase === 'count') text = t('폰에서 노래 제목을 먼저 맞혀 줘!')
     if (g.phase === 'result')
       text =
-        (g.winner ? g.winner + ' 정답! ' : '정답은 ') +
+        (g.winner ? g.winner + ' ' + t('정답!') + ' ' : t('정답은') + ' ') +
         g.choices[g.answer] +
         '. ' +
-        (g.over ? '최종 점수를 볼게.' : g.done % 2 === 0 ? leader(g.people) : '다음 곡 갈게.')
-    if (g.phase === 'skip') text = '재생할 수 없는 곡이야.'
+        (g.over ? t('최종 점수를 볼게.') : g.done % 2 === 0 ? leader(g.people) : t('다음 곡 갈게.'))
+    if (g.phase === 'skip') text = t('재생할 수 없는 곡이야.')
     if (g.vid) {
-      text = '음악을 듣고 폰에서 골라 줘.'
+      text = t('음악을 듣고 폰에서 골라 줘.')
       voice = false
     }
   } else if (s.stage === 'live' && s.kind === 'heat' && g) {
     tag += ':' + g.round + ':' + g.turn + ':' + g.phase
     text = g.answer
-      ? '정답은 ' + g.answer + '!'
+      ? t('정답은') + ' ' + g.answer + '!'
       : g.phase === 'show'
-        ? '온도를 공개할게!'
+        ? t('온도를 공개할게!')
         : g.turn === 1
-          ? '제시된 주제에서 한 단어씩 적어 줘.'
-          : '다음 힌트를 확인해 봐.'
+          ? t('제시된 주제에서 한 단어씩 적어 줘.')
+          : t('다음 힌트를 확인해 봐.')
     voice = !!g.answer || (g.turn === 1 && g.phase === 'guess')
   } else if (s.stage === 'live' && s.kind === 'tower' && g) {
     tag += ':' + g.turn + ':' + g.phase
     const name = g.people[g.turn].name
     text =
       g.phase === 'count'
-        ? name + '님 차례! 폰에서 쌓아 줘.'
+        ? name + t('님 차례! 폰에서 쌓아 줘.')
         : g.phase === 'play'
-          ? name + '님 도전 중 · 떨어져도 계속 쌓아!'
-          : '시간 종료! 최고 ' + Math.max(...g.people.map((p) => p.score)) + '층!'
+          ? name + t('님 도전 중 · 떨어져도 계속 쌓아!')
+          : t('시간 종료! 최고') + ' ' + Math.max(...g.people.map((p) => p.score)) + t('층!')
     voice = g.phase !== 'play'
   } else if (s.stage === 'live' && g && isTable(s.kind)) {
     tag += ':' + g.round + ':' + g.phase + ':' + g.turn + ':' + (g.Board?.length || 0)
@@ -504,11 +599,11 @@ function talk(s) {
   } else if (s.stage === 'live' && g) {
     tag += ':' + g.Round + g.Phase
     text = {
-      count: g.Round === 4 ? '공동 선두만 연장전!' : '국기 열 개를 기억해 줘.',
-      watch: '화면에 집중!',
-      pick: '봤던 국기 다섯 개를 골라 줘.',
+      count: g.Round === 4 ? t('공동 선두만 연장전!') : t('국기 열 개를 기억해 줘.'),
+      watch: t('화면에 집중!'),
+      pick: t('봤던 국기 다섯 개를 골라 줘.'),
       review: g.People.filter((p) => p.Active)
-        .map((p) => p.Name + ' ' + p.Hits + '개')
+        .map((p) => p.Name + ' ' + p.Hits + t('개'))
         .join(', '),
     }[g.Phase]
     voice = g.Phase !== 'watch'
@@ -527,10 +622,11 @@ function talk(s) {
         : g.phase === 'skip'
           ? 'skip'
           : null)
+  const djLang = lang === 'zh-TW' ? 'tw' : lang
   const line = call
     ? g.over
-      ? ['dj:ko-' + call, 'dj:ko-end']
-      : 'dj:ko-' + call
+      ? ['dj:' + djLang + '-' + call, 'dj:' + djLang + '-end']
+      : 'dj:' + djLang + '-' + call
     : s.stage === 'live' && s.kind === 'blackjack' && g
       ? dealerLine(g)
       : null
@@ -610,12 +706,13 @@ function receive(s, ack) {
     $('heatForm')?.dataset.key === [s.match, s.game.round, s.game.turn].join('-') &&
     !s.game.people.find((p) => p.name === s.me)?.mine
   ) {
-    $('heatClock').textContent = s.game.seconds + '초'
+    $('heatClock').textContent = s.game.seconds + t('초')
     $('heatForm').parentElement.querySelector('small').textContent =
       s.game.turn +
       ' / ' +
       s.game.limit +
-      '턴　제출 ' +
+      t('턴　제출') +
+      ' ' +
       s.game.people.filter((p) => p.ready).length +
       ' / ' +
       s.people.length
@@ -627,7 +724,7 @@ function receive(s, ack) {
   const focus = document.activeElement?.id
   const open = app.querySelector('details[open]')?.querySelector('summary')?.textContent
   app.innerHTML =
-    display(s) + recordList(s) + (host && s.stage === 'live' ? button('back', '경기 중단', 'mini') : '')
+    display(s) + recordList(s) + (host && s.stage === 'live' ? button('back', t('경기 중단'), 'mini') : '')
   animateTower(s, phone)
   if (mode && $('heatMode')) {
     $('heatMode').value = mode
@@ -665,17 +762,25 @@ function setup() {
     connectRoom()
     return
   }
-  $('speech').textContent = '안녕, 오늘 진행은 티오가 맡을게.'
+  $('speech').textContent = t('안녕, 오늘 진행은 티오가 맡을게.')
   let recent
   try {
     recent = JSON.parse(localStorage.getItem(storage))
   } catch {}
   app.innerHTML =
-    '<div class="hero"><small>TV PARTY　 /　 01 — 08</small><h1>한 번 모이면,<br>끝까지 한 방.</h1><p>음악과 국기 퀴즈부터 블랙잭·홀덤·세븐포커까지.<br>티오가 진행하고 점수를 모아 줄게.</p>' +
-    button('new', 'QR 파티 만들기 · 1인 연습 가능', 'go wide') +
-    button('offline', '점수판만 열기', 'wide') +
+    '<div class="hero"><small>TV PARTY　 /　 01 — 08</small><h1>' +
+    t('한 번 모이면,') +
+    '<br>' +
+    t('끝까지 한 방.') +
+    '</h1><p>' +
+    t('음악과 국기 퀴즈부터 블랙잭·홀덤·세븐포커까지.') +
+    '<br>' +
+    t('티오가 진행하고 점수를 모아 줄게.') +
+    '</p>' +
+    button('new', t('QR 파티 만들기 · 1인 연습 가능'), 'go wide') +
+    button('offline', t('점수판만 열기'), 'wide') +
     (recent
-      ? button('resume', recent.end > Date.now() ? '지난 모임 이어가기' : '마지막 기록 보기', 'wide')
+      ? button('resume', recent.end > Date.now() ? t('지난 모임 이어가기') : t('마지막 기록 보기'), 'wide')
       : '') +
     '</div>'
   if (recent)
@@ -687,7 +792,7 @@ function setup() {
       connectRoom()
     }
   const create = (local) => {
-    if (recent && !confirm('새 모임의 첫 저장 시 기존 이어하기가 교체돼. 계속할까?')) return
+    if (recent && !confirm(t('새 모임의 첫 저장 시 기존 이어하기가 교체돼. 계속할까?'))) return
     solo = local
     mc.enable()
     connectRoom()
@@ -715,7 +820,7 @@ async function connectRoom() {
         })
       }))
     ) {
-      app.textContent = '이미 열려 있는 진행 창으로 돌아가 줘.'
+      app.textContent = t('이미 열려 있는 진행 창으로 돌아가 줘.')
       return
     }
     $('buttons').hidden = false
@@ -728,19 +833,19 @@ async function connectRoom() {
         receive(state)
       }
     }
-    $('screen').onclick = () => window.open('./#tv=' + screenKey, '_blank', 'noopener')
+    $('screen').onclick = () => window.open('./?lang=' + lang + '#tv=' + screenKey, '_blank', 'noopener')
     if (solo) {
       let room = Object.assign(new Cup(), JSON.parse(sessionStorage.getItem(slot(key)) || '{}').room)
       function sync() {
-        const t = Date.now()
-        room.tick(t)
+        const stamp = Date.now()
+        room.tick(stamp)
         if (room.rev !== state?.rev) {
           try {
             sessionStorage.setItem(slot(key), JSON.stringify({ room }))
           } catch {
-            warn('저장 공간 부족')
+            warn(t('저장 공간 부족'))
           }
-          receive(room.view(null, t))
+          receive(room.view(null, stamp))
         }
       }
       link = {
@@ -758,16 +863,18 @@ async function connectRoom() {
   if (host) {
     const saved = JSON.parse(sessionStorage.getItem(slot(location.hash)) || '{}').room
     if (saved?.kind === 'heat' && saved.stage === 'live') {
-      warn('단어장 복구 중…')
+      warn(t('단어장 복구 중…'))
       try {
         await prepareWords()
         warn('')
       } catch {
-        return warn('단어장을 불러오지 못했어. 새로고침해 줘.')
+        return warn(t('단어장을 불러오지 못했어. 새로고침해 줘.'))
       }
     }
   }
-  link = await connect('partymc', Cup, receive, (m) => ($('status').textContent = m))
+  // Invitation QR carries no forced language, referrer or preset.
+  if (host) history.replaceState(null, '', location.pathname + location.hash)
+  link = await connect('partymc', Cup, receive, (m) => ($('status').textContent = t(m)), songs.relay)
   if (host) sessionStorage.setItem('screen:' + location.hash, screenKey)
 }
 async function start(course, subject) {
@@ -782,7 +889,8 @@ async function start(course, subject) {
         mode === 'custom'
           ? $('secrets')
               .value.normalize('NFC')
-              .split(/[,，\s]+/)
+              .split(lang === 'ko' ? /[,，\s]+/ : /[,，]+/)
+              .map((w) => (lang === 'ko' ? w : canonical(w) || '?'))
               .filter(Boolean)
           : []
       if (
@@ -792,26 +900,26 @@ async function start(course, subject) {
           new Set(custom).size !== custom.length ||
           custom.some((w) => !/^[가-힣]{2,12}$/.test(w)))
       )
-        return warn('서로 다른 한글 단어 1~3개를 2~12글자로 적어 줘.')
-      heat = { pair: mode === 'pair', custom }
-      warn('단어장 준비 중… 처음 한 번 약 19MB')
+        return warn(t('서로 다른 한글 단어 1~3개를 2~12글자로 적어 줘.'))
+      heat = { pair: mode === 'pair', custom, language: lang }
+      warn(t('단어장 준비 중… 처음 한 번 약 19MB'))
       const db = await prepareWords()
-      if (custom.some((w) => !db.ids.has(w))) return warn('사전에 없는 정답이 있어. 다른 단어로 바꿔 줘.')
+      if (custom.some((w) => !db.ids.has(w))) return warn(t('사전에 없는 정답이 있어. 다른 단어로 바꿔 줘.'))
     }
     if (music(course)) {
-      warn('선곡 중…')
+      warn(t('선곡 중…'))
       if (!tracks) tracks = catalog(await (await fetch('../voicematch/catalog.json')).json())
       subject = resolveTheme(tracks, subject)
       queue = deck(select(tracks, subject), tracks)
-      if (!queue.length) return warn('이 주제의 곡이 부족해. 다른 주제를 골라 줘.')
+      if (!queue.length) return warn(t('이 주제의 곡이 부족해. 다른 주제를 골라 줘.'))
       await prepare()
     }
     if (state.stage === 'lobby') send({ op: 'start', queue, topic: subject, type: course, heat })
   } catch {
     warn(
       course === 'heat'
-        ? '단어장을 불러오지 못했어. 다시 시작해 줘.'
-        : '곡 목록이나 YouTube에 연결할 수 없어. 국기특급만 선택할 수도 있어.',
+        ? t('단어장을 불러오지 못했어. 다시 시작해 줘.')
+        : t('곡 목록이나 YouTube에 연결할 수 없어. 국기특급만 선택할 수도 있어.'),
     )
   } finally {
     starting = false
@@ -823,54 +931,67 @@ async function query(action, text) {
   const g = s.game
   if (s.stage === 'live' && g && s.kind === 'heat') {
     if (action === 'rules' && g.limit === 7)
-      return '일곱 턴 안에 두 단어를 찾아. 단어 하나를 내면 두 온도가 나와. 정답은 각각 5점이야.'
+      return t('일곱 턴 안에 두 단어를 찾아. 단어 하나를 내면 두 온도가 나와. 정답은 각각 5점이야.')
     if (action === 'rules')
-      return '한 문제에 다섯 턴이야. 정답은 모두 5점. 가장 가까운 오답은 2점, 정답자가 없으면 3점이야. 한 문제에 점수는 한 번만 받아.'
-    if (action === 'report') return g.round + '번째 문제, ' + g.turn + '번째 턴이야.'
+      return t(
+        '한 문제에 다섯 턴이야. 정답은 모두 5점. 가장 가까운 오답은 2점, 정답자가 없으면 3점이야. 한 문제에 점수는 한 번만 받아.',
+      )
+    if (action === 'report') return g.round + t('번째 문제,') + ' ' + g.turn + t('번째 턴이야.')
   }
   if (s.stage === 'live' && g && s.kind === 'tower') {
     if (action === 'rules')
-      return '한 명씩 20초야. 내 차례에 폰에서 탑을 눌러. 겹친 부분만 남고, 연속 퍼펙트 세 번부터 폭이 늘어. 떨어져도 최고층은 남아.'
+      return t(
+        '한 명씩 20초야. 내 차례에 폰에서 탑을 눌러. 겹친 부분만 남고, 연속 퍼펙트 세 번부터 폭이 늘어. 떨어져도 최고층은 남아.',
+      )
     if (['scores', 'report'].includes(action))
       return (
         g.people
           .slice()
           .sort((a, b) => b.score - a.score)
-          .map((p) => p.name + ' ' + p.score + '층')
+          .map((p) => p.name + ' ' + p.score + t('층'))
           .join(', ') +
         ' · ' +
         g.people[g.turn].name +
-        ' 차례 · 남은 시간 ' +
+        ' ' +
+        t('차례 · 남은 시간') +
+        ' ' +
         g.seconds +
-        '초.'
+        t('초.')
       )
   }
   if (s.stage === 'live' && g && isTable(s.kind)) {
     if (action === 'scores')
       return chips(g, s.kind !== 'blackjack')
         .sort((a, b) => b[1] - a[1])
-        .map(([name, n]) => name + ' ' + n + '칩')
+        .map(([name, n]) => name + ' ' + n + t('칩'))
         .join(', ')
     if (action === 'report')
-      return labels[s.kind] + ' ' + g.round + '번째 판. ' + cue(g, s.kind !== 'blackjack')
+      return t(labels[s.kind]) + ' ' + g.round + t('번째 판.') + ' ' + cue(g, s.kind !== 'blackjack')
     if (action === 'rules')
       return (
         (s.kind === 'seven'
-          ? (g.phase === 'discard' ? '한 장 버리고 ' : '') +
-            '한 장을 공개해. 공개패가 강한 사람부터 베팅하고, 일곱 장 중 가장 좋은 다섯 장으로 겨뤄. 동점은 팟을 나눠.'
+          ? (g.phase === 'discard' ? t('한 장 버리고') + ' ' : '') +
+            t(
+              '한 장을 공개해. 공개패가 강한 사람부터 베팅하고, 일곱 장 중 가장 좋은 다섯 장으로 겨뤄. 동점은 팟을 나눠.',
+            )
           : s.kind !== 'blackjack'
-            ? '손패 두 장과 공용 카드로 가장 강한 다섯 장을 만들어.'
-            : '같은 숫자나 문자 두 장이면 베팅액을 한 번 더 걸고 스플릿할 수 있어. 분할한 두 장 21은 일반 21이야. 21을 넘지 않고 딜러를 이겨. 5장 이상으로 21이면 딜러 블랙잭도 이겨.') +
-        (s.practice ? ' 이긴 판마다 1점.' : ' 최종 칩 순위로 점수를 받아.')
+            ? t('손패 두 장과 공용 카드로 가장 강한 다섯 장을 만들어.')
+            : t(
+                '같은 숫자나 문자 두 장이면 베팅액을 한 번 더 걸고 스플릿할 수 있어. 분할한 두 장 21은 일반 21이야. 21을 넘지 않고 딜러를 이겨. 5장 이상으로 21이면 딜러 블랙잭도 이겨.',
+              )) + (s.practice ? ' ' + t('이긴 판마다 1점.') : ' ' + t('최종 칩 순위로 점수를 받아.'))
       )
   }
   if (action === 'scores') {
     if (s.stage === 'live' && g?.Round === 4)
       return (
-        '연장전. ' +
+        t('연장전.') +
+        ' ' +
         [...g.People]
           .sort((a, b) => b.Score - a.Score || b.Bonus - a.Bonus)
-          .map((p) => p.Name + ' ' + p.Score + '점' + (p.Active ? ' 연장 ' + p.Bonus + '개' : ''))
+          .map(
+            (p) =>
+              p.Name + ' ' + p.Score + t('점') + (p.Active ? ' ' + t('연장') + ' ' + p.Bonus + t('개') : ''),
+          )
           .join(', ')
       )
     const a =
@@ -882,33 +1003,35 @@ async function query(action, text) {
           ' ' +
           [...a]
             .sort((a, b) => b.score - a.score)
-            .map((p) => p.name + ' ' + p.score + '점')
+            .map((p) => p.name + ' ' + p.score + t('점'))
             .join(', ')
-      : '아직 참가자가 없어.'
+      : t('아직 참가자가 없어.')
   }
   if (action === 'total')
     return (
       [...s.people]
         .sort((a, b) => b.score - a.score)
-        .map((p) => p.name + ' ' + p.score + '점')
-        .join(', ') || '기록이 없어.'
+        .map((p) => p.name + ' ' + p.score + t('점'))
+        .join(', ') || t('기록이 없어.')
     )
   if (action === 'rules' && !solo && s.people.length === 1 && s.stage !== 'live')
-    return '단어 온도는 획득한 점수, 탑쌓기는 최고층이 점수야. 맞힌 곡과 국기 하나당 1점, 카드 게임은 이긴 판마다 1점. 대기실로 돌아오면 연습 점수는 초기화돼.'
+    return t(
+      '단어 온도는 획득한 점수, 탑쌓기는 최고층이 점수야. 맞힌 곡과 국기 하나당 1점, 카드 게임은 이긴 판마다 1점. 대기실로 돌아오면 연습 점수는 초기화돼.',
+    )
   if (action === 'rules')
     return s.stage !== 'live'
       ? s.mode === 'free'
-        ? '기록할 점수를 입력하고 확인해 줘.'
-        : '4명이면 1등부터 3, 2, 1, 0점. 동점은 해당 순위 점수를 나눠 가져.'
+        ? t('기록할 점수를 입력하고 확인해 줘.')
+        : t('4명이면 1등부터 3, 2, 1, 0점. 동점은 해당 순위 점수를 나눠 가져.')
       : s.kind === 'song'
-        ? '30초 안에 노래 제목을 제일 먼저 맞히면 1점. 기회는 한 번이야.'
-        : 'TV에서 본 국기 다섯 개를 폰에서 고르고 제출해 줘. 하나당 1점이야.'
+        ? t('30초 안에 노래 제목을 제일 먼저 맞히면 1점. 기회는 한 번이야.')
+        : t('TV에서 본 국기 다섯 개를 폰에서 고르고 제출해 줘. 하나당 1점이야.')
   if (action === 'report')
     return s.stage === 'live' && g
       ? s.kind === 'song'
-        ? '뮤직버저 ' + g.goal + '곡 중 ' + g.done + '곡 완료.'
-        : '국기특급 ' + g.Round + '라운드.'
-      : '지금까지 ' + s.rounds + '경기를 마쳤어.'
+        ? t('뮤직버저') + ' ' + g.goal + t('곡 중') + ' ' + g.done + t('곡 완료.')
+        : t('국기특급') + ' ' + g.Round + t('라운드.')
+      : t('지금까지') + ' ' + s.rounds + t('경기를 마쳤어.')
   if (
     [
       'heat',
@@ -924,15 +1047,19 @@ async function query(action, text) {
       'next',
     ].includes(action)
   ) {
-    if (!host || solo) return '게임 시작은 진행 노트북에서 가능해.'
-    if (s.stage !== 'lobby') return '지금 판을 끝내고 대기실에서 시작해 줘.'
+    if (!host || solo) return t('게임 시작은 진행 노트북에서 가능해.')
+    if (s.stage !== 'lobby') return t('지금 판을 끝내고 대기실에서 시작해 줘.')
     const key = randomTheme(text)
       ? surprise
       : topics
           .slice()
           .sort((a, b) => b.length - a.length)
-          .find((v) => text.replaceAll(' ', '').includes(v.replaceAll(' ', '')))
-    if (action === 'song' || key) type = 'both'
+          .find(
+            (v) =>
+              text.replaceAll(' ', '').includes(v.replaceAll(' ', '')) ||
+              text.toLowerCase().replaceAll(' ', '').includes(songs.t(v).toLowerCase().replaceAll(' ', '')),
+          )
+    if (action === 'song' || key) type = 'song'
     if (['heat', 'tower', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all'].includes(action))
       type = action
     topic = key || topic
@@ -947,15 +1074,15 @@ async function query(action, text) {
     await start(type, topic)
     return
   }
-  return '“현재 순위”, “종합 점수”, “규칙”이나 “진행 상황”을 물어봐.'
+  return t('“현재 순위”, “종합 점수”, “규칙”이나 “진행 상황”을 물어봐.')
 }
 function heatTip() {
   if (type === 'heat')
     $('tip').textContent =
       $('heatMode').value === 'custom'
-        ? '남은 문제는 자동 출제돼. 출제자는 정답을 아니까 관전해 줘.'
+        ? t('남은 문제는 자동 출제돼. 출제자는 정답을 아니까 관전해 줘.')
         : $('heatMode').value === 'pair'
-          ? '3문제 · 7턴 안에 두 단어를 찾아. 하나당 5점!'
+          ? t('3문제 · 7턴 안에 두 단어를 찾아. 하나당 5점!')
           : tipFor(type)
 }
 document.addEventListener('change', (e) => {
@@ -998,8 +1125,10 @@ document.addEventListener('submit', (e) => {
     if (
       confirm(
         state.people
-          .map((p, i) => p.name + ' ' + values[i] + (state.mode === 'free' ? '점' : '등'))
-          .join(', ') + ' 반영할까?',
+          .map((p, i) => p.name + ' ' + values[i] + (state.mode === 'free' ? t('점') : t('등')))
+          .join(', ') +
+          ' ' +
+          t('반영할까?'),
       )
     )
       send({ op: 'score', rev: +e.target.dataset.rev, values })
@@ -1011,17 +1140,17 @@ document.addEventListener('click', (e) => {
   const g = state.game,
     match = state.match
   if (phone && b.dataset.act && g && isTable(state.kind)) {
-    if (b.classList.contains('risk') && !confirm('남은 칩을 모두 걸까?')) return
+    if (b.classList.contains('risk') && !confirm(t('남은 칩을 모두 걸까?'))) return
     return send({ op: b.dataset.act, amount: Number(b.dataset.amount), match, round: g.round, rev: g.rev })
   }
   if (b.id === 'pcSeat' && host && link?.invite)
     window.open(link.invite, '_blank', 'popup,width=410,height=780,noopener')
   if (b.id === 'ready') send({ op: 'ready', ready: !state.people.find((p) => p.name === state.me).ready })
   if (b.id === 'start') start(type, topic)
-  if (b.id === 'back' && (state.stage !== 'live' || confirm('진행 중인 경기만 취소할까?')))
+  if (b.id === 'back' && (state.stage !== 'live' || confirm(t('진행 중인 경기만 취소할까?'))))
     send({ op: 'back' })
-  if (b.id === 'skip' && confirm('이 곡을 점수에서 제외할까?')) send({ op: 'skip', id: g.id, match })
-  if (b.id === 'undo' && confirm('마지막 점수 반영을 취소할까?')) send({ op: 'undo', id: state.latest.id })
+  if (b.id === 'skip' && confirm(t('이 곡을 점수에서 제외할까?'))) send({ op: 'skip', id: g.id, match })
+  if (b.id === 'undo' && confirm(t('마지막 점수 반영을 취소할까?'))) send({ op: 'undo', id: state.latest.id })
   if (b.dataset.remove != null) send({ op: 'remove', i: +b.dataset.remove })
   if (b.dataset.pick != null) send({ op: 'guess', pick: +b.dataset.pick, id: g.id, match })
   if (b.dataset.flag != null || b.id === 'submit') {

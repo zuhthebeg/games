@@ -623,3 +623,12 @@ body.tv .rank {
 #secrets{width:100%;margin-top:8px}
 .heatList strong{flex-shrink:0;font-size:.88em}
 .heat h2+p{margin:4px 0 12px}
+#locale{width:auto;max-width:8rem;font-size:.85rem;min-height:40px;padding:6px 10px;margin-left:auto}
+header{flex-wrap:wrap;gap:10px}
+html:not(:lang(ko)){word-break:normal;overflow-wrap:anywhere}
+html:not(:lang(ko)) .hero h1{font-size:clamp(2.2rem,7.5vw,5.5rem);line-height:1.1}
+nav,.row{max-width:100%;flex-wrap:wrap}
+nav select,.row select,.hero select{min-width:0;max-width:100%}
+@media(max-width:680px){nav{width:100%}#buttons button,#dealer{flex:1 1 auto;min-width:0;font-size:.8rem;padding:6px 8px}#heatMode{width:100%}html:lang(en) .rank{font-size:.84rem}}
+.cols > *,form > *, .panel select { min-width:0; max-width:100% }
+@media(max-width:650px){.cols{grid-template-columns:minmax(0,1fr)}}

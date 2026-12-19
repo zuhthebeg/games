@@ -1,3 +1,4 @@
+import { t, speechLang } from './lang.mjs?v=i18n1'
 import { calls } from '../party21/calls.mjs?v=split1'
 import { dealerAudio, soundEvents } from './dealer.mjs?v=split1'
 
@@ -6,13 +7,38 @@ export function wakeCommand(text) {
   const match = text
     .trim()
     .match(
-      /^(?:(?:엠\s*[씨시]|M\.?\s*C\.?)(?:\s*(?:티\s*오|T\.?\s*I?\.?\s*O\.?))?|티\s*오|T\.?\s*I\.?\s*O\.?|T\.?\s*O\.?)(?:\s*(?:님|야|아))?(?![a-z]|프|더맥스)[,，.!?…:~\s]*/i,
+      /^(?:(?:主持人|主持|小提歐|提歐|司儀|엠\s*[씨시]|M\.?\s*C\.?)(?:\s*(?:티\s*오|T\.?\s*I?\.?\s*O\.?))?|티\s*오|T\.?\s*I\.?\s*O\.?|T\.?\s*O\.?)(?:\s*(?:님|야|아))?(?![a-z]|프|더맥스)[,，。！？.!?…:~\s]*/i,
     )
   return match ? text.trim().slice(match[0].length) : null
 }
 export const randomTheme = (text) =>
-  /(?:주제|카테고리)(?:는|를|하나)?랜덤|랜덤(?:으로)?(?:주제|카테고리)/.test(text.replace(/\s/g, ''))
+  /random(?:topic|category|theme)|隨機(?:主題|類別)|(?:주제|카테고리)(?:는|를|하나)?랜덤|랜덤(?:으로)?(?:주제|카테고리)/.test(
+    text.toLowerCase().replace(/\s/g, ''),
+  )
 export function intent(text) {
+  const v = text
+    .toLowerCase()
+    .replace(/[,’'！。,.!?-]/g, ' ')
+    .trim()
+  if (/cancel|stop|don.t|do not|reset|delete|change score|取消|停止|不要|別|重設|加分|扣分/.test(v))
+    return 'help'
+  if (/total|overall|總分|累計/.test(v)) return 'total'
+  if (/rules?|how (?:do|to)|怎麼玩|規則|玩法/.test(v)) return 'rules'
+  if (/score|winning|leader|rank|排名|分數|幾分|領先|得分/.test(v)) return 'scores'
+  if (/status|turn|progress|round|輪到|進度|狀況|第幾/.test(v)) return 'report'
+  if (/\b(start|play|begin)\b|開始|來玩|我要玩|開玩/.test(v)) {
+    if (randomTheme(v)) return 'song'
+    for (const [re, action] of [
+      [/tower|stack|疊塔|疊疊塔/, 'tower'],
+      [/word|猜詞|溫度計/, 'heat'],
+      [/seven|stud|七張|梭哈/, 'seven'],
+      [/blackjack|black jack|21點|二十一點/, 'blackjack'],
+      [/hold|poker|德州|撲克/, 'poker'],
+      [/flag|國旗/, 'flags'],
+      [/music|song|buzzer|猜歌|音樂/, 'song'],
+    ])
+      if (re.test(v)) return action
+  }
   const q = text.replace(/\s/g, '')
   if (/(취소|그만|초기화|삭제|종료|하지마|말고|안할|점수추가|점수변경)/.test(q)) return 'help'
   if (/누적|종합|총점/.test(q)) return 'total'
@@ -63,18 +89,18 @@ export function assistant({ host, query, receiveText, warn }) {
     $('ear').textContent = !mic
       ? ''
       : document.hidden
-        ? '창 숨김 · 대기'
+        ? t('창 숨김 · 대기')
         : blocked
-          ? '음악 재생 중'
+          ? t('음악 재생 중')
           : talking
-            ? '안내 중'
+            ? t('안내 중')
             : oneShot
-              ? '한 문장 듣는 중'
+              ? t('한 문장 듣는 중')
               : wakeUntil > Date.now()
-                ? '● 듣고 있어 · 7초'
+                ? t('● 듣고 있어 · 7초')
                 : rec
-                  ? '● “MC” 또는 “티오” 대기'
-                  : '마이크 준비 중'
+                  ? t('● “MC” 또는 “티오” 대기')
+                  : t('마이크 준비 중')
   }
   function resetWake() {
     clearTimeout(wakeTimer)
@@ -86,18 +112,18 @@ export function assistant({ host, query, receiveText, warn }) {
     turn++
     wakeUntil = Date.now() + 7000
     status()
-    receiveText('응, 듣고 있어! 무엇을 도와줄까?')
+    receiveText(t('응, 듣고 있어! 무엇을 도와줄까?'))
     if (sound) audio.effect('wake')
     wakeTimer = setTimeout(() => {
       resetWake()
-      if ($('speech').textContent === '응, 듣고 있어! 무엇을 도와줄까?')
-        receiveText('다시 “MC”나 “티오”라고 불러 줘.')
+      if ($('speech').textContent === t('응, 듣고 있어! 무엇을 도와줄까?'))
+        receiveText(t('다시 “MC”나 “티오”라고 불러 줘.'))
     }, 7000)
   }
   function enable() {
     sound = true
     audio.unlock()
-    $('voice').textContent = '소리 끄기'
+    $('voice').textContent = t('소리 끄기')
   }
   function pause() {
     clearTimeout(restart)
@@ -111,7 +137,7 @@ export function assistant({ host, query, receiveText, warn }) {
     if (document.hidden || !mic || blocked || talking || rec) return
     const R = window.SpeechRecognition || window.webkitSpeechRecognition
     const r = (rec = new R())
-    r.lang = 'ko-KR'
+    r.lang = speechLang
     if (!oneShot) r.processLocally = true
     r.continuous = !oneShot
     r.onresult = (e) => {
@@ -124,7 +150,7 @@ export function assistant({ host, query, receiveText, warn }) {
           if (oneShot) {
             disable()
             if (q === '') {
-              receiveText('응! 한 문장 모드야. 마이크를 다시 누르고 바로 질문해 줘.')
+              receiveText(t('응! 한 문장 모드야. 마이크를 다시 누르고 바로 질문해 줘.'))
               if (sound) audio.effect('wake')
             } else ask(q ?? text)
             return
@@ -142,7 +168,7 @@ export function assistant({ host, query, receiveText, warn }) {
     }
     r.onerror = (e) => {
       if (rec === r && !['no-speech', 'aborted'].includes(e.error))
-        disable('마이크 권한과 한국어 인식 지원을 확인해 줘.')
+        disable(t('마이크 권한과 한국어 인식 지원을 확인해 줘.'))
     }
     r.onend = () => {
       if (rec === r) {
@@ -156,14 +182,14 @@ export function assistant({ host, query, receiveText, warn }) {
       r.start()
       status()
     } catch {
-      disable('마이크를 시작하지 못했어.')
+      disable(t('마이크를 시작하지 못했어.'))
     }
   }
   function disable(reason) {
     mic = false
     resetWake()
     pause()
-    $('mic').textContent = '마이크 켜기'
+    $('mic').textContent = t('마이크 켜기')
     if (reason) warn(reason)
   }
   function silence() {
@@ -203,7 +229,7 @@ export function assistant({ host, query, receiveText, warn }) {
       if (!current()) return
       try {
         const u = new SpeechSynthesisUtterance(text.slice(0, 100))
-        u.lang = 'ko-KR'
+        u.lang = speechLang
         u.rate = 1.12
         const list = localVoices()
         const v = list.find((v) => v.voiceURI === $('narrator').value) || list[0]
@@ -221,7 +247,14 @@ export function assistant({ host, query, receiveText, warn }) {
     else synth()
   }
   function localVoices() {
-    return window.speechSynthesis?.getVoices().filter((v) => /^ko/i.test(v.lang) && v.localService) || []
+    return (
+      window.speechSynthesis
+        ?.getVoices()
+        .filter(
+          (v) =>
+            v.lang.toLowerCase().split('-')[0] === speechLang.split('-')[0].toLowerCase() && v.localService,
+        ) || []
+    )
   }
   if (host) {
     const narrator = $('narrator')
@@ -241,7 +274,7 @@ export function assistant({ host, query, receiveText, warn }) {
       try {
         localStorage.setItem('tio.narrator', narrator.value)
       } catch {}
-      if (sound && !blocked) speak('안녕, 오늘 진행은 티오가 맡을게.')
+      if (sound && !blocked) speak(t('안녕, 오늘 진행은 티오가 맡을게.'))
     }
     const dealer = $('dealer')
     try {
@@ -256,7 +289,7 @@ export function assistant({ host, query, receiveText, warn }) {
       } catch {}
       if (sound && !blocked) {
         audio.unlock()
-        speak('카드를 나눠 줄게.', dealer.value === 'en' ? 'bj:bet' : 'deal')
+        speak(t('카드를 나눠 줄게.'), dealer.value === 'en' ? 'bj:bet' : 'deal')
       }
     }
     document.addEventListener(
@@ -280,47 +313,49 @@ export function assistant({ host, query, receiveText, warn }) {
         sound = false
         silence()
         listen()
-        $('voice').textContent = '소리 켜기'
+        $('voice').textContent = t('소리 켜기')
       } else {
         enable()
-        speak('티오가 진행할게.')
+        speak(t('티오가 진행할게.'))
       }
     }
     $('mic').onclick = async () => {
       if (mic) return disable()
-      if (blocked) return warn('음악 또는 안내가 끝나면 켜 줘.')
+      if (blocked) return warn(t('음악 또는 안내가 끝나면 켜 줘.'))
       if (!sound && !explicitMute) enable()
       $('mic').disabled = true
-      $('ear').textContent = '한국어 인식 확인 중…'
+      $('ear').textContent = t('한국어 인식 확인 중…')
       oneShot = false
       const R = window.SpeechRecognition || window.webkitSpeechRecognition
       try {
-        const opts = { langs: ['ko-KR'], processLocally: true }
+        const opts = { langs: [speechLang], processLocally: true }
         if (!R?.available || !('processLocally' in R.prototype)) throw Error()
         let a = await R.available(opts)
-        if (a === 'downloadable' && R.install && confirm('기기에 한국어 음성 인식 팩을 내려받을까?')) {
+        if (a === 'downloadable' && R.install && confirm(t('기기에 한국어 음성 인식 팩을 내려받을까?'))) {
           await R.install(opts)
           a = await R.available(opts)
         }
         if (a === 'downloadable' || a === 'downloading')
-          return disable('한국어 인식 팩 설치를 마친 뒤 다시 눌러 줘.')
+          return disable(t('한국어 인식 팩 설치를 마친 뒤 다시 눌러 줘.'))
         if (a !== 'available') throw Error()
         mic = true
-        $('mic').textContent = '마이크 끄기'
+        $('mic').textContent = t('마이크 끄기')
         warn('')
         listen()
       } catch {
         if (
           !R ||
           !confirm(
-            '기기 내 한국어 인식이 지원되지 않아. 브라우저의 외부 음성 서비스로 주변 소리까지 전송될 수 있어. 참석자 동의를 받고 지금 한 문장만 말할까?',
+            t(
+              '기기 내 한국어 인식이 지원되지 않아. 브라우저의 외부 음성 서비스로 주변 소리까지 전송될 수 있어. 참석자 동의를 받고 지금 한 문장만 말할까?',
+            ),
           )
         )
-          return disable('기기 내 한국어 인식을 쓸 수 없어. 채팅으로 말해 줘.')
-        if (blocked || talking) return disable('안내가 끝난 뒤 다시 눌러 줘.')
+          return disable(t('기기 내 한국어 인식을 쓸 수 없어. 채팅으로 말해 줘.'))
+        if (blocked || talking) return disable(t('안내가 끝난 뒤 다시 눌러 줘.'))
         oneShot = true
         mic = true
-        $('mic').textContent = '한 문장 듣는 중 · 취소'
+        $('mic').textContent = t('한 문장 듣는 중 · 취소')
         warn('')
         listen()
         const current = rec
@@ -383,7 +418,7 @@ export function assistant({ host, query, receiveText, warn }) {
             const lines = calls(old, g)
             if (lines.length)
               speak(
-                '카드를 확인해 줘.',
+                t('카드를 확인해 줘.'),
                 lines.map((k) => 'bj:' + k),
                 true,
               )
@@ -416,8 +451,8 @@ export function leader(people) {
   if (sorted.length < 2) return ''
   const a = sorted[0],
     b = sorted[1]
-  if (a.score === 0 && b.score === 0) return '아직 무득점이야.'
+  if (a.score === 0 && b.score === 0) return t('아직 무득점이야.')
   return a.score === b.score
-    ? a.score + '점으로 공동 선두!'
-    : a.name + ' ' + (a.score - b.score) + '점 차 선두!'
+    ? a.score + t('점으로 공동 선두!')
+    : a.name + ' ' + (a.score - b.score) + t('점 차 선두!')
 }

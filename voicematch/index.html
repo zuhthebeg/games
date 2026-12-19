@@ -479,6 +479,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <div id="sl-songs" aria-live="polite"></div>
       </div>
       <div id="r-fantrack" class="hidden"></div>
+      <a id="vm-party" class="xpromo" href="/partymc/?game=song" target="_blank" rel="noopener noreferrer" style="margin:12px 0;text-align:left">
+        <img src="/songquiz/icon.svg" width="40" height="40" loading="lazy" alt="">
+        <span><b id="vm-party-title"></b><em id="vm-party-sub"></em></span><span class="go" aria-hidden="true">↗</span>
+      </a>
       <div id="r-daily" class="hidden"></div>
       <div id="r-duetcta" class="hidden"></div>
       <div id="r-duet" class="hidden"></div>
@@ -681,6 +685,17 @@ function applyLang(){
   $('animal-title').textContent=animalTitle;
   $('animal-sub').textContent=animalSub;
   $('xpromoAnimal').href='/animalface/'+(LANG==='ko'?'':LANG==='tw'?'tw/':LANG==='ja'?'ja/':'en/')+'?utm_source=voicematch&utm_medium=banner'+(LANG==='ko'?'&lang=ko':'');
+  const [challenge,how]=({
+    ko:['친구 중 누가 노래를 제일 빨리 맞힐까?','뮤직버저 · 화면 하나와 각자 폰으로 10곡 대결'],
+    tw:['朋友裡誰最會猜歌？','音樂搶答 · 一個大螢幕，每人一支手機，猜 10 首！'],
+    ja:['友達の中で曲当て王は誰？','大画面とスマホで10曲勝負（英語版）'],
+    es:['¿Quién reconoce la canción primero?','10 canciones · una pantalla y un móvil por persona (en inglés)'],
+    pt:['Quem acerta a música primeiro?','10 músicas · uma tela e um celular por pessoa (em inglês)'],
+    id:['Siapa paling cepat menebak lagu?','10 lagu · satu layar dan satu HP per orang (bahasa Inggris)'],
+    en:['Who can name the song first?','Music Buzzer · 10 songs, one screen and a phone each']
+  })[LANG];
+  $('vm-party-title').textContent=challenge;$('vm-party-sub').textContent=how;
+  $('vm-party').href='/partymc/?game=song&lang='+(LANG==='ko'?'ko':LANG==='tw'?'zh-TW':'en')+'&utm_source=voicematch&utm_medium=result&utm_campaign=music_buzzer';
   $('xpromo-t').textContent=t('xpromoT');
   $('xpromo-s').textContent=t('xpromoS');
   $('xpromo2-t').textContent=t('xpromo2T');

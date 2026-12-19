@@ -1,14 +1,24 @@
-import { lexicon, sample } from '../wordheat/space.mjs?v=live1'
+import { canonical, word, wordKeys, clues } from './wordpack.mjs?v=i18n1'
+import { t } from './lang.mjs?v=i18n1'
+import { lexicon, sample } from '../wordheat/space.mjs?v=i18n1'
 const initials = (w) =>
   [...w]
     .map((c) => 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((c.charCodeAt(0) - 44032) / 588)])
     .join(' ')
 export class Heat {
-  constructor(players, t, { pair = false, custom = [] } = {}) {
+  constructor(players, t, { pair = false, custom = [], language = 'ko' } = {}) {
     this.people = players.map(({ name, key }) => ({ name, key, score: 0 }))
     this.size = pair ? 2 : 1
     this.limit = pair ? 7 : 5
-    this.words = custom.concat(sample(3 * this.size - custom.length, 'party', custom))
+    this.language = language
+    this.words = custom.concat(
+      sample(
+        3 * this.size - custom.length,
+        language === 'ko' ? 'party' : 'party-' + language,
+        custom,
+        language === 'ko' ? undefined : wordKeys,
+      ),
+    )
     this.round = 0
     this.rev = 0
     this.next(t)
@@ -24,6 +34,7 @@ export class Heat {
     this.answers = this.words.slice(start, start + this.size)
     this.solved = this.answers.map(() => false)
     this.clues = this.answers.map((w) => {
+      if (this.language && this.language !== 'ko') return clues(db, w, this.answers, this.language, this.size)
       const safe = (x) => !this.answers.some((a) => x.includes(a))
       const group = db.pool[w],
         topic = group && safe(group) ? group : '자유 주제'
@@ -62,7 +73,8 @@ export class Heat {
       this.pending[i]
     )
       return '이번 턴에는 더 낼 수 없어.'
-    const w = typeof c.word === 'string' ? c.word.normalize('NFC').replace(/\s/g, '') : ''
+    const input = typeof c.word === 'string' ? c.word.normalize('NFC').replace(/\s/g, '') : ''
+    const w = this.language && this.language !== 'ko' ? canonical(input) : canonical(input) || input
     if (!w || w.length > 20 || !lexicon()?.ids.has(w)) return '사전에 없는 단어야. 다른 단어를 적어 줘.'
     if (this.history.some((a) => a.w === w)) return '이미 나온 단어야. 다른 단어를 적어 줘.'
     this.pending[i] = w
@@ -119,6 +131,7 @@ export class Heat {
     }
   }
   view(k, t) {
+    const show = (k) => (this.language && this.language !== 'ko' ? word(k, this.language) : k)
     const end = ['result', 'done'].includes(this.phase)
     return {
       phase: this.phase,
@@ -127,15 +140,18 @@ export class Heat {
       seconds: Math.max(0, Math.ceil((this.due - t) / 1000)),
       rev: this.rev,
       limit: this.limit,
-      clues: this.clues.map((v, n) => (this.solved[n] ? [this.answers[n] + ' ✓'] : v.slice(0, this.turn))),
-      history: this.history,
-      ...(end ? { answer: this.answers.join(' · ') } : {}),
+      clues: this.clues.map((v, n) =>
+        this.solved[n] ? [show(this.answers[n]) + ' ✓'] : v.slice(0, this.turn),
+      ),
+      language: this.language,
+      history: this.history.map((x) => ({ ...x, w: show(x.w) })),
+      ...(end ? { answer: this.answers.map(show).join(' · ') } : {}),
       people: this.people.map(({ name, key, score, gain }, i) => ({
         name,
         score,
         ready: !!this.pending[i],
         ...(end ? { gain } : {}),
-        ...(key === k ? { mine: this.pending[i] } : {}),
+        ...(key === k ? { mine: show(this.pending[i]) } : {}),
       })),
     }
   }
@@ -150,28 +166,51 @@ export function heatScreen(s, phone, esc) {
   const list = (g.phase === 'guess' ? guesses : fresh.concat(best)).slice(0, 8)
   const key = [s.match, g.round, g.turn].join('-')
   const guessing = g.phase === 'guess'
+  const bank =
+    phone && me && guessing && !me.mine && g.language && g.language !== 'ko'
+      ? '<datalist id="heatBank">' +
+        wordKeys
+          .map((k) => word(k, g.language))
+          .sort()
+          .map((v) => '<option value="' + esc(v) + '"></option>')
+          .join('') +
+        '</datalist>'
+      : ''
   const form =
     phone && me && guessing && !me.mine
       ? '<form id="heatForm" data-key="' +
         key +
-        '"><input id="heatWord" required maxlength="20" autocomplete="off" placeholder="떠오르는 단어" aria-label="추측 단어"><button class="go">제출</button></form>'
+        '"><input id="heatWord" list="heatBank" required maxlength="20" autocomplete="off" placeholder="' +
+        t('떠오르는 단어') +
+        ' · ' +
+        (g.language === 'zh-TW' ? '繁中' : g.language === 'en' ? 'EN' : '한국어') +
+        '" aria-label="' +
+        t('추측 단어') +
+        '"><button class="go">' +
+        t('제출') +
+        '</button></form>' +
+        bank
       : ''
   return (
-    '<section class="panel heat"><div class="towerClock"><b>단어 온도　' +
+    '<section class="panel heat"><div class="towerClock"><b>' +
+    t('단어 온도') +
+    '　' +
     g.round +
     ' / 3</b><b id="heatClock">' +
     g.seconds +
-    '초</b></div>' +
+    t('초') +
+    '</b></div>' +
     '<small>' +
     g.turn +
     ' / ' +
     g.limit +
-    '턴　' +
+    t('턴') +
+    '　' +
     (guessing
-      ? '제출 ' + ps.filter((p) => p.ready).length + ' / ' + ps.length
+      ? t('제출') + ' ' + ps.filter((p) => p.ready).length + ' / ' + ps.length
       : g.answer
-        ? '정답'
-        : '동시 공개') +
+        ? t('정답')
+        : t('동시 공개')) +
     '</small>' +
     g.clues
       .map(
@@ -185,7 +224,7 @@ export function heatScreen(s, phone, esc) {
       )
       .join('') +
     form +
-    (guessing && me?.mine ? '<p>내 답 · ' + esc(me.mine) + ' ✓</p>' : '') +
+    (guessing && me?.mine ? '<p>' + t('내 답 ·') + ' ' + esc(me.mine) + ' ✓</p>' : '') +
     (g.answer ? ps.map((p) => '<b>' + esc(p.name) + ' +' + p.gain + '　</b>').join('') : '') +
     '<div class="heatList">' +
     list
@@ -209,8 +248,8 @@ export function heatScreen(s, phone, esc) {
     '</div>' +
     (!list.length
       ? g.limit === 7
-        ? '<p>한 번에 한 단어! A와 B를 모두 찾아 줘.</p>'
-        : '<p>한 단어씩 적어 줘. 전원이 내면 동시에 열려.</p>'
+        ? '<p>' + t('한 번에 한 단어! A와 B를 모두 찾아 줘.') + '</p>'
+        : '<p>' + t('한 단어씩 적어 줘. 전원이 내면 동시에 열려.') + '</p>'
       : '') +
     '</section>'
   )

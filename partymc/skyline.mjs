@@ -1,10 +1,11 @@
+import { t } from './lang.mjs?v=i18n1'
 import { position, place, turnMs } from './tower.mjs?v=live1'
 const hues = [168, 32, 280, 349, 195, 60, 222, 112]
 const id = (s) => [s.match, s.game.rev, s.game.me].join('/')
 export function updateClock(s, force = false) {
   const clock = document.getElementById('skyTime')
   if (!clock || (!force && clock.dataset.state !== id(s))) return false
-  clock.textContent = s.game.phase === 'result' ? '종료' : s.game.seconds + '초'
+  clock.textContent = s.game.phase === 'result' ? t('종료') : s.game.seconds + t('초')
   return true
 }
 export function towerScreen(s, phone, esc) {
@@ -22,33 +23,35 @@ export function towerScreen(s, phone, esc) {
         '"><span>' +
         esc(q.name) +
         '</span><b>' +
-        (i > turn ? '대기' : q.score + '층') +
+        (i > turn ? t('대기') : q.score + t('층')) +
         '</b></div>',
     )
     .join('')
   const clock =
-    '<div class="towerClock"><b>탑쌓기　' +
+    '<div class="towerClock"><b>' +
+    t('탑쌓기') +
+    '　' +
     (turn + 1) +
     ' / ' +
     people.length +
     '</b><b id="skyTime" data-state="' +
     id(s) +
     '">' +
-    (phase === 'result' ? '종료' : g.seconds + '초') +
+    (phase === 'result' ? t('종료') : g.seconds + t('초')) +
     '</b></div>'
   if (phase === 'result') return clock + '<div class="panel">' + order + '</div>'
   if (phone && !mine)
     return (
       clock +
       '<div class="panel center"><h2>' +
-      (title + ' 도전 중') +
+      (title + ' ' + t('도전 중')) +
       '</h2>' +
       ('<p>' +
         (me === turn + 1
-          ? '다음은 내 차례야.'
+          ? t('다음은 내 차례야.')
           : me > turn
-            ? '잠시 기다려 줘.'
-            : '내 기록 ' + people[me].score + '층') +
+            ? t('잠시 기다려 줘.')
+            : t('내 기록') + ' ' + people[me].score + t('층')) +
         '</p>') +
       order +
       '</div>'
@@ -67,7 +70,9 @@ export function towerScreen(s, phone, esc) {
     '"></i>'
   return (
     clock +
-    '<div class="skyRace"><button id="skyField" aria-label="블록 놓기" style="--h:' +
+    '<div class="skyRace"><button id="skyField" aria-label="' +
+    t('블록 놓기') +
+    '" style="--h:' +
     hues[turn] +
     '" ' +
     (playing && phone ? '' : 'disabled') +
@@ -75,20 +80,21 @@ export function towerScreen(s, phone, esc) {
     title +
     ' · ' +
     p.floor +
-    '층</strong><span>' +
+    t('층') +
+    '</strong><span>' +
     (phase === 'count'
-      ? '잠시 후 시작'
+      ? t('잠시 후 시작')
       : p.last === 'miss'
-        ? '다시 도전!'
+        ? t('다시 도전!')
         : p.combo
           ? 'PERFECT × ' + p.combo
-          : '최고 ' + p.score + '층') +
+          : t('최고') + ' ' + p.score + t('층')) +
     '</span>' +
     p.layers.map((v, i) => block(v, i)).join('') +
     (playing ? block([0, p.layers.at(-1)[1]], p.layers.length, true) : '') +
     '</button><div>' +
     order +
-    (phone ? '<p>탑을 탭해서 놓기</p>' : '<p>● 실시간 중계</p>') +
+    (phone ? '<p>' + t('탑을 탭해서 놓기') + '</p>' : '<p>' + t('● 실시간 중계') + '</p>') +
     '</div></div>'
   )
 }

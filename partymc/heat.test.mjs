@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Heat } from './heat.mjs'
-import { install, sample } from '../wordheat/space.mjs?v=live1'
+import { install, sample } from '../wordheat/space.mjs?v=i18n1'
 const read = (f) => readFileSync(new URL('../wordheat/ko/' + f, import.meta.url))
 const db = install(
   read('vocab.txt').toString().trim().split('\n'),
@@ -71,4 +71,41 @@ test('8 players 7 turns stay within private relay message limit', () => {
   }
   assert.equal(g.history.length, 56)
   assert.ok(Buffer.byteLength(JSON.stringify(g.view('key1', 0))) < 9500)
+})
+import { canonical, wordKeys, word as nativeWord, clues } from './wordpack.mjs?v=i18n1'
+import { intent, wakeCommand } from './mc.mjs'
+test('International pack round trips, clues and simultaneous native guesses', () => {
+  for (const loc of ['en', 'zh-TW']) {
+    for (const k of wordKeys) {
+      assert.equal(canonical(nativeWord(k, loc)), k)
+      assert.ok(db.ids.has(k))
+      const hints = clues(db,k,[k],loc,2)
+      assert.equal(hints.length,7)
+      assert.ok(hints.every(h => h && !/[가-힣]/.test(h) && h !== nativeWord(k,loc)))
+    }
+    const g = new Heat(people.slice(0, 2), 0, { language: loc, custom: ['고양이'] })
+    assert.doesNotMatch(JSON.stringify(g.view(null, 0).clues), /[가-힣]/)
+    assert.match(g.command({ op: 'word', round: 1, turn: 1, word: 'xxz123' }, 'key0', 10), /사전/)
+    g.command({ op: 'word', round: 1, turn: 1, word: 'Cat' }, 'key0', 100)
+    assert.equal(g.view('key1', 110).people[0].mine, undefined)
+    g.command({ op: 'word', round: 1, turn: 1, word: '貓咪' }, 'key1', 200)
+    assert.equal(g.view(null, 201).answer, nativeWord('고양이', loc))
+    assert.deepEqual(
+      g.people.map((p) => p.score),
+      [5, 5],
+    )
+  }
+})
+test('party MC languages', () => {
+  for (const [txt, k] of [
+    ['主持人，開始疊疊塔', 'tower'],
+    ['MC, start Music Buzzer', 'song'],
+    ['MC, play random theme', 'song'],
+    ['主持人，開始隨機主題', 'song'],
+    ['MC, start seven card stud', 'seven'],
+    ['主持人，誰領先', 'scores'],
+    ['MC, explain the rules', 'rules'],
+    ['MC, do not start blackjack', 'help'],
+  ])
+    assert.equal(intent(wakeCommand(txt)), k)
 })

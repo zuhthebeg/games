@@ -57,7 +57,7 @@ export function install(words, pool, bytes) {
       .sort((x, y) => y.s - x.s)
   return (space = { ids, words, heat, nearby, pool, targets })
 }
-export function sample(n, slot, exclude = []) {
+export function sample(n, slot, exclude = [], targets = space.targets) {
   const key = 'wordheat.draw.v1.' + slot
   let used = []
   try {
@@ -66,12 +66,12 @@ export function sample(n, slot, exclude = []) {
   const taken = new Set(used),
     avoid = new Set(exclude),
     out = []
-  let bag = space.targets.filter((w) => !taken.has(w) && !avoid.has(w))
-  if (n > space.targets.length - avoid.size) throw Error('not enough words')
+  let bag = targets.filter((w) => !taken.has(w) && !avoid.has(w))
+  if (n > targets.length - avoid.size) throw Error('not enough words')
   while (out.length < n) {
     if (!bag.length) {
       used = []
-      bag = space.targets.filter((w) => !avoid.has(w) && !out.includes(w))
+      bag = targets.filter((w) => !avoid.has(w) && !out.includes(w))
       const recent = new Set([...taken].slice(-48))
       if (bag.length > 64) bag = bag.filter((w) => !recent.has(w))
     }

@@ -1,7 +1,7 @@
-import { Heat } from './heat.mjs?v=live1'
-import { lexicon } from '../wordheat/space.mjs?v=live1'
+import { Heat } from './heat.mjs?v=i18n1'
+import { lexicon } from '../wordheat/space.mjs?v=i18n1'
 import { Tower } from './tower.mjs?v=live1'
-import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=split1'
+import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=i18n1'
 export const games = {
   both: ['song', 'flags'],
   tower: ['tower'],

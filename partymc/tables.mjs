@@ -1,3 +1,4 @@
+import { t as label } from './lang.mjs?v=i18n1'
 import { Party21 } from '../party21/round.mjs?v=split1'
 import { Holdem } from '../pockettable/holdem.mjs'
 import { Seven } from './seven.mjs?v=up1'
@@ -9,7 +10,7 @@ export function beginTable(c, t) {
   const g = (c.game = c.kind === 'seven' ? new Seven() : poker ? new Holdem() : new Party21())
   const seats = [...c.players]
   if (poker && c.practice)
-    seats.push({ key: botKey, name: seats[0].name === '연습봇' ? '연습봇2' : '연습봇' })
+    seats.push({ key: botKey, name: seats[0].name === label('연습봇') ? label('연습봇2') : label('연습봇') })
   seats.forEach(({ key, name }, Seat) => {
     g.command(poker ? { Op: 'join', Name: name, Seat } : { op: 'join', name }, key, t)
     g.command(poker ? { Op: 'ready', Amount: 1 } : { op: 'ready', ready: true }, key, t)
