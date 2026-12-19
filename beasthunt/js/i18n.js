@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_slag:'화로검룡',m_sl:'화로검룡',qs_q50:'쇳불멧돼지가 녹인 광석을 먹고 등판에 열을 모은다. 등판이 벌어지면 붉은 원에서 앞뒤로 벗어나라. 꼬리가 땅을 찍으면 불덩이가 좌우로 갈라진다.',
+ a_caldera:'갈라지는 화탄',a_slag_crop:'부리 찍기',a_slag_stamp:'앞발 짓밟기',a_slag_ram:'뿔 돌진',
+ part_head_slag:'화로뿔',part_arms_slag:'어깨 쐐기',part_tail_slag:'분화침',part_legs_slag:'뒷다리',
+ brk_head_slag:'첫 폭발 범위 감소',brk_arms_slag:'갈라진 불덩이 크기 감소',brk_tail_slag:'화탄 분열 차단',
+ n_sl_hide:'화로검룡 가죽',n_sl_fang:'화로검룡 이빨',n_sl_horn:'화로뿔',n_sl_blade:'어깨 쐐기',n_sl_tail:'분화침',n_sl_gem:'용심석',tro_crownfire:'잿불 투구'
+});
+Object.assign(D.en,{
+ mon_slag:'Cinder Spine',m_sl:'Cinder Spine',qs_q50:'It feeds on ore melted by the Forge Boar. When its back plates flare, move forward or back out of the red circle. A tail strike splits the fireball to the left and right.',
+ a_caldera:'Splitting cinder',a_slag_crop:'Beak snap',a_slag_stamp:'Forefoot slam',a_slag_ram:'Horn rush',
+ part_head_slag:'Kiln horn',part_arms_slag:'Shoulder wedge',part_tail_slag:'Rift spike',part_legs_slag:'Hind legs',
+ brk_head_slag:'Shrinks the first blast',brk_arms_slag:'Shrinks the rolling cinders',brk_tail_slag:'Stops the cinder from splitting',
+ n_sl_hide:'Cinder Spine hide',n_sl_fang:'Cinder Spine tooth',n_sl_horn:'Kiln horn',n_sl_blade:'Shoulder wedge',n_sl_tail:'Rift spike',n_sl_gem:'Emberheart',tro_crownfire:'Cinder Helm'
+});
+Object.assign(D['zh-TW'],{
+ mon_slag:'熔爐劍龍',m_sl:'熔爐劍龍',qs_q50:'牠以熔鐵野豬熔化的礦石為食，將熱量蓄在背板裡。背板張開時，向前或向後離開紅圈。尾巴擊地時，火球會向左右分裂。',
+ a_caldera:'分裂火彈',a_slag_crop:'尖喙啄擊',a_slag_stamp:'前足重踏',a_slag_ram:'犄角突進',
+ part_head_slag:'爐角',part_arms_slag:'肩楔',part_tail_slag:'裂地棘',part_legs_slag:'後腿',
+ brk_head_slag:'縮小初次爆炸範圍',brk_arms_slag:'縮小分裂後的火球',brk_tail_slag:'阻止火球分裂',
+ n_sl_hide:'熔爐劍龍皮',n_sl_fang:'熔爐劍龍牙',n_sl_horn:'爐角',n_sl_blade:'肩楔',n_sl_tail:'裂地棘',n_sl_gem:'熔心石',tro_crownfire:'餘燼盔'
+});
+Object.assign(D.ko,{
  mon_veil:'삼광카멜레온',m_pv:'삼광카멜레온',qs_q49:'벼랑산군이 몰아낸 구름 사이로 햇살이 비치면 두 눈이 한곳을 겨눈다. 붉은 삼각형 밖에서 기다렸다가 섬광이 꺼지면 안으로 파고들어라. 꼬리의 렌즈가 테두리를 태운다.',
  a_prism:'삼각 섬광',a_veil_snap:'턱 물기',a_veil_slap:'앞발 치기',a_veil_skitter:'바위 질주',
  part_head_veil:'일광볏',part_arms_veil:'집광 비늘',part_tail_veil:'나선 렌즈',part_legs_veil:'뒷발',

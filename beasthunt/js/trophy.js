@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'crownfire', mon: 'slag', q: 'q50', shards: 3200, mats: { sl_horn: 2, sl_blade: 2, sl_tail: 2 } },
   { id: 'sundog', mon: 'veil', q: 'q49', shards: 3200, mats: { pv_horn: 2, pv_blade: 2, pv_tail: 2 } },
   { id: 'lodestar', mon: 'mole', q: 'q48', shards: 3200, mats: { st_horn: 2, st_blade: 2, st_tail: 2 } },
   { id: 'tidefin', mon: 'goby', q: 'q47', shards: 3200, mats: { sg_horn: 2, sg_blade: 2, sg_tail: 2 } },
@@ -94,6 +95,24 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  crownfire(g,[h,rx,rz,dz]) {
+    const rock=mat(0x332943),vein=mat(0xff7125,{emissive:0xb92007}),tip=mat(0xffda7b);
+    const nose=[0,h+.067,dz+rz*1.09];
+    for(const s of [-1,1]){
+      const ear=[s*rx,h+.063,dz];
+      rod(g,ear,nose,.075,.054,rock);
+      rod(g,ear,[0,h+.029,dz-rz],.069,.049,rock);
+      for(let j=0;j<3;j++){
+        const base=[s*(rx+.012),h+.068,dz+.11-j*.129];
+        const ridge=[s*(rx+.108+j*.028),h+.215+j*.044,dz+.031-j*.13];
+        const peak=[s*(rx+.137+j*.057),h+.289+j*.068,dz-.134-j*.114];
+        rod(g,base,ridge,.047,.091,rock);
+        rod(g,ridge,peak,.092,.006,j===2?tip:vein);
+        rod(g,base,[ridge[0],ridge[1],ridge[2]+.083],.015,.023,vein);
+      }
+    }
+    rod(g,nose,[0,h+.249,dz+rz*1.14],.064,.009,tip);
   },
   sundog(g,[h,rx,rz,dz]) {
     const jade=mat(0x098984),gold=mat(0xffbf46),sun=mat(0xff634f,{emissive:0x842832});
