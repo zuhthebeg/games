@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_veil:'삼광카멜레온',m_pv:'삼광카멜레온',qs_q49:'벼랑산군이 몰아낸 구름 사이로 햇살이 비치면 두 눈이 한곳을 겨눈다. 붉은 삼각형 밖에서 기다렸다가 섬광이 꺼지면 안으로 파고들어라. 꼬리의 렌즈가 테두리를 태운다.',
+ a_prism:'삼각 섬광',a_veil_snap:'턱 물기',a_veil_slap:'앞발 치기',a_veil_skitter:'바위 질주',
+ part_head_veil:'일광볏',part_arms_veil:'집광 비늘',part_tail_veil:'나선 렌즈',part_legs_veil:'뒷발',
+ brk_head_veil:'첫 삼각형이 작아짐',brk_arms_veil:'타오르는 테두리가 얇아짐',brk_tail_veil:'테두리 섬광 차단',
+ n_pv_hide:'삼광카멜레온 가죽',n_pv_fang:'삼광카멜레온 이빨',n_pv_horn:'일광볏',n_pv_blade:'집광 비늘',n_pv_tail:'나선 렌즈',n_pv_gem:'무지갯돌',tro_sundog:'무리해 왕관'
+});
+Object.assign(D.en,{
+ mon_veil:'Prism Veil',m_pv:'Prism Veil',qs_q49:'When the Gale Ram parts the clouds, both eyes lock on in the sunlight. Wait outside the red triangle. Step inside as soon as the flash fades, before the lens in its tail burns the border.',
+ a_prism:'Triangle flash',a_veil_snap:'Jaw snap',a_veil_slap:'Palm slam',a_veil_skitter:'Cliff scramble',
+ part_head_veil:'Sun crest',part_arms_veil:'Focusing scales',part_tail_veil:'Spiral lens',part_legs_veil:'Hind feet',
+ brk_head_veil:'Shrinks the first triangle',brk_arms_veil:'Narrows the burning border',brk_tail_veil:'Cancels the border flash',
+ n_pv_hide:'Prism Veil hide',n_pv_fang:'Prism Veil tooth',n_pv_horn:'Sun crest',n_pv_blade:'Focusing scale',n_pv_tail:'Spiral lens',n_pv_gem:'Iris stone',tro_sundog:'Sun Dog Tiara'
+});
+Object.assign(D['zh-TW'],{
+ mon_veil:'三光變色龍',m_pv:'三光變色龍',qs_q49:'風嶺巨羊驅散雲霧，陽光灑落時，變色龍的雙眼就會鎖定獵物。先在紅色三角形外等候，閃光一消失就衝進去，尾部的透鏡隨即會燒灼外框。',
+ a_prism:'三角閃光',a_veil_snap:'咬擊',a_veil_slap:'前掌猛拍',a_veil_skitter:'攀岩疾奔',
+ part_head_veil:'日光冠',part_arms_veil:'聚光鱗',part_tail_veil:'螺旋透鏡',part_legs_veil:'後足',
+ brk_head_veil:'縮小第一次閃光的三角形',brk_arms_veil:'縮窄燃燒的外框',brk_tail_veil:'阻止外框閃光',
+ n_pv_hide:'三光變色龍皮',n_pv_fang:'三光變色龍牙',n_pv_horn:'日光冠',n_pv_blade:'聚光鱗',n_pv_tail:'螺旋透鏡',n_pv_gem:'虹彩石',tro_sundog:'幻日冠'
+});
+Object.assign(D.ko,{
  mon_mole:'별코굴착수',m_st:'별코굴착수',qs_q48:'종유익의 울음을 따라 수정 동굴을 파고든 두더지다. 두 발톱이 솟으면 붉은 고랑 사이로 들어가라. 땅이 갈라진 뒤엔 옆 고랑으로 옮겨라. 꼬리가 땅을 치면 가운데 광맥이 먼 쪽부터 솟구친다.',
  a_furrow:'광맥 뒤집기',a_mole_nip:'앞니 물기',a_mole_heave:'흙 퍼올리기',a_mole_drill:'굴착 돌진',
  part_head_mole:'탐맥관',part_arms_mole:'수정 갈퀴',part_tail_mole:'울림추',part_legs_mole:'뒷발',
