@@ -1,17 +1,19 @@
+import { observeProfile, displayName, seatName } from '../lib/party/profile.mjs?v=nick1'
+let memberName = ''
 import { scoreboard } from './scoreboard.mjs?v=score1'
 import { canonical } from './wordpack.mjs?v=i18n1'
-import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=score1'
-import { heatScreen } from './heat.mjs?v=i18n1'
+import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=nick1'
+import { heatScreen } from './heat.mjs?v=nick1'
 import { prepareWords } from '../wordheat/space.mjs?v=i18n1'
 import { towerScreen, animateTower, handset, updateClock } from './skyline.mjs?v=i18n1'
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=score1'
+import { Cup, labels, games } from './cup.mjs?v=nick1'
 import { isTable } from './tables.mjs?v=i18n1'
 import { felt, cue, chips } from './felt.mjs?v=i18n1'
 const music = (k) => games[k]?.[0] === 'song'
 const tipFor = (k) =>
   k === 'heat'
-    ? t('3문제 · 15초씩 5턴. 정답 5점 · 가장 가까운 오답 2점, 아무도 못 맞히면 3점!')
+    ? t('3문제 · 30초씩 5턴. 정답 5점 · 가장 가까운 오답 2점, 아무도 못 맞히면 3점!')
     : k === 'tower'
       ? t('한 명씩 20초! 내 폰에서 탑을 쌓고 TV에서 함께 봐.')
       : k === 'arcade'
@@ -113,11 +115,10 @@ function lobby(s) {
     if (!p)
       return s.locked
         ? '<h2>' + t('관전 중') + '</h2>' + board(s.people)
-        : '<form id="join"><input required id="name" maxlength="8" placeholder="' +
-            t('닉네임') +
-            '" aria-label="' +
-            t('닉네임') +
-            '"><button class="go">' +
+        : '<form id="join">' + (memberName
+           ? '<strong id="profileNick">✓ ' + esc(seatName(memberName,s.people)) + '</strong>'
+           : '<input required id="name" maxlength="8" placeholder="'+t('닉네임')+'" aria-label="'+t('닉네임')+'">') +
+            '<button class="go">' +
             t('참가') +
             '</button></form>'
     return (
@@ -1133,7 +1134,7 @@ document.addEventListener('submit', (e) => {
     const end = $('period').value === 'custom' ? Date.parse($('until').value) : +d
     send({ op: 'create', end, mode: $('mode')?.value })
   }
-  if (e.target.id === 'join') send({ op: 'join', name: $('name').value })
+  if (e.target.id === 'join') send({ op: 'join', name: phone && memberName ? seatName(memberName,state.people) : $('name').value })
   if (e.target.id === 'scores') {
     const values = [...e.target.querySelectorAll('input')].map((i) => +i.value)
     if (
@@ -1182,4 +1183,8 @@ addEventListener('pagehide', () => {
   stop()
   mc?.close()
 })
+if (phone) await Promise.race([observeProfile(user => {
+  memberName = user ? displayName(user) || (lang==='ko'?'플레이어':lang==='en'?'Player':'玩家') : ''
+  if (state?.stage==='lobby' && !state.me) { last=''; receive(state) }
+}),new Promise(resolve=>setTimeout(resolve,4500))])
 setup()

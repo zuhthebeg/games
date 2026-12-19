@@ -1,3 +1,7 @@
+import { observeProfile, displayName, login } from '../lib/party/profile.mjs?v=nick1';
+let account = null, canLogin = false;
+const guestName = () => lsGet('wh_nick').slice(0,12);
+const accountName = () => account ? displayName(account) || '플레이어' : '';
 import {prepareWords,lexicon,sample} from './space.mjs?v=live1';
 import { LEVELS, GOAL, pct, unpct, chooseGuess, planHints, mulberry } from './ai.mjs?v=live1';
 import { qrSVG } from './qr.mjs?v=4';
@@ -110,7 +114,7 @@ function R(){ return { sc:false, hints:[], hd:false, gs:{}, rv:null, top:null, g
 function newBoard(nick){ return { v:0, nick:nick || '', pk:null, gid:null, pl:null, rd:{1:R(),2:R()}, adv:{1:false,2:false}, ch:null }; }
 function newPriv(){ return { secret:{1:null,2:null}, used:[], onMe:{1:{},2:{}}, att:{1:{},2:{}}, pend:{}, posted:false }; }
 const S = {
-  screen:'home', nick: lsGet('wh_nick').slice(0,12), level: (lsGet('wh_level') in LEVELS) ? lsGet('wh_level') : 'normal',
+  screen:'home', nick: guestName(), level: (lsGet('wh_level') in LEVELS) ? lsGet('wh_level') : 'normal',
   mode:null, room:null, net:null, roster:{ players:[], hostUser:null, connections:0 }, ready:false,
   G:null, boards:{}, bj:{}, frozen:{}, seen:{}, doneG:[], me:newBoard(''), priv:newPriv(),
   msg:'', msgErr:false, tmsg:{}, chat:[], unread:0, openBox:null, rooms:null, lastKey:'', sig:'', rank:null, chOpen:null,
@@ -437,7 +441,7 @@ function leaveAll(){
   S.roster = { players:[], hostUser:null, connections:0 }; S.ready = false;
   const pk = S.me.pk; S.me = newBoard(S.nick); S.me.pk = pk; S.priv = newPriv();
   history.replaceState(null, '', location.pathname); setNet('', '');
-  S.screen = 'home'; S.msg = ''; render(); loadRooms();
+  S.nick = accountName() || guestName(); S.screen = 'home'; S.msg = ''; render(); loadRooms();
 }
 
 /* ---------- AI 루돌프: 자기 단어의 채점 줄만 읽고, 상대 단어는 공개 힌트와 후보별 근사 온도로만 추리한다 ---------- */
@@ -624,6 +628,7 @@ async function loadRooms(){
   if (S.screen === 'home') render();
 }
 function saveNick(){
+  if (account) { S.me.nick = S.nick = accountName(); return; }
   const el = $('nick');
   S.nick = norm(el ? el.value : '').slice(0, 12) || S.nick || ('산타' + Math.floor(Math.random() * 90 + 10));
   lsSet('wh_nick', S.nick); S.me.nick = S.nick;
@@ -631,7 +636,9 @@ function saveNick(){
 function renderHome(){
   const q = new URLSearchParams(location.search);
   const pre = norm(q.get('r') || q.get('room') || '').toUpperCase().slice(0, 12);
-  const nickInput = '<input data-k="nick" id="nick" maxlength="12" placeholder="내 이름" value="' + esc(S.nick) + '" aria-label="내 이름">';
+  const nickInput = account ? '<span class="pill live" id="profileNick">✓ ' + esc(accountName()) + '</span>' :
+    '<div class="row"><input data-k="nick" id="nick" maxlength="12" placeholder="내 이름" value="' + esc(S.nick) + '" aria-label="내 이름">' +
+    (canLogin ? '<button class="ghost" type="button" id="whLogin" style="flex:0 0 82px">로그인</button>' : '') + '</div>';
   let h = '';
   if (pre) h += '<div class="card hero"><h2>초대받은 방 <span style="color:var(--gold);letter-spacing:.12em">' + esc(pre) + '</span></h2><div class="stack">' + nickInput + '<button class="wide" id="joinPre">입장하기</button></div></div>';
   h += '<div class="card hero"><h2>선물상자 속 단어를 숨기고, 온도로 추리해요</h2>' + (pre ? '' : '<div style="margin-bottom:10px">' + nickInput + '</div>') +
@@ -644,6 +651,7 @@ function renderHome(){
     '<div class="card"><h2>큰 화면 중계</h2><p class="wait">TV·모니터에 띄우는 보기 전용 화면이에요. 참가 인원에 들어가지 않아요.</p><div class="row"><input data-k="wcode" id="wcode" maxlength="12" placeholder="중계할 방 코드" autocapitalize="characters" aria-label="중계할 방 코드" style="text-transform:uppercase"><button class="ghost" id="wt" style="flex:0 0 86px">중계</button></div></div>' + msgHTML();
   view.innerHTML = h;
   view.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { S.level = b.dataset.lv; lsSet('wh_level', S.level); render(); });
+  if ($('whLogin')) $('whLogin').onclick = login;
   $('ai').onclick = () => { saveNick(); startAI(); };
   $('mk').onclick = () => { saveNick(); enterNet(rid(5)); };
   $('qm').onclick = async () => {
@@ -669,7 +677,7 @@ async function enterNet(code){
   } else {
     S.G = null; S.me = newBoard(S.nick); S.me.pk = KP.pub; S.priv = newPriv(); S.ready = false;
   }
-  S.me.nick = S.me.nick || S.nick;
+  S.nick = S.me.nick = accountName() || S.me.nick || S.nick;
   joinRoom(code);
 }
 function joinLink(){ return location.origin + location.pathname + '?r=' + encodeURIComponent(S.room); }
@@ -815,13 +823,15 @@ function renderFinal(chatOpen){
 /* ---------- 누적 랭킹: 끝난 판의 내 점수를 한 번만 보낸다(서버는 범위·60초 간격만 검사) ---------- */
 const RANK_API = 'https://relay.cocy.io/api/rankings/wordheat';
 function rankUser(){
+  if (account) return String(account.id);
+  // Retain existing anonymous ranking history without treating guests as members.
   const tok = lsGet('cocy_auth_token') || lsGet('accessToken');
-  if (tok){
+  if (tok) {
     try {
-      const b = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      const p = JSON.parse(dec.decode(Uint8Array.from(atob(b + '='.repeat((4 - b.length % 4) % 4)), c => c.charCodeAt(0))));
-      const id = p.sub || p.userId || p.user_id; if (id) return String(id);
-    } catch(e){}
+      const p = JSON.parse(dec.decode(unb64(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))));
+      const id = p.sub || p.userId || p.user_id;
+      if (id && p.isAnonymous) return String(id);
+    } catch {}
   }
   let g = lsGet('guestId'); if (!g){ g = 'guest_' + rid(8).toLowerCase(); lsSet('guestId', g); }
   return g;
@@ -836,7 +846,7 @@ async function submitRank(){
   S.priv.posted = 'sending'; save();
   const t = scores(), ids = players(), me = myId();
   const top = Math.max(...ids.map(u => t[u].tot)); const win = ids.filter(u => t[u].tot === top);
-  const body = { userId:rankUser(), nickname:S.nick || S.me.nick || null, score:t[me].tot, players:ids.length, win: win.length === 1 && win[0] === me };
+  const body = { userId:rankUser(), nickname:accountName() || S.me.nick || S.nick || null, score:t[me].tot, players:ids.length, win: win.length === 1 && win[0] === me };
   try {
     const r = await fetch(RANK_API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
@@ -1039,6 +1049,14 @@ setInterval(() => { if (AI) AI.step(); }, 350);
 {
   const q = new URLSearchParams(location.search);
   const pre = norm(q.get('r') || q.get('room') || '').toUpperCase();
+  if (!WATCH) await Promise.race([observeProfile((user, available) => {
+    account = user;
+    canLogin = available;
+    if (S.screen === 'home') {
+      S.nick = accountName() || guestName();
+      if (view.childElementCount) render();
+    }
+  }), new Promise(resolve=>setTimeout(resolve,4500))]);
   if (WATCH) enterWatch(WATCH);
   else if (pre && restore(pre)) enterNet(pre); else { render(); loadRooms(); }
 }

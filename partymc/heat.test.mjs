@@ -109,3 +109,24 @@ test('party MC languages', () => {
   ])
     assert.equal(intent(wakeCommand(txt)), k)
 })
+test('30 seconds per turn in all modes; reveal immediately when all submit', () => {
+  for (const options of [{}, { pair: true }, { custom: ['고양이'] }]) {
+    const g = new Heat(people.slice(0, 2), 0, options)
+    assert.equal(g.view(null, 0).seconds, 30)
+    g.tick(15001)
+    assert.equal(g.phase, 'guess')
+    const miss = ['바다', '강아지', '자동차'].find(w => !g.answers.includes(w))
+    assert.equal(word(g, 0, miss), undefined)
+    g.tick(29999)
+    assert.equal(g.phase, 'guess')
+    g.tick(30000)
+    assert.equal(g.phase, 'show')
+    const next = g.due
+    g.tick(next)
+    assert.equal(g.view(null, next).seconds, 30)
+    for (const p of g.people) {
+      g.command({ op: 'word', word: g.answers[0], round: g.round, turn: g.turn }, p.key, next + 500)
+    }
+    assert.equal(g.phase, options.pair ? 'show' : 'result')
+  }
+})

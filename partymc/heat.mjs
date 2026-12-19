@@ -1,5 +1,5 @@
 import { canonical, word, wordKeys, clues } from './wordpack.mjs?v=i18n1'
-import { t } from './lang.mjs?v=i18n1'
+import { t } from './lang.mjs?v=nick1'
 import { lexicon, sample } from '../wordheat/space.mjs?v=i18n1'
 const initials = (w) =>
   [...w]
@@ -58,7 +58,7 @@ export class Heat {
     this.turn++
     this.phase = 'guess'
     this.pending = this.people.map(() => null)
-    this.due = t + 15000
+    this.due = t + 30000
     this.rev++
   }
   command(c, key, t) {

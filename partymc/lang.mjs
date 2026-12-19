@@ -6,10 +6,10 @@ const data = new Map([
     ['Undo activity points before removing this player.', '請先撤銷該玩家的活動分數。'],
   ],
   [
-    '3문제 · 15초씩 5턴. 정답 5점 · 가장 가까운 오답 2점, 아무도 못 맞히면 3점!',
+    '3문제 · 30초씩 5턴. 정답 5점 · 가장 가까운 오답 2점, 아무도 못 맞히면 3점!',
     [
-      '3 puzzles, 5 turns of 15s each. Solve for 5; closest miss gets 2, or 3 if nobody solves.',
-      '3 題，每題 5 回合、每回合 15 秒。答對得 5 分，最接近的錯答得 2 分，無人答對則得 3 分！',
+      '3 puzzles, 5 turns of 30s each. Solve for 5; closest miss gets 2, or 3 if nobody solves.',
+      '3 題，每題 5 回合、每回合 30 秒。答對得 5 分，最接近的錯答得 2 分，無人答對則得 3 分！',
     ],
   ],
   [
