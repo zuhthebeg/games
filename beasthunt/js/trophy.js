@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'lodestar', mon: 'mole', q: 'q48', shards: 3200, mats: { st_horn: 2, st_blade: 2, st_tail: 2 } },
   { id: 'tidefin', mon: 'goby', q: 'q47', shards: 3200, mats: { sg_horn: 2, sg_blade: 2, sg_tail: 2 } },
   { id: 'copal', mon: 'eater', q: 'q46', shards: 3200, mats: { ae_horn: 2, ae_blade: 2, ae_tail: 2 } },
   { id: 'snowtuft', mon: 'owl', q: 'q45', shards: 3200, mats: { do_horn: 2, do_blade: 2, do_tail: 2 } },
@@ -92,6 +93,21 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  lodestar(g,[h,rx,rz,dz]) {
+    const band=mat(0x3a214b), ore=mat(0xf8ad49), quartz=mat(0x43ffde,{emissive:0x0a686f});
+    const centre=[0,h+.109,dz+rz*1.04];
+    for(const s of [-1,1]){
+      const ear=[s*rx,h+.064,dz];
+      rod(g,centre,ear,.07,.055,band);
+      rod(g,ear,[0,h+.039,dz-rz],.055,.04,band);
+      rod(g,ear,[s*rx*1.19,h+.264,dz-.082],.076,.009,quartz);
+    }
+    for(let i=0;i<9;i++){
+      const a=i*Math.PI*2/9,r=i%3===0?.225:.158;
+      rod(g,centre,[Math.sin(a)*r,centre[1]+Math.cos(a)*r,centre[2]+.015],.052,.009,ore);
+    }
+    dot(g,[0,centre[1],centre[2]+.028],.086,quartz);
   },
   tidefin(g,[h,rx,rz,dz]) {
     const reef=mat(0x0b5368), sun=mat(0xff7839), pearl=mat(0x77fff9,{emissive:0x16797f});

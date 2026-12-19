@@ -1,17 +1,17 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261219bh143';
-import {attachHeadCrest} from './monster-break.js?v=20261219bh143';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261219bh143';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261219bh144';
+import {attachHeadCrest} from './monster-break.js?v=20261219bh144';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261219bh144';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261219bh143';
-import {deathPace} from './death-pace.js?v=20261219bh143';
-export const MONSTER_ACTORS=Object.freeze({scarab:'CannonScarab',goby:'SailGoby',eater:'AmberEater',owl:'DriftOwl',cobra:'SunCobra',shark:'KilnHammer',mandrill:'SporeMandrill',caiman:'VoltCaiman',sickle:'SickleDrake',chord:'ChordBat',walrus:'ReefWalrus',lotus:'MireLotus',ram:'GaleRam',opal:'OpalNautilus',jade:'JadePeacock',forge:'ForgeBoar',rime:'RimeLynx',boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',orchid:'OrchidMantis',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261219bh144';
+import {deathPace} from './death-pace.js?v=20261219bh144';
+export const MONSTER_ACTORS=Object.freeze({scarab:'CannonScarab',mole:'StarMole',goby:'SailGoby',eater:'AmberEater',owl:'DriftOwl',cobra:'SunCobra',shark:'KilnHammer',mandrill:'SporeMandrill',caiman:'VoltCaiman',sickle:'SickleDrake',chord:'ChordBat',walrus:'ReefWalrus',lotus:'MireLotus',ram:'GaleRam',opal:'OpalNautilus',jade:'JadePeacock',forge:'ForgeBoar',rime:'RimeLynx',boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',orchid:'OrchidMantis',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
-const GLB_V={SailGoby:'20261219sg1',AmberEater:'20261219ae1',DriftOwl:'20261219do1',SunCobra:'20261219su1',KilnHammer:'20261219kh1',SporeMandrill:'20261219sm1',VoltCaiman:'20261219vc1',CannonScarab:'20261219cs1',SickleDrake:'20261218sd1',ChordBat:'20261218cb1',ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
+const GLB_V={StarMole:'20261219st1',SailGoby:'20261219sg1',AmberEater:'20261219ae1',DriftOwl:'20261219do1',SunCobra:'20261219su1',KilnHammer:'20261219kh1',SporeMandrill:'20261219sm1',VoltCaiman:'20261219vc1',CannonScarab:'20261219cs1',SickleDrake:'20261218sd1',ChordBat:'20261218cb1',ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
 // Colour of a broken part's cracked core, per authored actor (default violet crystal).
-const CRACK={SailGoby:0xff6460,AmberEater:0xff8315,DriftOwl:0x47bcff,SunCobra:0xff9a27,KilnHammer:0xff6729,SporeMandrill:0xff8a15,VoltCaiman:0xffae47,CannonScarab:0xff7a1a,SickleDrake:0x57ccff,ChordBat:0x71c1fc,ReefWalrus:0x19cbea,MireLotus:0xffb129,GaleRam:0x4cefff,OpalNautilus:0xfe6648,JadePeacock:0xffc433,ForgeBoar:0xff6508,RimeLynx:0x4ffcff,OrchidMantis:0xca213b,BellHare:0xf05a19,GlassRay:0x385372,DuneScorpion:0xffb347,TideAtlas:0x48eeda,EmberCrane:0xff7629,SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a,FrostTusk:0x9fe8ff,MagmaHydra:0xff7a2a,PrismColossus:0xc79bff,EclipseMoth:0x54ffdc,MossStag:0xb8ff6a};
+const CRACK={StarMole:0xff563a,SailGoby:0xff6460,AmberEater:0xff8315,DriftOwl:0x47bcff,SunCobra:0xff9a27,KilnHammer:0xff6729,SporeMandrill:0xff8a15,VoltCaiman:0xffae47,CannonScarab:0xff7a1a,SickleDrake:0x57ccff,ChordBat:0x71c1fc,ReefWalrus:0x19cbea,MireLotus:0xffb129,GaleRam:0x4cefff,OpalNautilus:0xfe6648,JadePeacock:0xffc433,ForgeBoar:0xff6508,RimeLynx:0x4ffcff,OrchidMantis:0xca213b,BellHare:0xf05a19,GlassRay:0x385372,DuneScorpion:0xffb347,TideAtlas:0x48eeda,EmberCrane:0xff7629,SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a,FrostTusk:0x9fe8ff,MagmaHydra:0xff7a2a,PrismColossus:0xc79bff,EclipseMoth:0x54ffdc,MossStag:0xb8ff6a};
 const cache=new Map();
 export function loadMonsterActor(id){
  const name=MONSTER_ACTORS[id];if(!name)return Promise.reject(new Error('Unknown actor'));
@@ -50,6 +50,15 @@ export function buildMonsterActor(id,height){
   if(id==='gale')model.traverse(o=>{
    if(o.isBone && /^UpperArm[._]?[LR]$/.test(o.name)) wings.push({bone:o,base:null});
   });
+  const picks=[];
+  if(id==='mole')for(const key of ['head','arms','tail']){
+    for(const tip of w.breaks.parts[key].tips)tip.traverse(o=>{
+      if(o.isMesh && o.material.name==='Quartz'){
+        const mat=o.material;
+        picks.push([mat,key==='arms'?1.37:key==='tail'?2.49:.53]);
+      }
+    });
+  }
   const foam=[];
   if(id==='goby')for(const key of ['head','arms']){
     for(const tip of w.breaks.parts[key].tips)tip.traverse(o=>{
@@ -156,7 +165,7 @@ export function buildMonsterActor(id,height){
    // Gobkit uses its own authored clip names, never a Mixamo retarget.
    const gob={idle:'idle',walk:'walk',run:'walk',swipe:'attack',smash:'attack',spin:'attack',rush:'walk',leap:'attack',cast:'attack',roar:'idle',flinch:'hit',topple:'hit',dead:'death'};
    if(id==='practice')want=gob[want];
-   const a=(want==='spawnfoam' && m.broke?.tail && m.broke?.arms && actions.stillwater)||(want==='resin' && (m.broke?.tail?actions.sheared:m.sap?.side<0&&actions.southpaw))||(want==='eaves' && m.broke?.arms && actions.clipped)||(want==='sundial' && m.broke?.arms && actions.shaded)||(want==='press' && m.broke?.arms && actions.vented)||(want==='drum' && m.broke?.arms && actions.damped)||(want==='fork' && m.broke?.tail && actions.drained)||(want==='floe' && m.broke?.arms && actions.blunt)||(want==='sonar' && m.broke?.head && actions.muted)||(want==='germinate' && m.broke?.tail && actions.sterile)||(want==='crosswind' && m.broke?.head && actions.breeze)||(want==='helix' && m.broke?.tail && actions.dimcoil)||(want==='plumage' && m.broke?.tail && actions.moult)||(want==='smelting' && m.broke?.head && actions.quench)||(want==='trace' && m.broke?.tail && actions.tracecut)||actions[want]||actions[Object.keys(actions).find(n=>n.toLowerCase().includes(want))]||Object.values(actions)[0];
+   const a=(want==='furrow' && m.broke?.tail && actions.hollow)||(want==='spawnfoam' && m.broke?.tail && m.broke?.arms && actions.stillwater)||(want==='resin' && (m.broke?.tail?actions.sheared:m.sap?.side<0&&actions.southpaw))||(want==='eaves' && m.broke?.arms && actions.clipped)||(want==='sundial' && m.broke?.arms && actions.shaded)||(want==='press' && m.broke?.arms && actions.vented)||(want==='drum' && m.broke?.arms && actions.damped)||(want==='fork' && m.broke?.tail && actions.drained)||(want==='floe' && m.broke?.arms && actions.blunt)||(want==='sonar' && m.broke?.head && actions.muted)||(want==='germinate' && m.broke?.tail && actions.sterile)||(want==='crosswind' && m.broke?.head && actions.breeze)||(want==='helix' && m.broke?.tail && actions.dimcoil)||(want==='plumage' && m.broke?.tail && actions.moult)||(want==='smelting' && m.broke?.head && actions.quench)||(want==='trace' && m.broke?.tail && actions.tracecut)||actions[want]||actions[Object.keys(actions).find(n=>n.toLowerCase().includes(want))]||Object.values(actions)[0];
    if(w.current!==a){mixer.stopAllAction();a.reset().play();a.paused=true;w.current=a;}
    w.clock+=dt;const cd=a.getClip().duration;
    // Death skips the clip's slow wind-up and hits the floor fast (see death-pace.js).
@@ -164,8 +173,8 @@ export function buildMonsterActor(id,height){
    if(m.state!=='dead')w.pace=w.deathHit=null;
    a.time=m.state==='dead'&&w.pace?w.pace.time(Math.max(0,m.t)):one?Math.min(cd-.00001,Math.max(0,m.t)/Math.max(.01,dur)*cd):w.clock%cd;
    // The active interval never speeds up. Keep each contact on its simulation beat.
-   if(want==='spawnfoam'||want==='resin'||want==='eaves'||want==='sundial'||want==='press'||want==='drum'||want==='fork'||want==='floe'||want==='sonar'||want==='breaker'||want==='germinate'||want==='crosswind'||want==='helix'||want==='plumage'||want==='smelting'||want==='trace'||want==='twinpeck'||want==='refraction'||want==='shear'||want==='chime'){
-     const {w:wind,a:active,r:rest}=m.atk, rate=((want==='spawnfoam'?m.roe?.rage:want==='resin'?m.sap?.rage:want==='eaves'?m.drift?.rage:want==='sundial'?m.sun?.rage:want==='press'?m.furnace?.rage:want==='drum'?m.grove?.rage:want==='fork'?m.drainage?.rage:want==='floe'?m.iceGrid?.rage:want==='sonar'?m.note?.rage:want==='breaker'?m.surf?.rage:want==='germinate'?m.budEnr:want==='crosswind'?m.galeEnr:want==='helix'?m.coilEnr:want==='plumage'?m.fanEnr:want==='trace'?m.traceEnr:want==='smelting'?m.kilnEnr:m.enr)?.85:1)*pace;
+   if(want==='furrow'||want==='spawnfoam'||want==='resin'||want==='eaves'||want==='sundial'||want==='press'||want==='drum'||want==='fork'||want==='floe'||want==='sonar'||want==='breaker'||want==='germinate'||want==='crosswind'||want==='helix'||want==='plumage'||want==='smelting'||want==='trace'||want==='twinpeck'||want==='refraction'||want==='shear'||want==='chime'){
+     const {w:wind,a:active,r:rest}=m.atk, rate=((want==='furrow'?m.seam?.rage:want==='spawnfoam'?m.roe?.rage:want==='resin'?m.sap?.rage:want==='eaves'?m.drift?.rage:want==='sundial'?m.sun?.rage:want==='press'?m.furnace?.rage:want==='drum'?m.grove?.rage:want==='fork'?m.drainage?.rage:want==='floe'?m.iceGrid?.rage:want==='sonar'?m.note?.rage:want==='breaker'?m.surf?.rage:want==='germinate'?m.budEnr:want==='crosswind'?m.galeEnr:want==='helix'?m.coilEnr:want==='plumage'?m.fanEnr:want==='trace'?m.traceEnr:want==='smelting'?m.kilnEnr:m.enr)?.85:1)*pace;
      const t=Math.max(0,m.t),elapsed=t-wind*rate;
      let pose=elapsed<0?t/rate:wind+Math.min(active,elapsed)+Math.max(0,elapsed-active)/rate;
      // Hold the neutral pose between beats if the crest has shattered.
@@ -205,6 +214,10 @@ export function buildMonsterActor(id,height){
      if(axis.lengthSq()>.001)bone.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(),.24));
    }
    w.ground();w.breaks?.glow(!!m.enr,m.state==='dead');
+   for(const [mat,peak] of picks){
+     const pulse=want==='furrow'?Math.max(0,1-Math.abs(peak-a.time*5.45/cd)/.49):0;
+     mat.emissiveIntensity=m.state==='dead'?.04:(m.enr?.98:.46)+6.2*pulse;
+   }
    for(const [mat,peak] of foam){
      const pulse=want==='spawnfoam'?Math.max(0,1-Math.abs(peak-a.time*5.2/cd)/.57):0;
      mat.emissiveIntensity=m.state==='dead'?.02:.48+4.8*pulse;

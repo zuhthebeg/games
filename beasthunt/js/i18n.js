@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_mole:'별코굴착수',m_st:'별코굴착수',qs_q48:'종유익의 울음을 따라 수정 동굴을 파고든 두더지다. 두 발톱이 솟으면 붉은 고랑 사이로 들어가라. 땅이 갈라진 뒤엔 옆 고랑으로 옮겨라. 꼬리가 땅을 치면 가운데 광맥이 먼 쪽부터 솟구친다.',
+ a_furrow:'광맥 뒤집기',a_mole_nip:'앞니 물기',a_mole_heave:'흙 퍼올리기',a_mole_drill:'굴착 돌진',
+ part_head_mole:'탐맥관',part_arms_mole:'수정 갈퀴',part_tail_mole:'울림추',part_legs_mole:'뒷발',
+ brk_head_mole:'가까운 광맥이 솟지 않음',brk_arms_mole:'양쪽 고랑이 좁아짐',brk_tail_mole:'가운데 광맥 분출 차단',
+ n_st_hide:'별코굴착수 모피',n_st_fang:'별코굴착수 앞니',n_st_horn:'탐맥관',n_st_blade:'수정 갈퀴',n_st_tail:'울림추',n_st_gem:'별심석',tro_lodestar:'길잡이별 이마띠'
+});
+Object.assign(D.en,{
+ mon_mole:'Star Mole',m_st:'Star Mole',qs_q48:'Drawn by the Chord Bat’s song, it tunnels through the crystal caves. Stand between the red furrows when its claws rise. Step into either furrow after impact. A tail strike sends the central seam erupting from the far end.',
+ a_furrow:'Upturned vein',a_mole_nip:'Incisor snap',a_mole_heave:'Earth heave',a_mole_drill:'Boring rush',
+ part_head_mole:'Survey crest',part_arms_mole:'Quartz rakes',part_tail_mole:'Chime',part_legs_mole:'Hind paws',
+ brk_head_mole:'Stops the seam short of its face',brk_arms_mole:'Narrows both furrows',brk_tail_mole:'Prevents the central eruption',
+ n_st_hide:'Star Mole pelt',n_st_fang:'Star Mole incisor',n_st_horn:'Survey crest',n_st_blade:'Quartz rake',n_st_tail:'Chime',n_st_gem:'Starseed',tro_lodestar:'Lodestar Circlet'
+});
+Object.assign(D['zh-TW'],{
+ mon_mole:'星鼻掘地獸',m_st:'星鼻掘地獸',qs_q48:'循著鐘乳蝠的歌聲鑽進水晶洞的鼴鼠。雙爪抬起時站在兩道紅溝之間，地面裂開後再移入任一條溝。尾錘敲地時，中央礦脈會從遠端一路隆起。',
+ a_furrow:'礦脈翻湧',a_mole_nip:'門牙咬擊',a_mole_heave:'掀土',a_mole_drill:'鑽地突進',
+ part_head_mole:'探礦冠',part_arms_mole:'水晶耙爪',part_tail_mole:'共鳴錘',part_legs_mole:'後足',
+ brk_head_mole:'近處礦脈不再隆起',brk_arms_mole:'兩側溝槽變窄',brk_tail_mole:'阻止中央礦脈隆起',
+ n_st_hide:'星鼻掘地獸毛皮',n_st_fang:'星鼻掘地獸門牙',n_st_horn:'探礦冠',n_st_blade:'水晶耙爪',n_st_tail:'共鳴錘',n_st_gem:'星心石',tro_lodestar:'引路星額飾'
+});
+Object.assign(D.ko,{
  mon_goby:'물돛망둑',m_sg:'물돛망둑',qs_q47:'해루귀가 남긴 웅덩이마다 거품으로 영역을 표시한다. 아가미가 부풀면 붉은 원 밖으로 빠져라. 큰 거품이 터진 자리는 안전하다. 작은 거품 셋이 떨어지기 전에 돌아와 턱을 노려라.',
  a_spawnfoam:'세 갈래 물거품',a_goby_snap:'갯니 물기',a_goby_slap:'펄 내리치기',a_goby_skip:'물수제비 돌진',
  part_head_goby:'거품 부리',part_arms_goby:'가슴지느러미 가시',part_tail_goby:'노꼬리',part_legs_goby:'배지느러미',
