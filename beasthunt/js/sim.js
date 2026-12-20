@@ -1,20 +1,20 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261220bh151';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261220bh151';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261220bh151';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261220bh151';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261220bh151';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261220bh151';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261220bh151';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261220bh151';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh151';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261220bh151';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261220bh151';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261220bh151';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261220bh151';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261220bh151';
-import { DIVE, diveSpeed } from './dive.js?v=20261220bh151';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261220bh151';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261220bh152';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261220bh152';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261220bh152';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261220bh152';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261220bh152';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261220bh152';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261220bh152';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261220bh152';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh152';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261220bh152';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261220bh152';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261220bh152';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261220bh152';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261220bh152';
+import { DIVE, diveSpeed } from './dive.js?v=20261220bh152';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261220bh152';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -139,6 +139,7 @@ export const MA = {
   // shards wheeling round it, swinging out wide and back in close.
   cage: { w: .9, a: 1.9, r: 1.0, min: 0, max: 30, ang: 9, dmg: 34, heavy: 1 },
   fist: { w: .8, a: 1.6, r: .9, min: 4, max: 26, ang: 1.0, dmg: 30, heavy: 1 },
+  calving: { w: 1.65, a: 1.55, r: 2.2, min: 0, max: 13, ang: .48, dmg: 31, heavy: 1 },
   spoor: { w: 1.65, a: 1.3, r: 2.45, min: 0, max: 10.5, ang: .48, dmg: 30, heavy: 1 },
   arpeggio: { w: 1.75, a: 1.15, r: 2.55, min: 0, max: 10, ang: .39, dmg: 30, heavy: 1 },
   caldera: { w: 1.75, a: 1.62, r: 2.08, min: 0, max: 10.5, ang: .52, dmg: 30, heavy: 1 },
@@ -193,7 +194,7 @@ export const MA = {
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
   tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, forage: 0, whirl: 0, brood: 0, roots: 2, bloom: 0, reap: 2, thorn: 3.5, icecoat: 0, stance: 0 };
-const NEW_ATK = new Set(['forage', 'stance', 'brood', 'icecoat', 'thorn', 'reap', 'spoor', 'arpeggio', 'caldera', 'prism', 'furrow', 'spawnfoam', 'resin', 'eaves', 'sundial', 'press', 'drum', 'fork', 'floe', 'sonar', 'breaker', 'germinate', 'crosswind', 'helix', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+const NEW_ATK = new Set(['forage', 'stance', 'brood', 'icecoat', 'thorn', 'reap', 'calving', 'spoor', 'arpeggio', 'caldera', 'prism', 'furrow', 'spawnfoam', 'resin', 'eaves', 'sundial', 'press', 'drum', 'fork', 'floe', 'sonar', 'breaker', 'germinate', 'crosswind', 'helix', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -279,6 +280,7 @@ export const ORBIT = { n: 4, n2: 6, w: 2.2, r0: 3.5, r1: 11.5, period: 3, r: 1.4
 // The lighthouse adds height to the silhouette, not to melee targets.
 const REEF_BAND = { head:[.15,.85], body:[.14,1.03], arms:[.06,.69], legs:[0,.43], tail:[.1,.5] };
 // Low slung jaws and wrists: the sail, not the head, accounts for most of the height.
+const PENGUIN_BAND = { head:[.37,1.74], body:[.18,1.29], arms:[.19,1.28], legs:[.01,.49], tail:[.18,.88] };
 const FENNEC_BAND = { head:[.34,1.92], body:[.25,1.27], arms:[.06,.83], legs:[.01,.79], tail:[.34,1.45] };
 const LOOM_BAND = { head:[.32,1.83], body:[.14,1.47], arms:[.23,1.69], legs:[.04,.8], tail:[0,.8] };
 const SLAG_BAND = { head:[.17,1.34], body:[.17,1.94], arms:[.22,1.22], legs:[0,.91], tail:[.13,1.22] };
@@ -631,6 +633,8 @@ export class Sim {
       add('tail', -.17, -2.58, .81);
       add('tail', .03, -3.59, .85);
       add('tail', 1.43, -3.53, .86);
+    } else if (this.q.mon === 'penguin' && !this.m.broke.tail) {
+      add('tail',0,-2.42,.89);
     } else if (this.q.mon === 'fennec' && !this.m.broke.tail) {
       add('tail',0,-2.43,.81);
       add('tail',.59,-3.48,.95);
@@ -664,7 +668,7 @@ export class Sim {
     const d = this.def.dims; return (d.sweepR ?? (d.hz + (this.m.broke.tail ? 1.4 : d.tailLen) + .6)) * this.def.scale; }
   // Height band of a part right now (metres, world).
   partBand(n) {
-    const d = this.def, H = d.dims.h * d.scale, f = (this.q.mon==='atlas' ? REEF_BAND : this.q.mon==='fennec' ? FENNEC_BAND : this.q.mon==='loom' ? LOOM_BAND : this.q.mon==='slag' ? SLAG_BAND : this.q.mon==='veil' ? VEIL_BAND : this.q.mon==='mole' ? MOLE_BAND : this.q.mon==='goby' ? GOBY_BAND : this.q.mon==='eater' ? EATER_BAND : this.q.mon==='owl' ? OWL_BAND : this.q.mon==='cobra' ? SUN_BAND : this.q.mon==='shark' ? PRESS_BAND : this.q.mon==='mandrill' ? DRUM_BAND : this.q.mon==='caiman' ? CAIMAN_BAND : d.biped ? PART_BAND.biped : PART_BAND.quad)[n] || [.3, 1.3], k = POSE_LOW[this.m.state] || 1, lift = this.m.y || 0;
+    const d = this.def, H = d.dims.h * d.scale, f = (this.q.mon==='atlas' ? REEF_BAND : this.q.mon==='penguin' ? PENGUIN_BAND : this.q.mon==='fennec' ? FENNEC_BAND : this.q.mon==='loom' ? LOOM_BAND : this.q.mon==='slag' ? SLAG_BAND : this.q.mon==='veil' ? VEIL_BAND : this.q.mon==='mole' ? MOLE_BAND : this.q.mon==='goby' ? GOBY_BAND : this.q.mon==='eater' ? EATER_BAND : this.q.mon==='owl' ? OWL_BAND : this.q.mon==='cobra' ? SUN_BAND : this.q.mon==='shark' ? PRESS_BAND : this.q.mon==='mandrill' ? DRUM_BAND : this.q.mon==='caiman' ? CAIMAN_BAND : d.biped ? PART_BAND.biped : PART_BAND.quad)[n] || [.3, 1.3], k = POSE_LOW[this.m.state] || 1, lift = this.m.y || 0;
     return [f[0] * H * k + lift, f[1] * H * k + lift];
   }
   swingBand(a) {
@@ -1213,8 +1217,8 @@ export class Sim {
     const late = Math.max(0, (viewTick-event.startTick)/60);
     const wind = this.m.state === 'atk' ? this.m.atk.w*(this.m.enr ? .85 : 1) : this.m.state === 'roar' ? .5 : 0;
     // Leave a readable warning even on a delayed, locked attack.
-    if (this.m.state === 'atk' && (this.m.ak === 'spoor' || this.m.ak === 'arpeggio' || this.m.ak === 'caldera' || this.m.ak === 'prism' || this.m.ak === 'furrow' || this.m.ak === 'spawnfoam' || this.m.ak === 'resin' || this.m.ak === 'eaves' || this.m.ak === 'sundial' || this.m.ak === 'press' || this.m.ak === 'drum' || this.m.ak === 'fork' || this.m.ak === 'floe' || this.m.ak === 'sonar' || this.m.ak === 'breaker' || this.m.ak === 'germinate' || this.m.ak === 'crosswind' || this.m.ak === 'helix' || this.m.ak === 'plumage' || this.m.ak === 'trace' || this.m.ak === 'smelting')) {
-      const rage = this.m.ak === 'spoor' ? this.m.paw?.rage : this.m.ak === 'arpeggio' ? this.m.strings?.rage : this.m.ak === 'caldera' ? this.m.cinder?.rage : this.m.ak === 'prism' ? this.m.sunspot?.rage : this.m.ak === 'furrow' ? this.m.seam?.rage : this.m.ak === 'spawnfoam' ? this.m.roe?.rage : this.m.ak === 'resin' ? this.m.sap?.rage : this.m.ak === 'eaves' ? this.m.drift?.rage : this.m.ak === 'sundial' ? this.m.sun?.rage : this.m.ak === 'press' ? this.m.furnace?.rage : this.m.ak === 'drum' ? this.m.grove?.rage : this.m.ak === 'fork' ? this.m.drainage?.rage : this.m.ak === 'floe' ? this.m.iceGrid?.rage : this.m.ak === 'sonar' ? this.m.note?.rage : this.m.ak === 'breaker' ? this.m.surf?.rage : this.m.ak === 'germinate' ? this.m.budEnr : this.m.ak === 'crosswind' ? this.m.galeEnr : this.m.ak === 'helix' ? this.m.coilEnr : this.m.ak === 'plumage' ? this.m.fanEnr : this.m.ak === 'trace' ? this.m.traceEnr : this.m.kilnEnr;
+    if (this.m.state === 'atk' && (this.m.ak === 'calving' || this.m.ak === 'spoor' || this.m.ak === 'arpeggio' || this.m.ak === 'caldera' || this.m.ak === 'prism' || this.m.ak === 'furrow' || this.m.ak === 'spawnfoam' || this.m.ak === 'resin' || this.m.ak === 'eaves' || this.m.ak === 'sundial' || this.m.ak === 'press' || this.m.ak === 'drum' || this.m.ak === 'fork' || this.m.ak === 'floe' || this.m.ak === 'sonar' || this.m.ak === 'breaker' || this.m.ak === 'germinate' || this.m.ak === 'crosswind' || this.m.ak === 'helix' || this.m.ak === 'plumage' || this.m.ak === 'trace' || this.m.ak === 'smelting')) {
+      const rage = this.m.ak === 'calving' ? this.m.shelf?.rage : this.m.ak === 'spoor' ? this.m.paw?.rage : this.m.ak === 'arpeggio' ? this.m.strings?.rage : this.m.ak === 'caldera' ? this.m.cinder?.rage : this.m.ak === 'prism' ? this.m.sunspot?.rage : this.m.ak === 'furrow' ? this.m.seam?.rage : this.m.ak === 'spawnfoam' ? this.m.roe?.rage : this.m.ak === 'resin' ? this.m.sap?.rage : this.m.ak === 'eaves' ? this.m.drift?.rage : this.m.ak === 'sundial' ? this.m.sun?.rage : this.m.ak === 'press' ? this.m.furnace?.rage : this.m.ak === 'drum' ? this.m.grove?.rage : this.m.ak === 'fork' ? this.m.drainage?.rage : this.m.ak === 'floe' ? this.m.iceGrid?.rage : this.m.ak === 'sonar' ? this.m.note?.rage : this.m.ak === 'breaker' ? this.m.surf?.rage : this.m.ak === 'germinate' ? this.m.budEnr : this.m.ak === 'crosswind' ? this.m.galeEnr : this.m.ak === 'helix' ? this.m.coilEnr : this.m.ak === 'plumage' ? this.m.fanEnr : this.m.ak === 'trace' ? this.m.traceEnr : this.m.kilnEnr;
       const lead = this.m.atk.w * (rage ? .85 : 1) * (this.q.elite ? ELITE.pace : 1);
       this.m.t = Math.min(late, Math.max(0, lead - .8));
       this.m.hitPlayers = {}; this.m.hitP = false;
@@ -1552,6 +1556,7 @@ export class Sim {
   }
   setMon(state, dur, toast, hold) { const m = this.m; delete m.petAt;
     if(m.ak==='stance') delete m.st;
+    if(m.ak==='calving') delete m.shelf;
     if(m.ak==='spoor') delete m.paw;
     if(m.ak==='arpeggio') delete m.strings;
     if(m.ak==='caldera') delete m.cinder;
@@ -1687,6 +1692,9 @@ export class Sim {
       m.prints = [[target.x, target.z], ...[3, 7].map(i => trail[i] || trail.at(-1) || [target.x, target.z])];
       m.traceEnr = !!m.enr;
     }
+    if (k === 'calving') {
+      m.shelf={x:m.x,z:m.z,yaw:m.yaw,rage:!!m.enr,scale:this.def.scale};
+    }
     if (k === 'spoor') {
       // One footprint for the whole party, never one per overlapping hunter.
       const target=pf||this.p,scale=this.def.scale;
@@ -1817,13 +1825,13 @@ export class Sim {
     this.clampArena(m, this.R - 2);
   }
   updMonAtk(dt, dist, toP, ad, spd) {
-    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'spoor' ? m.paw?.rage : k === 'arpeggio' ? m.strings?.rage : k === 'caldera' ? m.cinder?.rage : k === 'prism' ? m.sunspot?.rage : k === 'furrow' ? m.seam?.rage : k === 'spawnfoam' ? m.roe?.rage : k === 'resin' ? m.sap?.rage : k === 'eaves' ? m.drift?.rage : k === 'sundial' ? m.sun?.rage : k === 'press' ? m.furnace?.rage : k === 'drum' ? m.grove?.rage : k === 'fork' ? m.drainage?.rage : k === 'floe' ? m.iceGrid?.rage : k === 'sonar' ? m.note?.rage : k === 'breaker' ? m.surf?.rage : k === 'germinate' ? m.budEnr : k === 'crosswind' ? m.galeEnr : k === 'helix' ? m.coilEnr : k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
+    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'calving' ? m.shelf?.rage : k === 'spoor' ? m.paw?.rage : k === 'arpeggio' ? m.strings?.rage : k === 'caldera' ? m.cinder?.rage : k === 'prism' ? m.sunspot?.rage : k === 'furrow' ? m.seam?.rage : k === 'spawnfoam' ? m.roe?.rage : k === 'resin' ? m.sap?.rage : k === 'eaves' ? m.drift?.rage : k === 'sundial' ? m.sun?.rage : k === 'press' ? m.furnace?.rage : k === 'drum' ? m.grove?.rage : k === 'fork' ? m.drainage?.rage : k === 'floe' ? m.iceGrid?.rage : k === 'sonar' ? m.note?.rage : k === 'breaker' ? m.surf?.rage : k === 'germinate' ? m.budEnr : k === 'crosswind' ? m.galeEnr : k === 'helix' ? m.coilEnr : k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
     const coop = this.network?.role === 'world' || this.network?.role === 'owner';
     const fwd = (v) => { m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; };
     const wind = m.t < W, act = !wind && m.t < W + A.a, wk = m.t / W, tA = m.t - W;
     const [hx, hz] = this.mPt(0, dm.headZ + .6);
     if (wind) {
-      const track = k==='spoor' || k==='arpeggio' || k==='caldera' || k==='prism' || k==='furrow' || k==='spawnfoam' || k==='resin' || k==='eaves' || k==='sundial' || k==='press' || k==='drum' || k==='fork' || k==='floe' || k==='sonar' || k==='breaker' || k==='germinate' || k==='crosswind' || k==='helix' || k==='plumage' || k==='smelting' || k==='trace' || k==='shear' || k==='chime' || (k==='refraction' && wk>=.25) || (k==='twinpeck' && wk>=.6) || (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= .85 ? 0 : TRACK[k] ?? 2;
+      const track = k==='calving' || k==='spoor' || k==='arpeggio' || k==='caldera' || k==='prism' || k==='furrow' || k==='spawnfoam' || k==='resin' || k==='eaves' || k==='sundial' || k==='press' || k==='drum' || k==='fork' || k==='floe' || k==='sonar' || k==='breaker' || k==='germinate' || k==='crosswind' || k==='helix' || k==='plumage' || k==='smelting' || k==='trace' || k==='shear' || k==='chime' || (k==='refraction' && wk>=.25) || (k==='twinpeck' && wk>=.6) || (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= .85 ? 0 : TRACK[k] ?? 2;
       m.yaw = turn(m.yaw, toP, track * dt);
       if (k === 'bite') this.showTele('cone', hx - Math.sin(m.yaw) * 1.2 * s, hz - Math.cos(m.yaw) * 1.2 * s, m.yaw, 4.2 * s, 4.2 * s, wk);
       else if (k === 'sweep') this.showTele('circle', m.x, m.z, 0, this.sweepR(), this.sweepR(), wk);
@@ -1883,6 +1891,7 @@ export class Sim {
     }
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
     if (m.t >= W + A.a + A.r * er) {
+      if (k === 'calving') delete m.shelf;
       if (k === 'spoor') delete m.paw;
       if (k === 'arpeggio') delete m.strings;
       if (k === 'caldera') delete m.cinder;
@@ -1934,6 +1943,19 @@ export class Sim {
     this.burst('fire', rx, .6, rz, 16, 8, .5);
   }
   zone(z) { const t = { x: z.x, z: z.z }; this.clampArena(t, this.R - 1); (this.m.zones ||= []).push({ t: 0, d: 0, ...z, x: t.x, z: t.z }); }
+  // Two rectangular floes share a seam until the oars sweep apart.
+  // All measurements in cast space. A break can only subtract coverage.
+  floeDrive() {
+    const m=this.m,f=m.shelf;
+    if(m.state!=='atk'||m.ak!=='calving'||!f)return null;
+    const wind=m.atk.w*(f.rage?.85:1)*(this.q.elite?ELITE.pace:1);
+    const t=m.t-wind,split=.36,end=m.broke.arms?split:m.broke.tail?1:m.atk.a;
+    if(t>=end)return null;
+    const front=u=>3.6+6*u,gap=u=>Math.max(0,u-split)*3.6;
+    return {...f,hot:t>=0,open:t>=split,charge:clamp(m.t/wind,0,1),
+      z0:front(Math.max(0,t)),inner:gap(t),width:m.broke.head?1.82:2.94,depth:1.31,
+      fork:front(split),last:front(end),outer:gap(end)};
+  }
   // The amber pad is a preview, turquoise toes are safe. Only red
   // discs can arm. A cut may subtract discs but never move a boundary out.
   miragePrint() {
@@ -2398,6 +2420,26 @@ export class Sim {
     const m = this.m, d = this.def, s = d.scale, dm = d.dims, A = m.atk, ak = tA / A.a, first = !m.flag;
     if (k === 'forage') return this.forageAct(tA, dt);
     if (k === 'stance') return this.stanceAct(tA, dt, first);
+    if (k === 'calving') {
+      const f=this.floeDrive();
+      if(!f?.hot)return;
+      const c=Math.cos(f.yaw),s=Math.sin(f.yaw),beat=f.open?2:1;
+      if(m.fired<beat){
+        m.fired=beat;
+        this.sound(f.open?'iceRow':'shelfCrack');
+        this.emit('shake',{amount:f.open?.2:.51});
+        for(const sign of [-1,1]){
+          const u=sign*f.width*.5*f.scale,v=f.z0*f.scale;
+          this.burst('ice',f.x+c*u+s*v,.18,f.z+c*v-s*u,14,6,.48);
+        }
+      }
+      this.hurtPlayers(q=>{
+        const dx=(q.x-f.x)/f.scale,dz=(q.z-f.z)/f.scale;
+        const u=Math.abs(c*dx-s*dz),v=s*dx+c*dz;
+        return u>=f.inner && u<=f.inner+f.width && Math.abs(v-f.z0)<=f.depth;
+      },A.dmg,f.x,f.z,true,true);
+      return;
+    }
     if (k === 'spoor') {
       const f=this.miragePrint();
       if(!f?.hot)return;

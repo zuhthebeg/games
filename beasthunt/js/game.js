@@ -1,52 +1,52 @@
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261220bh151';
-import { ComboHUD } from './combo-hud.js?v=20261220bh151';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261220bh152';
+import { ComboHUD } from './combo-hud.js?v=20261220bh152';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261220bh151';
+import {buildMonsterActor} from './monster-actor.js?v=20261220bh152';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261220bh151';
+import { VERSION } from './net/protocol.js?v=20261220bh152';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, elemThreshold, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD, FORGE_ARC } from './sim.js?v=20261220bh151';
+import { Sim, R_ARENA, BLIZZARD, FORGE_ARC } from './sim.js?v=20261220bh152';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261220bh151';
-import { hammerSwingAt } from './hammer-timing.js?v=20261220bh151';
-import { lanceTipPair } from './lance-motion.js?v=20261220bh151';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin } from './hammer-motion.js?v=20261220bh152';
+import { hammerSwingAt } from './hammer-timing.js?v=20261220bh152';
+import { lanceTipPair } from './lance-motion.js?v=20261220bh152';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261220bh151';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261220bh151';
+import { GSSoundView } from './gs-sound.js?v=20261220bh152';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261220bh152';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261220bh151';
-import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261220bh151';
-import { redTop } from './recover.js?v=20261220bh151';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261220bh152';
+import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261220bh152';
+import { redTop } from './recover.js?v=20261220bh152';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261220bh151';
-import { pickWeather, applyWeather } from './weather.js?v=20261220bh151';
-import { wornDye } from './dye.js?v=20261220bh151';
-import { wornTrophy } from './trophy.js?v=20261220bh151';
-import { PetSoundView } from './pet-sound.js?v=20261220bh151';
-import { PetView } from './pet-view.js?v=20261220bh151';
-import { PillarView } from './pillar-view.js?v=20261220bh151';
-import { pillarSpots } from './pillars.js?v=20261220bh151';
-import { GatherView } from './gather-view.js?v=20261220bh151';
-import { gatherSpots, gatherWait } from './gather.js?v=20261220bh151';
-import { VentView } from './vent-view.js?v=20261220bh151';
-import { BoulderView } from './boulder-view.js?v=20261220bh151';
-import { CoatView } from './coat-view.js?v=20261220bh151';
-import { FinishView } from './finish-view.js?v=20261220bh151';
-import { finishPart } from './finish.js?v=20261220bh151';
-import { TrapView } from './trap-view.js?v=20261220bh151';
-import { FlashView } from './flash-view.js?v=20261220bh151';
-import { BOULDER, boulderSpot, boulderPos, boulderReady } from './boulder.js?v=20261220bh151';
-import { ventSpots, ventRest } from './vents.js?v=20261220bh151';
-import { mudSpots, mudUnder } from './mud.js?v=20261220bh151';
-import { podSpots, podRest } from './pod.js?v=20261220bh151';
-import { PodView } from './pod-view.js?v=20261220bh151';
-import { DIVE, diveView, diveLift } from './dive.js?v=20261220bh151';
-import { MudView } from './mud-view.js?v=20261220bh151';
-import { MiniMap, mapMarks } from './minimap.js?v=20261220bh151';
+import { ElemFx } from './elem-fx.js?v=20261220bh152';
+import { pickWeather, applyWeather } from './weather.js?v=20261220bh152';
+import { wornDye } from './dye.js?v=20261220bh152';
+import { wornTrophy } from './trophy.js?v=20261220bh152';
+import { PetSoundView } from './pet-sound.js?v=20261220bh152';
+import { PetView } from './pet-view.js?v=20261220bh152';
+import { PillarView } from './pillar-view.js?v=20261220bh152';
+import { pillarSpots } from './pillars.js?v=20261220bh152';
+import { GatherView } from './gather-view.js?v=20261220bh152';
+import { gatherSpots, gatherWait } from './gather.js?v=20261220bh152';
+import { VentView } from './vent-view.js?v=20261220bh152';
+import { BoulderView } from './boulder-view.js?v=20261220bh152';
+import { CoatView } from './coat-view.js?v=20261220bh152';
+import { FinishView } from './finish-view.js?v=20261220bh152';
+import { finishPart } from './finish.js?v=20261220bh152';
+import { TrapView } from './trap-view.js?v=20261220bh152';
+import { FlashView } from './flash-view.js?v=20261220bh152';
+import { BOULDER, boulderSpot, boulderPos, boulderReady } from './boulder.js?v=20261220bh152';
+import { ventSpots, ventRest } from './vents.js?v=20261220bh152';
+import { mudSpots, mudUnder } from './mud.js?v=20261220bh152';
+import { podSpots, podRest } from './pod.js?v=20261220bh152';
+import { PodView } from './pod-view.js?v=20261220bh152';
+import { DIVE, diveView, diveLift } from './dive.js?v=20261220bh152';
+import { MudView } from './mud-view.js?v=20261220bh152';
+import { MiniMap, mapMarks } from './minimap.js?v=20261220bh152';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -151,7 +151,7 @@ export class Hunt {
     if (!practice && !this.sim.network) this.flashView = new FlashView(sc);
     if (d.biome === 'volcano') { const rim = new THREE.DirectionalLight(0x9ddcff, 2.4); rim.position.set(-12, 9, -8); sc.add(rim); }
     if (d.biome === 'crystal') { const rim = new THREE.DirectionalLight(0xc4a8ff, 2.2); rim.position.set(10, 8, -12); sc.add(rim); }
-    const RIM = quest.mon === 'fennec' ? [0x82dafa, 1.32] : quest.mon === 'loom' ? [0xffc692, 1.59] : quest.mon === 'slag' ? [0xa8d4ff, 1.77] : quest.mon === 'veil' ? [0xffddb1, 1.39] : quest.mon === 'mole' ? [0xffc38e, 1.55] : quest.mon === 'goby' ? [0xffdfa2, 1.44] : quest.mon === 'eater' ? [0xffbd77, 1.62] : quest.mon === 'owl' ? [0x9eefff, 1.52] : quest.mon === 'cobra' ? [0x95ffed, 1.98] : quest.mon === 'shark' ? [0x88deff, 2.1] : quest.mon === 'mandrill' ? [0xdffff2, 2.34] : { swamp: [0xa6ff7a, 1.4], cliff: [0xffe0b0, 1.2], dune: [0xffc890, 1.2], shore: [0xb0f0ff, 1.4], abyss: [0x8fd0ff, 2.4] }[d.biome];
+    const RIM = quest.mon === 'penguin' ? [0xbfeaff, 2.14] : quest.mon === 'fennec' ? [0x82dafa, 1.32] : quest.mon === 'loom' ? [0xffc692, 1.59] : quest.mon === 'slag' ? [0xa8d4ff, 1.77] : quest.mon === 'veil' ? [0xffddb1, 1.39] : quest.mon === 'mole' ? [0xffc38e, 1.55] : quest.mon === 'goby' ? [0xffdfa2, 1.44] : quest.mon === 'eater' ? [0xffbd77, 1.62] : quest.mon === 'owl' ? [0x9eefff, 1.52] : quest.mon === 'cobra' ? [0x95ffed, 1.98] : quest.mon === 'shark' ? [0x88deff, 2.1] : quest.mon === 'mandrill' ? [0xdffff2, 2.34] : { swamp: [0xa6ff7a, 1.4], cliff: [0xffe0b0, 1.2], dune: [0xffc890, 1.2], shore: [0xb0f0ff, 1.4], abyss: [0x8fd0ff, 2.4] }[d.biome];
     if (RIM) { const rim = new THREE.DirectionalLight(RIM[0], RIM[1]); rim.position.set(-10, 8, -12); sc.add(rim); }
     // Per-hunt weather and time of day (view only). The pick hashes the quest id and the
     // rolled size, so co-op partners, who share the plan's size, get the same sky.
@@ -198,6 +198,45 @@ export class Hunt {
     const zm = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
     const disc = flat(new THREE.CircleGeometry(1, 40)), ring = flat(new THREE.RingGeometry(.86, 1, 64)), edge = flat(new THREE.RingGeometry(.93, 1, 48));
     this.zonePool = [];
+    if (this.sim.q.mon === 'penguin') {
+      // The pale track is the swept footprint; red travels on top of it.
+      // Keep the meshes pooled, including the two angled track ends.
+      // Low beveled, colour-banded floes, one draw each even on mobile.
+      const ice=new THREE.BufferGeometry(),points=[],pigment=[];
+      const outline=[[-.49,-.27],[-.22,-.46],[.38,-.41],[.47,-.17],[.42,.33],[.11,.46],[-.32,.42],[-.46,.25]];
+      function point(i,h,r,c){
+        const [x,z]=outline[i%8];
+        points.push(x*r,h,z*r);pigment.push(...new THREE.Color(c).toArray());
+      }
+      for(let i=0;i<8;i++){
+        const col=[0x0084cd,0x155b9d,0x329ed3,0x15c5e4][i%4];
+        point(i,0,1,col);point(i+1,0,1,col);point(i,.74,.89,0x7dfff9);
+        point(i,.74,.89,0x7dfff9);point(i+1,0,1,col);point(i+1,.74,.89,0xedffff);
+        point(i,.74,.89,0xd7ffff);point(i+1,.74,.89,0x8ee9fa);point(i,1,0,0xe6ffff);
+      }
+      ice.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+      ice.setAttribute('color',new THREE.Float32BufferAttribute(pigment,3));
+      const chevron=new THREE.BufferGeometry();
+      chevron.setAttribute('position',new THREE.Float32BufferAttribute([
+        -.41,0,-.35,0,0,.42,0,0,.08, .41,0,-.35,0,0,.42,0,0,.08],3));
+      this.iceRails=[-1,1].map(side=>{
+        const group=new THREE.Group();sc.add(group);
+        const layer=(geo,order,color,alpha)=>{
+          const o=new THREE.Mesh(geo,zm());o.renderOrder=order;
+          o.material.color.setHex(color);o.material.opacity=alpha;
+          group.add(o);return o;
+        };
+        const path=new THREE.BufferGeometry();
+        path.setAttribute('position',new THREE.BufferAttribute(new Float32Array(8*3),3));
+        path.setIndex([0,1,2,0,2,3,3,2,4,3,4,7,7,4,5,7,5,6]);
+        const trail=layer(path,2,0xe15a0e,.34);trail.frustumCulled=false;
+        const quad=flat(new THREE.PlaneGeometry(1,1));
+        const crystal=layer(ice,5,0xffffff,.95);
+        crystal.material.vertexColors=true;
+        return {side,group,trail,crystal,base:layer(quad,3,0xcd0035,.75),edge:layer(quad,4,0xfff5af,1),
+          arrow:layer(chevron,5,0xfff9ab,.98)};
+      });
+    }
     if (this.sim.q.mon === 'fennec') {
       this.printFX=Array.from({length:5},()=>{
         const layer=(geo,order)=>{
@@ -1045,7 +1084,7 @@ export class Hunt {
       for (const piece of pieces) {
         // Long petals and tusks would stick through the soil with the
         // default pebble bounce. Wilt them over their first descent.
-        if(['lotus','walrus','chord','sickle','caiman','mandrill','shark','cobra','owl','eater','goby','mole','veil','slag','loom','fennec'].includes(this.sim?.q?.mon))piece.userData.wilt=new THREE.Box3().setFromObject(piece,true).getSize(new THREE.Vector3()).length()*.5;
+        if(['lotus','walrus','chord','sickle','caiman','mandrill','shark','cobra','owl','eater','goby','mole','veil','slag','loom','fennec','penguin'].includes(this.sim?.q?.mon))piece.userData.wilt=new THREE.Box3().setFromObject(piece,true).getSize(new THREE.Vector3()).length()*.5;
         this.scene.add(piece); const a = Math.random() * TAU, s = 2 + Math.random() * 2.5;
         (this.debris ||= []).push({ m: piece, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 4 + Math.random() * 3, rx: (Math.random() - .5) * 14, rz: (Math.random() - .5) * 14, rest: false });
         this.burst(fx || (crystal ? 'ice' : part === 'head' ? 'dust' : 'spark'), piece.position.x, piece.position.y, piece.position.z, 10, 5, .5);
@@ -1196,6 +1235,37 @@ export class Hunt {
   syncZones() {
     if (!this.zonePool) return;
     const m = this.m, Z = m.zones || [], now = performance.now() / 1000;
+    if(this.iceRails){
+      const f=this.sim.floeDrive();
+      for(const {side,group,trail,base,edge,crystal,arrow} of this.iceRails){
+        group.visible=!!f;
+        if(!f)continue;
+        group.position.set(f.x,.061,f.z);group.rotation.y=f.yaw;
+        group.scale.set(side*f.scale,f.scale,f.scale);
+        const {inner:u,z0:z,width:w,depth:d,outer:v,last:b}=f;
+        const fork=Math.max(z,f.fork);
+        // Sweep a rectangle first straight ahead, then diagonally.
+        const p=trail.geometry.attributes.position;
+        p.setXYZ(0,u,0,z-d);p.setXYZ(1,u+w,0,z-d);
+        p.setXYZ(2,u+w,0,fork-d);p.setXYZ(3,u,0,fork-d);
+        p.setXYZ(4,v+w,0,b-d);p.setXYZ(5,v+w,0,b+d);
+        p.setXYZ(6,v,0,b+d);p.setXYZ(7,u,0,fork+d);
+        p.needsUpdate=true;
+        base.position.set(u+w/2,.014,z);base.scale.set(w,1,2*d);
+        base.material.color.setHex(f.hot?0xff310b:0xb40039);
+        edge.position.set(u+w/2,.025,z+d*(2*f.charge-1));edge.scale.set(w,1,.115);
+        arrow.visible=!f.hot&&v>0;
+        if(arrow.visible){
+          const t=.27+.45*f.charge;
+          arrow.position.set(w/2+t*v,.046,fork+t*(b-fork));
+          arrow.rotation.y=Math.atan2(v,b-fork);arrow.scale.setScalar(1.67);
+        }
+        crystal.visible=f.hot;
+        if(f.hot){
+          crystal.position.set(u+w/2,.03,z);crystal.scale.set(w,.49+.08*Math.sin(this.clock*34),2*d);
+        }
+      }
+    }
     if(this.printFX){
       const f=this.sim.miragePrint();
       this.printFX.forEach(({base,rim,pulse,shard},i)=>{
@@ -2084,7 +2154,8 @@ export class Hunt {
     const ray=this.sim?.q?.mon==='ray';
     let dist = this.cd;
     // Keep both lamps in view on portrait screens without moving the aim point.
-    const wideArms=['chord','sickle','caiman','mandrill','shark','cobra','owl','eater','goby','mole','veil','slag','loom','fennec'].includes(this.sim?.q?.mon);
+    const wideArms=['chord','sickle','caiman','mandrill','shark','cobra','owl','eater','goby','mole','veil','slag','loom','fennec','penguin'].includes(this.sim?.q?.mon);
+    if(this.sim?.q?.mon==='penguin')dist=Math.max(dist,Math.min(24,11.33/this.cam.aspect)*this.def.scale);
     if(this.sim?.q?.mon==='fennec')dist=Math.max(dist,Math.min(22.5,10.32/this.cam.aspect)*this.def.scale);
     if(this.sim?.q?.mon==='loom')dist=Math.max(dist,Math.min(24.2,10.97/this.cam.aspect)*this.def.scale);
     if(this.sim?.q?.mon==='slag')dist=Math.max(dist,Math.min(25.9,11.98/this.cam.aspect)*this.def.scale);
@@ -2117,7 +2188,7 @@ export class Hunt {
     this.aimLast = c.n;
     mk.position.set(c.x, y, c.z); mk.quaternion.copy(this.cam.quaternion);
     // Same size on screen near or far, so it never hides the part it marks.
-    const cd = this.cam.position.distanceTo?.(mk.position) ?? 10; mk.scale.setScalar(clamp(cd * (this.sim.q.mon==='fennec' ? .015 :['caiman','mandrill','shark','cobra','owl','eater','goby','mole','veil','slag','loom'].includes(this.sim.q.mon)?.024:.042), .3, 1.3) * k * (1 + Math.sin(this.clock * 6) * .05));
+    const cd = this.cam.position.distanceTo?.(mk.position) ?? 10; mk.scale.setScalar(clamp(cd * ((this.sim.q.mon==='penguin'||this.sim.q.mon==='fennec') ? .015 :['caiman','mandrill','shark','cobra','owl','eater','goby','mole','veil','slag','loom'].includes(this.sim.q.mon)?.024:.042), .3, 1.3) * k * (1 + Math.sin(this.clock * 6) * .05));
   }
   // Minimap: none in practice; hidden when switched off in settings or once the hunt is over.
   updMap(dt) {

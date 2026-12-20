@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_penguin:'쇄빙황제',m_rp:'쇄빙황제',qs_q53:'설겸룡의 호수에 돌아온 황제가 빙판을 깨서 물고기를 몬다. 가까우면 옆으로, 멀리선 갈라지는 유빙 사이로 피하라. 날개날을 부수면 얼음이 갈라지기 전에 부서진다.',
+ a_calving:'유빙 몰이',a_penguin_pick:'쐐기 쪼기',a_penguin_drop:'얼음 내리찍기',a_penguin_sprint:'빙상 질주',
+ part_head_penguin:'쇄빙부리',part_arms_penguin:'날개날',part_tail_penguin:'꼬리키',part_legs_penguin:'물갈퀴',
+ brk_head_penguin:'유빙 폭 감소',brk_arms_penguin:'유빙 갈라짐 차단',brk_tail_penguin:'유빙 사거리 감소',
+ n_rp_hide:'황제의 솜깃',n_rp_fang:'흑빙 발톱',n_rp_horn:'쇄빙부리',n_rp_blade:'날개날',n_rp_tail:'꼬리키',n_rp_gem:'극광 구슬',tro_austral:'황제의 금빛 볏'
+});
+Object.assign(D.en,{
+ mon_penguin:'Rime Emperor',m_rp:'Rime Emperor',qs_q53:'Back on the Sickle Drake’s lake, the emperor cracks the ice to herd fish. Sidestep up close or slip between the floes at range. Break the wing blades to shatter the ice before it forks.',
+ a_calving:'Floe drive',a_penguin_pick:'Pick strike',a_penguin_drop:'Ice hammer',a_penguin_sprint:'Glacier sprint',
+ part_head_penguin:'Ice pick',part_arms_penguin:'Wing blades',part_tail_penguin:'Rudder',part_legs_penguin:'Webbed feet',
+ brk_head_penguin:'Narrows the floes',brk_arms_penguin:'Stops the fork',brk_tail_penguin:'Shortens floe travel',
+ n_rp_hide:'Emperor down',n_rp_fang:'Black ice claw',n_rp_horn:'Ice pick',n_rp_blade:'Wing blade',n_rp_tail:'Rudder',n_rp_gem:'Aurora pearl',tro_austral:'Golden Crownfeathers'
+});
+Object.assign(D['zh-TW'],{
+ mon_penguin:'破冰帝企鵝',m_rp:'破冰帝企鵝',qs_q53:'帝企鵝重返雪鐮龍棲息的冰湖，擊碎冰面驅趕魚群。近處往側面閃，遠處走兩塊浮冰之間的空隙。破壞翼刃可讓浮冰在分岔前碎裂。',
+ a_calving:'浮冰驅獵',a_penguin_pick:'冰鑿啄擊',a_penguin_drop:'碎冰重擊',a_penguin_sprint:'冰上疾馳',
+ part_head_penguin:'破冰喙',part_arms_penguin:'翼刃',part_tail_penguin:'尾舵',part_legs_penguin:'蹼足',
+ brk_head_penguin:'縮小浮冰寬度',brk_arms_penguin:'阻止浮冰分岔',brk_tail_penguin:'縮短浮冰射程',
+ n_rp_hide:'帝企鵝絨羽',n_rp_fang:'黑冰爪',n_rp_horn:'破冰喙',n_rp_blade:'翼刃',n_rp_tail:'尾舵',n_rp_gem:'極光珠',tro_austral:'帝王金冠羽'
+});
+Object.assign(D.ko,{
  mon_fennec:'신루여우',m_mf:'신루여우',qs_q52:'종울토가 떠난 모래길에서 커다란 귀로 발소리를 듣고 신기루를 찍는다. 발가락 네 곳이 터지면 그 자리로 옮겨 발바닥을 피해라. 꼬리를 끊으면 두 번째 발구름이 멎는다.',
  a_spoor:'신기루 발자국',a_fennec_nip:'모래니 물기',a_fennec_dig:'모래 파헤치기',a_fennec_dash:'사구 질주',
  part_head_fennec:'메아리귀',part_arms_fennec:'유리 며느리발톱',part_tail_fennec:'노을꼬리',part_legs_fennec:'뒷발',
