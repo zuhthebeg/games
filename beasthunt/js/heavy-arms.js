@@ -71,14 +71,31 @@ export function buildLance(steelHex = 0xc3c7cf, trimHex = 0xc6a77b) {
   const vamp = mesh(new THREE.CylinderGeometry(.22, .06, .34, 12, 1, true), trim, 0, -.34, 0); vamp.material = trim.clone(); vamp.material.side = THREE.DoubleSide; g.add(vamp);
   g.add(ring(.22, .018, -.17, steel, 12));
   // Fluted cone (octagonal) to the point.
-  const shaft = mesh(new THREE.CylinderGeometry(.1, .016, 2.36, 8), body, 0, -.51 - 1.18, 0); shaft.name = 'hunter-blade'; g.add(shaft);
+  // The steel shaft stops where the muzzle leaves take over the point.
+  const shaft = mesh(new THREE.CylinderGeometry(.1, .046, 1.55, 8), body, 0, -.51 - .775, 0); shaft.name = 'hunter-blade'; g.add(shaft);
   for (let i = 0; i < 4; i++) { // raised fluting strips
-    const a = i / 4 * Math.PI * 2 + Math.PI / 8, s = mesh(new THREE.BoxGeometry(.018, 2.1, .018), steel, Math.cos(a) * .052, -1.62, Math.sin(a) * .052);
+    const a = i / 4 * Math.PI * 2 + Math.PI / 8, s = mesh(new THREE.BoxGeometry(.018, 1.4, .018), steel, Math.cos(a) * .07, -1.3, Math.sin(a) * .07);
     s.rotation.z = Math.cos(a) * .036; s.rotation.x = -Math.sin(a) * .036; g.add(s);
   }
   const rune = M(steelHex, { emissive: steelHex, emissiveIntensity: .25, metalness: .2, roughness: .3 });
   for (const [y, r] of [[-.62, .095], [-1.15, .075], [-1.68, .055]]) { const t = ring(r, .014, y, rune, 8); t.name = 'hunter-edge'; t.material = rune.clone(); g.add(t); }
-  const tip = mesh(new THREE.ConeGeometry(.03, .34, 6), steel, 0, -2.86, 0); tip.rotation.x = Math.PI; g.add(tip);
+  const tip = mesh(new THREE.ConeGeometry(.03, .34, 6), steel, 0, -2.86, 0); tip.rotation.x = Math.PI; tip.name = 'hunter-lance-tip'; g.add(tip);
+  // Cannon muzzle (2026-12-21): four armour leaves sheathe the front of the
+  // point. A shell shot swings them open on hinges and lights the bore.
+  // userData.muzzle.set(open 0..1, flash 0..1) drives it (lance-motion.js).
+  const leaf = M(darker(steelHex, .8), { metalness: .7, roughness: .3, side: THREE.DoubleSide }), hinges = [];
+  const bore = mesh(new THREE.CylinderGeometry(.026, .026, .05, 10), M(0xff7a2a, { emissive: 0xff5a10, emissiveIntensity: 0, roughness: .4, metalness: 0 }), 0, -2.09, 0); bore.name = 'hunter-lance-bore'; g.add(bore);
+  for (let i = 0; i < 4; i++) {
+    const turn = new THREE.Group(); turn.position.y = -2.06; turn.rotation.y = i * Math.PI / 2 + Math.PI / 4; g.add(turn);
+    const hinge = new THREE.Group(); hinge.position.x = .05; turn.add(hinge);
+    const shell = mesh(new THREE.CylinderGeometry(.05, .014, .7, 4, 1, true, Math.PI / 4, Math.PI / 2), leaf, -.05, -.35, 0); shell.name = 'hunter-lance-leaf'; hinge.add(shell);
+    hinges.push(hinge);
+  }
+  g.userData.muzzle = { hinges, tip, bore, set(open = 0, flash = 0) {
+    for (const h of hinges) h.rotation.z = open * .62;
+    tip.scale.setScalar(1 - .9 * open); tip.position.y = -2.86 + .7 * open;
+    bore.material.emissiveIntensity = open * .9 + flash * 5; bore.scale.set(1 + flash * .8, 1, 1 + flash * .8);
+  } };
   g.userData.weaponColor = steelHex; g.userData.reach = 3.03;
   return g;
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261221bh164';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh164';
+import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261221bh165';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh165';
 // Lance hunter presentation (2026-12-13), view only. The Paladin rig's own
 // clips carry the legs and body (stance, strafe walk, roll, hits, downs);
 // the lance and tower shield poses are solved on top: couched lance at the
@@ -35,7 +35,21 @@ const THRUSTS = {
     reach: { rh: [.5, .22, 1.62], dir: [.74, -.02, .68], lh: [.12, -.36, 1.02], sn: [.5, -.78, -.35], crouch: 0, lean: -.08, twist: .24 },
   },
 };
+// Shell shot (2026-12-21): brace with the lance level at the chest, then the
+// recoil kicks the hand back and the point up at the moment of fire.
+const SHOT = {
+  cock: { rh: [.04, .28, 1.08], dir: [1, -.02, .01], lh: [.5, -.08, 1.14], sn: [1, -.14, 0], crouch: .17, lean: .2, twist: -.3 },
+  reach: { rh: [-.2, .3, 1.13], dir: [1, -.02, .17], lh: [.44, -.12, 1.17], sn: [1, -.14, 0], crouch: .22, lean: .04, twist: -.36 },
+};
 const thrustPoses = sw => THRUSTS[sw] || THRUSTS.thrust;
+// How far the muzzle leaves are open, and the fire flash, for a shell action.
+export function muzzleOpen(p) {
+  if (p.state !== 'atk' || !p.cur?.shell) return [0, 0];
+  const a = p.cur, t = p.t || 0, fire = a.h0;
+  const open = t < fire ? ease(clamp((t - .03) / Math.max(.01, fire - .06), 0, 1)) : 1 - ease(clamp((t - fire - .2) / .22, 0, 1));
+  const flash = t >= fire ? Math.max(0, 1 - (t - fire) / .12) : 0;
+  return [open, flash];
+}
 function mix(a, b, k) {
   const out = {};
   for (const key in a) out[key] = Array.isArray(a[key]) ? a[key].map((v, i) => lerp(v, b[key][i], k)) : lerp(a[key], b[key], k);
@@ -87,7 +101,7 @@ export function lancePose(p) {
       if (t < a.h1) return DASH;
       return mix(DASH, REST, ease(clamp((t - a.h1) / Math.max(.01, a.dur - a.h1), 0, 1)));
     }
-    const P = thrustPoses(a.sw);
+    const P = a.shell ? SHOT : thrustPoses(a.sw);
     if (t < a.h0) return mix(REST, P.cock, ease(t / a.h0));
     if (t < a.h1) return mix(P.cock, P.reach, ease((t - a.h0) / (a.h1 - a.h0)));
     const back = clamp((t - a.h1) / Math.max(.01, a.dur - a.h1), 0, 1);
@@ -131,6 +145,7 @@ export function syncHunterLance(p, H, dt, clock = 0, charge = 1.1) {
   if (b.w > .002) applyPose(b, H, pose, b.w, p, clock, charge);
   const level = p.state === 'charge' ? Math.min(2, Math.floor(p.clv || 0)) : p.state === 'atk' && p.combo === -1 && p.t < (p.cur?.h1 ?? 0) ? Math.min(2, Math.floor((p.frac || 0) * 3)) : -1;
   chargeGlow(b.mats, level, b.lance.userData.weaponColor || 0xffb13b, clock);
+  const [open, flash] = muzzleOpen(p); b.lance.userData.muzzle?.set(open, flash);
   return true;
 }
 

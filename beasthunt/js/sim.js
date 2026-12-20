@@ -1,22 +1,22 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh164';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh164';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh164';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh164';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh164';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh164';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh164';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh164';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh164';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh164';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh164';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh164';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh164';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh164';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh164';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh164';
-import { DIVE, diveSpeed } from './dive.js?v=20261221bh164';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh164';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh165';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh165';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh165';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh165';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh165';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh165';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh165';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh165';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh165';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh165';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh165';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh165';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh165';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh165';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh165';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh165';
+import { DIVE, diveSpeed } from './dive.js?v=20261221bh165';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh165';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -910,7 +910,12 @@ export class Sim {
         }
         if (spinning && (!inp.heavyHeld || p.st <= 1e-9)) this.startAtk(W.bat, clamp((p.t - W.heavy.spinAt) / W.bat.spinFull, 0, 1), -2, myaw, false);
         else if (W.dance && !inp.heavyHeld) this.releaseDual(fr,myaw,false);
-        else if (!inp.heavyHeld) this.startAtk(W.heavy, fr, -1, myaw, false);
+        else if (!inp.heavyHeld) {
+          // Lance (2026-12-21): a tap fires a shell from the opened muzzle (or a
+          // plain thrust when empty); a real hold releases the armoured dash.
+          if (this.wt === 'ln' && p.t <= LANCE_SHOT.tap + 1e-9) { const node = p.shellAmmo > 0 ? 3 : 7; this.startAtk(W.combo.moves[node], 0, node, myaw, false); }
+          else this.startAtk(W.heavy, fr, -1, myaw, false);
+        }
         break;
       }
       case 'atk': {
@@ -1161,7 +1166,7 @@ export class Sim {
     if (aim && Math.abs(angDiff(Math.atan2(aim.x - p.x, aim.z - p.z), yaw)) < .5) { const [y0, y1] = this.partBand(aim.n); ty = (y0 + y1) / 2; dist = Math.max(2, Math.hypot(aim.x - p.x, aim.z - p.z)); }
     if (this.arrows.length >= 12) return;
     const projectileId=this.nextEntity++;
-    if(p.cur?.shell && overrideId===undefined){if(!(p.shellAmmo>0))return;p.shellAmmo--;if(!p.shellReloadAt)p.shellReloadAt=this.clock+3;this.burst('fire',p.x+Math.sin(yaw)*2,1.3,p.z+Math.cos(yaw)*2,12,5,.3);}
+    if(p.cur?.shell && overrideId===undefined){if(!(p.shellAmmo>0))return;p.shellAmmo--;if(!p.shellReloadAt)p.shellReloadAt=this.clock+3;const mx=p.x+Math.sin(yaw)*2.9,mz=p.z+Math.cos(yaw)*2.9;this.burst('fire',mx,1.2,mz,20,6,.35);this.burst('spark',mx,1.2,mz,8,7,.2,0);this.emit('shake',{amount:.22,source:'friendlyProc',playerId:p.id});}
     // Spread: a quick shot wanders, a full draw flies true, a counter shot is exact.
     const S = p.counter ? ARROW.counter : lerp(ARROW.spread, ARROW.full, clamp(p.frac || 0, 0, 1));
     yaw += (this.random() - .5) * 2 * S;
@@ -1169,7 +1174,7 @@ export class Sim {
     const fin = !overrideId && !!p.fin; delete p.fin;
     this.arrows.push({ ...(fin ? { fin: true } : {}), ...(this.network ? { moveId: overrideId??moveIdOf(p), actionTick: p.attackTick } : {}), id: projectileId, projectileId, owner: p.id, comboStage:p.comboStage,finisher:overrideId==='rollshot'?p.rollShot?.stage===3:!!p.cur?.finisher,...(p.cur?.shell?{shell:true}:{}),frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, y: ARROW.y, vx: Math.sin(yaw) * h, vz: Math.cos(yaw) * h, vy: Math.sin(pitch) * ARROW.speed, life: .75, raw: this.atk * (overrideMv??p.mv) * DMG_SCALE, mv: overrideMv??p.mv });
     if(this.network && (p.cur?.shell || overrideId==='rollshot'))this.emit('projectileLaunch',{id:p.id,moveId:overrideId??moveIdOf(p),actionTick:p.attackTick,launchTick:Math.round(this.network.viewTick??this.tick),projectileId});
-    this.sound('shot');
+    this.sound(p.cur?.shell && overrideId===undefined?'cannon':'shot');
   }
   hurtPlayers(predicate, dmg, sx, sz, heavy, once = false, chip) {
     const active = this.activeId, hits = this.m.hitPlayers || (this.m.hitPlayers = {});
@@ -1222,7 +1227,9 @@ export class Sim {
       dmg=Math.max(1,Math.round(dmg*(broken?.6:.15)));heavy=false;
       this.emit('guard',{playerId:p.id,broken,damage:dmg,cost});
     }
-    this.clearCombo();delete p.guardArm;delete p.bPending;delete p.rollShot;
+    // Lance charged dash (2026-12-21): super armour. Damage lands, the dash goes on.
+    const armor=this.wt==='ln' && p.state==='atk' && p.combo===-1 && !!p.cur?.dash && p.t<p.cur.h1;
+    if(!armor){this.clearCombo();delete p.guardArm;delete p.bPending;delete p.rollShot;}
     const before = p.hp;
     p.hp -= dmg; if (!this.noRed) addRed(p, dmg, guarded ? RECOVER.guard : RECOVER.hit, this.clock, mealWait(p)); p.healLeft = 0; p.drank = false; p.spin = 0; this.emit('shake', { amount: guarded ? .12 : heavy ? .7 : .4 }); this.sound('hurt');
     let dx = p.x - sx, dz = p.z - sz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
@@ -1233,6 +1240,9 @@ export class Sim {
     if (p.hp <= 0) {
       delete p.guardBroken; delete p.rollShot; p.hp = 0; p.state = 'dead'; p.t = 0; this.carts++; this.emit('cart', { playerId: p.id, carts: this.carts }); this.sound('faint'); this.toast('faint', 'bad');
       if (this.carts >= MAX_CARTS && this.network?.role !== 'owner') this.finish(false, 2.2);
+    } else if(armor) {
+      p.inv=Math.max(p.inv,LANCE_SHOT.armorGrace);
+      this.burst('spark',p.x,1.3,p.z,10,5,.3,0);
     } else if(rolling) {
       // A glancing contact must not turn the remaining dodge into hit/down.
       // Reuse the existing 250ms light-hit grace, without restarting roll time.

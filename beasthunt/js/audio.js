@@ -107,6 +107,8 @@ const S = {
   hitBig() { noise(.22, .7, 1200, 1); tone('sawtooth', 160, 40, .25, .3); },
   weak() { tone('triangle', 880, 1320, .08, .18, .02); },
   shot() { noise(.08, .25, 3200, 2); tone('triangle', 700, 300, .1, .12); },
+  // Lance shell: a sharp crack over a low thump and a short rumble.
+  cannon() { noise(.05, .5, 3800, 1.2); tone('sine', 140, 38, .42, .7); noise(.34, .45, 520, .6, .02, 'lowpass'); },
   roll() { noise(.2, .18, 500, .6); },
   hurt() { tone('sawtooth', 300, 90, .25, .3); noise(.15, .4, 600, .8); },
   roar() { tone('sawtooth', 110, 55, 1.2, .5); tone('sawtooth', 163, 70, 1.1, .3, .04); noise(1.2, .4, 320, .5); },

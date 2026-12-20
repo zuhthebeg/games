@@ -195,6 +195,8 @@ export function moveOf(W, id) {
 // arm: how long the first attack press must be held before it becomes the guard
 // (before the opening thrust lands, so a long press never pokes).
 export const LANCE_GUARD = { arc: 60 * Math.PI / 180, just: .2, chip: .1, cost: .6, bump: .5, arm: .15 };
+// Lance heavy (2026-12-21): a release within tap seconds of the press fires a shell; the charged dash keeps super armour (grace between hits so one blow lands once).
+export const LANCE_SHOT = { tap: .18, armorGrace: .25 };
 
 export const MONSTERS = {
   boar: {
