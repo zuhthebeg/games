@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_sepia:'묵필갑오징어',m_is:'묵필갑오징어',qs_q58:'해루귀의 등대 아래, 빛나는 먹으로 물길을 그려 먹잇감을 몬다. 붉은 굽이 바깥으로 비켜라. 먹물이 지나간 자리를 따라 들어가 분사구를 노려라.',
+ a_inkwash:'먹물 한 획',a_sepia_nip:'부리 쪼기',a_sepia_maul:'다리 내려찍기',a_sepia_dart:'분사 돌진',
+ part_head_sepia:'분사구',part_arms_sepia:'붓촉수',part_tail_sepia:'꼬리갑',part_legs_sepia:'걷는다리',
+ brk_head_sepia:'먹물 잔류 시간 감소',brk_arms_sepia:'먹물 폭 감소',brk_tail_sepia:'두 번째 굽이 제거',
+ n_is_hide:'물결무늬 막',n_is_fang:'묵필 부리',n_is_horn:'나팔 분사구',n_is_blade:'쌍붓촉',n_is_tail:'갈래 꼬리갑',n_is_gem:'야광 먹주머니',tro_inkbrush:'묵빛 쌍비녀'
+});
+Object.assign(D.en,{
+ mon_sepia:'Ink Sepia',m_is:'Ink Sepia',qs_q58:'Beneath the beacon of Tide Atlas, a cuttlefish herds prey with luminous ink. Step outside the red bends. Follow the fading stroke back to its siphon.',
+ a_inkwash:'Ink stroke',a_sepia_nip:'Beak jab',a_sepia_maul:'Arm slam',a_sepia_dart:'Jet rush',
+ part_head_sepia:'Siphon',part_arms_sepia:'Brush clubs',part_tail_sepia:'Cuttlebone',part_legs_sepia:'Walking arms',
+ brk_head_sepia:'Shorter ink surge',brk_arms_sepia:'Narrower stroke',brk_tail_sepia:'No second bend',
+ n_is_hide:'Rippled mantle',n_is_fang:'Ink Sepia beak',n_is_horn:'Flared siphon',n_is_blade:'Brush tips',n_is_tail:'Forked cuttlebone',n_is_gem:'Luminous ink sac',tro_inkbrush:'Inkwell hairpins'
+});
+Object.assign(D['zh-TW'],{
+ mon_sepia:'墨筆花枝',m_is:'墨筆花枝',qs_q58:'在海樓龜的燈塔下，牠以發光的墨汁畫出水路，驅趕獵物。避開紅色彎道，沿著墨浪退去的路線逼近，攻擊噴水管。',
+ a_inkwash:'一筆潑墨',a_sepia_nip:'尖喙啄擊',a_sepia_maul:'腕足重擊',a_sepia_dart:'噴射突進',
+ part_head_sepia:'噴水管',part_arms_sepia:'筆鋒觸腕',part_tail_sepia:'尾甲',part_legs_sepia:'步行腕',
+ brk_head_sepia:'墨浪持續時間縮短',brk_arms_sepia:'墨痕變窄',brk_tail_sepia:'取消第二道彎',
+ n_is_hide:'波紋外膜',n_is_fang:'花枝喙',n_is_horn:'喇叭噴管',n_is_blade:'雙筆鋒',n_is_tail:'分岔尾甲',n_is_gem:'夜光墨囊',tro_inkbrush:'墨光雙簪'
+});
+Object.assign(D.ko,{
  mon_quill:'풍금호저',m_gq:'풍금호저',qs_q57:'벼랑산군이 잠든 밤, 빈 꼬리가시에 골바람을 받아 연주한다. 발밑에 붉은 줄이 그어지면 한 걸음 물러나라. 첫 가시가 사라진 자리로 돌아가면 두 줄을 피할 수 있다.',
  a_harrow:'가시 악보',a_quill_nip:'앞니 물기',a_quill_maul:'엎어찍기',a_quill_dart:'갈기 돌진',
  part_head_quill:'쐐기앞니',part_arms_quill:'어깨깃',part_tail_quill:'꼬리피리',part_legs_quill:'갈고리발',

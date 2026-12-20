@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'inkbrush', mon: 'sepia', q: 'q58', shards: 3200, mats: { is_horn: 2, is_blade: 2, is_tail: 2 } },
   { id: 'windcomb', mon: 'quill', q: 'q57', shards: 3200, mats: { gq_horn: 2, gq_blade: 2, gq_tail: 2 } },
   { id: 'fronds', mon: 'newt', q: 'q56', shards: 3200, mats: { bn_horn: 2, bn_blade: 2, bn_tail: 2 } },
   { id: 'maple', mon: 'weevil', q: 'q55', shards: 3200, mats: { lw_horn: 2, lw_blade: 2, lw_tail: 2 } },
@@ -102,6 +103,18 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  inkbrush(g,[h,rx,rz,dz]) {
+    const ink=mat(0x16203e),shell=mat(0xffebbd),red=mat(0xe43c0f);
+    const dew=mat(0x32efee,{emissive:0x085866});
+    for(const s of [-1,1]){
+      const at=(x,y,z)=>[rx*s*x,h+y,rz*z+dz];
+      rod(g,at(0,.06,1),at(.94,.015,.3),.036,.043,shell);
+      rod(g,at(.94,.015,.3),at(1,.157,.02),.038,.06,red);
+      rod(g,at(1,.157,.02),at(1.11,.269,-.38),.06,.041,ink);
+      rod(g,at(1.11,.269,-.38),at(.92,.31,-.65),.042,.005,dew);
+    }
+    dot(g,[0,h+.074,dz+rz],.049,dew);
   },
   windcomb(g,[h,rx,rz,dz]) {
     const dark=mat(0x183555),aqua=mat(0x1bdaba),ivory=mat(0xffdc94);

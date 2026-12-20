@@ -17,7 +17,7 @@ const run=(s,ticks,input={})=>{for(let i=0;i<ticks;i++)s.step({p1:input});};
 const eggs=(s)=>(s.m.zones||[]).filter(z=>z.k==='egg');
 
 test('CannonScarab: q40 side hunt, its own materials, weakness, names in every language and a trophy',()=>{
-  assert.equal(q.mon,'scarab');assert.deepEqual(QUESTS.slice(-18).map(q=>q.id),['q40','q41','q42','q43','q44','q45','q46','q47','q48','q49','q50','q51','q52','q53','q54','q55','q56','q57']);assert.equal(MONSTERS.scarab.actor,'CannonScarab');
+  assert.equal(q.mon,'scarab');assert.deepEqual(QUESTS.slice(-19).map(q=>q.id),['q40','q41','q42','q43','q44','q45','q46','q47','q48','q49','q50','q51','q52','q53','q54','q55','q56','q57','q58']);assert.equal(MONSTERS.scarab.actor,'CannonScarab');
   assert.equal(questOpen(q,{q25:{n:1}}),false);assert.ok(questOpen(q,{q26:{n:1}}));
   assert.ok(eliteOpen(questById('q40e'),{q22:{n:1},q40:{n:1}}));
   assert.equal(QUEST_REC.q40,15);assert.equal(PREFIX.scarab,'cs');assert.equal(Object.values(PREFIX).filter(p=>p==='cs').length,1);
