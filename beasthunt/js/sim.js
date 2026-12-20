@@ -1,22 +1,23 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh176';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh176';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh176';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh176';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh176';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh176';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh176';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh176';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh176';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh176';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh176';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh176';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh176';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh176';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh176';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh176';
-import { DIVE, diveSpeed } from './dive.js?v=20261221bh176';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh176';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh177';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh177';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh177';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh177';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh177';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh177';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh177';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh177';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh177';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh177';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh177';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh177';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh177';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh177';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh177';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261221bh177';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh177';
+import { DIVE, diveSpeed } from './dive.js?v=20261221bh177';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh177';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -341,6 +342,8 @@ export class Sim {
     if (flashOfSave(save)) player.flash = flashOfSave(save);
     // Weakness oil (2026-12-20): up to two flasks, stored only when bought.
     if (oilOfSave(save)) player.oil = oilOfSave(save);
+    // Barrel bombs (2026-12-21): up to two, stored only when bought.
+    if (bombOfSave(save)) player.bomb = bombOfSave(save);
     if(player.weapon==='ln'){player.shellAmmo=shellCapacity(player);player.shellReloadAt=0;}
     this.players = [player]; this.activeId = player.id;
     // Hunting companion (2026-12-15), only when the save brings one, so pet-less hunts keep
@@ -431,6 +434,7 @@ export class Sim {
       if (p.input.trap) this.placeTrap();
       if (p.input.flash) this.throwFlash();
       if (p.input.oil) this.coatOil();
+      if (p.input.bomb) this.placeBomb();
       if (p.oilT !== undefined) { if (p.oilT <= this.clock) { delete p.oilT; delete p.oilE; this.toast('oil_off', ''); } else if (this.tick % 20 === 0) this.burst(p.oilE, p.x, 1.1, p.z, 2, 1.4, .4, 1); }
       if (p.spT !== undefined) { if (!spiritOn(p, this.clock)) delete p.spT; else if (this.tick % SPIRIT.pulse === 0) this.burst('counter', p.x, 1, p.z, 3, 1.6, .45, 2); }
     }
@@ -782,6 +786,24 @@ export class Sim {
     if (--p.oil <= 0) delete p.oil; p.oilE = e; p.oilT = +(this.clock + OIL.dur).toFixed(3);
     this.toast('oil_on_' + e, 'good'); this.sound('potion'); this.burst(e, p.x, 1.1, p.z, 14, 3, .6, 1); this.emit('oilOn', { playerId: p.id, elem: e });
     return true;
+  }
+  // Barrel bomb (bomb.js): set one down just ahead; it blows after BOMB.fuse s. Solo only.
+  placeBomb() {
+    const p = this.p, m = this.m; if (this.network || !(p?.bomb > 0) || this.over || !['idle'].includes(p.state)) return false;
+    if ((m.zones || []).some(z => z.k === 'bomb')) { this.toast('bomb_wait', 'bad'); return false; }
+    if (--p.bomb <= 0) delete p.bomb;
+    this.zone({ k: 'bomb', x: p.x + Math.sin(p.yaw) * BOMB.ahead, z: p.z + Math.cos(p.yaw) * BOMB.ahead, r: BOMB.r, d: BOMB.fuse, dmg: BOMB.hurt, heavy: true, fx: 'fire', c: 0xff5a2a });
+    this.toast('bomb_set', 'good'); this.sound('trap'); return true;
+  }
+  bombBurst(z) {
+    const m = this.m;
+    this.hurtPlayers(q => q.state !== 'dead' && Math.hypot(q.x - z.x, q.z - z.z) < z.r, z.dmg, z.x, z.z, true);
+    this.burst('fire', z.x, .8, z.z, 48, 15, 1.1); this.burst('dust', z.x, .4, z.z, 24, 9, .9); this.sound('break'); this.emit('shake', { amount: 1 }); this.emit('podPop', { x: z.x, z: z.z });
+    if (m.state === 'dead' || m.air || m.under || Math.hypot(m.x - z.x, m.z - z.z) >= z.r + this.def.dims.bw * this.def.scale * .5) { this.toast('bomb_miss', ''); return; }
+    const held = m.state === 'topple' || (m.hold && m.dur - m.t > .2), cut = Math.round(m.maxHp * bombCut(held));
+    if (m.hp > 1) m.hp = Math.max(1, m.hp - cut);
+    this.stop = Math.max(this.stop, .1);
+    if (!held) this.setMon('flinch', BOMB.stag, 'bomb_hit'); else this.toast('bomb_big', 'good');
   }
   oilBoost(p) { return p?.oilT > this.clock ? elemMult(this.q.mon, p.oilE) : 0; }
   // Flash orb (flash.js): thrown ahead (no farther than the beast) while free to act; solo only.
@@ -3597,6 +3619,9 @@ export class Sim {
       } else if (z.k === 'vent') {
         if (!z.done) { z.done = 1; this.ventBurst(z); }
         if (z.t >= z.d + VENT.life) Z.splice(i, 1);
+      } else if (z.k === 'bomb') {
+        if (!z.done) { z.done = 1; this.bombBurst(z); }
+        if (z.t >= z.d + .35) Z.splice(i, 1);
       } else if (z.k === 'pod') {
         if (!z.done) { z.done = 1; this.podBurst(z); }
         if (z.t >= z.d + .35) Z.splice(i, 1);

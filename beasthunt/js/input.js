@@ -1,7 +1,7 @@
 // Keyboard / mouse / touch input with a short press buffer.
 const KEYMAP = {
   Space: 'roll', KeyL: 'roll', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'potion', KeyQ: 'lock', Tab: 'lock',
-  KeyJ: 'attack', KeyK: 'heavy', KeyF: 'spirit', KeyR: 'spirit', KeyG: 'trap', KeyT: 'trap', KeyC: 'flash', KeyV: 'flash', KeyX: 'oil', KeyB: 'oil', Escape: 'pause', KeyP: 'pause',
+  KeyJ: 'attack', KeyK: 'heavy', KeyF: 'spirit', KeyR: 'spirit', KeyG: 'trap', KeyT: 'trap', KeyC: 'flash', KeyV: 'flash', KeyX: 'oil', KeyB: 'oil', KeyZ: 'bomb', KeyH: 'bomb', Escape: 'pause', KeyP: 'pause',
 };
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
@@ -78,7 +78,7 @@ export class Input {
     for (const [edge, action] of [['light','attack'],['heavy','heavy'],['dodge','roll'],['potion','potion']])
       edgeAgeMs[edge] = Math.max(0, now - (this.pressed[action] || 0));
     return { moveX: Math.round(mv.x*127), moveZ: Math.round(mv.y*127), aimYaw: yaw, ...(Number.isFinite(pitch) ? { aimPitch: pitch } : {}),
-      light: this.take('attack'), heavy: this.take('heavy'), dodge: this.take('roll'), potion: this.take('potion'), lock: this.take('lock'), ...(this.take('spirit') ? { spirit: true } : {}), ...(this.take('trap') ? { trap: true } : {}), ...(this.take('flash') ? { flash: true } : {}), ...(this.take('oil') ? { oil: true } : {}),
+      light: this.take('attack'), heavy: this.take('heavy'), dodge: this.take('roll'), potion: this.take('potion'), lock: this.take('lock'), ...(this.take('spirit') ? { spirit: true } : {}), ...(this.take('trap') ? { trap: true } : {}), ...(this.take('flash') ? { flash: true } : {}), ...(this.take('bomb') ? { bomb: true } : {}), ...(this.take('oil') ? { oil: true } : {}),
       edgeAgeMs, ...(Number.isFinite(this.heavyHoldMs)?{heavyHoldMs:this.heavyHoldMs}:{}), attackHeld: !!this.held.attack, heavyHeld: !!this.held.heavy, sprint: !!this.held.sprint };
   }
   takeLook() { const r = { x: this.lx, y: this.ly }; this.lx = this.ly = 0; return r; }
