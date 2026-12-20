@@ -1,18 +1,18 @@
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261221bh177';
-import {attachHeadCrest} from './monster-break.js?v=20261221bh177';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261221bh177';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261221bh178';
+import {attachHeadCrest} from './monster-break.js?v=20261221bh178';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261221bh178';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {assetUrl} from './asset-opt.js?v=20261221bh177';
+import {assetUrl} from './asset-opt.js?v=20261221bh178';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261221bh177';
-import {deathPace} from './death-pace.js?v=20261221bh177';
-export const MONSTER_ACTORS=Object.freeze({scarab:'CannonScarab',sepia:'InkSepia',quill:'GaleQuill',newt:'BellowsNewt',weevil:'ScrollWeevil',shrimp:'SurgeShrimp',penguin:'RimePenguin',fennec:'MirageFox',loom:'HarpSteed',slag:'CinderSpine',veil:'PrismVeil',mole:'StarMole',goby:'SailGoby',eater:'AmberEater',owl:'DriftOwl',cobra:'SunCobra',shark:'KilnHammer',mandrill:'SporeMandrill',caiman:'VoltCaiman',sickle:'SickleDrake',chord:'ChordBat',walrus:'ReefWalrus',lotus:'MireLotus',ram:'GaleRam',opal:'OpalNautilus',jade:'JadePeacock',forge:'ForgeBoar',rime:'RimeLynx',boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',orchid:'OrchidMantis',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261221bh178';
+import {deathPace} from './death-pace.js?v=20261221bh178';
+export const MONSTER_ACTORS=Object.freeze({scarab:'CannonScarab',chameleon:'PrismChameleon',sepia:'InkSepia',quill:'GaleQuill',newt:'BellowsNewt',weevil:'ScrollWeevil',shrimp:'SurgeShrimp',penguin:'RimePenguin',fennec:'MirageFox',loom:'HarpSteed',slag:'CinderSpine',veil:'PrismVeil',mole:'StarMole',goby:'SailGoby',eater:'AmberEater',owl:'DriftOwl',cobra:'SunCobra',shark:'KilnHammer',mandrill:'SporeMandrill',caiman:'VoltCaiman',sickle:'SickleDrake',chord:'ChordBat',walrus:'ReefWalrus',lotus:'MireLotus',ram:'GaleRam',opal:'OpalNautilus',jade:'JadePeacock',forge:'ForgeBoar',rime:'RimeLynx',boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',orchid:'OrchidMantis',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
-const GLB_V={InkSepia:'20261221is1',GaleQuill:'20261221gq1',BellowsNewt:'20261220bn1',ScrollWeevil:'20261220lw1',SurgeShrimp:'20261220ps1',RimePenguin:'20261220rp1',MirageFox:'20261220mf1',HarpSteed:'20261220hs1',CinderSpine:'20261220sl1',PrismVeil:'20261220pv1',StarMole:'20261219st1',SailGoby:'20261219sg1',AmberEater:'20261219ae1',DriftOwl:'20261219do1',SunCobra:'20261219su1',KilnHammer:'20261219kh1',SporeMandrill:'20261219sm1',VoltCaiman:'20261219vc1',CannonScarab:'20261219cs1',SickleDrake:'20261218sd1',ChordBat:'20261218cb1',ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
+const GLB_V={PrismChameleon:'20261221pc1',InkSepia:'20261221is1',GaleQuill:'20261221gq1',BellowsNewt:'20261220bn1',ScrollWeevil:'20261220lw1',SurgeShrimp:'20261220ps1',RimePenguin:'20261220rp1',MirageFox:'20261220mf1',HarpSteed:'20261220hs1',CinderSpine:'20261220sl1',PrismVeil:'20261220pv1',StarMole:'20261219st1',SailGoby:'20261219sg1',AmberEater:'20261219ae1',DriftOwl:'20261219do1',SunCobra:'20261219su1',KilnHammer:'20261219kh1',SporeMandrill:'20261219sm1',VoltCaiman:'20261219vc1',CannonScarab:'20261219cs1',SickleDrake:'20261218sd1',ChordBat:'20261218cb1',ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
 // Colour of a broken part's cracked core, per authored actor (default violet crystal).
-const CRACK={InkSepia:0xbc2838,GaleQuill:0xff9c39,BellowsNewt:0xf45129,ScrollWeevil:0xa42016,SurgeShrimp:0xff9353,RimePenguin:0x42e4ff,MirageFox:0xff5a1f,HarpSteed:0xff3275,CinderSpine:0xf5390b,PrismVeil:0xe93163,StarMole:0xff563a,SailGoby:0xff6460,AmberEater:0xff8315,DriftOwl:0x47bcff,SunCobra:0xff9a27,KilnHammer:0xff6729,SporeMandrill:0xff8a15,VoltCaiman:0xffae47,CannonScarab:0xff7a1a,SickleDrake:0x57ccff,ChordBat:0x71c1fc,ReefWalrus:0x19cbea,MireLotus:0xffb129,GaleRam:0x4cefff,OpalNautilus:0xfe6648,JadePeacock:0xffc433,ForgeBoar:0xff6508,RimeLynx:0x4ffcff,OrchidMantis:0xca213b,BellHare:0xf05a19,GlassRay:0x385372,DuneScorpion:0xffb347,TideAtlas:0x48eeda,EmberCrane:0xff7629,SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a,FrostTusk:0x9fe8ff,MagmaHydra:0xff7a2a,PrismColossus:0xc79bff,EclipseMoth:0x54ffdc,MossStag:0xb8ff6a};
+const CRACK={PrismChameleon:0xb33047,InkSepia:0xbc2838,GaleQuill:0xff9c39,BellowsNewt:0xf45129,ScrollWeevil:0xa42016,SurgeShrimp:0xff9353,RimePenguin:0x42e4ff,MirageFox:0xff5a1f,HarpSteed:0xff3275,CinderSpine:0xf5390b,PrismVeil:0xe93163,StarMole:0xff563a,SailGoby:0xff6460,AmberEater:0xff8315,DriftOwl:0x47bcff,SunCobra:0xff9a27,KilnHammer:0xff6729,SporeMandrill:0xff8a15,VoltCaiman:0xffae47,CannonScarab:0xff7a1a,SickleDrake:0x57ccff,ChordBat:0x71c1fc,ReefWalrus:0x19cbea,MireLotus:0xffb129,GaleRam:0x4cefff,OpalNautilus:0xfe6648,JadePeacock:0xffc433,ForgeBoar:0xff6508,RimeLynx:0x4ffcff,OrchidMantis:0xca213b,BellHare:0xf05a19,GlassRay:0x385372,DuneScorpion:0xffb347,TideAtlas:0x48eeda,EmberCrane:0xff7629,SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a,FrostTusk:0x9fe8ff,MagmaHydra:0xff7a2a,PrismColossus:0xc79bff,EclipseMoth:0x54ffdc,MossStag:0xb8ff6a};
 const cache=new Map();
 export function loadMonsterActor(id){
  const name=MONSTER_ACTORS[id];if(!name)return Promise.reject(new Error('Unknown actor'));
@@ -52,6 +52,8 @@ export function buildMonsterActor(id,height){
   if(id==='gale')model.traverse(o=>{
    if(o.isBone && /^UpperArm[._]?[LR]$/.test(o.name)) wings.push({bone:o,base:null});
   });
+  const tongueStart=actions.nectar?.getClip().tracks.find(o=>o.name==='Tongue.position')?.times[0]??0;
+  const anther=id==='chameleon'?meshes.filter(o=>o.material.name==='Pollen').map(o=>o.material):[];
   const ink=id==='sepia'?meshes.filter(o=>o.material.name==='Wash').map(o=>o.material):[];
   const pipes=id==='quill'?meshes.filter(o=>o.material.name==='Whistle'||o.material.name==='Chime').map(o=>o.material):[];
   const blaze=id==='newt'?meshes.filter(o=>o.material.name==='Blaze'||o.material.name==='Gillfire').map(o=>o.material):[];
@@ -198,8 +200,8 @@ export function buildMonsterActor(id,height){
    if(m.state!=='dead')w.pace=w.deathHit=null;
    a.time=m.state==='dead'&&w.pace?w.pace.time(Math.max(0,m.t)):one?Math.min(cd-.00001,Math.max(0,m.t)/Math.max(.01,dur)*cd):w.clock%cd;
    // The active interval never speeds up. Keep each contact on its simulation beat.
-   if(want==='inkwash'||want==='harrow'||want==='bellows'||want==='leafroll'||want==='pistol'||want==='calving'||want==='spoor'||want==='arpeggio'||want==='caldera'||want==='prism'||want==='furrow'||want==='spawnfoam'||want==='resin'||want==='eaves'||want==='sundial'||want==='press'||want==='drum'||want==='fork'||want==='floe'||want==='sonar'||want==='breaker'||want==='germinate'||want==='crosswind'||want==='helix'||want==='plumage'||want==='smelting'||want==='trace'||want==='twinpeck'||want==='refraction'||want==='shear'||want==='chime'){
-     const {w:wind,a:active,r:rest}=m.atk, rate=((want==='inkwash'?m.ink?.rage:want==='harrow'?m.scoreLine?.rage:want==='bellows'?m.ventPose?.rage:want==='leafroll'?m.scroll?.rage:want==='pistol'?m.jet?.rage:want==='calving'?m.shelf?.rage:want==='spoor'?m.paw?.rage:want==='arpeggio'?m.strings?.rage:want==='caldera'?m.cinder?.rage:want==='prism'?m.sunspot?.rage:want==='furrow'?m.seam?.rage:want==='spawnfoam'?m.roe?.rage:want==='resin'?m.sap?.rage:want==='eaves'?m.drift?.rage:want==='sundial'?m.sun?.rage:want==='press'?m.furnace?.rage:want==='drum'?m.grove?.rage:want==='fork'?m.drainage?.rage:want==='floe'?m.iceGrid?.rage:want==='sonar'?m.note?.rage:want==='breaker'?m.surf?.rage:want==='germinate'?m.budEnr:want==='crosswind'?m.galeEnr:want==='helix'?m.coilEnr:want==='plumage'?m.fanEnr:want==='trace'?m.traceEnr:want==='smelting'?m.kilnEnr:m.enr)?.85:1)*pace;
+   if(want==='nectar'||want==='inkwash'||want==='harrow'||want==='bellows'||want==='leafroll'||want==='pistol'||want==='calving'||want==='spoor'||want==='arpeggio'||want==='caldera'||want==='prism'||want==='furrow'||want==='spawnfoam'||want==='resin'||want==='eaves'||want==='sundial'||want==='press'||want==='drum'||want==='fork'||want==='floe'||want==='sonar'||want==='breaker'||want==='germinate'||want==='crosswind'||want==='helix'||want==='plumage'||want==='smelting'||want==='trace'||want==='twinpeck'||want==='refraction'||want==='shear'||want==='chime'){
+     const {w:wind,a:active,r:rest}=m.atk, rate=((want==='nectar'?m.nectar?.rage:want==='inkwash'?m.ink?.rage:want==='harrow'?m.scoreLine?.rage:want==='bellows'?m.ventPose?.rage:want==='leafroll'?m.scroll?.rage:want==='pistol'?m.jet?.rage:want==='calving'?m.shelf?.rage:want==='spoor'?m.paw?.rage:want==='arpeggio'?m.strings?.rage:want==='caldera'?m.cinder?.rage:want==='prism'?m.sunspot?.rage:want==='furrow'?m.seam?.rage:want==='spawnfoam'?m.roe?.rage:want==='resin'?m.sap?.rage:want==='eaves'?m.drift?.rage:want==='sundial'?m.sun?.rage:want==='press'?m.furnace?.rage:want==='drum'?m.grove?.rage:want==='fork'?m.drainage?.rage:want==='floe'?m.iceGrid?.rage:want==='sonar'?m.note?.rage:want==='breaker'?m.surf?.rage:want==='germinate'?m.budEnr:want==='crosswind'?m.galeEnr:want==='helix'?m.coilEnr:want==='plumage'?m.fanEnr:want==='trace'?m.traceEnr:want==='smelting'?m.kilnEnr:m.enr)?.85:1)*pace;
      const t=Math.max(0,m.t),elapsed=t-wind*rate;
      let pose=elapsed<0?t/rate:wind+Math.min(active,elapsed)+Math.max(0,elapsed-active)/rate;
      // Hold the neutral pose between beats if the crest has shattered.
@@ -207,7 +209,10 @@ export function buildMonsterActor(id,height){
      // With no spear, skip the whole lunge, including its follow-through.
      if(want==='shear' && m.broke?.head && pose>wind+.5 && pose<wind+1.53)pose=wind+.5;
      if(want==='chime' && m.broke?.head && elapsed>.86 && elapsed<active)pose=wind+.86;
-     a.time=Math.min(cd-.00001,cd*pose/(wind+active+rest));
+     // Blender keys begin on frame 1. Preserve that lead-in instead of
+     // stretching a 200 ms tongue extension across an extra frame.
+     const start=want==='nectar'?tongueStart:0;
+     a.time=Math.min(cd-.00001,start+(cd-start)*pose/(wind+active+rest));
    }
    if(id==='atlas'){
      // Map the actual impact tick to the planted feet even in enrage and elite hunts.
@@ -239,6 +244,11 @@ export function buildMonsterActor(id,height){
      if(axis.lengthSq()>.001)bone.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(),.24));
    }
    w.ground();w.breaks?.glow(!!m.enr,m.state==='dead');
+   for(const mat of anther){
+     const t=a.time*5.6/cd;
+     const pulse=want==='nectar'?Math.max(0,Math.min(1,(t-.48)/.86,(1.89-t)/.28),1-Math.abs(t-2.67)/.54):0;
+     mat.emissiveIntensity=m.state==='dead'?.05:(m.enr?.87:.37)+4.5*pulse;
+   }
    for(const mat of ink){
      const t=a.time*5.8/cd;
      const pulse=want==='inkwash'?Math.max(0,Math.min(1,(t-.53)/.86,(2.14-t)/.41)):0;

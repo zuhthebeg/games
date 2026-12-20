@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_chameleon:'꽃눈카멜레온',m_pc:'꽃눈카멜레온',qs_q59:'이끼뿔 사슴이 꽃길을 연 숲에 벌 사냥꾼이 왔다. 두 눈이 모이면 혀를 옆으로 피하고, 혀를 거둘 때 입 앞에 터지는 꽃가루를 피해 옆구리를 노려라.',
+ a_nectar:'꽃꿀 낚아채기',a_chameleon_nip:'턱 물기',a_chameleon_maul:'꽃뿔 찍기',a_chameleon_dart:'수풀 돌진',
+ part_head_chameleon:'꽃뿔',part_arms_chameleon:'어깨꽃잎',part_tail_chameleon:'나선꼬리',part_legs_chameleon:'집게발',
+ brk_head_chameleon:'꽃가루 폭발 제거',brk_arms_chameleon:'혀 공격 폭 감소',brk_tail_chameleon:'꽃가루 폭발 범위 감소',
+ n_pc_hide:'색동비늘',n_pc_fang:'꽃눈 이빨',n_pc_horn:'세갈래 꽃뿔',n_pc_blade:'어깨꽃잎',n_pc_tail:'나선꼬리',n_pc_gem:'꿀빛 눈동자',tro_budcirclet:'꽃눈 이마관'
+});
+Object.assign(D.en,{
+ mon_chameleon:'Prism Chameleon',m_pc:'Prism Chameleon',qs_q59:'A bee hunter follows the blooms in the wake of Moss Stag. Sidestep when both eyes focus. Flank it as the tongue snaps back: pollen erupts in front of its mouth.',
+ a_nectar:'Nectar snatch',a_chameleon_nip:'Jaw snap',a_chameleon_maul:'Casque slam',a_chameleon_dart:'Canopy rush',
+ part_head_chameleon:'Flower casque',part_arms_chameleon:'Shoulder petals',part_tail_chameleon:'Coiled tail',part_legs_chameleon:'Gripping feet',
+ brk_head_chameleon:'No pollen burst',brk_arms_chameleon:'Narrower tongue strike',brk_tail_chameleon:'Smaller pollen burst',
+ n_pc_hide:'Iridescent scales',n_pc_fang:'Prism tooth',n_pc_horn:'Trident bloom',n_pc_blade:'Shoulder petal',n_pc_tail:'Coiled tail',n_pc_gem:'Honey iris',tro_budcirclet:'Bud circlet'
+});
+Object.assign(D['zh-TW'],{
+ mon_chameleon:'花瞳變色龍',m_pc:'花瞳變色龍',qs_q59:'苔角鹿走過的林間百花盛開，引來了獵蜂者。雙眼聚焦時往側邊閃躲，長舌捲回時嘴前會炸開花粉，趁機攻擊側腹。',
+ a_nectar:'花蜜掠奪',a_chameleon_nip:'咬擊',a_chameleon_maul:'花角重擊',a_chameleon_dart:'林間突進',
+ part_head_chameleon:'花角',part_arms_chameleon:'肩瓣',part_tail_chameleon:'螺旋尾',part_legs_chameleon:'鉗爪',
+ brk_head_chameleon:'取消花粉爆炸',brk_arms_chameleon:'縮窄舌擊範圍',brk_tail_chameleon:'縮小花粉爆炸範圍',
+ n_pc_hide:'幻彩鱗片',n_pc_fang:'花瞳利齒',n_pc_horn:'三叉花角',n_pc_blade:'肩瓣',n_pc_tail:'螺旋尾',n_pc_gem:'蜜色眼珠',tro_budcirclet:'花瞳額冠'
+});
+Object.assign(D.ko,{
  mon_sepia:'묵필갑오징어',m_is:'묵필갑오징어',qs_q58:'해루귀의 등대 아래, 빛나는 먹으로 물길을 그려 먹잇감을 몬다. 붉은 굽이 바깥으로 비켜라. 먹물이 지나간 자리를 따라 들어가 분사구를 노려라.',
  a_inkwash:'먹물 한 획',a_sepia_nip:'부리 쪼기',a_sepia_maul:'다리 내려찍기',a_sepia_dart:'분사 돌진',
  part_head_sepia:'분사구',part_arms_sepia:'붓촉수',part_tail_sepia:'꼬리갑',part_legs_sepia:'걷는다리',

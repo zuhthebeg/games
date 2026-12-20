@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'budcirclet', mon: 'chameleon', q: 'q59', shards: 3200, mats: { pc_horn: 2, pc_blade: 2, pc_tail: 2 } },
   { id: 'inkbrush', mon: 'sepia', q: 'q58', shards: 3200, mats: { is_horn: 2, is_blade: 2, is_tail: 2 } },
   { id: 'windcomb', mon: 'quill', q: 'q57', shards: 3200, mats: { gq_horn: 2, gq_blade: 2, gq_tail: 2 } },
   { id: 'fronds', mon: 'newt', q: 'q56', shards: 3200, mats: { bn_horn: 2, bn_blade: 2, bn_tail: 2 } },
@@ -103,6 +104,20 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  budcirclet(g,[h,rx,rz,dz]) {
+    const gold=mat(0xfbd24d),leaf=mat(0x0a977d),petal=mat(0xff405a);
+    const base=[0,h+.07,dz+rz];
+    for(const s of [-1,1]){
+      const side=[s*rx,h+.018,dz];
+      rod(g,side,base,.031,.044,leaf);
+      rod(g,side,[0,h+.037,dz-rz],.031,.023,gold);
+      const mid=[.092*s,h+.167,dz+rz];
+      rod(g,base,mid,.034,.062,petal);
+      rod(g,mid,[.11*s,h+.271,dz+rz-.044],.062,.004,gold);
+    }
+    rod(g,base,[0,h+.32,dz+rz-.057],.067,.009,petal);
+    dot(g,base,.056,gold);
   },
   inkbrush(g,[h,rx,rz,dz]) {
     const ink=mat(0x16203e),shell=mat(0xffebbd),red=mat(0xe43c0f);
