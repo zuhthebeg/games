@@ -1207,6 +1207,9 @@ Object.assign(D.ko, { pod_hint: '빛나는 불씨 꼬투리를 치면 잠시 뒤
 Object.assign(D.en, { pod_hint: 'Hit a glowing blast pod and it bursts a moment later. Lure the monster onto it, or let it charge through', pod_lit: 'The pod is swelling! Step back before it bursts', pod_hit: 'The blast pod burst on it!', pod_down: 'It charged into a pod and went down!' });
 Object.assign(D['zh-TW'], { pod_hint: '打發光的爆裂莢，片刻後就會炸開。把魔物引過去，或讓牠衝過去', pod_lit: '莢果在膨脹！炸開前快退開', pod_hit: '爆裂莢炸開了！', pod_down: '衝撞時撞爆莢果而倒地！' });
 // Flash orb (flash.js, 2026-12-18, round #29).
+Object.assign(D.ko, { rank_score: '사냥 등급 · {n}점', rank_new: '최고 등급!', rank_parts: '속도 {t} · 기절 {f} · 부위 파괴 {p}' });
+Object.assign(D.en, { rank_score: 'Hunt rank · {n} pts', rank_new: 'New best!', rank_parts: 'Speed {t} · Faints {f} · Breaks {p}' });
+Object.assign(D['zh-TW'], { rank_score: '狩獵評級 · {n} 分', rank_new: '最佳評級！', rank_parts: '速度 {t} · 昏厥 {f} · 部位破壞 {p}' });
 Object.assign(D.ko, { sw_hint: '떠다니는 빛나비 떼를 지나가면 잡혀요: 주황 회복, 하늘 빨라짐, 초록 스태미나', sw_heal: '주황 빛나비! 체력이 조금 차요', sw_swift: '하늘 빛나비! 30초 동안 빨라져요', sw_vigor: '초록 빛나비! 30초 동안 스태미나가 빨리 차요' });
 Object.assign(D.en, { sw_hint: 'Run through a drifting glow-moth swarm to catch it: amber heals, cyan speeds you up, green restores stamina', sw_heal: 'Amber moths! A little health back', sw_swift: 'Cyan moths! Faster for 30 s', sw_vigor: 'Green moths! Stamina refills faster for 30 s' });
 Object.assign(D['zh-TW'], { sw_hint: '穿過飄浮的光蛾群就能抓到：橙色回復、青色加速、綠色回體力', sw_heal: '橙色光蛾！回復少量體力', sw_swift: '青色光蛾！30 秒內變快', sw_vigor: '綠色光蛾！30 秒內體力回得更快' });

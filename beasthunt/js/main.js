@@ -1,29 +1,30 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261220bh157';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261220bh157';
+import {storyRows, dailyRows} from './quest-board.js?v=20261220bh158';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261220bh158';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261220bh157';
+import { Coop } from './net/coop.js?v=20261220bh158';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261220bh157';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261220bh157';
+import { CloudSave } from './cloud-save.js?v=20261220bh158';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261220bh158';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261220bh157';
-import { tradeQuote, buyQuote } from './trade.js?v=20261220bh157';
-import { matSources } from './mat-source.js?v=20261220bh157';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261220bh157';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261220bh157';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261220bh157';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261220bh157';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261220bh157';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261220bh157';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261220bh157';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261220bh157';
-import { attachHuntDebug } from './hunt-debug.js?v=20261220bh157';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh157';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261220bh157';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261220bh158';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261220bh158';
+import { tradeQuote, buyQuote } from './trade.js?v=20261220bh158';
+import { matSources } from './mat-source.js?v=20261220bh158';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261220bh158';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261220bh158';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261220bh158';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261220bh158';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261220bh158';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261220bh158';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261220bh158';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261220bh158';
+import { attachHuntDebug } from './hunt-debug.js?v=20261220bh158';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh158';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261220bh158';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -547,7 +548,7 @@ function renderBoard({rows, rowsFor, daily, mask}) {
     return `${head}<button class="q ${q.id === sel ? 'sel' : ''} ${open ? '' : 'lock'} b-${MONSTERS[q.mon].biome}" data-q="${q.id}" ${open ? '' : 'disabled'}>
       <span class="qr"><i>${'★'.repeat(questStars(q))}</i><span class="qch">${t('ch' + q.ch)}</span></span>
       <span class="qn">${open ? '' : '🔒 '}${t('mon_' + q.mon)}</span>
-      <span class="qm">${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}</span>${open ? goalPips(q) : ''}</button>`;
+      <span class="qm">${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}${typeof rankLetter === 'function' && rankLetter(c) ? ` <b class="rk g-${rankLetter(c)}">${rankLetter(c)}</b>` : ''}</span>${open ? goalPips(q) : ''}</button>`;
   }).join('');
 }
 // Material sources (2026-12-17): a short material in any cost opens where it drops.
@@ -848,11 +849,14 @@ function onHuntEnd(res) {
     if (!r) sizeRec = '';
   }
   const day = dayKey(), todays = res.win && !duplicate && !q.elite ? bounties(day) : [];
-  let goals = null, bty = [];
+  let goals = null, bty = [], rankNew = false;
+  // Hunt rank (rank.js): shown for every win; paid and kept only for a real, first-time result.
+  const rk = typeof huntRank === 'function' ? huntRank(q, MONSTERS[q.mon], res) : null;
   if (res.win && !duplicate) {
     save.shards += q.shards; for (const [k, n] of Object.entries(res.loot)) save.mats[k] = (save.mats[k] || 0) + n;
     const c = save.clears[q.id] || (save.clears[q.id] = { n: 0, best: 1e9 }); goals = recordGoals(c, q, MONSTERS[q.mon], res); save.shards += goals.bonus;
     c.n++; if (res.time < c.best) { c.best = res.time; rec = true; }
+    if (typeof rk !== 'undefined' && rk) { rankNew = recordRank(c, rk); save.shards += rk.bonus; }
     persist();
     try { if (typeof SharedWallet !== 'undefined' && SharedWallet._initialized) {
       // Result card owns reward feedback; suppress this call's duplicate debug toast only.
@@ -878,7 +882,7 @@ function onHuntEnd(res) {
   if (res.win && !trial) { rows.push([t('reward'), q.shards + ' ' + t('currency')], [t('gold'), '+' + q.gold]); }
   for (const b of bty) rows.push(['📜 ' + t('bty_paid'), `${btyName(b)} · ${btyPay(b)}`]);
   if (petUp) rows.push([t('pet'), `${t('pet_' + petUp.kind)} +${petUp.g} XP` + (petUp.up ? ' · ' + t('pet_lvup').replace('{n}', petUp.lv) : '')]);
-  $('resRows').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+  $('resRows').innerHTML = (rk ? `<div class="rrank g-${rk.grade}"><b>${rk.grade}</b><span>${t('rank_score').replace('{n}', rk.score)}${rankNew ? ' · ' + t('rank_new') : ''}<small>${t('rank_parts').replace('{t}', rk.time).replace('{f}', rk.faint).replace('{p}', rk.parts)}</small>${rk.bonus && !trial && !duplicate ? `<em>+${rk.bonus} ${t('currency')}</em>` : ''}</span></div>` : '') + rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   { const met = goalsMet(q, MONSTERS[q.mon], res), fresh = goals?.fresh || 0, per = Math.round(q.shards * .5);
     $('resGoals').innerHTML = `<h4>${t('goals')}${goals?.bonus ? `<em>+${goals.bonus} ${t('currency')}</em>` : ''}</h4>`
       + questGoals(q, MONSTERS[q.mon]).map((g, i) => `<div class="rg ${met & g.bit ? 'on' : ''} ${fresh & g.bit ? 'new' : ''}" style="--d:${.25 + i * .22}s"><i></i><span>${goalName(q, g)}</span>${fresh & g.bit ? `<b>${t('g_new')}${g.bit > 1 ? ' +' + per : ''}</b>` : ''}</div>`).join('')
