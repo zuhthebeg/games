@@ -14,11 +14,13 @@ export const gsSwingAt = a => (a?.h0 || 0) * .62;
 // Spinning flash timing in clip seconds: the level cut starts from its own
 // gathered windup (from), the full charge swaps clips swap s after the first
 // hit and enters the spin clip already turning (spinFrom).
-export const GS_SWEEP = { from: .45, swap: .12, spinFrom: .5, fullCarry: .6 };
+export const GS_SWEEP = { from: .45, swap: .12, spinFrom: .5, fullCarry: .6, coil: .55 };
 export function gsClipName(p) {
   if(p.state==='guard') return 'guard';
   // Charged spinning flash (2026-12-21): the rig's own level cut (h2); a full
   // charge hands over to the rig's own spinning slash for the second cut.
+  // Charging coils into the level cut's own windup and holds it (2026-12-21).
+  if (p.state === 'charge') return 'h2';
   if (p.state === 'atk' && p.cur?.sweep) return p.cur.full && (p.t || 0) >= p.cur.h0 + GS_SWEEP.swap ? 'spin' : 'h2';
   if (p.state === 'atk' && (p.combo === -1 || p.cur?.finisher || p.cur?.charge > 0 && !p.cur?.shot)) return 'heavy';
   // The rising cut plays the overhead chop backwards (2026-12-14).
@@ -54,6 +56,7 @@ export function gsClipTime(p, clip) {
     if(t<=a.h1 && a.h1>a.h0) return hit0+(hit1-hit0)*gsCarry((t-a.h0)/(a.h1-a.h0));
     return hit1+(end-hit1)*gsSettle((t-a.h1)/Math.max(a.dur-a.h1,1e-8));
   }
+  if(p.state==='charge' && clip.impact) {const u=clamp((p.t||0)/GS_SWEEP.coil,0,1);return GS_SWEEP.from*(1-(1-u)*(1-u));}
   if(p.state==='charge' && clip.windup) return clip.windup[0]+(clip.windup[1]-clip.windup[0])*clamp((p.t||0)/1.5,0,1);
   if(p.state==='charge' && p.clv !== undefined) {
     const level=Math.min(2,Math.floor(p.clv));

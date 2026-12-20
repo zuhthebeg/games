@@ -37,3 +37,10 @@ test('the cut plays the rig level slash; a full charge hands over to its spinnin
   for (let t = 0; t <= h.dur; t += 1 / 60) if (crossedImpact({ weapon: 'gs', state: 'atk', combo: -1, cur: h, t }, one)) n++;
   assert.equal(n, 1);
 });
+test('charging coils into the level cut windup the release starts from', () => {
+  const meta = { duration: 1.8, impact: [.733, 1.067] }, p = { weapon: 'gs', state: 'charge', t: 0 };
+  assert.equal(gsClipName(p), 'h2'); assert.equal(gsClipTime(p, meta), 0);
+  p.t = 1.2; assert.ok(Math.abs(gsClipTime(p, meta) - GS_SWEEP.from) < 1e-9);
+  const r = { weapon: 'gs', state: 'atk', combo: -1, cur: WTYPES.gs.heavy, t: 0 };
+  assert.ok(Math.abs(gsClipTime(r, meta) - GS_SWEEP.from) < 1e-9);
+});
