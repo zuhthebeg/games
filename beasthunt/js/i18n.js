@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_quill:'풍금호저',m_gq:'풍금호저',qs_q57:'벼랑산군이 잠든 밤, 빈 꼬리가시에 골바람을 받아 연주한다. 발밑에 붉은 줄이 그어지면 한 걸음 물러나라. 첫 가시가 사라진 자리로 돌아가면 두 줄을 피할 수 있다.',
+ a_harrow:'가시 악보',a_quill_nip:'앞니 물기',a_quill_maul:'엎어찍기',a_quill_dart:'갈기 돌진',
+ part_head_quill:'쐐기앞니',part_arms_quill:'어깨깃',part_tail_quill:'꼬리피리',part_legs_quill:'갈고리발',
+ brk_head_quill:'가시 줄이 얇아짐',brk_arms_quill:'가시 줄이 짧아짐',brk_tail_quill:'두 번째 낙침 제거',
+ n_gq_hide:'먹빛 모피',n_gq_fang:'호박빛 이빨',n_gq_horn:'쐐기앞니',n_gq_blade:'어깨깃',n_gq_tail:'꼬리피리',n_gq_gem:'바람 구슬',tro_windcomb:'바람깃 빗관'
+});
+Object.assign(D.en,{
+ mon_quill:'Gale Quill',m_gq:'Gale Quill',qs_q57:'When the Gale Ram sleeps, the porcupine plays the cliff wind through its hollow tail quills. Step back from the red line at your feet. Return to the first row as it fades to slip between the next two.',
+ a_harrow:'Quill score',a_quill_nip:'Chisel bite',a_quill_maul:'Belly slam',a_quill_dart:'Crest rush',
+ part_head_quill:'Incisors',part_arms_quill:'Mantle quills',part_tail_quill:'Tail pipes',part_legs_quill:'Hooked paws',
+ brk_head_quill:'Thinner quill rows',brk_arms_quill:'Shorter quill rows',brk_tail_quill:'Cancels second volley',
+ n_gq_hide:'Inky pelt',n_gq_fang:'Amber tooth',n_gq_horn:'Chisel incisor',n_gq_blade:'Mantle quill',n_gq_tail:'Tail pipe',n_gq_gem:'Wind pearl',tro_windcomb:'Windcrest Comb'
+});
+Object.assign(D['zh-TW'],{
+ mon_quill:'風琴豪豬',m_gq:'風琴豪豬',qs_q57:'峭壁山君入睡後，牠用中空的尾刺吹奏山風。腳下出現紅線時退一步，等第一排棘刺消失就回到原位，避開接下來的兩排。',
+ a_harrow:'棘刺樂譜',a_quill_nip:'門齒咬擊',a_quill_maul:'伏身重擊',a_quill_dart:'鬃刺突進',
+ part_head_quill:'楔形門齒',part_arms_quill:'肩刺',part_tail_quill:'尾笛',part_legs_quill:'鉤爪',
+ brk_head_quill:'縮窄棘刺帶',brk_arms_quill:'縮短棘刺帶',brk_tail_quill:'取消第二波落刺',
+ n_gq_hide:'墨色毛皮',n_gq_fang:'琥珀牙',n_gq_horn:'楔形門齒',n_gq_blade:'肩刺',n_gq_tail:'尾笛',n_gq_gem:'風珠',tro_windcomb:'風羽梳冠'
+});
+Object.assign(D.ko,{
  mon_newt:'풀무도롱뇽',m_bn:'풀무도롱뇽',qs_q56:'화산 대장간의 식은 용암관에 둥지를 틀고 풀무의 열기를 마신다. 아가미가 벌어지면 가운데로, 입을 벌리면 옆으로 빠져라. 숨을 고를 때 턱을 노려라.',
  a_bellows:'풀무 숨결',a_newt_nip:'불턱 물기',a_newt_maul:'턱 내려찍기',a_newt_dart:'용암 질주',
  part_head_newt:'분화턱',part_arms_newt:'겉아가미',part_tail_newt:'불지느러미',part_legs_newt:'물갈퀴',
