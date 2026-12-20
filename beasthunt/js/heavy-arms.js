@@ -84,17 +84,22 @@ export function buildLance(steelHex = 0xc3c7cf, trimHex = 0xc6a77b) {
   // point. A shell shot swings them open on hinges and lights the bore.
   // userData.muzzle.set(open 0..1, flash 0..1) drives it (lance-motion.js).
   const leaf = M(darker(steelHex, .8), { metalness: .7, roughness: .3, side: THREE.DoubleSide }), hinges = [];
-  const bore = mesh(new THREE.CylinderGeometry(.026, .026, .05, 10), M(0xff7a2a, { emissive: 0xff5a10, emissiveIntensity: 0, roughness: .4, metalness: 0 }), 0, -2.09, 0); bore.name = 'hunter-lance-bore'; g.add(bore);
+  const bore = mesh(new THREE.CylinderGeometry(.05, .05, .05, 10), M(0xff7a2a, { emissive: 0xff5a10, emissiveIntensity: 0, roughness: .4, metalness: 0 }), 0, -2.1, 0); bore.name = 'hunter-lance-bore'; g.add(bore);
+  const flare = new THREE.Mesh(new THREE.ConeGeometry(.24, .9, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb25a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  flare.position.y = -2.62; flare.visible = false; flare.name = 'hunter-lance-flare'; g.add(flare);
   for (let i = 0; i < 4; i++) {
     const turn = new THREE.Group(); turn.position.y = -2.06; turn.rotation.y = i * Math.PI / 2 + Math.PI / 4; g.add(turn);
-    const hinge = new THREE.Group(); hinge.position.x = .05; turn.add(hinge);
-    const shell = mesh(new THREE.CylinderGeometry(.05, .014, .7, 4, 1, true, Math.PI / 4, Math.PI / 2), leaf, -.05, -.35, 0); shell.name = 'hunter-lance-leaf'; hinge.add(shell);
+    const hinge = new THREE.Group(); hinge.position.x = .085; turn.add(hinge);
+    const shell = mesh(new THREE.CylinderGeometry(.085, .03, .74, 5, 1, false, Math.PI / 4, Math.PI / 2), leaf, -.085, -.37, 0); shell.name = 'hunter-lance-leaf'; hinge.add(shell);
     hinges.push(hinge);
   }
-  g.userData.muzzle = { hinges, tip, bore, set(open = 0, flash = 0) {
+  // A collar where the barrel housing meets the shaft.
+  g.add(ring(.088, .016, -2.06, trim, 10));
+  g.userData.muzzle = { hinges, tip, bore, flare, set(open = 0, flash = 0) {
     for (const h of hinges) h.rotation.z = open * .62;
     tip.scale.setScalar(1 - .9 * open); tip.position.y = -2.86 + .7 * open;
     bore.material.emissiveIntensity = open * .9 + flash * 5; bore.scale.set(1 + flash * .8, 1, 1 + flash * .8);
+    flare.visible = flash > .02; flare.material.opacity = flash * .85; flare.scale.set(.6 + flash * .6, .5 + flash * 1.1, .6 + flash * .6);
   } };
   g.userData.weaponColor = steelHex; g.userData.reach = 3.03;
   return g;
