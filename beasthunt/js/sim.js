@@ -1,20 +1,20 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261220bh150';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261220bh150';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261220bh150';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261220bh150';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261220bh150';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261220bh150';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261220bh150';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261220bh150';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh150';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261220bh150';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261220bh150';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261220bh150';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261220bh150';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261220bh150';
-import { DIVE, diveSpeed } from './dive.js?v=20261220bh150';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261220bh150';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261220bh151';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261220bh151';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261220bh151';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261220bh151';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261220bh151';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261220bh151';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261220bh151';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261220bh151';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh151';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261220bh151';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261220bh151';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261220bh151';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261220bh151';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261220bh151';
+import { DIVE, diveSpeed } from './dive.js?v=20261220bh151';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261220bh151';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -57,6 +57,10 @@ export const R_ARENA = 42;
 // knockdown), a dodge press rolls straight out instead of lying there until 1.15 s;
 // with no stick it rolls away from the monster. It costs a normal roll's stamina.
 export const TECH = Object.freeze({ min: .3 });
+// Hunter's guts (2026-12-20): once per life, a blow that would knock you out from 40% HP or more
+// leaves you on 1 HP, knocked down, with a short freeze-frame. Venom and other chip damage do not
+// count. Comes back when you get up from a faint. player.gu appears only once it has been used.
+export const GUTS = Object.freeze({ need: .4, stop: .22 });
 const PI = Math.PI, TAU = PI * 2;
 const newPet = (id, pet) => ({ id, k: pet.kind, lv: pet.lv, x: null, z: null, yaw: 0, st: 'idle', t: 0, cd: 1, sk: 8, sk2: 30, n: 0, hc: 4, hit: 0 });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -908,7 +912,7 @@ export class Sim {
         if (p.t >= TECH.min && !this.over && p.st >= W.rollCost && this.take('roll')) { const m = this.m, away = m ? Math.atan2(p.x - m.x, p.z - m.z) : p.yaw; p.kbx = p.kbz = 0; this.startRoll(hasMv ? myaw : away, true); this.emit('tech', { playerId: p.id, x: p.x, z: p.z }); this.burst('dust', p.x, .3, p.z, 8, 3, .4, 1); break; }
         if (p.t >= 1.15 * (p.charm === 'antler' ? CHARM.getUp : 1)) { p.state = 'idle'; p.inv = .7; } break;
       case 'stun': if (p.t >= 1.25) {p.state = 'idle';delete p.guardBroken;} break;
-      case 'dead': if (!recovery && p.t >= 2.3 && !this.over && !p.out) { p.state = 'idle'; p.hp = p.maxHp; p.st = 100; p.potions = POTIONS; p.x = 0; p.z = -34; p.yaw = 0; p.inv = 2.5; this.emit('respawn', { playerId: p.id }); } break;
+      case 'dead': if (!recovery && p.t >= 2.3 && !this.over && !p.out) { p.state = 'idle'; delete p.gu; p.hp = p.maxHp; p.st = 100; p.potions = POTIONS; p.x = 0; p.z = -34; p.yaw = 0; p.inv = 2.5; this.emit('respawn', { playerId: p.id }); } break;
     }
     if (!recovery) { this.updGather(p, dt); if (!this.network) this.updPush(p, dt); }
     if (p.stDelay <= 0 && p.state !== 'roll' && p.state !== 'charge' && p.state !== 'guard') p.st = Math.min(100, p.st + 26 * dt * dewRegen(p, this.clock) * mealRegen(p));
@@ -1144,9 +1148,12 @@ export class Sim {
       this.emit('guard',{playerId:p.id,broken,damage:dmg,cost});
     }
     this.clearCombo();delete p.guardArm;delete p.bPending;delete p.rollShot;
+    const before = p.hp;
     p.hp -= dmg; if (!this.noRed) addRed(p, dmg, guarded ? RECOVER.guard : RECOVER.hit, this.clock, mealWait(p)); p.healLeft = 0; p.drank = false; p.spin = 0; this.emit('shake', { amount: guarded ? .12 : heavy ? .7 : .4 }); this.sound('hurt');
     let dx = p.x - sx, dz = p.z - sz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
     this.burst('blood', p.x, 1.2, p.z, 6, 3, .4); this.emit('flash', { playerId: p.id });
+    const guts = p.hp <= 0 && !p.gu && before >= p.maxHp * GUTS.need;
+    if (guts) { p.hp = 1; p.gu = 1; this.stop = Math.max(this.stop || 0, GUTS.stop); this.emit('guts', { playerId: p.id, x: p.x, z: p.z }); this.toast('guts', 'good'); this.burst('spark', p.x, 1.3, p.z, 16, 6, .5, 0); }
     if (p.hp <= 0 && this.petRevive(p)) return true;
     if (p.hp <= 0) {
       delete p.guardBroken; delete p.rollShot; p.hp = 0; p.state = 'dead'; p.t = 0; this.carts++; this.emit('cart', { playerId: p.id, carts: this.carts }); this.sound('faint'); this.toast('faint', 'bad');
@@ -1158,6 +1165,7 @@ export class Sim {
     } else { const knock = heavy && !stand; p.state = broken ? 'stun' : guarded ? 'guard' : knock ? 'down' : 'hit'; p.t = 0; const s = guarded ? 2 : knock ? 13 : 6; p.kbx = dx * s; p.kbz = dz * s; if (broken || !knock && !guarded) p.inv = .25;
       if(broken)p.guardBroken=true;
       else if(keepBreak){p.state='stun';p.t=breakT;} }
+    if (guts) { delete p.guardBroken; p.state = 'down'; p.t = 0; p.kbx = dx * 13; p.kbz = dz * 13; }
     return true;
   }
 

@@ -1179,6 +1179,9 @@ Object.assign(D['zh-TW'], { dive_hint: '奔跑中迴避會飛撲。撲得更遠�
 Object.assign(D.ko, { fg_go: '모우가 약초를 먹으러 간다! 먹는 동안 머리를 3번 치면 목이 막혀요', fg_choke: '모우가 목이 막혀 쓰러졌다!', fg_done: '모우가 약초를 먹고 기운을 차렸다' });
 Object.assign(D.en, { fg_go: 'The Maw runs off to eat! Hit its head 3 times while it eats to make it choke', fg_choke: 'The Maw chokes and goes down!', fg_done: 'The Maw ate its fill and recovered' });
 Object.assign(D['zh-TW'], { fg_go: '巨口魔跑去吃草藥了！在牠進食時打頭 3 下就會噎住', fg_choke: '巨口魔噎住倒下了！', fg_done: '巨口魔吃飽恢復了體力' });
+Object.assign(D.ko, { guts_tag: '버티기', guts: '버텼다! 체력 1로 살아남았어요 (한 번 쓰면 기절 뒤 다시 생겨요)' });
+Object.assign(D.en, { guts_tag: 'Guts', guts: 'You held on! Survived on 1 HP (comes back after a faint)' });
+Object.assign(D['zh-TW'], { guts_tag: '硬撐', guts: '撐住了！以 1 點體力活下來（昏厥後會重新恢復）' });
 Object.assign(D.ko, { a_stance: '반격 자세', stance_on: '워록이 반격 자세를 잡았다! 머리 말고 치면 반격해요. 머리를 세게 치거나 기다리세요', stance_counter: '워록의 반격! 불길이 퍼져요', stance_brk: '반격 자세를 깼다! 워록이 넘어졌다', stance_open: '워록이 기다리다 빈틈을 보였다' });
 Object.assign(D.en, { a_stance: 'Counter stance', stance_on: 'Warrok takes a counter stance! Hit anything but the head and it strikes back. Hit the head hard, or wait', stance_counter: 'Warrok counters! Fire spreads out', stance_brk: 'Stance broken! Warrok topples', stance_open: 'Warrok waited too long and left an opening' });
 Object.assign(D['zh-TW'], { a_stance: '反擊架勢', stance_on: '岩魔擺出反擊架勢！打頭以外的部位會被反擊。用力打頭，或等待', stance_counter: '岩魔反擊！火焰擴散', stance_brk: '破解反擊架勢！岩魔倒地', stance_open: '岩魔等太久露出破綻' });
