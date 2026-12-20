@@ -1,6 +1,6 @@
-import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261221bh167';
-import { strokeId, poseFlow, holdFlow, rememberFlow, finisherRoot } from './gs-flow.js?v=20261221bh167';
-import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261221bh167';
+import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261221bh168';
+import { strokeId, poseFlow, holdFlow, rememberFlow, finisherRoot, heavyRoot } from './gs-flow.js?v=20261221bh168';
+import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261221bh168';
 import * as THREE from 'three';
 import { createChargeWalk, applyChargeWalk, resetChargeWalk } from './gs-charge-walk.js?v=20261117mt1';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
@@ -186,6 +186,7 @@ export function syncHunterGS(p,H,dt,clock=0) {
  H.root.visible=!(p.inv>0&&p.state!=='roll'&&Math.floor(clock*20)%2===0);
  const stroke=gs.maria ? strokeId(p) : -1;
  if(stroke===2){const [turn,hop]=finisherRoot(p.cur,p.t);H.root.rotation.y+=turn;H.root.position.y+=hop;}
+ if(stroke===8)H.root.rotation.y+=heavyRoot(p.cur,p.t);
  const wanted=gsClipName(p),name=wanted==='guard'&&!gs.actions.guard?'charge':wanted,action=gs.actions[name],meta=(gs.maria?mariaMeta[name]:GS_CLIPS[name])||{...GS_CLIPS.charge,duration:action.getClip().duration};
  const restart=gs.key!==name || normalRestart(gs,p);
  if(gs.maria)beginMariaFrame(gs,p,restart);

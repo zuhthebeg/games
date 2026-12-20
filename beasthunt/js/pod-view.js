@@ -3,7 +3,7 @@
 // breathes slowly; lit, it swells and flickers faster until it bursts; after a burst only the
 // leaves stay, and the bulb grows back from a bud as its regrowth runs out.
 import * as THREE from 'three';
-import { POD, podLook, podRest } from './pod.js?v=20261221bh167';
+import { POD, podLook, podRest } from './pod.js?v=20261221bh168';
 const TAU = Math.PI * 2;
 export class PodView {
   constructor(scene, biome, spots, low = false) {

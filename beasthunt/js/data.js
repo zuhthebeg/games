@@ -68,7 +68,11 @@ export const WTYPES = {
         { dur:.70,h0:.24,h1:.36,mv:1.15,reach:3.9,arc:1.2,lunge:2.4,sw:'up' },
         { dur:1.20,h0:.40,h1:.90,mv:1.55,reach:4,arc:Math.PI*2,lunge:1.4,sw:'spin' }],
     },
-    heavy: { charge: 1.5, mv0: 1.3, mv1: 3.8, dur: .95, h0: .28, h1: .46, reach: 4.1, arc: 1.3, lunge: 3, sw: 'v' },
+    // Charged heavy (2026-12-21, user pick "회전 일섬"): the blade drags low at the
+    // hip while charging, then one wide horizontal cut with a step.
+    heavy: { charge: 1.5, mv0: 1.3, mv1: 3.8, dur: .95, h0: .28, h1: .46, reach: 4.1, arc: 2.1, lunge: 3, sw: 'h', sweep: true },
+    // Full charge: the cut's pull carries one more full turn into a second cut.
+    heavyFull: { charge: 1.5, mv0: 2.4, mv1: 2.4, dur: 1.5, h0: .28, h1: .98, multi: 2, reach: 4.3, arc: 2.3, lunge: 3.4, sw: 'h', sweep: true, full: true },
   },
   db: {
     speed: 6.8, rollCost: 17,
@@ -177,7 +181,7 @@ WTYPES.bow.rollshot={shot:true,rollshot:true,dur:.62,h0:.16,h1:.16,mv:1.05};
 WTYPES.hm.spinHit={dur:.35,h0:0,h1:.01,mv:.25,reach:3.7,arc:Math.PI*2};
 export const shellCapacity = p => Math.max(2,Math.min(4,2+Math.floor(((p?.tier||1)-1)/3)));
 // Wire identity of a hunter's current move: 'heavy', the hammer's 'bat', or 'light:N'.
-export const moveIdOf = p => p.weapon==='kt' && p.state==='atk' && p.cur?.riposte ? (p.cur.drawCounter?'drawCounter':'riposte') : p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -3 ? 'dance' : p.combo === -2 ? 'bat' : p.combo < 0 ? 'heavy' : 'light:' + p.combo;
+export const moveIdOf = p => p.weapon==='kt' && p.state==='atk' && p.cur?.riposte ? (p.cur.drawCounter?'drawCounter':'riposte') : p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -3 ? 'dance' : p.combo === -2 ? 'bat' : p.combo < 0 ? (p.cur?.full ? 'heavyFull' : 'heavy') : 'light:' + p.combo;
 // The move a wire id names for a weapon (null when it names none).
 export function moveOf(W, id) {
   if (id === 'drawCounter') return W?.drawCounter || null;
@@ -186,6 +190,7 @@ export function moveOf(W, id) {
   if (id === 'rollshot') return W?.rollshot || null;
   if (id === 'spin') return W?.spinHit || null;
   if (id === 'heavy') return W?.heavy || null;
+  if (id === 'heavyFull') return W?.heavyFull || null;
   if (id === 'bat') return W?.bat || null;
   const node = typeof id === 'string' && /^light:[0-9]+$/.test(id) ? Number(id.slice(6)) : -1;
   return node >= 0 ? W?.light[node] || W?.combo?.moves[node] || null : null;

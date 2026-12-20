@@ -47,13 +47,16 @@ test('late entry uses elapsed time, quick cut ascends, finisher stays planted, i
     if(n===3)assert.ok(end.y-at.y>1.4);
     if(n===5||n===6)assert.ok(at.y<.1&&end.y<.1);
   }
-  for(const state of ['roll','hit','stun','charge','dead']){
+  for(const state of ['roll','hit','stun','dead']){
     syncs.gs(frame(0,.24),h,1/60);
     syncs.gs(pose('gs',state,0),h,1/60);
-    assert.equal(h.gs.stroke,null);
+    assert.ok(h.gs.stroke===null,state);
   }
   assert.equal(strokeId({...frame(0,.2),weapon:'hm'}),-1);
-  assert.equal(strokeId({...frame(5,.2),combo:-1,cur:W.heavy}),-1);
+  // Charging and the charged heavy (2026-12-21 spinning flash) are authored strokes too.
+  assert.equal(strokeId(pose('gs','charge',.3)),9);
+  assert.equal(strokeId({...frame(5,.2),combo:-1,cur:W.heavy}),7);
+  assert.equal(strokeId({...frame(5,.2),combo:-1,cur:W.heavyFull}),8);
   h.dispose();remote.dispose();
 });
 test('legacy spin clears the ground and the old charge carry releases completely',async()=>{

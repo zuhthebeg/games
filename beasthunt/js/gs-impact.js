@@ -6,8 +6,10 @@ export function crossedImpact(p, view) {
   if (!isHeavy(p)) { view.heavySeen = false; return false; }
   if (!view.heavySeen || p.t < view.heavyTime) view.heavyFired = false;
   view.heavySeen = true; view.heavyTime = p.t;
-  if (view.heavyFired || p.t < p.cur.h0) return false;
-  view.heavyFired = true; return true;
+  // A full-charge heavy lands twice: once at h0, again at h1 (2026-12-21).
+  const at = p.cur.full && p.cur.multi === 2 ? [p.cur.h0, p.cur.h1] : [p.cur.h0], n = view.heavyFired === true ? at.length : +view.heavyFired || 0;
+  if (n >= at.length || p.t < at[n]) return false;
+  view.heavyFired = n + 1 >= at.length || n + 1; return true;
 }
 export class GSImpacts {
   constructor(scene, low) {

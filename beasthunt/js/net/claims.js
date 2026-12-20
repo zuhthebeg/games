@@ -1,4 +1,7 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261221bh167';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261221bh168';
+// Nodes a heavy tap opens with from neutral (no prior strike): GS B chop (6)
+// and rising cut (3), the lance shell shot (3) (2026-12-21).
+const opener=(w,node)=>w==='gs'&&(node===6||node===3)||w==='ln'&&node===3;
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -100,7 +103,7 @@ export class HitClaims {
     }
     if(actions.some(a=>tick-a.tick<Math.floor(a.move.dur*.65*60)))return false;
     const prev=this.actionChains.get(key),delta=prev?tick-prev.tick:Infinity;
-    if(node>0 && !(player.weapon==='gs'&&node===6)){
+    if(node>0 && !opener(player.weapon,node)){
       const next=prev&&(W.combo?W.combo.next[prev.node]:[(prev.node+1)%W.light.length]);
       if(!prev||!next.includes(node)||delta<Math.floor(prev.move.dur*.65*60)||
         delta>Math.ceil(prev.move.dur*60)+biteTicks(player.weapon,prev.node)+CHAIN_GRACE+CHAIN_SLACK)return false;
@@ -117,7 +120,7 @@ export class HitClaims {
       const frac=Math.max(0,Math.min(1,((tick-charge.tick)/60-W.heavy.spinAt)/W.bat.spinFull));
       charge={...charge,base:W.bat.mv0+(W.bat.mv1-W.bat.mv0)*Math.pow(frac,1.3),frac};
     }
-    if(id==='drawCounter'||id==='riposte'||id==='dance'||id==='heavy'||id==='bat')this.reset(from,tick);
+    if(id==='drawCounter'||id==='riposte'||id==='dance'||id==='heavy'||id==='heavyFull'||id==='bat')this.reset(from,tick);
     else this.actionChains.set(key,{tick,node,move});
     // Already validated launches survive a later interruption, unlike authority
     // to START the next stage. In-flight arrows are not cancelled by rolling.
@@ -254,7 +257,7 @@ export class HitClaims {
     const chain=(this.chains.get(key)||[]).filter(e=>e.tick>=sim.tick-180);
     const prev=chain.filter(e=>e.tick<actionTick).at(-1);
     // GS B's initial other-arm strike (3) is legal without a prior A strike.
-    const gated=node>0 && !(player.weapon==='gs'&&node===6);
+    const gated=node>0 && !opener(player.weapon,node);
     // Existing reliable hunterAction messages also prove chains whose previous
     // attack missed. Never trust an action's stage without validating its own
     // predecessor and weapon-wide start cadence above.
@@ -272,7 +275,7 @@ export class HitClaims {
     if(action)action.hits=(action.hits??0)+1;
     if(moveId==='spin'){spin.hits++;spin.last=c.hostTick;spin.spent+=c.raw/attack;}
 
-    if(moveId==='dance'||moveId==='heavy'||moveId==='bat'||moveId==='drawCounter')this.reset(from,exact?.tick??actionTick);
+    if(moveId==='dance'||moveId==='heavy'||moveId==='heavyFull'||moveId==='bat'||moveId==='drawCounter')this.reset(from,exact?.tick??actionTick);
     else if(!interrupts.has(player.state)&&actionTick>=(this.floors.get(from)??-Infinity)){
       chain.push({node,tick:actionTick,move});chain.sort((a,b)=>a.tick-b.tick);this.chains.set(key,chain.slice(-16));
     }

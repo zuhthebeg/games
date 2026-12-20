@@ -144,7 +144,7 @@ for(const weapon of ['gs','db','bow'])test(weapon+' solo and owner use identical
 });
 test('heavy/charge contracts and GS B damage remain unchanged',()=>{
  assert.deepEqual(Object.fromEntries(['gs','db','bow'].map(w=>[w,WTYPES[w].heavy])),{
-  gs:{charge:1.5,mv0:1.3,mv1:3.8,dur:.95,h0:.28,h1:.46,reach:4.1,arc:1.3,lunge:3,sw:'v'},
+  gs:{charge:1.5,mv0:1.3,mv1:3.8,dur:.95,h0:.28,h1:.46,reach:4.1,arc:2.1,lunge:3,sw:'h',sweep:true},
   db:{charge:0,cost:22,multi:5,mv0:.34,mv1:.34,dur:1,h0:.12,h1:.86,reach:2.9,arc:6.4,lunge:6,sw:'spin'},
   bow:{charge:1.2,mv0:.5,mv1:2,dur:.55,h0:.12,h1:.12,shot:true,sw:'bow'}
  });

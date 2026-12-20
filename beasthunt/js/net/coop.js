@@ -2,15 +2,15 @@ import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
 import {PAIR,pairOpen,FORGE,QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261221bh167';
-import {profileTrophy} from '../trophy.js?v=20261221bh167';
-import {petOf} from '../pets.js?v=20261221bh167';
+import {wornDye} from '../dye.js?v=20261221bh168';
+import {profileTrophy} from '../trophy.js?v=20261221bh168';
+import {petOf} from '../pets.js?v=20261221bh168';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261221bh167';
-import {SpectatorSession} from './spectator.js?v=20261221bh167';
-import {WorkerHost} from './worker-host.js?v=20261221bh167';
+import {GuestSession} from './guest.js?v=20261221bh168';
+import {SpectatorSession} from './spectator.js?v=20261221bh168';
+import {WorkerHost} from './worker-host.js?v=20261221bh168';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261221bh167';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261221bh168';
 
 // The dialog belongs to this lobby instance so a departure removes it too.
 function mountInvite(overlay, url, code) {
@@ -355,7 +355,7 @@ export class Coop {
       const a=this.actions.get(id)?.filter(a=>a.payload.startTick<=view).at(-1)?.payload;
       const start=a&&a.startTick<=view&&a.state===p.state?a.startTick:p.startTick;
       p.t=Math.max(0,(view-start)/60);p.walk=view/60*6;p.moving=r.last&&Math.hypot(p.x-r.last.x,p.z-r.last.z)>.0001?1:0;p.inv=0;p.clv=Math.min(3,p.t/(WTYPES[p.weapon].dance?.charge||WTYPES[p.weapon].heavy.charge||1)*3);
-      const W=WTYPES[p.weapon];p.cur=moveOf(W,a?.moveId);if(a?.moveId==='dance')p.combo=-3;else if(a?.moveId==='bat')p.combo=-2;else if(a?.moveId==='heavy'||a?.moveId==='riposte'||a?.moveId==='drawCounter')p.combo=-1;else if(/^light:[0-9]+$/.test(a?.moveId||''))p.combo=Number(a.moveId.slice(6));
+      const W=WTYPES[p.weapon];p.cur=moveOf(W,a?.moveId);if(a?.moveId==='dance')p.combo=-3;else if(a?.moveId==='bat')p.combo=-2;else if(a?.moveId==='heavy'||a?.moveId==='heavyFull'||a?.moveId==='riposte'||a?.moveId==='drawCounter')p.combo=-1;else if(/^light:[0-9]+$/.test(a?.moveId||''))p.combo=Number(a.moveId.slice(6));
       if(a?.moveId==='rollshot'&&p.state==='roll')p.rollShot={yaw:a.shotYaw,stage:3};
       if(!p.cur)p.cur=W.light[0];
       h.syncHunter(p,r.H,dt,r);r.last={x:p.x,z:p.z};rows.push({id,...p});targets.push({id,x:p.x,z:p.z,dead:p.state==='dead'});
