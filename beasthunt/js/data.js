@@ -230,6 +230,8 @@ MONSTERS.bramble.atks.thorn = 2;
 MONSTERS.frost.atks.icecoat = 2;
 // Maw's own move (2026-12-18): it runs to a gathering spot to eat (sim.js FORAGE).
 MONSTERS.boar.atks.forage = 2.5;
+// Warrok's own move (2026-12-20): a counter stance below 70% HP (sim.js STANCE).
+MONSTERS.warrok.atks.stance = 2.5;
 
 // Regional stats and persistent IDs stay unchanged; only anatomy is replaced.
 // Actor breaks mirror Warrok: head and arms break, legs build toward a topple.

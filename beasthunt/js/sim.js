@@ -1,20 +1,20 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261220bh148';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261220bh148';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261220bh148';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261220bh148';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261220bh148';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261220bh148';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261220bh148';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261220bh148';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh148';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261220bh148';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261220bh148';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261220bh148';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261220bh148';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261220bh148';
-import { DIVE, diveSpeed } from './dive.js?v=20261220bh148';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261220bh148';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261220bh149';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261220bh149';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261220bh149';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261220bh149';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261220bh149';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261220bh149';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261220bh149';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261220bh149';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh149';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261220bh149';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261220bh149';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261220bh149';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261220bh149';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261220bh149';
+import { DIVE, diveSpeed } from './dive.js?v=20261220bh149';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261220bh149';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -182,13 +182,14 @@ export const MA = {
   thorn: { w: 1.1, a: 1.05, r: 1.0, min: 6, max: 30, ang: 9, dmg: 26, heavy: 1 },
   // Mutant (2026-12-18): roars and freezes itself into an ice coat; the burst knocks back anyone close.
   icecoat: { w: 1.25, a: .5, r: .9, min: 0, max: 40, ang: 9, dmg: 18, heavy: 1 },
+  stance: { w: .55, a: 2.6, r: .7, min: 0, max: 16, ang: 9, dmg: 30, heavy: 1 },
   // Maw (2026-12-18): sniffs, runs to a gathering spot and eats there (sim.js FORAGE). No contact damage.
   forage: { w: 1.1, a: 10, r: .6, min: 0, max: 99, ang: 9, dmg: 0 },
 };
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
-  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, forage: 0, whirl: 0, brood: 0, roots: 2, bloom: 0, reap: 2, thorn: 3.5, icecoat: 0 };
-const NEW_ATK = new Set(['forage', 'brood', 'icecoat', 'thorn', 'reap', 'spoor', 'arpeggio', 'caldera', 'prism', 'furrow', 'spawnfoam', 'resin', 'eaves', 'sundial', 'press', 'drum', 'fork', 'floe', 'sonar', 'breaker', 'germinate', 'crosswind', 'helix', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+  tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, forage: 0, whirl: 0, brood: 0, roots: 2, bloom: 0, reap: 2, thorn: 3.5, icecoat: 0, stance: 0 };
+const NEW_ATK = new Set(['forage', 'stance', 'brood', 'icecoat', 'thorn', 'reap', 'spoor', 'arpeggio', 'caldera', 'prism', 'furrow', 'spawnfoam', 'resin', 'eaves', 'sundial', 'press', 'drum', 'fork', 'floe', 'sonar', 'breaker', 'germinate', 'crosswind', 'helix', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -245,6 +246,10 @@ export const REAP = { lines: 3, lines2: 5, spread: .42, spikes: 5, gap: 2.6, lea
 // Mutant's ice coat: while it lasts (dur s) the Mutant takes `cut` of the damage; the coat holds
 // `hp` of its max health (counted before the cut). Break it and the Mutant topples for `down` s;
 // otherwise it melts. It will not coat again for `cd` s from the roar. `burst`: knock-back radius.
+// Warrok's own move (2026-12-20): a counter stance below 70% HP. Hit it anywhere but the head and it
+// answers with a fire slam and a spreading ring; enough head damage breaks the guard and it topples;
+// leave it alone and it is left open. Broken arms hold it shorter and lose the ring.
+export const STANCE = { hp: .7, cd: 40, head: .025, headBroken: .0125, down: 3.4, open: 2.2, short: 1.6, slam: 5, delay: .3, ring: 16, rv: 15, ringDmg: .6 };
 export const COAT = { hp: .07, cut: .5, dur: 24, cd: 42, down: 3.6, burst: 4.2 };
 // Maw's forage (2026-12-18): once below `hp` of its health it may sniff the air and run (at `run`
 // times its pace) to the nearest gathering spot, then eat there for `eat` s, healing `heal` of its
@@ -1402,7 +1407,7 @@ export class Sim {
     const c = this.mParts().find((c) => c.n === part) || { x: m.x, z: m.z, r: 1 };
     const mult = d.parts[part] * (m.state === 'topple' ? 1.1 : 1) * (m.guard ? (m.broke.tail ? .6 : .2) : 1) * (m.coat ? COAT.cut : 1), em = elemMult(this.q.mon, e);
     const dmg = Math.max(1, Math.round(plusAtk(o.tier, o.plus) * mv * DMG_SCALE * mult * em * (.95 + this.random() * .1)));
-    m.hp -= dmg; if (m.coat) m.coat.hp -= dmg / COAT.cut; if (m.fg) this.forageHit(part, dmg); this.dmgDealt += dmg; o.contribution += dmg; m.stag += dmg;
+    m.hp -= dmg; if (m.coat) m.coat.hp -= dmg / COAT.cut; if (m.fg) this.forageHit(part, dmg); if (m.st) this.stanceHit(part, dmg); this.dmgDealt += dmg; o.contribution += dmg; m.stag += dmg;
     const y = this.hitY(part), x = (q.x + c.x) / 2, z = (q.z + c.z) / 2;
     this.emit('hit', { x, y: y + .6, z, damage: dmg, cls: 'pet' + (em > 1 ? ' el el-' + e : em < 1 ? ' el-res' : ''), playerId: o.id, pet: 1 });
     this.burst('spark', x, y, z, 4, 3.5, .3); this.sound('hit');
@@ -1478,7 +1483,7 @@ export class Sim {
     const rolling = m.state === 'atk' && m.ak === 'roll' && m.flag === 1;
     const counter = this.wt !== 'bow' && (rolling || dive && m.y <= 5.3);
     const mult = d.parts[part] * (m.state === 'topple' ? 1.1 : 1) * (m.guard ? (m.broke.tail ? .6 : .2) : 1) * (m.coat ? COAT.cut : 1), em = this.elemFactor(this.p), dmg = Math.max(1, Math.round(raw * mult * em * (.95 + this.random() * .1)));
-    m.hp -= dmg; if (m.coat) m.coat.hp -= dmg / COAT.cut; if (m.fg) this.forageHit(part, dmg); this.dmgDealt += dmg; this.p.lastDamageTick = this.tick; this.p.contribution += dmg; if (this.players.length > 1) addThreat(this.p, dmg, this.tick); m.stag += dmg; const y = hy ?? this.hitY(part), weak = mult >= 1.2;
+    m.hp -= dmg; if (m.coat) m.coat.hp -= dmg / COAT.cut; if (m.fg) this.forageHit(part, dmg); if (m.st) this.stanceHit(part, dmg); this.dmgDealt += dmg; this.p.lastDamageTick = this.tick; this.p.contribution += dmg; if (this.players.length > 1) addThreat(this.p, dmg, this.tick); m.stag += dmg; const y = hy ?? this.hitY(part), weak = mult >= 1.2;
     this.emit('hit', { x, y: y + .6, z, damage: dmg, cls: (weak ? 'weak' : mult < .9 ? 'dull' : '') + this.elemCls(this.p, em), playerId: this.p.id,comboStage:meta?.comboStage??this.p.comboStage,finisher:meta?.finisher??!!this.p.cur?.finisher });
     this.burst(weak ? 'weak' : 'spark', x, y, z, mv > 1.4 ? 12 : 6, mv > 1.4 ? 7 : 4.5, .35);
     this.sound(mv > 1.4 ? 'hitBig' : 'hit'); if (weak) this.sound('weak');
@@ -1538,6 +1543,7 @@ export class Sim {
     m.tx=m.x+t*dx; m.tz=m.z+t*dz;
   }
   setMon(state, dur, toast, hold) { const m = this.m; delete m.petAt;
+    if(m.ak==='stance') delete m.st;
     if(m.ak==='spoor') delete m.paw;
     if(m.ak==='arpeggio') delete m.strings;
     if(m.ak==='caldera') delete m.cinder;
@@ -1574,6 +1580,7 @@ export class Sim {
       if (k === 'refraction' && m.broke.head && m.broke.arms) continue;
       if (k === 'icecoat' && (m.coat || (m.coatCd ?? 0) > this.clock)) continue;
       if (k === 'forage' && !this.canForage()) continue;
+      if (k === 'stance' && (m.hp >= m.maxHp * STANCE.hp || (m.stCd ?? 0) > this.clock)) continue;
       let w = atks[k]; if (k === 'highwater' && m.zones?.some(z=>z.tide)) continue; if (k === m.last) w *= .3; if (k === 'sweep') w *= Math.abs(ad) > 1.6 ? 3 : dist > 4.5 * s ? .35 : 1; if (!A.melee && dist < 12) w *= .6;
       c.push([k, w]); tot += w;
     }
@@ -1622,6 +1629,34 @@ export class Sim {
       if (!this.network) for (const q of this.players) (q.gat ||= {})[f.i] = this.clock + GATHER.back;
       this.burst('heal', m.x, 1.4 * s, m.z, 18, 3, .8, -2); this.sound('roar'); this.toast('fg_done', 'bad'); delete m.fg; m.t = W + A.a;
     }
+  }
+  // Warrok's counter stance: hold the guard, watch for blows (stanceHit), open up if left alone.
+  stanceAct(tA, dt, first) {
+    const m = this.m, s = this.def.scale, h = (this.def.dims.h || 2) * s, A = m.atk;
+    if (first) { m.flag = 1; m.st = { head: 0 }; m.stCd = +(this.clock + STANCE.cd).toFixed(3); this.sound('roar'); this.toast('stance_on', 'bad'); this.emit('shake', { amount: .35 }); }
+    if (!m.st) return;
+    this.showTele('circle', m.x, m.z, 0, STANCE.slam * s, STANCE.slam * s, 1);
+    this.emit('chanceBurst', { chance: .45, args: ['fire', m.x, h * .7, m.z, 1, 2.2, .5, 0] });
+    if (tA + dt >= (m.broke.arms ? STANCE.short : A.a) - 1e-9) {
+      // Nobody took the bait: the guard drops and it is left open.
+      delete m.st; this.hideTele(); this.setMon('flinch', STANCE.open, 'stance_open');
+    }
+  }
+  stanceHit(part, dmg) {
+    const m = this.m, st = m.st; if (!st || m.state !== 'atk' || m.ak !== 'stance') return;
+    const s = this.def.scale, A = m.atk;
+    if (part === 'head') {
+      st.head += dmg;
+      if (st.head < m.maxHp * (m.broke.head ? STANCE.headBroken : STANCE.head)) return;
+      delete m.st; this.hideTele(); this.burst('fire', m.x, 2 * s, m.z, 26, 8, .8); this.emit('shake', { amount: .8 }); this.stop = Math.max(this.stop, .12);
+      if (m.hp > 0) this.setMon('topple', STANCE.down, 'stance_brk'); else this.toast('stance_brk', 'good');
+      return;
+    }
+    // Counter: a fire slam round its feet, then (arms intact) a ring that rolls out across the ground.
+    delete m.st; this.hideTele(); this.sound('roar'); this.toast('stance_counter', 'bad');
+    this.zone({ k: 'quake', x: m.x, z: m.z, r: STANCE.slam * s, d: STANCE.delay, dmg: A.dmg, heavy: true, fx: 'fire', c: 0xff5a1a });
+    if (!m.broke.arms) this.zone({ k: 'ring', x: m.x, z: m.z, r: STANCE.slam * s, v: STANCE.rv, rmax: STANCE.ring * s, d: STANCE.delay, dmg: A.dmg * STANCE.ringDmg, heavy: true, hit: {}, fx: 'fire', c: 0xff7a2a });
+    const er = (m.enr ? .85 : 1) * (this.q.elite ? ELITE.pace : 1); m.t = Math.max(m.t, A.w * er + A.a);
   }
   // A blow landed on the Maw while it eats: three to the head (or enough damage) and it chokes.
   forageHit(part, dmg) {
@@ -2354,6 +2389,7 @@ export class Sim {
   newAct(k, tA, dt, p, hx, hz, toP) {
     const m = this.m, d = this.def, s = d.scale, dm = d.dims, A = m.atk, ak = tA / A.a, first = !m.flag;
     if (k === 'forage') return this.forageAct(tA, dt);
+    if (k === 'stance') return this.stanceAct(tA, dt, first);
     if (k === 'spoor') {
       const f=this.miragePrint();
       if(!f?.hot)return;
