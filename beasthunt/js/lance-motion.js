@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261221bh173';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh173';
+import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261221bh174';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh174';
 // Lance hunter presentation (2026-12-13), view only. The Paladin rig's own
 // clips carry the legs and body (stance, strafe walk, roll, hits, downs);
 // the lance and tower shield poses are solved on top: couched lance at the
@@ -23,16 +23,16 @@ const CHARGE = { rh: [-.16, .3, .96], dir: [1, -.03, -.06], lh: [.5, -.1, 1.12],
 // upward thrust that rises out of a gathered crouch with the shield dropped.
 const THRUSTS = {
   thrust: {
-    cock: { rh: [-.28, .3, 1.0], dir: [1, -.04, -.03], lh: [.4, -.18, 1.15], sn: [.9, -.44, 0], crouch: .08, lean: .02, twist: -.36 },
-    reach: { rh: [.68, .2, 1.17], dir: [1, -.02, 0], lh: [.24, -.28, 1.12], sn: [.72, -.7, 0], crouch: .1, lean: .28, twist: .32 },
+    cock: { rh: [-.28, .3, 1.0], dir: [1, -.04, -.03], lh: [.4, -.18, 1.15], sn: [.9, -.44, 0], crouch: .08, lean: .02, twist: -.36, fwd: -.05, step: .08 },
+    reach: { rh: [.68, .2, 1.17], dir: [1, -.02, 0], lh: [.24, -.28, 1.12], sn: [.72, -.7, 0], crouch: .12, lean: .28, twist: .32, fwd: .17, step: .3 },
   },
   thrust2: {
-    cock: { rh: [-.08, .26, 1.04], dir: [1, -.03, -.02], lh: [.36, -.2, 1.14], sn: [.86, -.5, 0], crouch: .12, lean: .14, twist: -.18 },
-    reach: { rh: [.84, .16, 1.15], dir: [1, -.01, -.01], lh: [.18, -.32, 1.1], sn: [.64, -.76, 0], crouch: .17, lean: .4, twist: .48 },
+    cock: { rh: [-.08, .26, 1.04], dir: [1, -.03, -.02], lh: [.36, -.2, 1.14], sn: [.86, -.5, 0], crouch: .12, lean: .14, twist: -.18, fwd: .02, step: .2 },
+    reach: { rh: [.84, .16, 1.15], dir: [1, -.01, -.01], lh: [.18, -.32, 1.1], sn: [.64, -.76, 0], crouch: .19, lean: .4, twist: .48, fwd: .25, step: .4 },
   },
   thrustHi: {
-    cock: { rh: [-.22, .3, .9], dir: [1, -.03, -.2], lh: [.44, -.16, 1.08], sn: [.95, -.3, -.1], crouch: .22, lean: .2, twist: -.3 },
-    reach: { rh: [.5, .22, 1.62], dir: [.74, -.02, .68], lh: [.12, -.36, 1.02], sn: [.5, -.78, -.35], crouch: 0, lean: -.08, twist: .24 },
+    cock: { rh: [-.22, .3, .9], dir: [1, -.03, -.2], lh: [.44, -.16, 1.08], sn: [.95, -.3, -.1], crouch: .22, lean: .2, twist: -.3, fwd: -.03, step: .22 },
+    reach: { rh: [.5, .22, 1.62], dir: [.74, -.02, .68], lh: [.12, -.36, 1.02], sn: [.5, -.78, -.35], crouch: 0, lean: -.08, twist: .24, fwd: .12, step: .26 },
   },
 };
 // Shell shot (2026-12-21): brace with the lance level at the chest, then the
@@ -51,8 +51,9 @@ export function muzzleOpen(p) {
   return [open, flash];
 }
 function mix(a, b, k) {
+  // Keys one pose leaves out (the thrusts' fwd/step) count as 0, so blends never pop.
   const out = {};
-  for (const key in a) out[key] = Array.isArray(a[key]) ? a[key].map((v, i) => lerp(v, b[key][i], k)) : lerp(a[key], b[key], k);
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) out[key] = Array.isArray(a[key] ?? b[key]) ? (a[key] ?? b[key]).map((v, i) => lerp(a[key]?.[i] ?? v, b[key]?.[i] ?? v, k)) : lerp(a[key] ?? 0, b[key] ?? 0, k);
   return out;
 }
 
@@ -157,11 +158,15 @@ function applyPose(b, H, P, w, p, clock, charge) {
   b.scratch.begin(b.touched);
   const yaw = H.root.rotation.y; F.set(Math.sin(yaw), 0, Math.cos(yaw)); R.set(-Math.cos(yaw), 0, Math.sin(yaw)); O.copy(H.root.position);
   H.root.updateWorldMatrix(true, true);
-  // Brace: lower the hips, keep the feet where the clip put them.
-  const crouch = P.crouch * k * w;
-  if (crouch > .001 && B.Hips && B.LeftFoot && B.RightFoot) {
+  // Brace: lower the hips, keep the feet where the clip put them. A thrust
+  // (2026-12-21) also steps the shield-side foot forward and carries the hips
+  // after it, so the weight drives the point instead of the arm alone.
+  const crouch = P.crouch * k * w, fwd = (P.fwd || 0) * k * w, step = (P.step || 0) * k * w;
+  if ((crouch > .001 || Math.abs(fwd) > .001 || step > .001) && B.Hips && B.LeftFoot && B.RightFoot) {
     const feet = [B.LeftFoot.getWorldPosition(V()), B.RightFoot.getWorldPosition(V())];
-    const s = B.Hips.parent.getWorldScale(V()).y || 1; B.Hips.position.y -= crouch / s; B.Hips.updateWorldMatrix(false, true);
+    if (step > .001) feet[0].addScaledVector(F, step);
+    const hip = B.Hips.getWorldPosition(V()).addScaledVector(U, -crouch).addScaledVector(F, fwd);
+    B.Hips.position.copy(B.Hips.parent.worldToLocal(hip)); B.Hips.updateWorldMatrix(false, true);
     const knee = F.clone().multiplyScalar(1).addScaledVector(U, .1);
     twoBone(B.LeftUpLeg, B.LeftLeg, B.LeftFoot, feet[0], knee.clone().addScaledVector(R, -.3));
     twoBone(B.RightUpLeg, B.RightLeg, B.RightFoot, feet[1], knee.clone().addScaledVector(R, .3));
