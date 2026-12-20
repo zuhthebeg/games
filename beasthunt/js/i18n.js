@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_weevil:'단풍거위벌레',m_lw:'단풍거위벌레',qs_q55:'이끼뿔 사슴이 흔든 나무에서 떨어진 잎을 말아 새끼를 감싼다. 치켜든 앞발 쪽에 잎말이 틈이 보인다. 그 틈을 지나 숙인 머리를 노려라.',
+ a_leafroll:'잎말이 굴리기',a_weevil_nip:'주둥이 찍기',a_weevil_maul:'겹가위 내리치기',a_weevil_dart:'잎새 돌진',
+ part_head_weevil:'잎재단턱',part_arms_weevil:'겹가위',part_tail_weevil:'꼬리송곳',part_legs_weevil:'갈고리발',
+ brk_head_weevil:'잎말이 틈 확대',brk_arms_weevil:'짧은 잎말이 제거',brk_tail_weevil:'잎말이 사거리 감소',
+ n_lw_hide:'단풍 딱지날개',n_lw_fang:'청록 갈고리',n_lw_horn:'잎재단턱',n_lw_blade:'겹가위',n_lw_tail:'꼬리송곳',n_lw_gem:'가을 이슬',tro_maple:'단풍 비녀'
+});
+Object.assign(D.en,{
+ mon_weevil:'Scroll Weevil',m_lw:'Scroll Weevil',qs_q55:'It wraps its young in leaves shaken loose by the Moss Stag. Look for a gap on the side of the raised claw. Slip between the rolling leaves and strike the bowed head.',
+ a_leafroll:'Rolling scrolls',a_weevil_nip:'Snout stab',a_weevil_maul:'Shear slam',a_weevil_dart:'Canopy rush',
+ part_head_weevil:'Leaf cutter',part_arms_weevil:'Shears',part_tail_weevil:'Tail awl',part_legs_weevil:'Hooked feet',
+ brk_head_weevil:'Widens the gap',brk_arms_weevil:'Removes the short roll',brk_tail_weevil:'Shortens roll range',
+ n_lw_hide:'Maple elytron',n_lw_fang:'Teal hook',n_lw_horn:'Leaf cutter',n_lw_blade:'Shears',n_lw_tail:'Tail awl',n_lw_gem:'Autumn dew',tro_maple:'Maple Hairpin'
+});
+Object.assign(D['zh-TW'],{
+ mon_weevil:'楓葉捲葉象鼻蟲',m_lw:'楓葉捲葉象鼻蟲',qs_q55:'牠用苔角鹿搖落的葉子包裹幼蟲。捲葉之間的缺口就在抬起的前足那一側，穿過缺口後趁牠低頭反擊。',
+ a_leafroll:'滾動葉捲',a_weevil_nip:'長吻刺擊',a_weevil_maul:'雙剪重擊',a_weevil_dart:'林間突進',
+ part_head_weevil:'裁葉顎',part_arms_weevil:'雙剪',part_tail_weevil:'尾錐',part_legs_weevil:'鉤足',
+ brk_head_weevil:'擴大葉捲間隙',brk_arms_weevil:'消除短葉捲',brk_tail_weevil:'縮短葉捲射程',
+ n_lw_hide:'紅楓鞘翅',n_lw_fang:'青鉤',n_lw_horn:'裁葉顎',n_lw_blade:'雙剪',n_lw_tail:'尾錐',n_lw_gem:'秋露',tro_maple:'楓葉髮簪'
+});
+Object.assign(D.ko,{
  mon_shrimp:'뇌관새우',m_ps:'뇌관새우',qs_q54:'물돛망둑과 한 굴을 쓰는 파수꾼. 큰집게가 벌어지면 옆으로 비켜라. 물줄기 끝에서 터지는 횡파는 집게 쪽으로 파고들어 피한다. 딱총집게를 부수면 횡파가 멎는다.',
  a_pistol:'딱총 횡파',a_shrimp_nip:'엇물기',a_shrimp_maul:'집게 망치',a_shrimp_dart:'갯벌 돌진',
  part_head_shrimp:'톱이마뿔',part_arms_shrimp:'딱총집게',part_tail_shrimp:'꼬리부채',part_legs_shrimp:'걷는다리',
