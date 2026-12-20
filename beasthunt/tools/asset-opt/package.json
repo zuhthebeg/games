@@ -1,0 +1,12 @@
+{
+  "name": "beasthunt-asset-opt",
+  "private": true,
+  "type": "module",
+  "description": "Makes compressed copies of Beasthunt's large GLBs. Originals stay untouched.",
+  "dependencies": {
+    "@gltf-transform/core": "^4.2.1",
+    "@gltf-transform/extensions": "^4.2.1",
+    "@gltf-transform/functions": "^4.2.1",
+    "sharp": "^0.34.0"
+  }
+}

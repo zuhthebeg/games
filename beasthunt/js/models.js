@@ -1,21 +1,22 @@
-import {fitFox} from './fox-hunter.js?v=20261220bh154';
-import {buildMonsterActor} from './monster-actor.js?v=20261220bh154';
+import {fitFox} from './fox-hunter.js?v=20261220bh155';
+import {buildMonsterActor} from './monster-actor.js?v=20261220bh155';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { assetUrl } from './asset-opt.js?v=20261220bh155';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261220bh154';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261220bh154';
-import { buildDualBlade } from './db-blade.js?v=20261220bh154';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261220bh154';
-import { syncHunterHammer } from './hammer-motion.js?v=20261220bh154';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261220bh154';
-import { attachArmorKit } from './armor-kit.js?v=20261220bh154';
-import { attachScarf } from './dye.js?v=20261220bh154';
-import { attachTrophy } from './trophy.js?v=20261220bh154';
-import { dressBow } from './bow-look.js?v=20261220bh154';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261220bh155';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261220bh155';
+import { buildDualBlade } from './db-blade.js?v=20261220bh155';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261220bh155';
+import { syncHunterHammer } from './hammer-motion.js?v=20261220bh155';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261220bh155';
+import { attachArmorKit } from './armor-kit.js?v=20261220bh155';
+import { attachScarf } from './dye.js?v=20261220bh155';
+import { attachTrophy } from './trophy.js?v=20261220bh155';
+import { dressBow } from './bow-look.js?v=20261220bh155';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -94,7 +95,7 @@ export const hunterGSLoad = { status: 'idle', ms: 0, error: null };
 export function loadHunterGS() {
  if (!gsLoad) {
   const start=performance.now(); hunterGSLoad.status='loading';
-  gsLoad=new GLTFLoader().loadAsync(new URL('../assets/hunter-maria-gs.glb?v=20261114maria',import.meta.url).href)
+  gsLoad=new GLTFLoader().loadAsync(assetUrl(new URL('../assets/hunter-maria-gs.glb?v=20261114maria',import.meta.url).href))
    .then(asset=>{gsAsset=asset;hunterGSLoad.status='ready';hunterGSLoad.ms=performance.now()-start;return asset;})
    .catch(error=>{hunterGSLoad.status='failed';hunterGSLoad.error=String(error);return null;});
  }
@@ -115,7 +116,7 @@ export const hunterBowLoad = { status: 'idle', ms: 0, error: null };
 export function loadHunterBow() {
  if (!bowLoad) {
   const start=performance.now(); hunterBowLoad.status='loading';
-  bowLoad=new GLTFLoader().loadAsync(new URL('../assets/hunter-erika-bow.glb?v=20261115er',import.meta.url).href)
+  bowLoad=new GLTFLoader().loadAsync(assetUrl(new URL('../assets/hunter-erika-bow.glb?v=20261115er',import.meta.url).href))
    .then(asset=>{bowAsset=asset;hunterBowLoad.status='ready';hunterBowLoad.ms=performance.now()-start;return asset;})
    .catch(error=>{hunterBowLoad.status='failed';hunterBowLoad.error=String(error);return null;});
  }
@@ -136,7 +137,7 @@ export const hunterDbLoad = { status: 'idle', ms: 0, error: null };
 export function loadHunterDb() {
  if (!dbLoad) {
   const start=performance.now(); hunterDbLoad.status='loading';
-  dbLoad=new GLTFLoader().loadAsync(new URL('../assets/hunter-arissa-db.glb?v=20261115vf',import.meta.url).href)
+  dbLoad=new GLTFLoader().loadAsync(assetUrl(new URL('../assets/hunter-arissa-db.glb?v=20261115vf',import.meta.url).href))
    .then(asset=>{dbAsset=asset;hunterDbLoad.status='ready';hunterDbLoad.ms=performance.now()-start;return asset;})
    .catch(error=>{hunterDbLoad.status='failed';hunterDbLoad.error=String(error);return null;});
  }
@@ -327,7 +328,7 @@ export const warrokLoadState = { status: 'idle', ms: 0, error: null };
 export function loadWarrok() {
  if (warrokLoad) return warrokLoad;
  const start = performance.now(); warrokLoadState.status = 'loading';
- warrokLoad = new GLTFLoader().loadAsync(new URL('../assets/warrok.glb?v=20261114wk', import.meta.url).href)
+ warrokLoad = new GLTFLoader().loadAsync(assetUrl(new URL('../assets/warrok.glb?v=20261114wk', import.meta.url).href))
   .then(asset => { warrokAsset = asset; warrokLoadState.status = 'ready'; warrokLoadState.ms = performance.now() - start; return asset; })
   .catch(error => { warrokLoadState.status = 'failed'; warrokLoadState.error = String(error); return null; });
  return warrokLoad;

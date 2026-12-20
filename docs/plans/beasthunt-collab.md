@@ -25,3 +25,8 @@ Claude writes each draft's part names, clips, size and floor point under "Hand-o
 - Quest numbers (`qNN`), `GLB_V`, `VERSION` and the `?v=bhNN` cache stamp are chosen against `main` **right before pushing**, never earlier: `git fetch && git rebase origin/main`, then take the next free number.
 - Always rebase on `origin/main` just before pushing; never force-push `main`.
 - Run tests as `node --test test/*.test.mjs` from `beasthunt/`. Plain `node --test` also runs `monster-floor-calibrate.mjs`, which rewrites `js/monster-supports.js` and audio logs for every monster. Check `git status` before committing and leave out files you did not mean to change.
+
+## Compressed GLB copies (2026-12-20)
+- The large textured GLBs (Maria, Erika, Arissa, Warrok, Maw, Mutant, Pumpkinhulk) have compressed copies in `beasthunt/assets/opt/` (WebP textures, same resolution) and `beasthunt/assets/opt/m/` (WebP capped at 1024 px, used on touch devices and `?lowfx=1`). The game loads the copy; the original stays in `assets/` and is what tests and floor calibration read.
+- If you replace one of those originals, run `npm i --no-save && node optimize.mjs` in `beasthunt/tools/asset-opt/` (or delete its line in `js/asset-opt.js` to load the original). `test/asset-opt.test.mjs` fails until you do.
+- Small code-made GLBs have no copy and load as before. `?assets=orig` forces originals for comparison.
