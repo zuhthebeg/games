@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_fennec:'신루여우',m_mf:'신루여우',qs_q52:'종울토가 떠난 모래길에서 커다란 귀로 발소리를 듣고 신기루를 찍는다. 발가락 네 곳이 터지면 그 자리로 옮겨 발바닥을 피해라. 꼬리를 끊으면 두 번째 발구름이 멎는다.',
+ a_spoor:'신기루 발자국',a_fennec_nip:'모래니 물기',a_fennec_dig:'모래 파헤치기',a_fennec_dash:'사구 질주',
+ part_head_fennec:'메아리귀',part_arms_fennec:'유리 며느리발톱',part_tail_fennec:'노을꼬리',part_legs_fennec:'뒷발',
+ brk_head_fennec:'발자국 크기 감소',brk_arms_fennec:'양끝 발가락 제거',brk_tail_fennec:'발바닥 폭발 차단',
+ n_mf_hide:'신루여우 털가죽',n_mf_fang:'모래니',n_mf_horn:'메아리귀',n_mf_blade:'유리 며느리발톱',n_mf_tail:'노을꼬리',n_mf_gem:'신기루 구슬',tro_sunears:'노을 여우귀'
+});
+Object.assign(D.en,{
+ mon_fennec:'Mirage Fox',m_mf:'Mirage Fox',qs_q52:'It listens for footfalls on the old Bell Hare trail and stamps a mirage in the sand. Move onto a spent toe before the pad erupts. Sever its tail to cancel the second stomp.',
+ a_spoor:'Mirage Print',a_fennec_nip:'Sandbite',a_fennec_dig:'Sand rake',a_fennec_dash:'Dune sprint',
+ part_head_fennec:'Echo ears',part_arms_fennec:'Glass dewclaws',part_tail_fennec:'Sunset brush',part_legs_fennec:'Hind paws',
+ brk_head_fennec:'Smaller prints',brk_arms_fennec:'Removes outer toes',brk_tail_fennec:'Stops pad eruption',
+ n_mf_hide:'Mirage Fox pelt',n_mf_fang:'Sand fang',n_mf_horn:'Echo ear',n_mf_blade:'Glass dewclaw',n_mf_tail:'Sunset brush',n_mf_gem:'Mirage pearl',tro_sunears:'Sunset Ears'
+});
+Object.assign(D['zh-TW'],{
+ mon_fennec:'蜃影狐',m_mf:'蜃影狐',qs_q52:'牠在鳴鐘兔走過的沙道上豎耳聽聲，踩出巨大的幻影。四枚趾印炸開後，移到剛炸過的位置避開掌印。斬斷尾巴可阻止第二次踩踏。',
+ a_spoor:'蜃影足跡',a_fennec_nip:'沙牙咬擊',a_fennec_dig:'掘沙爪',a_fennec_dash:'沙丘疾馳',
+ part_head_fennec:'回音耳',part_arms_fennec:'琉璃懸爪',part_tail_fennec:'霞尾',part_legs_fennec:'後足',
+ brk_head_fennec:'縮小足印',brk_arms_fennec:'消除兩側趾印',brk_tail_fennec:'阻止掌印爆炸',
+ n_mf_hide:'蜃影狐毛皮',n_mf_fang:'沙牙',n_mf_horn:'回音耳',n_mf_blade:'琉璃懸爪',n_mf_tail:'霞尾',n_mf_gem:'蜃景珠',tro_sunears:'晚霞狐耳'
+});
+Object.assign(D.ko,{
  mon_loom:'파현해마',m_hs:'파현해마',qs_q51:'해루귀가 지나는 물길에 꼬리를 걸고 조류를 뜯어 울린다. 세 줄 사이에서 첫 울림을 피한 뒤 방금 울린 자리로 옮겨라. 현지느러미를 부수면 두 번째 울림이 멎는다.',
  a_arpeggio:'엇갈린 울림',a_loom_nip:'송곳니 찌르기',a_loom_dip:'볏 내리찍기',a_loom_glide:'급류 돌진',
  part_head_loom:'조율니',part_arms_loom:'현지느러미',part_tail_loom:'공명 꼬리',part_legs_loom:'배지느러미',
