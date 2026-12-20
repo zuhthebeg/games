@@ -100,10 +100,11 @@ for(const mode of ['kt','db','riposte','release','midDraw','firstFrame'])test(mo
  }else{
   f.tick(B);for(let i=0;i<(w==='db'?58:78);i++)f.tick({heavyHeld:true});f.tick();
  }
- for(let i=0;i<130;i++)f.tick();
+ for(let i=0;i<(w==='db'?230:130);i++)f.tick();
  const hits=f.results.filter(x=>x.p.type==='hit');
  const details=JSON.stringify([f.results.filter(x=>x.p.type==='hunterAction'||x.p.type==='hit').map(x=>[x.p.payload.moveId,x.p.payload.hostTick,x.ok]),f.h.claims?.reasons]);
- assert.equal(hits.length,w==='kt'?1:8,details);assert.ok(hits.every(x=>x.ok),details);assert.ok(f.h.sim.m.hp<hp);
+ // db: the flurry runs on into later rounds (2026-12-21); the host accepts each round's 8 contacts.
+ if(w==='db')assert.ok(hits.length>8 && hits.length<=24,details);else assert.equal(hits.length,1,details);assert.ok(hits.every(x=>x.ok),details);assert.ok(f.h.sim.m.hp<hp);
 });
 test('hammer first contact is frame 38 or later from release; no premature damage',()=>{
  const s=solo('hm');let hitAt=0;

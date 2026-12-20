@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261221bh163';
+import { WTYPES } from './data.js?v=20261221bh164';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261221bh163';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261221bh164';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -178,8 +178,10 @@ export class DbDance {
       }
       if(p.state==='atk' && p.cur?.dance){
         const f=THREE.MathUtils.clamp((p.t-p.cur.h0)/(p.cur.h1-p.cur.h0),0,1);
-        const angle=f*7*Math.PI, s=S==='R'?-1:1;
-        const weight=Math.min(1,p.t/.12,Math.max(0,(p.cur.dur-p.t)/.27));
+        // Four whole beats per round so a running flurry (user 2026-12-21) loops seamlessly:
+        // later rounds start at full weight, and a round that will go on does not fade out.
+        const angle=f*8*Math.PI, s=S==='R'?-1:1, goes=!p.dlStop&&(p.st>1e-6||p.spT!==undefined);
+        const weight=Math.min(1,(p.dl|0)>1?1:p.t/.12,goes?1:Math.max(0,(p.cur.dur-p.t)/.27));
         const travel=Math.sin(angle);
         out.p.lerp(new THREE.Vector3(s*.19+.26*travel,s*.13*Math.cos(angle)-.1,.4-.08*travel*travel),weight);
         out.d.lerp(new THREE.Vector3(travel,.54*s*Math.cos(angle),.91).normalize(),weight).normalize();

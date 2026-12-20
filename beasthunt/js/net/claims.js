@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261221bh163';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261221bh164';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
 const lane=(from,weapon)=>JSON.stringify([from,weapon]);
@@ -85,8 +85,10 @@ export class HitClaims {
     const move=moveOf(W,id);
     if(!move)return false;
     if(id==='dance'){
-      const start=this.dualCharge?.get(from);
-      if(start==null || event.startTick-start<Math.floor(move.charge*60)-2)return false;
+      // A running flurry (2026-12-21) starts its next round as the last one ends, with no new charge.
+      const start=this.dualCharge?.get(from),last=(this.actions.get(lane(from,player.weapon))||[]).at(-1),gap=last?event.startTick-last.tick:-1;
+      const loop=last?.id==='dance' && gap>=Math.floor(move.dur*60)-2 && gap<=Math.ceil(move.dur*60)+CHAIN_SLACK+(move.multi||1)*2;
+      if(!loop && (start==null || event.startTick-start<Math.floor(move.charge*60)-2))return false;
       this.dualCharge.delete(from);
     }
     const key=lane(from,player.weapon),tick=event.startTick;

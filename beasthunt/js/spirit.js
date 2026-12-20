@@ -20,6 +20,9 @@ export const spiritOn = (p, clock) => !!p && p.spT > clock;
 export const spiritFull = (p) => !!p && p.sp >= SPIRIT.max;
 // Stamina cost multiplier: nothing is spent while the stand runs.
 export const spiritStamina = (p, clock) => (spiritOn(p, clock) ? 0 : 1);
+// Dual-blade flurry (user 2026-12-21): it keeps cutting while stamina lasts, and the
+// stand (which spends none) keeps it going; B during it ends it after this round.
+export const flurryGoes = (p, clock) => !!p && !p.dlStop && (spiritOn(p, clock) || p.st > 1e-6);
 // Adds to the bar; returns true when this gain filled it. No gain while the stand runs.
 export function addSpirit(p, n, clock) {
   if (!p || !(n > 0) || spiritOn(p, clock) || p.state === 'dead') return false;

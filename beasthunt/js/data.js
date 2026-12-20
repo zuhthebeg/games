@@ -135,7 +135,8 @@ WTYPES.kt = {
 };
 // The release counter inherits the neutral crossing clock, not its flat damage.
 WTYPES.kt.drawCounter={...WTYPES.kt.riposte,mv:undefined,drawCounter:true,mv0:3.45,mv1:6.6,charge:WTYPES.kt.heavy.charge};
-WTYPES.db.dance={charge:.8,cost:32,multi:8,mv:.34,dur:1.42,h0:.14,h1:1.12,reach:3.05,arc:2.1,lunge:1.25,sw:'h',dance:true};
+// Flurry (user 2026-12-21): after the first round it keeps going while stamina lasts, draining `drain`/s.
+WTYPES.db.dance={charge:.8,cost:32,drain:22,multi:8,mv:.34,dur:1.42,h0:.14,h1:1.12,reach:3.05,arc:2.1,lunge:1.25,sw:'h',dance:true};
 // Three normal inputs, three distinct finish routes. Total MV of multi-hit moves is per-hit MV*n.
 WTYPES.db.light = [WTYPES.db.light[0],WTYPES.db.light[1],{...WTYPES.db.light[3],mv:.32,multi:3,h0:.14,h1:.36,dur:.60}];
 for (const [weapon,W] of Object.entries(WTYPES)) {

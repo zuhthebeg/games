@@ -1,22 +1,22 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh163';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh163';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh163';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh163';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh163';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh163';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh163';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh163';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261221bh163';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh163';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh163';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh163';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh163';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh163';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh163';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh163';
-import { DIVE, diveSpeed } from './dive.js?v=20261221bh163';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh163';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh164';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh164';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh164';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh164';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh164';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh164';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh164';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh164';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh164';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh164';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh164';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh164';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh164';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh164';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh164';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh164';
+import { DIVE, diveSpeed } from './dive.js?v=20261221bh164';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh164';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -802,7 +802,7 @@ export class Sim {
     this.clearCombo();if(comboIdx>=0)p.comboWeapon=this.wt;
     delete p.guardArm; delete p.guardRelease; delete p.bPending; delete p.rollShot;
     if (this.network) p.attackTick = Math.round(this.network.viewTick ?? this.tick);
-    delete p.counter; delete p.fin; delete p.bite; p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
+    delete p.counter; delete p.fin; delete p.bite; delete p.dl; delete p.dlStop; p.state = 'atk'; p.t = 0; p.cur = move; p.hits = 0; p.combo = comboIdx; p.spin = 0;
     p.comboStage = this.wt==='gs'&&comboIdx===6?1:this.wt==='db'&&comboIdx===6?4:comboIdx<0?0:comboIdx===5?4:comboIdx>=3?comboIdx-1:comboIdx+1;
     this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:move.branch||'normal',finisher:!!move.finisher});
     p.mv = move.mv !== undefined ? move.mv : move.mv0 + (move.mv1 - move.mv0) * Math.pow(frac, 1.3); p.frac = frac; if(this.wt==='hm'&&comboIdx===-2)p.mv=Math.max(0,p.mv-(p.spinRawSpent||0));
@@ -942,13 +942,20 @@ export class Sim {
           else if (n > 1) { this.meleeHit(a); p.hits++; }
           else if (this.meleeHit(a) || p.t > a.h1) p.hits++; else break;
         }
+        if (a.dance) {
+          // Flurry: after the first round (paid on release) stamina drains while it runs.
+          if ((p.dl | 0) > 1) { p.st = Math.max(0, p.st - W.dance.drain * dt * charmStamina(p) * spiritStamina(p, this.clock)); p.stDelay = .8; }
+          if (this.take('heavy')) p.dlStop = 1;
+          if ((p.dl | 0) > 1 && this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
+          if (p.t >= a.dur && this.m.state !== 'dead' && !this.over && flurryGoes(p, this.clock)) { const n = (p.dl | 0) + 1; this.startAtk(W.dance, 1, -3, p.yaw, false); p.dl = n; break; }
+        }
         if (this.canLink()) {
           if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
           if (p.combo>=0 && p.comboNext) { const button=p.comboNext===true?0:p.comboNext.button; if(button===1)this.startHeavy(myaw,hasMv);else this.startCombo(0,myaw,hasMv);break; }
           if (a.shot && this.take('attack')) { this.startCombo(0, myaw, hasMv); break; }
           if (this.take('heavy')) { this.startHeavy(myaw, hasMv); break; }
         }
-        if (p.t >= a.dur) { p.state = 'idle'; p.spin = 0; delete p.counter; delete p.fin; if(p.combo>=0 && p.comboWeapon===this.wt && !this.over)p.comboGrace=.15; }
+        if (p.t >= a.dur) { p.state = 'idle'; p.spin = 0; delete p.counter; delete p.fin; delete p.dl; delete p.dlStop; if(p.combo>=0 && p.comboWeapon===this.wt && !this.over)p.comboGrace=.15; }
         break;
       }
       case 'roll': {
@@ -1091,6 +1098,7 @@ export class Sim {
     if(p.st<move.cost){p.state='idle';p.t=0;return;}
     p.st-=move.cost*charmStamina(p) * spiritStamina(p, this.clock);p.stDelay=.8;
     this.startAtk(move,full?1:0,full?-3:-1,myaw,hasMv);
+    if(full)p.dl=1;
   }
   startHeavy(myaw, hasMv) {
     if(this.wt==='kt'){
