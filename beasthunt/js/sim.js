@@ -1,20 +1,21 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261220bh152';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261220bh152';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261220bh152';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261220bh152';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261220bh152';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261220bh152';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261220bh152';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261220bh152';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh152';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261220bh152';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261220bh152';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261220bh152';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261220bh152';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261220bh152';
-import { DIVE, diveSpeed } from './dive.js?v=20261220bh152';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT } from './data.js?v=20261220bh152';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261220bh153';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261220bh153';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261220bh153';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261220bh153';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261220bh153';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261220bh153';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261220bh153';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261220bh153';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh153';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261220bh153';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261220bh153';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261220bh153';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261220bh153';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261220bh153';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261220bh153';
+import { DIVE, diveSpeed } from './dive.js?v=20261220bh153';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261220bh153';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -327,6 +328,8 @@ export class Sim {
     if (trapOfSave(save)) player.trap = 1;
     // Flash orbs (2026-12-18): up to two, stored only when bought.
     if (flashOfSave(save)) player.flash = flashOfSave(save);
+    // Weakness oil (2026-12-20): up to two flasks, stored only when bought.
+    if (oilOfSave(save)) player.oil = oilOfSave(save);
     if(player.weapon==='ln'){player.shellAmmo=shellCapacity(player);player.shellReloadAt=0;}
     this.players = [player]; this.activeId = player.id;
     // Hunting companion (2026-12-15), only when the save brings one, so pet-less hunts keep
@@ -416,6 +419,8 @@ export class Sim {
       if (p.input.spirit) this.releaseSpirit();
       if (p.input.trap) this.placeTrap();
       if (p.input.flash) this.throwFlash();
+      if (p.input.oil) this.coatOil();
+      if (p.oilT !== undefined) { if (p.oilT <= this.clock) { delete p.oilT; delete p.oilE; this.toast('oil_off', ''); } else if (this.tick % 20 === 0) this.burst(p.oilE, p.x, 1.1, p.z, 2, 1.4, .4, 1); }
       if (p.spT !== undefined) { if (!spiritOn(p, this.clock)) delete p.spT; else if (this.tick % SPIRIT.pulse === 0) this.burst('counter', p.x, 1, p.z, 3, 1.6, .45, 2); }
     }
     let dt = FIXED_DT;
@@ -728,6 +733,15 @@ export class Sim {
     delete this.tr; m.stag = 0; this.setMon('flinch', TRAP.hold, 'trap_hit', 'trap');
     this.emit('trapHit', { x: tr.x, z: tr.z }); this.burst('spark', tr.x, .6, tr.z, 22, 6, .6, 2);
   }
+  // Weakness oil (oil.js): coat the weapon with the beast's weakest element; solo only.
+  coatOil() {
+    const p = this.p; if (this.network || !(p?.oil > 0) || this.over || p.state === 'dead') return false;
+    const e = oilElem(ELEM_WEAK[this.q.mon]); if (!e) { this.toast('oil_none', 'bad'); return false; }
+    if (--p.oil <= 0) delete p.oil; p.oilE = e; p.oilT = +(this.clock + OIL.dur).toFixed(3);
+    this.toast('oil_on_' + e, 'good'); this.sound('potion'); this.burst(e, p.x, 1.1, p.z, 14, 3, .6, 1); this.emit('oilOn', { playerId: p.id, elem: e });
+    return true;
+  }
+  oilBoost(p) { return p?.oilT > this.clock ? elemMult(this.q.mon, p.oilE) : 0; }
   // Flash orb (flash.js): thrown ahead (no farther than the beast) while free to act; solo only.
   throwFlash() {
     const p = this.p, m = this.m; if (this.network || !(p?.flash > 0) || this.fb || this.over || p.state !== 'idle') return false;
@@ -1251,9 +1265,9 @@ export class Sim {
   }
 
   // Weapon element against this monster (weapon tree, 2026-12-13). Iron is 'none' (1).
-  elemFactor(p) { return elemMult(this.q.mon, p?.elem, p?.tier); }
+  elemFactor(p) { return Math.max(elemMult(this.q.mon, p?.elem, p?.tier), this.oilBoost(p)); }
   // Damage-number class for an element hit: el-<elem> when it bites, el-res when resisted.
-  elemCls(p, em) { const e = p?.elem; return !e || e === 'none' || e === 'raw' ? '' : em > 1 ? ' el el-' + e : em < 1 ? ' el-res' : ''; }
+  elemCls(p, em) { const e = this.oilBoost(p) > elemMult(this.q.mon, p?.elem, p?.tier) ? p.oilE : p?.elem; return !e || e === 'none' || e === 'raw' ? '' : em > 1 ? ' el el-' + e : em < 1 ? ' el-res' : ''; }
 
   // ---------- element status (2026-12-14) ----------
   // Part-break boost while crystal resonance is on the monster.
