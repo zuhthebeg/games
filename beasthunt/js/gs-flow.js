@@ -24,13 +24,14 @@ const paths = [
     [.56,98,5,-45,.48,1.25,.15],[1,40,4,-83,.33,1.09,.31],
     [1.5,-9,2,-92,-.07,1.01,.48],[2,-73,6,-102,-.34,1.11,.26],
     [3,-110,17,-111,-.39,1.22,.08],[3.5,-78,30,-61,-.28,1.05,.29],guard],
-  [ // AAA finisher (2026-12-21): the blade the second cut left low on the left
-    // drops past the knee, then heaves up across the body to high right.
-    // Mirror of the quick rising cut, lower coil and a longer follow-through.
-    [0,-110,17,-111,-.39,1.22,.08],[.30,-84,-14,-128,-.46,.86,.10],
-    [.55,-64,-22,-150,-.44,.76,.16],[1,-16,3,-160,-.19,1.06,.55],
-    [1.2,-6,20,-162,-.11,1.19,.53],[1.67,17,58,-160,.09,1.53,.40],[2,32,82,-132,.17,1.64,.28],
-    [3,62,114,-86,.28,1.56,.16],[3.54,48,76,-36,.21,1.30,.33],guard],
+  [ // AAA finisher (2026-12-21, second pass): carry the sideways cut's pull
+    // into a full turn, raise the blade overhead through a small hop and come
+    // down with the landing. The hunter's spin and hop live in finisherRoot().
+    [0,-110,17,-111,-.39,1.22,.08],[.25,-62,78,-42,-.28,1.55,.12],
+    [.5,-36,124,4,-.21,1.75,.09],[.68,-31,126,7,-.18,1.78,.13],
+    [.84,-19,70,15,-.09,1.41,.46],[1,7,-18,26,.13,.89,.51],
+    [1.37,11,-19,28,.17,.80,.41],[2,12,-19,28,.19,.81,.34],
+    [3,16,-16,25,.22,.88,.32],[3.54,7,12,6,.06,1.05,.40],guard],
   [ // quick rising cut: independent low coil, lift, overrun and settle
     [0,33,-17,54,.40,.91,.16],[.35,65,-19,122,.46,.81,.12],
     [.53,60,-19,151,.43,.80,.17],[1,14,5,160,.17,1.10,.53],
@@ -61,7 +62,7 @@ const paths = [
 const poses = [
   [[.40,'v',.42],[1.04,'v',.63],[1.75,'v',.79],[3,'v',.87]],
   [[.43,'h',.64],[.97,'h',.79],[1.88,'h',1.06],[3,'h',1.16]],
-  [[.30,'h2',.54],[1,'h2',.75],[1.85,'h2',1.05],[3,'v',.46]],
+  [[.30,'v',.39],[.55,'heavy',1.02],[.70,'heavy',1.09],[1.07,'v',.75],[2,'v',.80],[3,'v',.89]],
   [[.42,'h',.79],[1.05,'h',.89],[1.85,'h2',.52],[3,'v',.46]],
   [[.31,'h2',.54],[1,'h2',.75],[2,'h2',1.05],[3,'h2',1.16]],
   [[.20,'h',.59],[.39,'heavy',1.02],[.51,'heavy',1.10],[1.08,'v',.75],[2,'v',.79],[3,'v',.86]],
@@ -99,6 +100,17 @@ function value(path,i,t,k) {
   const a=path[i],b=path[i+1],dt=b[0]-a[0],u=(t-a[0])/dt;
   return a[k]+(b[k]-a[k])*smooth(u)+dt*u*(1-u)*((1-u)*velocity(path,i,k)-u*velocity(path,i+1,k));
 }
+// AAA finisher body travel (2026-12-21): one full turn the same way as the
+// sideways cut (done before contact so the slam faces the target) and a small
+// hop that lands on the hit. Returns [extra yaw radians, root lift metres].
+export const FINISHER_TURN = { turnEnd: .8, hop: .32, hopFrom: .28 };
+export function finisherRoot(a,t) {
+  if(!(a?.h0>0))return [0,0];
+  const F=FINISHER_TURN,u=T.MathUtils.clamp(t/a.h0,0,1);
+  const turn=-2*Math.PI*smooth(T.MathUtils.clamp(u/F.turnEnd,0,1));
+  const k=T.MathUtils.clamp((u-F.hopFrom)/(1-F.hopFrom),0,1);
+  return [turn, u>=1 ? 0 : F.hop*Math.sin(Math.PI*k)];
+}
 export function strokeId(p) {
   if (p.weapon!=='gs'||p.state!=='atk'||!(p.cur?.h0>0)||p.cur.charge>0)return -1;
   const n=p.combo;
@@ -133,7 +145,7 @@ export function poseFlow(gs,p,n,restart) {
   const enter=smooth(Math.min(1,t/(a.h0*.26)));
   if(f.fromPalm)palm.lerp(f.fromPalm,1-enter);
   if(f.fromQ)local.slerp(f.fromQ,1-enter);
-  return {local,palm,n,t,a,plant:(n===5||n===6) && t>=a.h0 && t<=a.h1};
+  return {local,palm,n,t,a,plant:(n===5||n===6||n===2) && t>=a.h0 && t<=a.h1};
 }
 
 // Pose in metres in the hunter frame. Anchor the feet independently of the
@@ -141,7 +153,7 @@ export function poseFlow(gs,p,n,restart) {
 function plantWeight(gs,root,flow,solve) {
   const {n,t,a,palm}=flow,B=gs.bones,hips=B.Hips,spine=B.Spine;
   const clamp=x=>smooth(T.MathUtils.clamp(x,0,1));
-  const big=n===5||n===6,up=n===3||n===2,wide=n===1||n===4;
+  const big=n===5||n===6||n===2,up=n===3,wide=n===1||n===4;
   const u=t/a.h0,enter=clamp(u/.46),recover=clamp((t-a.h1)/(a.dur-a.h1));
   const w=enter*(1-recover);
   if(w<1e-7)return;
