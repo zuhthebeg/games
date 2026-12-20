@@ -4,7 +4,7 @@
 // flutter back while running and drift in the wind when still (view only: no sim data;
 // co-op partners see each other's colour through the lobby profile).
 import * as THREE from 'three';
-import { earned, goalsMask } from './challenges.js?v=20261220bh149';
+import { earned, goalsMask } from './challenges.js?v=20261220bh150';
 
 export const DYES = [
   { id: 'crimson', col: 0xb3262b, need: 0 },

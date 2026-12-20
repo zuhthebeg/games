@@ -147,7 +147,7 @@ for (const [weapon,W] of Object.entries(WTYPES)) {
   { ...last,dur:gs?1.28:db?1.12:1.15,h0:gs?.5:db?.20:.45,h1:db?.86:gs?.68:.62,mv:gs?2.65:db?.32:ln?1.35:2.45,multi:db?6:1,sw:ln?'thrustHi':db?'spin':'v',finisher:true,branch:'finish'}];
  W.combo={next:[[1,3],[2,4],[0,5],[0,3],[0,3],[0,3]],moves};
  if(gs){
-   // A tap from neutral isn't a shortcut to the rising combo ender.
+   // A short B from neutral is the rising cut (user request 2026-12-14); B again chains into the chop (moves[6]).
    Object.assign(moves[3],{h0:.36,h1:.53,dur:.99});
    Object.assign(moves[4],{h0:.44,h1:.68,dur:1.18});
    Object.assign(moves[5],{h0:.60,h1:.81,dur:1.46});

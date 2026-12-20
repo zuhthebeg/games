@@ -1,6 +1,6 @@
-import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261220bh149';
-import { strokeId, poseFlow, holdFlow, rememberFlow } from './gs-flow.js?v=20261220bh149';
-import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261220bh149';
+import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261220bh150';
+import { strokeId, poseFlow, holdFlow, rememberFlow } from './gs-flow.js?v=20261220bh150';
+import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261220bh150';
 import * as THREE from 'three';
 import { createChargeWalk, applyChargeWalk, resetChargeWalk } from './gs-charge-walk.js?v=20261117mt1';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
@@ -140,7 +140,7 @@ function leanSpine(gs,p,angle){
 // over the head (tip hanging behind), brought down over the top in the body's
 // vertical plane onto the floor ahead, held in the ground, then lifted back up.
 // The single edge always faces the way the downswing travels. View only.
-export const GS_SLAM_PATH={hold:95,back:210,top:.2,rest:85,from:.08,fade:.15};
+export const GS_SLAM_PATH={hold:95,back:185,top:.2,rest:85,from:.08,fade:.15};
 const SLAM_RAD=Math.PI/180;
 function bladeAxes(gs){
  const b=gs.sword.getObjectByName('hunter-blade');if(!b)return null;
