@@ -876,7 +876,7 @@ export class Sim {
       case 'idle': {
         const sprint = inp.sprint && hasMv && p.st > 1; if (sprint) { p.st -= 11 * dt * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .5; p.spr = (p.spr || 0) + dt; } else if (p.spr !== undefined) delete p.spr;
         walk(W.speed * (sprint ? 1.45 : 1) * swarmSpeed(p, this.clock));
-        if (this.take('roll') && p.st >= W.rollCost) { if (p.spr >= DIVE.need - 1e-9 && hasMv && p.st >= W.rollCost * DIVE.cost) this.startDive(myaw); else this.startRoll(myaw); break; }
+        if (this.take('roll')) { if (p.st >= W.rollCost) { if (p.spr >= DIVE.need - 1e-9 && hasMv && p.st >= W.rollCost * DIVE.cost) this.startDive(myaw); else this.startRoll(myaw); break; } this.emit('tired', { playerId: p.id }); }
         if (this.take('potion') && p.potions > 0 && p.hp < p.maxHp) { this.clearCombo();delete p.bPending; p.potions--; p.state = 'drink'; p.t = 0; this.sound('potion'); break; }
         if (this.take('attack')) { this.startCombo(0, myaw, hasMv); if((this.wt==='gs'||this.wt==='ln') && inp.attackHeld) p.guardArm=true; break; }
         if (this.take('heavy')) this.startHeavy(myaw, hasMv);
@@ -955,7 +955,7 @@ export class Sim {
           if (p.t >= a.dur && this.m.state !== 'dead' && !this.over && flurryGoes(p, this.clock)) { const n = (p.dl | 0) + 1; this.startAtk(W.dance, 1, -3, p.yaw, false); p.dl = n; break; }
         }
         if (this.canLink()) {
-          if (this.take('roll') && p.st >= W.rollCost) { this.startRoll(myaw); break; }
+          if (this.take('roll')) { if (p.st >= W.rollCost) { this.startRoll(myaw); break; } this.emit('tired', { playerId: p.id }); }
           if (p.combo>=0 && p.comboNext) { const button=p.comboNext===true?0:p.comboNext.button; if(button===1)this.startHeavy(myaw,hasMv);else this.startCombo(0,myaw,hasMv);break; }
           if (a.shot && this.take('attack')) { this.startCombo(0, myaw, hasMv); break; }
           if (this.take('heavy')) { this.startHeavy(myaw, hasMv); break; }
@@ -1048,7 +1048,7 @@ export class Sim {
     return true;
   }
   perfectDodge(sx, sz) {
-    const p = this.p; this.gainSpirit(SPIRIT.just); p.justRoll = true; p.just = JUST_WINDOW; p.dodgeSafe = JUST_SAFE; p.st = Math.min(100, p.st + JUST_STAMINA);
+    const p = this.p; this.gainSpirit(SPIRIT.just); p.justRoll = true; p.just = JUST_WINDOW; p.dodgeSafe = JUST_SAFE; // a dodge always costs its stamina (user 2026-12-21): no refund here
     // Solo only: a coop owner never bends its own fixed clock.
     if (!this.network) this.slow = Math.max(this.slow, JUST_SLOW);
     this.emit('just', { playerId: p.id, x: p.x, z: p.z, sx, sz }); this.sound('just');

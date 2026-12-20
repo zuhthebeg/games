@@ -9,14 +9,14 @@ const save = weapon => ({ weapon, w: { gs: 1, db: 1, bow: 1 }, armor: 1 });
 const rolled = (w, net) => { const s = new Sim(LEGACY_QUESTS[0], save(w), 1, net); s.p.x = 0; s.p.z = 0; s.m.x = 0; s.m.z = 8; s.startRoll(0); s.p.st = 50; return s; };
 const step = (s, input = {}) => s.step({ [s.p.id]: { aimYaw: 0, ...input } });
 
-test('a hit inside the roll i-frames is a perfect dodge: no damage, grace, stamina and a counter span', () => {
+test('a hit inside the roll i-frames is a perfect dodge: no damage, grace and a counter span, no stamina back (user 2026-12-21)', () => {
   for (const w of ['gs', 'db', 'bow']) {
     const s = rolled(w), p = s.p, hp = p.hp; p.t = .2; s.drainEvents();
     assert.equal(s.hurt(40, 0, 6, true), false); assert.equal(p.hp, hp); assert.equal(p.state, 'roll');
-    assert.equal(p.just, 1); assert.equal(p.dodgeSafe, .6); assert.equal(p.st, 70); assert.equal(s.slow, .45);
+    assert.equal(p.just, 1); assert.equal(p.dodgeSafe, .6); assert.equal(p.st, 50); assert.equal(s.slow, .45);
     const ev = s.drainEvents(); assert.ok(ev.some(e => e.type === 'just' && e.playerId === p.id)); assert.ok(ev.some(e => e.type === 'sound' && e.name === 'just'));
     // Same roll cannot trigger twice; the rest of that attack cannot land either.
-    assert.equal(s.hurt(40, 0, 6, true), false); assert.equal(p.st, 70); p.t = .5; assert.equal(s.hurt(40, 0, 6, true), false); assert.equal(p.hp, hp);
+    assert.equal(s.hurt(40, 0, 6, true), false); assert.equal(p.st, 50); p.t = .5; assert.equal(s.hurt(40, 0, 6, true), false); assert.equal(p.hp, hp);
     // Late roll contact without a perfect dodge still glances as before.
     const t = rolled(w); t.p.t = .45; t.p.inv = 0; assert.ok(t.hurt(40, 0, 6, false)); assert.equal(t.p.just, undefined);
   }

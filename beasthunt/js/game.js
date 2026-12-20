@@ -933,6 +933,8 @@ export class Hunt {
         case 'telegraph': this.showTele(...e.args); break;
         case 'respawn': if (e.playerId === this.localId) this.cy = 0; break;
         case 'just': if (e.playerId === this.localId) this.justFx(e); break;
+        // Dodge pressed without the stamina for it: the stamina bar flashes red.
+        case 'tired': if (e.playerId === this.localId && typeof document !== 'undefined' && typeof document.querySelector === 'function') { const b = document.querySelector('.bar.st'); if (b?.classList) { b.classList.remove('tired'); void b.offsetWidth; b.classList.add('tired'); } } break;
         case 'guts': if (e.playerId === this.localId) this.gutsFx(); break;
         case 'tech': if (e.playerId === this.localId) { this.ui.toast('tech', 'good'); } break;
         case 'spirit': if (e.playerId === this.localId) this.spiritFx(e); break;
