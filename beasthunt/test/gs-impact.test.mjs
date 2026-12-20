@@ -9,8 +9,8 @@ const src=fs.readFileSync(new URL('../js/gs-impact.js',import.meta.url),'utf8').
 const c={THREE};vm.createContext(c);vm.runInContext(src+';this.api={GSImpacts,crossedImpact,chargeTier};',c);
 const {GSImpacts,crossedImpact,chargeTier}=c.api;
 test('heavy mapping is distinct locally and for remote move-only poses; h0/h1 exact',()=>{
- const a=WTYPES.gs.heavy,p={weapon:'gs',state:'atk',cur:a,t:a.h0};assert.equal(gsClipName(p),'heavy');
- const meta={duration:65/30,impact:[32/30,39/30]};assert.equal(gsClipTime(p,meta),meta.impact[0]);p.t=a.h1;assert.equal(gsClipTime(p,meta),meta.impact[1]);
+ const a=WTYPES.gs.heavy,p={weapon:'gs',state:'atk',cur:a,t:a.h0};assert.equal(gsClipName(p),'h2');
+ const meta={duration:1.8,impact:[.733,1.067]};assert.ok(Math.abs(gsClipTime(p,meta)-meta.impact[0])<1e-9);p.t=a.h1;assert.ok(Math.abs(gsClipTime(p,meta)-meta.impact[1])<1e-9);
  assert.equal(gsClipName({...p,cur:WTYPES.gs.light[0],combo:0}),'v');
 });
 test('impact crosses once, resets for new attacks, never mutates pose',()=>{

@@ -5,7 +5,7 @@ import { register } from 'node:module'; register('./offline-loader.mjs', import.
 import { LEGACY_QUESTS } from './legacy-quests.mjs';
 const { Sim, neutralInput } = await import('../js/sim.js');
 const { WTYPES, moveIdOf, moveOf } = await import('../js/data.js');
-const { heavyRoot, strokeId } = await import('../js/gs-flow.js');
+const { gsClipName, gsClipTime, GS_SWEEP } = await import('../js/gs-phase.js');
 const { crossedImpact } = await import('../js/gs-impact.js');
 const save = { weapon: 'gs', w: { gs: 1, db: 1, bow: 1, hm: 1, ln: 1 }, armor: 1 };
 const at = () => { const s = new Sim(LEGACY_QUESTS[0], save, 1); s.p.x = 0; s.p.z = 0; s.p.yaw = 0; s.m.x = 0; s.m.z = 40; s.drainEvents(); return s; };
@@ -19,17 +19,21 @@ test('a partial charge is one level sweep; a full charge is the two-cut turn', (
   const f = at(); hold(f, Math.ceil((WTYPES.gs.heavy.charge + .25) * 60));
   assert.ok(f.p.cur.full); assert.equal(f.p.cur.multi, 2);
   assert.equal(moveIdOf(f.p), 'heavyFull'); assert.equal(moveOf(WTYPES.gs, 'heavyFull'), WTYPES.gs.heavyFull);
-  assert.equal(strokeId(f.p), 8); assert.equal(strokeId(s.p), 7);
 });
 
-test('the full charge turns exactly once between the cuts and lands two impacts', () => {
-  const a = WTYPES.gs.heavyFull;
-  assert.ok(Math.abs(heavyRoot(a, a.h0)) < 1e-12); assert.ok(Math.abs(Math.abs(heavyRoot(a, a.h1)) - 2 * Math.PI) < 1e-9);
-  assert.equal(heavyRoot(WTYPES.gs.heavy, .4), 0);
+test('the cut plays the rig level slash; a full charge hands over to its spinning slash', () => {
+  const a = WTYPES.gs.heavyFull, h = WTYPES.gs.heavy, p = (cur, t) => ({ weapon: 'gs', state: 'atk', combo: -1, cur, t });
+  const h2 = { duration: 1.8, impact: [.7333, 1.0667] }, spin = { duration: 1.8667, impact: [.7333, 1.3] };
+  assert.equal(gsClipName(p(h, .1)), 'h2'); assert.equal(gsClipName(p(h, .9)), 'h2');
+  assert.equal(gsClipName(p(a, a.h0)), 'h2'); assert.equal(gsClipName(p(a, a.h0 + GS_SWEEP.swap)), 'spin');
+  assert.ok(Math.abs(gsClipTime(p(h, h.h0), h2) - h2.impact[0]) < 1e-9);
+  assert.ok(Math.abs(gsClipTime(p(a, a.h1), spin) - spin.impact[1]) < 1e-9);
+  let prev = -1; for (let t = 0; t <= h.dur; t += 1 / 60) { const v = gsClipTime(p(h, t), h2); assert.ok(v >= prev - 1e-9); prev = v; }
+  prev = -1; for (let t = a.h0 + GS_SWEEP.swap; t <= a.dur; t += 1 / 60) { const v = gsClipTime(p(a, t), spin); assert.ok(v >= prev - 1e-9); prev = v; }
   const view = {}, hits = [];
   for (let t = 0; t <= a.dur; t += 1 / 60) if (crossedImpact({ weapon: 'gs', state: 'atk', combo: -1, cur: a, t }, view)) hits.push(t);
   assert.equal(hits.length, 2); assert.ok(hits[0] >= a.h0 && hits[1] >= a.h1);
-  const one = {}; let n = 0; const h = WTYPES.gs.heavy;
+  const one = {}; let n = 0;
   for (let t = 0; t <= h.dur; t += 1 / 60) if (crossedImpact({ weapon: 'gs', state: 'atk', combo: -1, cur: h, t }, one)) n++;
   assert.equal(n, 1);
 });

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const source=readFileSync(new URL('../js/gs-motion.js',import.meta.url),'utf8');
 const meta=JSON.parse(source.split('export const GS_CLIPS = ')[1].split(';')[0]);
 test('GS each sim h0/h1 maps exactly to distinct baked hit markers without changing sim',()=>{
- for(const a of [...WTYPES.gs.light,WTYPES.gs.heavy,...['h2','spin','other'].map(sw=>({...WTYPES.gs.light[0],sw}))]){
+ for(const a of [...WTYPES.gs.light,...['h2','spin','other'].map(sw=>({...WTYPES.gs.light[0],sw}))]){
   const p={state:'atk',t:0,cur:a},c=meta[gsClipName(p)];
   assert.equal(gsClipTime(p,c),0);p.t=a.h0;assert.equal(gsClipTime(p,c),c.impact[0]);
   p.t=a.h1;assert.ok(Math.abs(gsClipTime(p,c)-c.impact[1])<1e-10);

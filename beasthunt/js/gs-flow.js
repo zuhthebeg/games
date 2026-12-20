@@ -54,23 +54,7 @@ const paths = [
     [.39,-36,125,4,-.21,1.73,.09],[.52,-31,126,7,-.18,1.75,.13],
     [.77,-19,70,15,-.09,1.41,.46],[1,7,-18,26,.13,.89,.51],
     [1.37,11,-19,28,.17,.80,.41],[2,12,-19,28,.19,.81,.34],
-    [3,16,-16,25,.22,.88,.32],[3.54,7,12,6,.06,1.05,.40],guard],
-  // 7 charged heavy, "spinning flash" (2026-12-21): from the low drag at the
-  // right hip, step and cut one wide level arc right to left (+azimuth is the
-  // hunter's left).
-  [[0,-140,-28,40,-.38,.86,-.05],[.45,-128,-14,50,-.44,.98,.02],
-    [.75,-88,0,70,-.46,1.08,.20],[1,-25,2,86,-.30,1.08,.42],
-    [1.5,25,2,92,.05,1.04,.48],[2,85,6,102,.34,1.11,.26],
-    [3,115,14,111,.39,1.18,.08],[3.5,78,30,61,.28,1.05,.29],guard],
-  // 8 full charge: the same first cut, then the blade rides level out in
-  // front while the body turns once more (heavyRoot) into the second cut.
-  [[0,-140,-28,40,-.38,.86,-.05],[.45,-128,-14,50,-.44,.98,.02],
-    [.75,-88,0,70,-.46,1.08,.20],[1,-25,2,86,-.30,1.08,.42],
-    [1.15,12,2,90,.02,1.06,.48],[1.85,8,2,90,0,1.06,.5],
-    [2,30,3,94,.12,1.06,.46],[2.5,80,6,102,.32,1.1,.28],
-    [3,112,15,111,.39,1.2,.08],[3.5,78,30,61,.28,1.05,.29],guard],
-  // 9 charging: lay the blade low along the right hip, tip trailing behind.
-  [[0,-24,39,-12,-.06,.99,.40],[1,-140,-28,40,-.38,.86,-.05],[4,-140,-28,40,-.38,.86,-.05]]
+    [3,16,-16,25,.22,.88,.32],[3.54,7,12,6,.06,1.05,.40],guard]
 ];
 
 // Pose references (clip, seconds) from the original rig. Reuse the planted
@@ -82,10 +66,7 @@ const poses = [
   [[.42,'h',.79],[1.05,'h',.89],[1.85,'h2',.52],[3,'v',.46]],
   [[.31,'h2',.54],[1,'h2',.75],[2,'h2',1.05],[3,'h2',1.16]],
   [[.20,'h',.59],[.39,'heavy',1.02],[.51,'heavy',1.10],[1.08,'v',.75],[2,'v',.79],[3,'v',.86]],
-  [[.19,'v',.39],[.35,'heavy',1.02],[.47,'heavy',1.09],[1.07,'v',.75],[2,'v',.80],[3,'v',.89]],
-  [[.31,'h2',.54],[1,'h2',.75],[2,'h2',1.05],[3,'h2',1.16]],
-  [[.31,'h2',.54],[1,'h2',.75],[1.9,'h2',.82],[2.6,'h2',1.05],[3,'h2',1.16]],
-  []
+  [[.19,'v',.39],[.35,'heavy',1.02],[.47,'heavy',1.09],[1.07,'v',.75],[2,'v',.80],[3,'v',.89]]
 ];
 function sample(gs, clip, time) {
   const cache=gs.flowSamples ||= new Map(), key=clip+':'+time;
@@ -130,24 +111,14 @@ export function finisherRoot(a,t) {
   const k=T.MathUtils.clamp((u-F.hopFrom)/(1-F.hopFrom),0,1);
   return [turn, u>=1 ? 0 : F.hop*Math.sin(Math.PI*k)];
 }
-// Charging holds the blade by the timing of a short stroke that never ends.
-const CHARGE_A = { h0: .22, h1: .22, dur: 600 };
-// Full-charge heavy: one full turn between the two cuts, the same way as the cut.
-export function heavyRoot(a,t) {
-  if(!a?.full)return 0;
-  const t0=a.h0+.04,t1=a.h1-.04;
-  return 2*Math.PI*smooth(T.MathUtils.clamp((t-t0)/(t1-t0),0,1));
-}
 export function strokeId(p) {
-  if (p.weapon==='gs'&&p.state==='charge')return 9;
-  if (p.weapon==='gs'&&p.state==='atk'&&p.combo===-1&&p.cur?.sweep)return p.cur.full?8:7;
   if (p.weapon!=='gs'||p.state!=='atk'||!(p.cur?.h0>0)||p.cur.charge>0)return -1;
   const n=p.combo;
   return Number.isInteger(n)&&n>=0&&n<paths.length&&p.cur.sw===['v','h','v','up','h','v','v'][n]?n:-1;
 }
 export function poseFlow(gs,p,n,restart) {
   if(n<0){gs.stroke=null;return null;}
-  const a=n===9?CHARGE_A:p.cur,t=T.MathUtils.clamp(p.t||0,0,a.dur);
+  const a=p.cur,t=T.MathUtils.clamp(p.t||0,0,a.dur);
   if(restart||!gs.stroke||gs.stroke.n!==n){
     const prev=gs.mariaLastFinal;
     const from=prev||sample(gs,'idle',0);
@@ -157,9 +128,9 @@ export function poseFlow(gs,p,n,restart) {
   }
   const f=gs.stroke;
   let i=0;
-  while(n!==9 && i<f.body.length-2 && f.body[i+1][0]<t)i++;
+  while(i<f.body.length-2 && f.body[i+1][0]<t)i++;
   const [ta,A]=f.body[i],[tb,B]=f.body[i+1],u=(t-ta)/(tb-ta);
-  for(let j=0;n!==9&&j<A.length;j++){
+  for(let j=0;j<A.length;j++){
     const [bone,pos,rot]=A[j], [,endPos,endRot]=B[j];
     // The hips move first; the upper body follows through.
     const k=smooth(/Hips|UpLeg/.test(bone.name)?u+.52*u*(1-u):u);
@@ -174,7 +145,7 @@ export function poseFlow(gs,p,n,restart) {
   const enter=smooth(Math.min(1,t/(a.h0*.26)));
   if(f.fromPalm)palm.lerp(f.fromPalm,1-enter);
   if(f.fromQ)local.slerp(f.fromQ,1-enter);
-  return {local,palm,n,t,a,plant:(n===5||n===6||n===2) && t>=a.h0 && t<=a.h1,stand:n===9};
+  return {local,palm,n,t,a,plant:(n===5||n===6||n===2) && t>=a.h0 && t<=a.h1};
 }
 
 // Pose in metres in the hunter frame. Anchor the feet independently of the
@@ -233,7 +204,7 @@ function plantWeight(gs,root,flow,solve) {
 export function holdFlow(gs,H,flow,basisT,reach,solve) {
   const root=H.root, socket=gs.socket;
   root.updateMatrixWorld(true);
-  if(!flow.stand)plantWeight(gs,root,flow,solve);
+  plantWeight(gs,root,flow,solve);
   const goal=root.localToWorld(flow.palm);
   const wrist=gs.bones.RightHand.getWorldPosition(V());
   reach(gs,'Right',goal.add(wrist).sub(socket.getWorldPosition(V())));

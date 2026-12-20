@@ -1,6 +1,6 @@
-import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261221bh169';
-import { strokeId, poseFlow, holdFlow, rememberFlow, finisherRoot, heavyRoot } from './gs-flow.js?v=20261221bh169';
-import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261221bh169';
+import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261221bh170';
+import { strokeId, poseFlow, holdFlow, rememberFlow, finisherRoot } from './gs-flow.js?v=20261221bh170';
+import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261221bh170';
 import * as THREE from 'three';
 import { createChargeWalk, applyChargeWalk, resetChargeWalk } from './gs-charge-walk.js?v=20261117mt1';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
@@ -186,12 +186,13 @@ export function syncHunterGS(p,H,dt,clock=0) {
  H.root.visible=!(p.inv>0&&p.state!=='roll'&&Math.floor(clock*20)%2===0);
  const stroke=gs.maria ? strokeId(p) : -1;
  if(stroke===2){const [turn,hop]=finisherRoot(p.cur,p.t);H.root.rotation.y+=turn;H.root.position.y+=hop;}
- if(stroke===8)H.root.rotation.y+=heavyRoot(p.cur,p.t);
  const wanted=gsClipName(p),name=wanted==='guard'&&!gs.actions.guard?'charge':wanted,action=gs.actions[name],meta=(gs.maria?mariaMeta[name]:GS_CLIPS[name])||{...GS_CLIPS.charge,duration:action.getClip().duration};
  const restart=gs.key!==name || normalRestart(gs,p);
  if(gs.maria)beginMariaFrame(gs,p,restart);
  if(restart){
-  const immediate=p.state==='atk'||!gs.key||!!(gs.stroke&&p.state==='idle'&&!p.moving);
+  // The full-charge spinning flash hands its first cut (h2) into the spin clip mid-move: cross-fade it.
+  const handoff=gs.key==='h2'&&name==='spin'&&p.state==='atk'&&!!p.cur?.full;
+  const immediate=(p.state==='atk'&&!handoff)||!gs.key||!!(gs.stroke&&p.state==='idle'&&!p.moving);
   // The unarmed roll/drink/down poses may place the right hand out of reach.
   // Restore the grip after their 100ms crossfade, not by stretching the arm.
   gs.ikDelay=!immediate && gs.wasUnarmed ? .1 : 0;
