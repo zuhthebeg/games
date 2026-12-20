@@ -2,7 +2,7 @@
 // A thrown orb is a small glowing ball on an arc; the burst is a white sphere that swells and
 // fades with a strong light; a blinded beast has little stars circling over its head.
 import * as THREE from 'three';
-import { flashPos } from './flash.js?v=20261220bh161';
+import { flashPos } from './flash.js?v=20261220bh162';
 export class FlashView {
   constructor(scene) {
     this.t = 0; this.pop = 0;

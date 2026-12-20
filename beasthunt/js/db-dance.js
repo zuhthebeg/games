@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261220bh161';
+import { WTYPES } from './data.js?v=20261220bh162';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261220bh161';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261220bh162';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -85,6 +85,7 @@ export function dbMoveName(p) {
   if (p.weapon==='kt' && (p.cur.draw||p.cur.drawCounter)) return 'iai';
   if (p.weapon==='kt' && p.cur.riposte) return 'draw';
   if (p.weapon==='kt' && p.cur.sw==='h2') return 'returnCut';
+  if (p.cur.sw === 'h3') return 'h3';
   if (p.cur.sw === 'spin') return 'spin';
   if (p.cur.sw === 'v') return 'v';
   if (p.cur.sw === 'h2') return 'h2';

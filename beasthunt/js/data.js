@@ -154,6 +154,12 @@ for (const [weapon,W] of Object.entries(WTYPES)) {
    moves[6]={...W.light[0],sw:'v',branch:'chop',mv:1.25,h0:.62,h1:.80,dur:1.32,lunge:2.2};
    for(const i of [3,4,5,6]) W.combo.next[i]=[0,6];
  }
+ if(db){
+   // After the whirl finish, B again rises into an X cut with both blades (2026-12-20):
+   // the chain closes on one big crossing blow instead of looping back into the quick cut.
+   moves[6]={...W.light[0],dur:.74,h0:.26,h1:.40,mv:.62,multi:2,reach:2.9,arc:2.2,lunge:1.5,sw:'h3',finisher:true,branch:'cross'};
+   W.combo.next[5]=[0,6]; W.combo.next[6]=[0,3];
+ }
  if(weapon==='hm'){
    Object.assign(moves[3],{h0:.35,h1:.48,dur:.78,mv:1.03});
    Object.assign(moves[4],{h0:.41,h1:.61,dur:.98});
