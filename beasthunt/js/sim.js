@@ -1,21 +1,22 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261220bh156';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261220bh156';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261220bh156';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261220bh156';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261220bh156';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261220bh156';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261220bh156';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261220bh156';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh156';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261220bh156';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261220bh156';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261220bh156';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261220bh156';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261220bh156';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261220bh156';
-import { DIVE, diveSpeed } from './dive.js?v=20261220bh156';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261220bh156';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261220bh157';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261220bh157';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261220bh157';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261220bh157';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261220bh157';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261220bh157';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261220bh157';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261220bh157';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease } from './spirit.js?v=20261220bh157';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh157';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261220bh157';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261220bh157';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261220bh157';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261220bh157';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261220bh157';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261220bh157';
+import { DIVE, diveSpeed } from './dive.js?v=20261220bh157';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261220bh157';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -849,7 +850,7 @@ export class Sim {
     switch (p.state) {
       case 'idle': {
         const sprint = inp.sprint && hasMv && p.st > 1; if (sprint) { p.st -= 11 * dt * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .5; p.spr = (p.spr || 0) + dt; } else if (p.spr !== undefined) delete p.spr;
-        walk(W.speed * (sprint ? 1.45 : 1));
+        walk(W.speed * (sprint ? 1.45 : 1) * swarmSpeed(p, this.clock));
         if (this.take('roll') && p.st >= W.rollCost) { if (p.spr >= DIVE.need - 1e-9 && hasMv && p.st >= W.rollCost * DIVE.cost) this.startDive(myaw); else this.startRoll(myaw); break; }
         if (this.take('potion') && p.potions > 0 && p.hp < p.maxHp) { this.clearCombo();delete p.bPending; p.potions--; p.state = 'drink'; p.t = 0; this.sound('potion'); break; }
         if (this.take('attack')) { this.startCombo(0, myaw, hasMv); if((this.wt==='gs'||this.wt==='ln') && inp.attackHeld) p.guardArm=true; break; }
@@ -940,8 +941,8 @@ export class Sim {
       case 'stun': if (p.t >= 1.25) {p.state = 'idle';delete p.guardBroken;} break;
       case 'dead': if (!recovery && p.t >= 2.3 && !this.over && !p.out) { p.state = 'idle'; delete p.gu; p.hp = p.maxHp; p.st = 100; p.potions = POTIONS; p.x = 0; p.z = -34; p.yaw = 0; p.inv = 2.5; this.emit('respawn', { playerId: p.id }); } break;
     }
-    if (!recovery) { this.updGather(p, dt); if (!this.network) this.updPush(p, dt); }
-    if (p.stDelay <= 0 && p.state !== 'roll' && p.state !== 'charge' && p.state !== 'guard') p.st = Math.min(100, p.st + 26 * dt * dewRegen(p, this.clock) * mealRegen(p));
+    if (!recovery) { this.updGather(p, dt); this.updSwarm(p); if (!this.network) this.updPush(p, dt); }
+    if (p.stDelay <= 0 && p.state !== 'roll' && p.state !== 'charge' && p.state !== 'guard') p.st = Math.min(100, p.st + 26 * dt * dewRegen(p, this.clock) * mealRegen(p) * swarmRegen(p, this.clock));
     p.st = Math.max(0, p.st);
     // body collision with the monster
     const m = this.m;
@@ -967,6 +968,21 @@ export class Sim {
     else if (k === 'dew') { p.st = 100; p.dew = this.clock + GATHER.dew; this.burst('spark', p.x, 1.2, p.z, 10, 3, .5, -1); }
     else { p.ore = this.clock + GATHER.ore; this.burst('dust', p.x, 1, p.z, 10, 3, .5, 0); }
     this.emit('gather', { playerId: p.id, i, k }); this.sound('potion'); this.toast('gat_' + k, 'good');
+  }
+  // Glow moth swarms (swarm.js): run or roll through one to catch it.
+  updSwarm(p) {
+    if (p.swT !== undefined && p.swT <= this.clock) delete p.swT;
+    if (p.vgT !== undefined && p.vgT <= this.clock) delete p.vgT;
+    if (this.over || p.state === 'dead' || p.state === 'down') return;
+    const cs = swarmCentres(this.q); if (!cs.length) return;
+    const i = swarmAt(cs, p.sw, p.x, p.z, this.clock); if (i < 0) return;
+    (p.sw ||= {})[i] = +(this.clock + SWARM.back).toFixed(3);
+    const k = cs[i].k;
+    if (k === 'heal') p.healLeft += SWARM.heal;
+    else if (k === 'swift') p.swT = +(this.clock + SWARM.dur).toFixed(3);
+    else p.vgT = +(this.clock + SWARM.dur).toFixed(3);
+    this.burst(k === 'heal' ? 'heal' : k === 'swift' ? 'just' : 'poison', p.x, 1.3, p.z, 12, 3, .6, -1);
+    this.emit('swarm', { playerId: p.id, i, k }); this.sound('potion'); this.toast('sw_' + k, 'good');
   }
   advance(v) { const p = this.p; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; }
   startRoll(yaw, tech = false) {

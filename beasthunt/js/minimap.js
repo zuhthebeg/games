@@ -4,7 +4,7 @@
 // the vents (dim while resting). Presentation only: it reads what the sim already holds, so
 // co-op, replays and the wire are untouched. Pure rules plus one 2D-canvas painter, no imports.
 export const MINIMAP = Object.freeze({ fps: 15, edge: 1.04 });
-export const MAP_COL = Object.freeze({ herb: '#7be08a', dew: '#7cc8ff', ore: '#ffb35c', vent: '#ff7b47', pillar: '#c9c2b2', mon: '#ff5a4e', me: '#ffffff', ally: '#5fe3d6', edge: '#c9a45c', rock: '#a58a6a', mud: '#7a5c3a', pod: '#ff9a3c' });
+export const MAP_COL = Object.freeze({ herb: '#7be08a', dew: '#7cc8ff', ore: '#ffb35c', vent: '#ff7b47', pillar: '#c9c2b2', mon: '#ff5a4e', me: '#ffffff', ally: '#5fe3d6', edge: '#c9a45c', rock: '#a58a6a', mud: '#7a5c3a', pod: '#ff9a3c', heal: '#ffc35a', swift: '#7ff4ff', vigor: '#9dff6a' });
 // World (x, z) to map (u right, v up), radius 1 = the arena edge, forward (sin cy, cos cy) is up.
 export function toMap(x, z, cy, R) {
   const s = Math.sin(cy), c = Math.cos(cy), k = 1 / (R || 1);
@@ -22,6 +22,7 @@ export function mapMarks(w) {
   for (const o of w.pillars || []) if (o.up) { const [u, v] = P(o); out.push({ k: 'pillar', u, v }); }
   for (const o of w.vents || []) { const [u, v] = P(o); out.push({ k: 'vent', u, v, on: !!o.ready }); }
   for (const o of w.pods || []) { const [u, v] = P(o); out.push({ k: 'pod', u, v, on: !!o.ready }); }
+  for (const o of w.swarms || []) { const [u, v] = P(o); out.push({ k: 'sw', c: o.k, u, v, on: true }); }
   if (w.boulder) { const [u, v] = P(w.boulder); out.push({ k: 'rock', u, v, on: !!w.boulder.ready }); }
   for (const o of w.gather || []) { const [u, v] = P(o); out.push({ k: o.k, u, v, on: !!o.ready }); }
   for (const o of w.hunters || []) if (!o.me) { const [u, v] = P(o); out.push({ k: 'ally', u, v, a: mapYaw(o.yaw || 0, w.cy), on: !o.down }); }
@@ -51,6 +52,7 @@ export class MiniMap {
       const [x, y] = at(m);
       if (m.k === 'mud') { g.beginPath(); g.arc(x, y, Math.max(px * .04, m.r * r), 0, Math.PI * 2); g.fillStyle = MAP_COL.mud; g.globalAlpha = .7; g.fill(); g.globalAlpha = 1; }
       else if (m.k === 'pod') { const s = px * .028; g.globalAlpha = m.on ? 1 : .35; g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fillStyle = MAP_COL.pod; g.fill(); g.lineWidth = Math.max(1, px * .012); g.strokeStyle = '#4a2a10'; g.stroke(); g.globalAlpha = 1; }
+      else if (m.k === 'sw') { const s = px * .018; g.beginPath(); g.arc(x, y, s * (.8 + .4 * pulse), 0, Math.PI * 2); g.fillStyle = MAP_COL[m.c] || '#fff'; g.fill(); }
       else if (m.k === 'pillar') { const s = px * .035; g.fillStyle = MAP_COL.pillar; g.fillRect(x - s, y - s, s * 2, s * 2); }
       else if (m.k === 'vent') { const s = px * .03; g.globalAlpha = m.on ? 1 : .35; g.beginPath(); g.moveTo(x, y - s * 1.2); g.lineTo(x + s, y + s * .8); g.lineTo(x - s, y + s * .8); g.closePath(); g.fillStyle = MAP_COL.vent; g.fill(); g.globalAlpha = 1; }
       else if (m.k === 'rock') { const s = px * .042; g.globalAlpha = m.on ? 1 : .55; g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fillStyle = MAP_COL.rock; g.fill(); g.lineWidth = Math.max(1, px * .012); g.strokeStyle = '#2a2420'; g.stroke(); g.globalAlpha = 1; }
