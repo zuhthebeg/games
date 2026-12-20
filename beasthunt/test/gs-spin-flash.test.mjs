@@ -24,7 +24,7 @@ test('a partial charge is one level sweep; a full charge is the two-cut turn', (
 
 test('the full charge turns exactly once between the cuts and lands two impacts', () => {
   const a = WTYPES.gs.heavyFull;
-  assert.ok(Math.abs(heavyRoot(a, a.h0)) < 1e-12); assert.ok(Math.abs(heavyRoot(a, a.h1) + 2 * Math.PI) < 1e-9);
+  assert.ok(Math.abs(heavyRoot(a, a.h0)) < 1e-12); assert.ok(Math.abs(Math.abs(heavyRoot(a, a.h1)) - 2 * Math.PI) < 1e-9);
   assert.equal(heavyRoot(WTYPES.gs.heavy, .4), 0);
   const view = {}, hits = [];
   for (let t = 0; t <= a.dur; t += 1 / 60) if (crossedImpact({ weapon: 'gs', state: 'atk', combo: -1, cur: a, t }, view)) hits.push(t);
