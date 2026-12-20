@@ -1,28 +1,29 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261220bh155';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261220bh155';
+import {storyRows, dailyRows} from './quest-board.js?v=20261220bh156';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261220bh156';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261220bh155';
+import { Coop } from './net/coop.js?v=20261220bh156';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261220bh155';
+import { CloudSave } from './cloud-save.js?v=20261220bh156';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261220bh156';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261220bh155';
-import { tradeQuote, buyQuote } from './trade.js?v=20261220bh155';
-import { matSources } from './mat-source.js?v=20261220bh155';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261220bh155';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261220bh155';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261220bh155';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261220bh155';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261220bh155';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261220bh155';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261220bh155';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261220bh155';
-import { attachHuntDebug } from './hunt-debug.js?v=20261220bh155';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh155';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261220bh155';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261220bh156';
+import { tradeQuote, buyQuote } from './trade.js?v=20261220bh156';
+import { matSources } from './mat-source.js?v=20261220bh156';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261220bh156';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261220bh156';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261220bh156';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261220bh156';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261220bh156';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261220bh156';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261220bh156';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261220bh156';
+import { attachHuntDebug } from './hunt-debug.js?v=20261220bh156';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261220bh156';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261220bh156';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -83,7 +84,8 @@ function load() {
 // Quests stay open once opened, so a monster added mid-story never locks a save out.
 function recordOpen(sv) { for (const q of QUESTS) if (!sv.open.includes(q.id) && questOpen(q, sv.clears, sv.open)) sv.open.push(q.id); }
 const save = load();
-const persist = () => { recordOpen(save); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) { /* ignore */ } };
+let cloud = null, pendingAdopt = null;
+const persist = () => { recordOpen(save); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) { /* ignore */ } cloud?.queue(); };
 const fmtT = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 let settings = loadSettings(), huntView = viewOf(settings); setVolume(settings.volume); setSfxOn(settings.sfxOn); setMusic(settings.musicOn, settings.music); setMuted(settings.muted);
@@ -411,7 +413,9 @@ function openSettings() {
     <label>${t('set_music')}<span class="mix"><input type="checkbox" id="sMusOn" ${s.musicOn ? 'checked' : ''} aria-label="${t('set_music')}"><input type="range" id="sMus" min="0" max="100" step="5" value="${Math.round(s.music * 100)}" ${s.musicOn ? '' : 'disabled'}><output id="sMusV">${Math.round(s.music * 100)}</output></span></label>
     <label>${t('set_quality')}<select id="sQ"><option value="auto" ${s.quality !== 'low' ? 'selected' : ''}>${t('q_auto')}</option><option value="low" ${s.quality === 'low' ? 'selected' : ''}>${t('q_low')}</option></select></label>
     <label>${t('set_minimap')}<input type="checkbox" id="sMap" ${s.minimap ? 'checked' : ''}></label>
-    ${vib ? `<label>${t('set_vibrate')}<input type="checkbox" id="sVib" ${s.vibrate ? 'checked' : ''}></label>` : ''}`;
+    ${vib ? `<label>${t('set_vibrate')}<input type="checkbox" id="sVib" ${s.vibrate ? 'checked' : ''}></label>` : ''}
+    <div class="cloudrow" id="cloudRow"></div>`;
+  renderCloudRow();
   $('settings').hidden = false;
 }
 function applySettings(next) {
@@ -936,6 +940,8 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   // A graphics change made mid-hunt reloads once the player is back in the solo hub.
+  // A cloud save picked mid-hunt replaces this device's save once the player is back in the hub.
+  if (pendingAdopt && !hunt && !coop) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(pendingAdopt)); } catch (_) { /* full */ } pendingAdopt = null; location.reload(); return; }
   if (pendingReload && !hunt && !coop) { const href = pendingReload; pendingReload = null; location.replace(href); }
   void setHubBgm(!hunt && !document.hidden && $('title').hidden);
   try { if (hunt) {hunt.view = huntView; hunt.frame(dt); hunt.musicCue?.(); updatePractice();} else if (preview) { shell?.update(dt, now); framePreview(dt); } } catch (err) { console.error('[beasthunt]', err); }
@@ -952,6 +958,39 @@ shell = attachHubShell({ t, sfx, initAudio, renderHub,
   toggleTab() { const i = HUB_TABS.findIndex(([k]) => k === tab); $('tab' + HUB_TABS[(i + 1) % HUB_TABS.length][1]).click(); },
   depart() { if (tab !== 'quest') $('tabQuest').click(); else $('depart').click(); },
 });
+// ---------- cloud save (signed-in cocy.io accounts only) ----------
+const W = () => (typeof SharedWallet !== 'undefined' && SharedWallet._initialized ? SharedWallet : null);
+const fmtWhen = (ms) => new Date(ms).toLocaleString(getLang() === 'zh-TW' ? 'zh-TW' : getLang(), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+function renderCloudRow() {
+  const row = $('cloudRow'); if (!row || !cloud) return;
+  const st = cloud.state, member = !!cloud.member();
+  const text = !member ? t('cloud_guest') : st === 'on' ? t('cloud_on') + (cloud.lastAt ? ' · ' + fmtWhen(cloud.lastAt) : '') : t('cloud_' + st);
+  row.innerHTML = `<span>☁ ${t('cloud')}</span><em></em>` + (member ? `<button type="button" class="chip" id="cloudNow" ${st === 'on' ? '' : 'disabled'}>${t('cloud_now')}</button>` : `<button type="button" class="chip" id="cloudLogin">${t('login')}</button>`);
+  row.querySelector('em').textContent = text;
+}
+$('setForm').addEventListener('click', (e) => {
+  if (e.target.id === 'cloudLogin') { W()?.showLogin?.(); $('settings').hidden = true; }
+  else if (e.target.id === 'cloudNow') { sfx('ui'); void cloud.push(); }
+});
+function cloudChoice(kind, remote) {
+  const o = document.createElement('div'); o.className = 'overlay'; o.id = 'cloudPick'; o.style.zIndex = 25;
+  const sum = (sv) => `${Object.keys(sv?.clears || {}).length} ${t('cloud_clears')} · ${(sv?.shards || 0).toLocaleString()} ${t('currency')}`;
+  o.innerHTML = `<div class="card"><div class="pauseTitleLike"></div><p class="cp1"></p><p class="cp2"></p><button class="btn" data-pick="cloud"></button><button class="btn alt" data-pick="device"></button><button class="btn alt" data-pick=""></button></div>`;
+  o.querySelector('.pauseTitleLike').textContent = '☁ ' + t('cloud');
+  o.querySelector('.cp1').textContent = t(kind === 'askUp' ? 'cloud_ask_up' : 'cloud_ask');
+  o.querySelector('.cp2').textContent = kind === 'askUp' ? t('cloud_this_device') + ': ' + sum(save) : `${t('cloud_saved_at')} ${fmtWhen(remote.at)} · ${sum(remote.save)} / ${t('cloud_this_device')}: ${sum(save)}`;
+  const [a, b, c] = o.querySelectorAll('button');
+  a.textContent = t('cloud_use_cloud'); b.textContent = t(kind === 'askUp' ? 'cloud_upload' : 'cloud_keep_device'); c.textContent = t('cloud_later');
+  if (kind === 'askUp') a.hidden = true;
+  o.addEventListener('click', (e) => { const btn = e.target.closest('button'); if (!btn) return; sfx('ui'); o.remove(); cloud.choose(btn.dataset.pick || null, remote); renderCloudRow(); });
+  $('stage').appendChild(o);
+}
+cloud = new CloudSave({
+  wallet: W, getSave: () => save, onChoice: cloudChoice, onStatus: () => renderCloudRow(),
+  onAdopt(next) { pendingAdopt = next; },
+});
+cloud.start();
+document.addEventListener('visibilitychange', () => { if (document.hidden) void cloud.flush(); });
 renderHub(); requestAnimationFrame(loop);
 window.__bh = { get hunt() { return hunt; }, get music() { return bgmDebug(); }, save, start: startHunt, end: endHunt, input, get coop() { return coop; }, step(dt, n = 1) { if (!hunt) return; hunt.skipRender = true; for (let i = 0; i < n; i++) hunt.frame(dt); hunt.skipRender = false; } };
 

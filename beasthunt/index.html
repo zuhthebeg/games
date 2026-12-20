@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261220bh155",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261220bh156",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261220bh155",
- "bh/data":"./js/data.js?v=20261220bh155",
- "bh/models":"./js/models.js?v=20261220bh155",
- "bh/audio":"./js/audio.js?v=20261220bh155",
- "bh/input":"./js/input.js?v=20261220bh155",
- "bh/i18n":"./js/i18n.js?v=20261220bh155",
- "bh/game":"./js/game.js?v=20261220bh155"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261220bh156",
+ "bh/data":"./js/data.js?v=20261220bh156",
+ "bh/models":"./js/models.js?v=20261220bh156",
+ "bh/audio":"./js/audio.js?v=20261220bh156",
+ "bh/input":"./js/input.js?v=20261220bh156",
+ "bh/i18n":"./js/i18n.js?v=20261220bh156",
+ "bh/game":"./js/game.js?v=20261220bh156"
 }}
 </script>
 <style>
@@ -403,7 +403,7 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 .set{display:grid;gap:10px;text-align:left;margin:6px 0 4px}.set label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
 .set input[type=range]{flex:1;max-width:170px;accent-color:#d9a441}.set input[type=checkbox]{width:20px;height:20px;accent-color:#d9a441}
 .set select{font:inherit;padding:5px 8px;border-radius:7px;background:#2a231c;color:var(--bone);border:1px solid var(--line)}.set output{min-width:40px;text-align:right;color:var(--gold);font-size:13px}.set .mix{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:1}.set .mix input[type=range]:disabled{opacity:.4}
-#setNote{font-size:12px;color:#a89880;min-height:1em;margin:4px 0 0}#settings{z-index:20}
+#setNote{font-size:12px;color:#a89880;min-height:1em;margin:4px 0 0}.cloudrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;padding-top:10px;border-top:1px solid #3d3226;text-align:left;font-size:13px}.cloudrow em{flex:1;min-width:140px;font-style:normal;color:#b9ab94;font-size:12px}.cloudrow .chip{padding:6px 12px}#settings{z-index:20}
 #practiceHud{position:absolute;z-index:4;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(430px,90%);text-align:center;background:#151b24e8;padding:10px;border-radius:10px;pointer-events:auto}#practiceHud p{margin:0 0 8px}@media(max-width:600px){#practiceHud{top:calc(116px + env(safe-area-inset-top))}}#assetLoad{z-index:30}
 
 /* Hunt challenges (2026-12-13): three goals per quest, pips in the list, chips under the name, a result block. */
@@ -590,6 +590,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261220bh155&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261220bh156&ui=20261117roster1"></script>
 </body>
 </html>

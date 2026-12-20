@@ -1,5 +1,5 @@
 // World simulation lives here, not on the hidden document's throttled timers.
-import {HostSession} from './host.js?v=20261220bh155';
+import {HostSession} from './host.js?v=20261220bh156';
 const STEP_MS=1000/60;
 let session=null,timer=null,next=0;
 self.onmessage=({data})=>{
