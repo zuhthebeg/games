@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'fronds', mon: 'newt', q: 'q56', shards: 3200, mats: { bn_horn: 2, bn_blade: 2, bn_tail: 2 } },
   { id: 'maple', mon: 'weevil', q: 'q55', shards: 3200, mats: { lw_horn: 2, lw_blade: 2, lw_tail: 2 } },
   { id: 'prawn', mon: 'shrimp', q: 'q54', shards: 3200, mats: { ps_horn: 2, ps_blade: 2, ps_tail: 2 } },
   { id: 'austral', mon: 'penguin', q: 'q53', shards: 3200, mats: { rp_horn: 2, rp_blade: 2, rp_tail: 2 } },
@@ -100,6 +101,20 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  fronds(g,[h,rx,rz,dz]) {
+    const lapis=mat(0x114968),red=mat(0xd52612),amber=mat(0xffb031);
+    for(const s of [-1,1]){
+      const base=[s*rx,h+.054,dz];
+      rod(g,[0,h+.073,dz+rz],base,.06,.074,lapis);
+      rod(g,[0,h+.062,dz-rz],base,.04,.06,lapis);
+      for(let j=0;j<3;j++){
+        const bend=[s*(rx+.093+.052*j),h+.26-.06*j,dz-.09-.06*j];
+        rod(g,base,bend,.04,.066,red);
+        rod(g,bend,[s*(rx+.122+.094*j),h+.422-.112*j,dz-.23-.08*j],.066,.005,amber);
+      }
+    }
+    rod(g,[0,h+.133,dz+rz],[0,h-.02,dz+rz+.049],.079,.006,amber);
   },
   maple(g,[h,rx,rz,dz]) {
     const red=mat(0xc11b20),gold=mat(0xffb52c),jade=mat(0x016d6c);

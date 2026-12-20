@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_newt:'풀무도롱뇽',m_bn:'풀무도롱뇽',qs_q56:'화산 대장간의 식은 용암관에 둥지를 틀고 풀무의 열기를 마신다. 아가미가 벌어지면 가운데로, 입을 벌리면 옆으로 빠져라. 숨을 고를 때 턱을 노려라.',
+ a_bellows:'풀무 숨결',a_newt_nip:'불턱 물기',a_newt_maul:'턱 내려찍기',a_newt_dart:'용암 질주',
+ part_head_newt:'분화턱',part_arms_newt:'겉아가미',part_tail_newt:'불지느러미',part_legs_newt:'물갈퀴',
+ brk_head_newt:'중앙 불길 폭 감소',brk_arms_newt:'양옆 불길 제거',brk_tail_newt:'숨결 사거리 감소',
+ n_bn_hide:'흑요석 반점 가죽',n_bn_fang:'숯빛 이빨',n_bn_horn:'분화턱',n_bn_blade:'겉아가미',n_bn_tail:'불지느러미',n_bn_gem:'용암 진주',tro_fronds:'불꽃 귀관'
+});
+Object.assign(D.en,{
+ mon_newt:'Bellows Newt',m_bn:'Bellows Newt',qs_q56:'It nests in cooled lava tubes below the forge, feeding on the heat of the bellows. Stay in the middle when its gills flare, then sidestep when its jaws open. Strike the jaw as it catches its breath.',
+ a_bellows:'Bellows breath',a_newt_nip:'Coal bite',a_newt_maul:'Chin slam',a_newt_dart:'Lava dash',
+ part_head_newt:'Vent jaw',part_arms_newt:'Gill fans',part_tail_newt:'Flame fin',part_legs_newt:'Webbed feet',
+ brk_head_newt:'Narrows the central flame',brk_arms_newt:'Stops both side flames',brk_tail_newt:'Shortens breath range',
+ n_bn_hide:'Obsidian hide',n_bn_fang:'Coal fang',n_bn_horn:'Vent jaw',n_bn_blade:'Gill fan',n_bn_tail:'Flame fin',n_bn_gem:'Lava pearl',tro_fronds:'Fire Frond Circlet'
+});
+Object.assign(D['zh-TW'],{
+ mon_newt:'風箱蠑螈',m_bn:'風箱蠑螈',qs_q56:'棲身在火山鍛冶場下冷卻的熔岩管中，吸取風箱的熱氣。外鰓張開時站中間，張嘴時向側面閃避，趁牠喘氣時攻擊下顎。',
+ a_bellows:'風箱吐息',a_newt_nip:'炭牙噬咬',a_newt_maul:'下顎重擊',a_newt_dart:'熔岩突進',
+ part_head_newt:'噴火顎',part_arms_newt:'外鰓',part_tail_newt:'火鰭',part_legs_newt:'蹼足',
+ brk_head_newt:'縮窄中央火焰',brk_arms_newt:'消除兩側火焰',brk_tail_newt:'縮短吐息射程',
+ n_bn_hide:'黑曜斑皮',n_bn_fang:'炭牙',n_bn_horn:'噴火顎',n_bn_blade:'外鰓',n_bn_tail:'火鰭',n_bn_gem:'熔岩珍珠',tro_fronds:'焰羽額冠'
+});
+Object.assign(D.ko,{
  mon_weevil:'단풍거위벌레',m_lw:'단풍거위벌레',qs_q55:'이끼뿔 사슴이 흔든 나무에서 떨어진 잎을 말아 새끼를 감싼다. 치켜든 앞발 쪽에 잎말이 틈이 보인다. 그 틈을 지나 숙인 머리를 노려라.',
  a_leafroll:'잎말이 굴리기',a_weevil_nip:'주둥이 찍기',a_weevil_maul:'겹가위 내리치기',a_weevil_dart:'잎새 돌진',
  part_head_weevil:'잎재단턱',part_arms_weevil:'겹가위',part_tail_weevil:'꼬리송곳',part_legs_weevil:'갈고리발',
