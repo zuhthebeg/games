@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_shrimp:'뇌관새우',m_ps:'뇌관새우',qs_q54:'물돛망둑과 한 굴을 쓰는 파수꾼. 큰집게가 벌어지면 옆으로 비켜라. 물줄기 끝에서 터지는 횡파는 집게 쪽으로 파고들어 피한다. 딱총집게를 부수면 횡파가 멎는다.',
+ a_pistol:'딱총 횡파',a_shrimp_nip:'엇물기',a_shrimp_maul:'집게 망치',a_shrimp_dart:'갯벌 돌진',
+ part_head_shrimp:'톱이마뿔',part_arms_shrimp:'딱총집게',part_tail_shrimp:'꼬리부채',part_legs_shrimp:'걷는다리',
+ brk_head_shrimp:'물줄기 폭 감소',brk_arms_shrimp:'횡파 차단',brk_tail_shrimp:'횡파 길이 감소',
+ n_ps_hide:'비취 등갑',n_ps_fang:'홍옥 턱발',n_ps_horn:'톱이마뿔',n_ps_blade:'딱총집게',n_ps_tail:'꼬리부채',n_ps_gem:'물벼락 진주',tro_prawn:'파수꾼의 진주관'
+});
+Object.assign(D.en,{
+ mon_shrimp:'Pistol Sentinel',m_ps:'Pistol Sentinel',qs_q54:'This sentry shares a burrow with the Sail Goby. Sidestep the jet when the big claw opens, then close in to avoid the crosswave at its tip. Break the piston to stop the wave.',
+ a_pistol:'Snap and shear',a_shrimp_nip:'Cross pinch',a_shrimp_maul:'Claw hammer',a_shrimp_dart:'Mudflat dash',
+ part_head_shrimp:'Saw horn',part_arms_shrimp:'Piston',part_tail_shrimp:'Tail fan',part_legs_shrimp:'Walking legs',
+ brk_head_shrimp:'Narrows the jet',brk_arms_shrimp:'Stops the crosswave',brk_tail_shrimp:'Shortens the crosswave',
+ n_ps_hide:'Jade carapace',n_ps_fang:'Ruby maxilliped',n_ps_horn:'Saw horn',n_ps_blade:'Piston',n_ps_tail:'Tail fan',n_ps_gem:'Storm pearl',tro_prawn:'Pearl Coronet'
+});
+Object.assign(D['zh-TW'],{
+ mon_shrimp:'雷管蝦',m_ps:'雷管蝦',qs_q54:'與帆鰭彈塗魚共用洞穴的守衛。巨螯張開時往側面閃避水柱，再貼近巨螯避開水柱末端的橫波。擊碎擊錘就能阻止橫波。',
+ a_pistol:'鳴螯橫波',a_shrimp_nip:'交錯夾擊',a_shrimp_maul:'巨螯重錘',a_shrimp_dart:'泥灘突進',
+ part_head_shrimp:'鋸額角',part_arms_shrimp:'擊錘',part_tail_shrimp:'尾扇',part_legs_shrimp:'步足',
+ brk_head_shrimp:'縮小水柱寬度',brk_arms_shrimp:'阻止橫波',brk_tail_shrimp:'縮短橫波',
+ n_ps_hide:'翡翠背甲',n_ps_fang:'紅玉顎足',n_ps_horn:'鋸額角',n_ps_blade:'擊錘',n_ps_tail:'尾扇',n_ps_gem:'雷鳴珍珠',tro_prawn:'守衛珍珠冠'
+});
+Object.assign(D.ko,{
  mon_penguin:'쇄빙황제',m_rp:'쇄빙황제',qs_q53:'설겸룡의 호수에 돌아온 황제가 빙판을 깨서 물고기를 몬다. 가까우면 옆으로, 멀리선 갈라지는 유빙 사이로 피하라. 날개날을 부수면 얼음이 갈라지기 전에 부서진다.',
  a_calving:'유빙 몰이',a_penguin_pick:'쐐기 쪼기',a_penguin_drop:'얼음 내리찍기',a_penguin_sprint:'빙상 질주',
  part_head_penguin:'쇄빙부리',part_arms_penguin:'날개날',part_tail_penguin:'꼬리키',part_legs_penguin:'물갈퀴',
