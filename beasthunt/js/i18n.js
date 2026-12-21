@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_yak:'구름들소',m_yk:'구름들소',qs_q66:'벼랑산군이 몰아온 구름을 밀어 새끼가 다닐 길을 낸다. 낮춘 뿔 쪽의 틈으로 구름벽을 통과해 고개를 떨군 들소를 노려라.',
+ a_cloudgate:'구름 밀어내기',a_yak_gore:'뿔 올려치기',a_yak_stamp:'굽 찍기',a_yak_rush:'벼랑 돌진',
+ part_head_yak:'이마뿔',part_arms_yak:'쟁기뿔',part_tail_yak:'구름꼬리',part_legs_yak:'갈래굽',
+ brk_head_yak:'구름벽 중앙 개방',brk_arms_yak:'양옆 구름벽 제거',brk_tail_yak:'구름벽 사거리 감소',
+ n_yk_hide:'밤빛 털가죽',n_yk_fang:'갈래굽',n_yk_horn:'이마뿔',n_yk_blade:'쟁기뿔',n_yk_tail:'구름꼬리',n_yk_gem:'운해 보옥',tro_skyhorn:'구름뿔 머리띠'
+});
+Object.assign(D.en,{
+ mon_yak:'Cloud Yak',m_yk:'Cloud Yak',qs_q66:'It clears a path for its calves through clouds driven in by Gale Rams. Slip through the gap by the lowered horn. Strike when its head hangs low.',
+ a_cloudgate:'Cloud Plough',a_yak_gore:'Horn Toss',a_yak_stamp:'Hoof Slam',a_yak_rush:'Cliff Rush',
+ part_head_yak:'Brow spike',part_arms_yak:'Plough horns',part_tail_yak:'Cloud brush',part_legs_yak:'Split hooves',
+ brk_head_yak:'Opens the middle of the wall',brk_arms_yak:'Clears both flanks',brk_tail_yak:'Shortens the cloud wall’s reach',
+ n_yk_hide:'Midnight fleece',n_yk_fang:'Split hoof',n_yk_horn:'Brow spike',n_yk_blade:'Plough horn',n_yk_tail:'Cloud brush',n_yk_gem:'Sky pearl',tro_skyhorn:'Cloudhorn Band'
+});
+Object.assign(D['zh-TW'],{
+ mon_yak:'雲海氂牛',m_yk:'雲海氂牛',qs_q66:'牠為幼犢推開山羊王趕來的雲霧。從低垂牛角那側的缺口穿過雲牆，趁牠低頭喘息時反擊。',
+ a_cloudgate:'推雲開路',a_yak_gore:'挑角',a_yak_stamp:'重蹄踏擊',a_yak_rush:'山崖衝鋒',
+ part_head_yak:'額角',part_arms_yak:'犁角',part_tail_yak:'雲尾',part_legs_yak:'分蹄',
+ brk_head_yak:'打開雲牆中央',brk_arms_yak:'消除兩側雲牆',brk_tail_yak:'縮短雲牆射程',
+ n_yk_hide:'夜色毛皮',n_yk_fang:'分蹄',n_yk_horn:'額角',n_yk_blade:'犁角',n_yk_tail:'雲尾',n_yk_gem:'雲海寶玉',tro_skyhorn:'雲角頭帶'
+});
+Object.assign(D.ko,{
  mon_darter:'비단왕잠자리',m_rd:'비단왕잠자리',qs_q65:'뇌전악어가 지나간 늪에서 전기를 모은다. 날개가 솟으면 붉은 원 사이로 비켜라. 첫 불꽃이 사라진 자리로 들어가 숙인 머리를 노려라.',
  a_skimmer:'번개 물수제비',a_darter_nip:'겹턱 물기',a_darter_maul:'갈고리찍기',a_darter_dart:'스쳐날기',
  part_head_darter:'벼락뿔',part_arms_darter:'비단앞날개',part_tail_darter:'꼬리노',part_legs_darter:'가시다리',
