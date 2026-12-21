@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_darter:'비단왕잠자리',m_rd:'비단왕잠자리',qs_q65:'뇌전악어가 지나간 늪에서 전기를 모은다. 날개가 솟으면 붉은 원 사이로 비켜라. 첫 불꽃이 사라진 자리로 들어가 숙인 머리를 노려라.',
+ a_skimmer:'번개 물수제비',a_darter_nip:'겹턱 물기',a_darter_maul:'갈고리찍기',a_darter_dart:'스쳐날기',
+ part_head_darter:'벼락뿔',part_arms_darter:'비단앞날개',part_tail_darter:'꼬리노',part_legs_darter:'가시다리',
+ brk_head_darter:'가운데 불꽃 제거',brk_arms_darter:'양옆 불꽃 제거',brk_tail_darter:'세 번째 튐 차단',
+ n_rd_hide:'청록갑각',n_rd_fang:'겹턱',n_rd_horn:'벼락뿔',n_rd_blade:'비단앞날개',n_rd_tail:'꼬리노',n_rd_gem:'늪빛 보옥',tro_reedpin:'비단날개 관식'
+});
+Object.assign(D.en,{
+ mon_darter:'Reed Darter',m_rd:'Reed Darter',qs_q65:'It feeds on the charge left in the marsh by Volt Caimans. When the wings rise, step between red discs. Follow the first skip in and strike its lowered head.',
+ a_skimmer:'Skipping Lightning',a_darter_nip:'Vice Bite',a_darter_maul:'Hook Slam',a_darter_dart:'Reed Rush',
+ part_head_darter:'Thunder crown',part_arms_darter:'Silk forewings',part_tail_darter:'Tail paddles',part_legs_darter:'Barbed legs',
+ brk_head_darter:'Cancels the central spark',brk_arms_darter:'Cancels both side sparks',brk_tail_darter:'Stops the third skip',
+ n_rd_hide:'Jade shell',n_rd_fang:'Double jaw',n_rd_horn:'Thunder crown',n_rd_blade:'Silk forewing',n_rd_tail:'Tail paddle',n_rd_gem:'Fen jewel',tro_reedpin:'Silkwing Headdress'
+});
+Object.assign(D['zh-TW'],{
+ mon_darter:'錦翼蜻蜓王',m_rd:'錦翼蜻蜓王',qs_q65:'牠在沼澤吸收雷鱷留下的電力。翅膀揚起時躲到紅圈之間。第一道電光彈走後，踏入原地攻擊低垂的頭部。',
+ a_skimmer:'雷光打水漂',a_darter_nip:'雙顎咬擊',a_darter_maul:'鉤爪重擊',a_darter_dart:'掠水突進',
+ part_head_darter:'雷角',part_arms_darter:'錦前翅',part_tail_darter:'尾槳',part_legs_darter:'刺足',
+ brk_head_darter:'消除中央電光',brk_arms_darter:'消除兩側電光',brk_tail_darter:'阻止第三次彈跳',
+ n_rd_hide:'翡翠甲',n_rd_fang:'雙顎',n_rd_horn:'雷角',n_rd_blade:'錦前翅',n_rd_tail:'尾槳',n_rd_gem:'沼光寶玉',tro_reedpin:'錦翼頭飾'
+});
+Object.assign(D.ko,{
  mon_looper:'서리자벌레',m_fl:'서리자벌레',qs_q64:'설겸룡이 벗어 둔 허물 속에서 겨울을 난다. 등이 활처럼 솟으면 붉은 실 사이 빈 마름모로 들어가라. 실이 끊기고 몸이 늘어질 때 실턱을 노려라.',
  a_diamond:'서리실 매듭',a_looper_nip:'실턱 물기',a_looper_maul:'머리찍기',a_looper_dart:'접어달리기',
  part_head_looper:'실턱',part_arms_looper:'얼음빗',part_tail_looper:'꼬리북',part_legs_looper:'갈고리발',

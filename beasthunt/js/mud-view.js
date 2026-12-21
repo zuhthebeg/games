@@ -3,7 +3,7 @@
 // Bubbles rise and pop now and then; a slow sheen drifts over a pool that can catch the beast,
 // and a pool that just caught it churns and dulls until it has settled again.
 import * as THREE from 'three';
-import { MUD, mudLook, mudRest } from './mud.js?v=20261221bh203';
+import { MUD, mudLook, mudRest } from './mud.js?v=20261222bh204';
 const TAU = Math.PI * 2;
 export class MudView {
   constructor(scene, biome, spots, low = false) {

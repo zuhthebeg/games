@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'reedpin', mon: 'darter', q: 'q65', shards: 3200, mats: { rd_horn: 2, rd_blade: 2, rd_tail: 2 } },
   { id: 'rimeveil', mon: 'looper', q: 'q64', shards: 3200, mats: { fl_horn: 2, fl_blade: 2, fl_tail: 2 } },
   { id: 'afterglow', mon: 'pelican', q: 'q63', shards: 3200, mats: { kp_horn: 2, kp_blade: 2, kp_tail: 2 } },
   { id: 'giltfork', mon: 'lacquer', q: 'q62', shards: 3200, mats: { ls_horn: 2, ls_blade: 2, ls_tail: 2 } },
@@ -109,6 +110,21 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  reedpin(g,[h,rx,rz,dz]) {
+    const gold=mat(0xffad3c), jade=mat(0x19b5a6), silk=mat(0xb7ffe1);
+    for(const s of [-1,1]){
+      const at=(x,y,z)=>[s*rx*x,h+y,dz+rz*z];
+      rod(g,at(0,.054,1.21),at(1.15,.03,.02),.049,.036,gold);
+      rod(g,at(1.15,.03,.02),at(0,.029,-1.12),.036,.048,jade);
+      rod(g,at(0,.051,1.19),at(.49,.247,1.31),.067,.004,jade);
+      for(const i of [0,1]){
+        const p=at(.83,.058,.47),m=at(1.41,.148+.099*i,.26-.51*i),t=at(1.99,.193+.211*i,-.17-.961*i);
+        rod(g,p,m,.021,.082,jade);
+        rod(g,m,t,.082,.012,silk);
+        rod(g,t,at(2.11,.231+.214*i,-.24-1.03*i),.034,.004,gold);
+      }
+    }
   },
   rimeveil(g,[h,rx,rz,dz]) {
     const silk=mat(0xb8fff3),blue=mat(0x354079),fire=mat(0xff8844);
