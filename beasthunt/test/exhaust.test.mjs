@@ -37,5 +37,5 @@ test('a new rage wakes it at once; old quest records and a beaten beast never ti
 });
 test('the toast exists in every language and the view shows the panting', () => {
   const i18n=fs.readFileSync(new URL('../js/i18n.js',import.meta.url),'utf8');assert.equal((i18n.match(/beast_tired:/g)||[]).length,3);
-  const g=fs.readFileSync(new URL('../js/game.js',import.meta.url),'utf8');assert.match(g,/m\.tired > c && m\.state !== 'dead'/);assert.match(g,/breath: 0x/);
+  const g=fs.readFileSync(new URL('../js/game.js',import.meta.url),'utf8');assert.match(g,/m\.tired > c && m\.state !== 'dead'/);assert.match(g,/mParts\?\.\(\)\.find\(q => q\.n === 'head'\)/);assert.match(g,/breath: 0x/);
 });

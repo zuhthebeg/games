@@ -3,7 +3,7 @@
 // hunters can find it; waking, it flares and steams; resting after a burst, it goes cold and
 // slowly warms back up.
 import * as THREE from 'three';
-import { VENT, ventLook, ventRest } from './vents.js?v=20261221bh188';
+import { VENT, ventLook, ventRest } from './vents.js?v=20261221bh189';
 const TAU = Math.PI * 2;
 export class VentView {
   constructor(scene, biome, spots, low = false) {
