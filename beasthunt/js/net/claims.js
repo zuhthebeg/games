@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261221bh184';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261221bh185';
 // Nodes a heavy tap opens with from neutral (no prior strike): GS B chop (6)
 // and rising cut (3), the lance shell blast (3) (2026-12-21).
 const opener=(w,node)=>w==='gs'&&(node===6||node===3)||w==='ln'&&node===3;
@@ -122,7 +122,7 @@ export class HitClaims {
     }
     // The lance blast spends its shell when it starts, as the sim does (2026-12-21).
     if(player.weapon==='ln' && move.blast){const m=this.magazine(player,sim,tick);m.ammo--;m.at=tick;if(!m.next)m.next=tick+180;this.magazines.set(lane(player.id,player.weapon),m);this.syncMagazine(player,sim);}
-    if(id==='drawCounter'||id==='riposte'||id==='dance'||id==='heavy'||id==='heavyFull'||id==='bat')this.reset(from,tick);
+    if(id==='drawCounter'||id==='riposte'||id==='dance'||id==='heavy'||id==='heavyFull'||id==='counter'||id==='bat')this.reset(from,tick);
     else this.actionChains.set(key,{tick,node,move});
     // Already validated launches survive a later interruption, unlike authority
     // to START the next stage. In-flight arrows are not cancelled by rolling.
@@ -277,7 +277,7 @@ export class HitClaims {
     if(action)action.hits=(action.hits??0)+1;
     if(moveId==='spin'){spin.hits++;spin.last=c.hostTick;spin.spent+=c.raw/attack;}
 
-    if(moveId==='dance'||moveId==='heavy'||moveId==='heavyFull'||moveId==='bat'||moveId==='drawCounter')this.reset(from,exact?.tick??actionTick);
+    if(moveId==='dance'||moveId==='heavy'||moveId==='heavyFull'||moveId==='counter'||moveId==='bat'||moveId==='drawCounter')this.reset(from,exact?.tick??actionTick);
     else if(!interrupts.has(player.state)&&actionTick>=(this.floors.get(from)??-Infinity)){
       chain.push({node,tick:actionTick,move});chain.sort((a,b)=>a.tick-b.tick);this.chains.set(key,chain.slice(-16));
     }

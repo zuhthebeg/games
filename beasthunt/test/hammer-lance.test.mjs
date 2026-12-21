@@ -50,11 +50,11 @@ test('lance charge releases into a travelling multi-hit dash thrust', () => {
   assert.deepEqual(p.cur, WTYPES.ln.heavy); assert.ok(p.z - z0 > 2.5, 'dash travels: ' + (p.z - z0));
 });
 
-test('perfect-dodge counter launches the full heavy for both', () => {
+test('perfect-dodge counter: the hammer full heavy, the lance shield bash', () => {
   for (const w of ['hm', 'ln']) {
     const s = at(w), p = s.p; s.startRoll(0); p.st = 50; p.t = .1; s.hurt(40, 0, 6, true); s.drainEvents();
     s.step({ [p.id]: { aimYaw: 0, light: true } }); let g = 0; while (p.state === 'roll' && g++ < 40) s.step({ [p.id]: { aimYaw: 0 } });
-    assert.equal(p.state, 'atk', w); assert.deepEqual(p.cur, WTYPES[w].heavy); assert.equal(p.counter, true); assert.equal(p.frac, 1);
+    assert.equal(p.state, 'atk', w); assert.deepEqual(p.cur, WTYPES[w].dodgeCounter || WTYPES[w].heavy); assert.equal(p.counter, true); assert.equal(p.frac, 1);
   }
 });
 
@@ -102,14 +102,14 @@ test('lance: a long attack press raises the shield without poking; a short press
   assert.deepEqual(seen.slice(0, 3), ['thrust', 'thrust2', 'thrustHi']);
 });
 
-test('lance: a perfect guard in the opening of the shield readies a free full dash', () => {
+test('lance: a perfect guard in the opening of the shield readies a free shield bash (2026-12-21)', () => {
   const s = at('ln'), p = s.p;
   const step = input => s.step({ [p.id]: { aimYaw: 0, ...input } });
   step({ light: true, attackHeld: true }); let g = 0; while (p.state !== 'guard' && g++ < 30) step({ attackHeld: true });
   const hp = p.hp; assert.equal(s.hurt(40, 0, 5, true), false); assert.equal(p.hp, hp);
   assert.ok(s.drainEvents().some(e => e.type === 'guard' && e.just)); assert.ok(p.just > 0);
   step({ attackHeld: true, heavy: true, heavyHeld: true });
-  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, WTYPES.ln.heavy); assert.equal(p.counter, true); assert.equal(p.frac, 1);
+  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, WTYPES.ln.dodgeCounter); assert.ok(p.cur.bash); assert.equal(p.counter, true);
 });
 
 test('hammer poses are its own: shoulder carry, side swing, floor uppercut, buried slam', async () => {

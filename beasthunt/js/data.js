@@ -73,6 +73,8 @@ export const WTYPES = {
     heavy: { charge: 1.5, mv0: 1.3, mv1: 3.8, dur: 1.1, h0: .38, h1: .56, reach: 4.1, arc: 2.1, lunge: 3, sw: 'h', sweep: true },
     // Full charge: the cut's pull carries one more full turn into a second cut.
     heavyFull: { charge: 1.5, mv0: 2.4, mv1: 2.4, dur: 1.65, h0: .38, h1: 1.1, multi: 2, reach: 4.3, arc: 2.3, lunge: 3.4, sw: 'h', sweep: true, full: true },
+    // Perfect-dodge counter (user 2026-12-21): the old charged jump slam, as it was.
+    dodgeCounter: { charge: 1.5, mv0: 1.3, mv1: 3.8, dur: .95, h0: .28, h1: .46, reach: 4.1, arc: 1.3, lunge: 3, sw: 'v', dodge: true },
   },
   db: {
     speed: 6.8, rollCost: 17,
@@ -123,6 +125,8 @@ export const WTYPES = {
       { dur: .66, h0: .26, h1: .34, mv: .95, reach: 4.9, arc: .75, lunge: 1.6, sw: 'thrustHi' },
     ],
     heavy: { charge: 1.1, mv0: .45, mv1: 1.2, dur: .95, h0: .14, h1: .62, multi: 3, reach: 3.4, arc: .9, dash: [3.5, 11], sw: 'dash', guard: true },
+    // Perfect-dodge counter (user 2026-12-21): a shield bash that knocks the beast down on contact.
+    dodgeCounter: { dur: .78, h0: .22, h1: .32, mv: .9, reach: 3.3, arc: 1.5, lunge: 1.6, sw: 'bash', bash: true, dodge: true },
   },
 };
 // Katana: stationary draw and a separate, earned cross-cut.
@@ -188,7 +192,7 @@ WTYPES.bow.rollshot={shot:true,rollshot:true,dur:.62,h0:.16,h1:.16,mv:1.05};
 WTYPES.hm.spinHit={dur:.35,h0:0,h1:.01,mv:.25,reach:3.7,arc:Math.PI*2};
 export const shellCapacity = p => Math.max(2,Math.min(4,2+Math.floor(((p?.tier||1)-1)/3)));
 // Wire identity of a hunter's current move: 'heavy', the hammer's 'bat', or 'light:N'.
-export const moveIdOf = p => p.weapon==='kt' && p.state==='atk' && p.cur?.riposte ? (p.cur.drawCounter?'drawCounter':'riposte') : p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -3 ? 'dance' : p.combo === -2 ? 'bat' : p.combo < 0 ? (p.cur?.full ? 'heavyFull' : 'heavy') : 'light:' + p.combo;
+export const moveIdOf = p => p.weapon==='kt' && p.state==='atk' && p.cur?.riposte ? (p.cur.drawCounter?'drawCounter':'riposte') : p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -3 ? 'dance' : p.combo === -2 ? 'bat' : p.combo < 0 ? (p.cur?.full ? 'heavyFull' : p.cur?.dodge ? 'counter' : 'heavy') : 'light:' + p.combo;
 // The move a wire id names for a weapon (null when it names none).
 export function moveOf(W, id) {
   if (id === 'drawCounter') return W?.drawCounter || null;
@@ -198,6 +202,7 @@ export function moveOf(W, id) {
   if (id === 'spin') return W?.spinHit || null;
   if (id === 'heavy') return W?.heavy || null;
   if (id === 'heavyFull') return W?.heavyFull || null;
+  if (id === 'counter') return W?.dodgeCounter || null;
   if (id === 'bat') return W?.bat || null;
   const node = typeof id === 'string' && /^light:[0-9]+$/.test(id) ? Number(id.slice(6)) : -1;
   return node >= 0 ? W?.light[node] || W?.combo?.moves[node] || null : null;
@@ -208,6 +213,8 @@ export function moveOf(W, id) {
 // (before the opening thrust lands, so a long press never pokes).
 export const LANCE_GUARD = { arc: 60 * Math.PI / 180, just: .2, chip: .1, cost: .6, bump: .5, arm: .15 };
 // Lance heavy (2026-12-21): a release within tap seconds of the press fires a shell; the charged dash keeps super armour (grace between hits so one blow lands once).
+// Shield bash counter: how long the beast stays down, and how often it can be floored.
+export const LANCE_BASH = { down: 3.2, cd: 18 };
 export const LANCE_SHOT = { tap: .18, armorGrace: .25 };
 
 export const MONSTERS = {

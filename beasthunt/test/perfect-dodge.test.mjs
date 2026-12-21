@@ -28,7 +28,7 @@ test('attack during the span launches the weapon heavy as a free counter aimed a
     const s = rolled(w), p = s.p; p.t = .1; s.hurt(40, 3, 6, true); p.yaw = 2; s.drainEvents();
     let guard = 0; step(s, { [button]: true, heavyHeld: false });
     while (p.state === 'roll' && guard++ < 40) step(s);
-    assert.equal(p.state, 'atk', w + ' ' + button); assert.deepEqual(p.cur, WTYPES[w].heavy); assert.equal(p.combo, -1); assert.equal(p.counter, true);
+    assert.equal(p.state, 'atk', w + ' ' + button); assert.deepEqual(p.cur, WTYPES[w].dodgeCounter || WTYPES[w].heavy); assert.equal(p.combo, -1); assert.equal(p.counter, true);
     assert.equal(p.frac, frac[w]); assert.ok(Math.abs(p.yaw - Math.atan2(s.m.x - p.x, s.m.z - p.z)) < 1e-9);
     assert.equal(p.just, undefined); assert.ok(p.st >= 50, 'free: no heavy stamina cost');
     assert.ok(s.drainEvents().some(e => e.type === 'counter' && e.weapon === w));

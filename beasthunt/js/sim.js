@@ -1,23 +1,23 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh184';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh184';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh184';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh184';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh184';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh184';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh184';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh184';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh184';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh184';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh184';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh184';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh184';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh184';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh184';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261221bh184';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh184';
-import { DIVE, diveSpeed } from './dive.js?v=20261221bh184';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh184';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh185';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh185';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh185';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh185';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh185';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh185';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh185';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh185';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh185';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh185';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh185';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh185';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh185';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh185';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh185';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261221bh185';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh185';
+import { DIVE, diveSpeed } from './dive.js?v=20261221bh185';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh185';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -1136,7 +1136,7 @@ export class Sim {
   }
   startCounter(myaw, hasMv) {
     const p = this.p, m = this.m, W = this.W; delete p.just; delete p.bPending; delete p.heavyPressAt; delete p.heavyReleasedAfter;
-    this.startAtk(W.heavy, COUNTER_FRAC[this.wt] ?? 1, -1, myaw, hasMv); p.counter = true;
+    this.startAtk(W.dodgeCounter || W.heavy, COUNTER_FRAC[this.wt] ?? 1, -1, myaw, hasMv); p.counter = true;
     if (m.state !== 'dead' && (W.heavy.shot || Math.hypot(m.x - p.x, m.z - p.z) < 14)) p.yaw = this.aimYawAt(p);
     this.emit('counter', { playerId: p.id, weapon: this.wt, x: p.x, z: p.z }); this.sound('counter');
   }
@@ -1642,6 +1642,13 @@ export class Sim {
     if (m.hp <= 0) return this.monDie();
     if (d.atks2 && !m.phase && m.hp / m.maxHp < .5) { m.phase = 2; m.rageQ = true; }
     if (counter && m.state !== 'topple') return this.trip(dive);
+    // Lance shield-bash counter (user 2026-12-21): a landed bash floors the beast, at most once per LANCE_BASH.cd.
+    // A guest's bash arrives on the host as the 'counter' wire move.
+    if ((this.p.cur?.bash || moveId === 'counter' && this.p.weapon === 'ln') && !m.guard && !m.air && !m.under && m.state !== 'topple') {
+      this.burst('dust', m.x, .4, m.z, 14, 6, .6); this.emit('shake', { amount: .55 });
+      if (!(m.bashCD > this.clock)) { m.bashCD = this.clock + LANCE_BASH.cd; return this.setMon('topple', LANCE_BASH.down, 'topple'); }
+      return this.setMon('flinch', .6);
+    }
     // Hammer bat (released spin): the blow sends the beast sliding away to the swing's
     // side and staggers it; a full-power bat knocks it over, at most once per BAT.cd.
     if (this.wt === 'hm' && this.p.combo === -2 && !m.guard && !m.air && !m.under && m.state !== 'topple') {
