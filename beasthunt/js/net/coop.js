@@ -2,15 +2,15 @@ import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
 import {PAIR,pairOpen,FORGE,QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261221bh200';
-import {profileTrophy} from '../trophy.js?v=20261221bh200';
-import {petOf} from '../pets.js?v=20261221bh200';
+import {wornDye} from '../dye.js?v=20261221bh201';
+import {profileTrophy} from '../trophy.js?v=20261221bh201';
+import {petOf} from '../pets.js?v=20261221bh201';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261221bh200';
-import {SpectatorSession} from './spectator.js?v=20261221bh200';
-import {WorkerHost} from './worker-host.js?v=20261221bh200';
+import {GuestSession} from './guest.js?v=20261221bh201';
+import {SpectatorSession} from './spectator.js?v=20261221bh201';
+import {WorkerHost} from './worker-host.js?v=20261221bh201';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261221bh200';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261221bh201';
 
 // The dialog belongs to this lobby instance so a departure removes it too.
 function mountInvite(overlay, url, code) {
@@ -94,7 +94,7 @@ export class Coop {
       const prior=ws.onEvent;ws.onEvent=e=>{if(e?.type==='opponent_left')return;prior?.(e);};
       ws.onRoomClosed=()=>this.lostHost();
       const rt=ws.onRt;ws.onRt=(from,data)=>{
-        if(data?.bhHello){this.profiles.set(from,data.bhHello);this.decorate();
+        if(data?.bhHello){this.profiles.set(from,data.bhHello);if(from===this.roster.hostUser)this.hostTarget(data.bhHello.target);this.decorate();
           if(this.uid===this.roster.hostUser&&this.kicked?.has(from))ws.sendRt({bhKick:from});
           // Only a hunt still running is handed to a newcomer; a finished one is never begun again.
           else if(this.plan&&this.uid===this.plan.host&&this.owner&&!this.owner.sim?.over)ws.sendRt({bhPlan:this.plan,to:from});}
@@ -222,15 +222,14 @@ export class Coop {
       pick.onchange=()=>{
         if(!this.isHost())return;
         this.pair=pick.value==='pair';this.selectedQuest=this.pair?PAIR[0]:pick.value;
-        if(this.done?.size)this.propose(this.selectedQuest,this.pair);
-        else this.decorate();
-        this.lobby._ws?.sendRt({bhHello:this.profile()});
+        // After a hunt a new pick only shows the monster; the party is asked when the host presses start.
+        this.choose(this.selectedQuest,this.pair);
       };card.querySelector('.mpl-room').after(pick);}
     pick.hidden=this.roster.hostUser!==this.uid;if(this.selectedQuest)pick.value=this.pair?'pair':this.selectedQuest;
     this.targetMenu(card,pick);
     const compatible=this.roster.players.every(p=>this.profiles.get(p.user)?.v===VERSION);
     const hunters=this.hunters(),watchers=this.roster.players.length-hunters.length;
-    const start=card.querySelector('#mpl-start');start.disabled=!(compatible && this.roster.hostUser===this.uid && hunters.length>=2 && hunters.filter(p=>p.user!==this.uid).every(p=>p.ready));if(compatible)this.lobby._setStatus(this.offerNote&&amHost?t(this.offerNote):t('party')+': '+Math.min(4,hunters.length)+'/4'+(watchers||hunters.length>4?' · '+t('watch_tag')+' '+(watchers+Math.max(0,hunters.length-4)):''));if(!compatible){start.disabled=true;this.status(this.roster.players.some(p=>this.profiles.has(p.user)&&this.profiles.get(p.user).v!==VERSION)?'version_mismatch':'connecting');}
+    this.hookStart();const start=card.querySelector('#mpl-start');start.disabled=!(compatible && this.roster.hostUser===this.uid && hunters.length>=2 && (this.done?.size || hunters.filter(p=>p.user!==this.uid).every(p=>p.ready)));if(compatible)this.lobby._setStatus(this.offerNote&&amHost?t(this.offerNote):t('party')+': '+Math.min(4,hunters.length)+'/4'+(watchers||hunters.length>4?' · '+t('watch_tag')+' '+(watchers+Math.max(0,hunters.length-4)):''));if(!compatible){start.disabled=true;this.status(this.roster.players.some(p=>this.profiles.has(p.user)&&this.profiles.get(p.user).v!==VERSION)?'version_mismatch':'connecting');}
   }
   rosterChanged(d){
     this.roster=d;
@@ -419,7 +418,35 @@ export class Coop {
     this.pair=pair;this.selectedQuest=quest;this.offer={id:crypto.randomUUID().slice(0,8),quest,...(pair?{pair:true}:{})};this.offerSent=0;this.autoAt=0;this.offerNote='offer_sent';
     const pick=document.getElementById('bh-quest');if(pick)pick.value=quest;this.decorate();
   }
-  pickNext(){if(this.isHost()){this.offerNote='offer_pick';this.decorate();}}
+  pickNext(){if(this.isHost()){this.offer=null;this.autoAt=0;this.offerNote='offer_pick';this.decorate();}}
+  // Host: choosing a monster only shows it to the party (guests can still change gear);
+  // nothing is asked until the host presses start.
+  choose(quest,pair=false){
+    if(!this.isHost())return;
+    this.pair=pair;this.selectedQuest=quest;this.offer=null;this.autoAt=0;this.offerNote=this.done?.size?'offer_pick':null;
+    const pick=document.getElementById?.('bh-quest');if(pick)pick.value=pair?'pair':quest;
+    this.profiles.set(this.uid,this.profile());this.lobby._ws?.sendRt({bhHello:this.profile()});this.decorate();
+  }
+  // Host pressed start. Before any hunt, or when every hunter is already ready, it starts as usual;
+  // after a hunt it first sends the offer, and the hunt starts once everyone accepts.
+  startPressed(){
+    if(!this.isHost()||!this.done?.size)return true;
+    const others=this.hunters().filter(p=>p.user!==this.uid);
+    if(!this.offer&&others.length&&others.every(p=>p.ready))return true;
+    if(this.offer&&this.offer.quest===this.selectedQuest&&!!this.offer.pair===!!this.pair)this.offerSent=0;
+    else this.propose(this.selectedQuest,this.pair);
+    return false;
+  }
+  hookStart(){
+    if(this.startHooked||typeof document==='undefined'||!document.addEventListener)return;this.startHooked=true;
+    document.addEventListener('click',e=>{if(e.target?.closest?.('#mpl-start')&&!this.startPressed()){e.preventDefault();e.stopImmediatePropagation();}},true);
+  }
+  // Guest: the host picked another monster after offering one; that offer, and a yes to it, no longer stand.
+  hostTarget(target){
+    const o=this.offerSeen;if(this.isHost()||!o||!target||target===(o.pair?'pair':o.quest))return;
+    if(this.accepted===o.id&&!this.watch&&!this.autoJoin)this.setReady(false);
+    this.offerSeen=null;this.accepted=null;this.hideOffer();
+  }
   // Host: once every hunter in the room has said yes to the offer, the hunt starts by itself.
   autoStart(){
     if(!this.offer||!this.isHost()||this.owner||!document.getElementById?.('mpl-lobby'))return;

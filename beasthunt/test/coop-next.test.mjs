@@ -67,3 +67,27 @@ test('the host can send someone out, again if they come back',()=>{
   h.c.kick('a');assert.equal(h.rt.length,1,'not the host itself');
   const g=make('b');let closed=0;g.c.close=()=>closed++;g.c.kickedOut();assert.equal(closed,1);
 });
+
+test('after a hunt the host picking a monster asks nobody; start sends the offer',()=>{
+  const host=make('a');host.c.done.add('p1');host.els.set('mpl-lobby',{});
+  host.c.choose(QUESTS[2].id);
+  assert.equal(host.c.offer,null,'no offer from a pick alone');
+  assert.equal(host.rt.some(d=>d.bhOffer),false);
+  assert.equal(host.rt.at(-1).bhHello.target,QUESTS[2].id,'guests still see the chosen monster');
+  assert.equal(host.c.startPressed(),false,'start asks the party first');
+  assert.equal(host.c.offer.quest,QUESTS[2].id);
+  // Everyone already ready (e.g. spectators joining): start goes straight through.
+  const h2=make('a');h2.c.done.add('p1');h2.c.choose(QUESTS[1].id);
+  for(const p of h2.c.roster.players)p.ready=true;
+  assert.equal(h2.c.startPressed(),true);
+  // Before the first hunt the start button is the usual one.
+  const h3=make('a');assert.equal(h3.c.startPressed(),true);
+});
+
+test('a guest who accepted drops that yes when the host picks another monster',()=>{
+  const g=make('b');g.c.setReady=function(on){this.lobby._iAmReady=on;g.ready.push(on);};
+  g.c.offered({id:'o1',quest:QUESTS[0].id});g.c.answer(true);assert.equal(g.ready.at(-1),true);
+  g.c.hostTarget(QUESTS[0].id);assert.equal(g.c.accepted,'o1','same monster keeps the yes');
+  g.c.hostTarget(QUESTS[3].id);
+  assert.equal(g.c.accepted,null);assert.equal(g.c.offerSeen,null);assert.equal(g.ready.at(-1),false);
+});

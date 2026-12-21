@@ -1,32 +1,32 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261221bh200';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261221bh200';
+import {storyRows, dailyRows} from './quest-board.js?v=20261221bh201';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261221bh201';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261221bh200';
+import { Coop } from './net/coop.js?v=20261221bh201';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261221bh200';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261221bh200';
+import { CloudSave } from './cloud-save.js?v=20261221bh201';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261221bh201';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261221bh200';
-import { huntRank, recordRank, rankLetter } from './rank.js?v=20261221bh200';
-import { tradeQuote, buyQuote } from './trade.js?v=20261221bh200';
-import { matSources } from './mat-source.js?v=20261221bh200';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261221bh200';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261221bh200';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261221bh200';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261221bh200';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261221bh200';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261221bh200';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261221bh200';
-import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261221bh200';
-import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261221bh200';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261221bh200';
-import { attachHuntDebug } from './hunt-debug.js?v=20261221bh200';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh200';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261221bh200';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261221bh201';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261221bh201';
+import { tradeQuote, buyQuote } from './trade.js?v=20261221bh201';
+import { matSources } from './mat-source.js?v=20261221bh201';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261221bh201';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261221bh201';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261221bh201';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261221bh201';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261221bh201';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261221bh201';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261221bh201';
+import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261221bh201';
+import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261221bh201';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261221bh201';
+import { attachHuntDebug } from './hunt-debug.js?v=20261221bh201';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh201';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261221bh201';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -933,7 +933,7 @@ function onHuntEnd(res) {
   follow.onclick=route?()=>{
     if(follow.hidden)return;
     follow.hidden=true;
-    if(offer)coopNext(()=>coop?.propose(PAIR[1]));
+    if(offer)coopNext(()=>coop?.choose(PAIR[1]));
     else startHunt(PAIR[1],null,null,true);
   }:null;
   if (offer) $('resBack').className = 'btn alt';
@@ -955,7 +955,7 @@ $('resForge').onclick = () => { sfx('ui'); tab = 'forge'; shell ? shell.go(endHu
 $('resBack').onclick = () => { sfx('ui'); const wasCoop=!!hunt?.session; const back = () => { endHunt(); if(wasCoop)coop?.waiting(); }; shell ? shell.go(back, false) : back(); };
 // Co-op host after a hunt: back to the room with the next hunt offered to everyone.
 function coopNext(then) { sfx('ui'); const back = () => { endHunt(); coop?.waiting(); then(); }; shell ? shell.go(back, false) : back(); }
-$('resAgain').onclick = () => { const q = coop?.plan?.quest; coopNext(() => q && coop?.propose(q)); };
+$('resAgain').onclick = () => { const q = coop?.plan?.quest; coopNext(() => q && coop?.choose(q)); };
 $('resOther').onclick = () => coopNext(() => coop?.pickNext());
 
 function resize() {
