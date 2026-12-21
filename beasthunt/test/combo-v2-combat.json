@@ -1,18 +1,18 @@
 {
   "gs:1": {
-    "sha256": "7cc54e9816053fac30b3161cbcfbc149724658a33bd63259d2bc2e384f80257a",
-    "hp": 31.06666666666658,
-    "monsterHP": 1437
+    "sha256": "8539cec68e7b8d81cee75f47b82caabd13bab604a184fecfe9e4c5f6c533d62b",
+    "hp": 30.600000000000037,
+    "monsterHP": 1408
   },
   "gs:42": {
-    "sha256": "c57d118329d79acf51db69c5d486d54b790a78eb8375b8386aacd17b975b1072",
-    "hp": 31.466666666666534,
-    "monsterHP": 1482
+    "sha256": "f70c421917688bd3b91ea0de14fed4902d1d12b4005631d77ce972ef7a8200f6",
+    "hp": 4.266666666666566,
+    "monsterHP": 1464
   },
   "gs:999": {
-    "sha256": "7b6cec091af9618dd22a557e2b3e68374c38077444f0c70b05b7e8b4ff504d55",
-    "hp": 31.266666666666563,
-    "monsterHP": 1466
+    "sha256": "bc78013df11f3f6ee7f55bcc3f724893ccd3d910c5ce9272069d38c1aebb9649",
+    "hp": 53.20000000000033,
+    "monsterHP": 1362
   },
   "db:1": {
     "sha256": "4656fbd92594e80ec0416bf36cc21ef763f7ea75c13712523be6315210bb60cc",

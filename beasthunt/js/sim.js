@@ -1,23 +1,23 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh182';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh182';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh182';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh182';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh182';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh182';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh182';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh182';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh182';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh182';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh182';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh182';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh182';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh182';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh182';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261221bh182';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh182';
-import { DIVE, diveSpeed } from './dive.js?v=20261221bh182';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh182';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh183';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh183';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh183';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh183';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh183';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh183';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh183';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh183';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh183';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh183';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh183';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh183';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh183';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh183';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh183';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261221bh183';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh183';
+import { DIVE, diveSpeed } from './dive.js?v=20261221bh183';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh183';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -846,7 +846,18 @@ export class Sim {
     p.mv = move.mv !== undefined ? move.mv : move.mv0 + (move.mv1 - move.mv0) * Math.pow(frac, 1.3); p.frac = frac; if(this.wt==='hm'&&comboIdx===-2)p.mv=Math.max(0,p.mv-(p.spinRawSpent||0));
     const dm = Math.hypot(m.x - p.x, m.z - p.z), toM = Math.atan2(m.x - p.x, m.z - p.z);
     if (this.lock && m.state !== 'dead' && (move.shot || dm < 10)) p.yaw = this.aimYawAt(p); else if (hasMv) p.yaw = myaw;
-    if (!move.shot && !move.riposte) this.sound(p.mv > 1.5 || this.wt === 'gs' ? 'swingH' : 'swing');
+    // The lance blast spends its shell on the press (the coop ledger counts it here too).
+    if (this.wt === 'ln' && move.blast) { p.shellAmmo = Math.max(0, (p.shellAmmo || 0) - 1); if (!p.shellReloadAt) p.shellReloadAt = this.clock + 3; }
+    if (!move.shot && !move.riposte && !move.blast) this.sound(p.mv > 1.5 || this.wt === 'gs' ? 'swingH' : 'swing');
+  }
+  // Lance blast (user 2026-12-21): goes off just past the tip; a finisher's second blast is bigger.
+  lanceBlast(a, i, n) {
+    const p = this.p, big = a.finisher && i === n - 1, x = p.x + Math.sin(p.yaw) * LANCE_BLAST.at, z = p.z + Math.cos(p.yaw) * LANCE_BLAST.at;
+    this.burst('fire', x, 1.1, z, big ? 40 : 26, big ? 9 : 7, big ? .55 : .42);
+    this.burst('spark', x, 1.1, z, big ? 16 : 10, 8, .25, 0);
+    this.burst('dust', x, .2, z, big ? 10 : 6, 4, .5, 0);
+    this.emit('shake', { amount: big ? .42 : a.finisher ? .3 : .26, source: 'friendlyProc', playerId: p.id });
+    this.sound('cannon');
   }
   updPlayer(dt, {recovery = false} = {}) {
     const p = this.p, W = this.W, inp = p.input;
@@ -981,7 +992,8 @@ export class Sim {
         if(a.riposte)this.crossCutStep(a,dt);
         while (p.hits < n) {
           const ht = n > 1 ? a.h0 + (a.h1 - a.h0) * p.hits / (n - 1) : a.h0; if (p.t < ht) break;
-          if (a.shot) { this.fireArrow(); p.hits++; }
+          if (a.blast) { this.lanceBlast(a, p.hits, n); this.meleeHit(a); p.hits++; }
+          else if (a.shot) { this.fireArrow(); p.hits++; }
           else if (n > 1) { this.meleeHit(a); p.hits++; }
           else if (this.meleeHit(a) || p.t > a.h1) p.hits++; else break;
         }

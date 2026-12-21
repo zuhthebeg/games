@@ -111,9 +111,12 @@ export function finisherRoot(a,t) {
   const k=T.MathUtils.clamp((u-F.hopFrom)/(1-F.hopFrom),0,1);
   return [turn, u>=1 ? 0 : F.hop*Math.sin(Math.PI*k)];
 }
+export const GS_JUMP_SLAM_NODE = 2;
 export function strokeId(p) {
   if (p.weapon!=='gs'||p.state!=='atk'||!(p.cur?.h0>0)||p.cur.charge>0)return -1;
   const n=p.combo;
+  // The third A is the rig's own jump slam again (user 2026-12-21), not a flow stroke.
+  if(n===GS_JUMP_SLAM_NODE)return -1;
   return Number.isInteger(n)&&n>=0&&n<paths.length&&p.cur.sw===['v','h','v','up','h','v','v'][n]?n:-1;
 }
 export function poseFlow(gs,p,n,restart) {

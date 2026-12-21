@@ -1,5 +1,5 @@
-// Lance heavy (2026-12-21): a tap fires a shell from the opened muzzle, a real
-// hold releases the dash, and the dash keeps going through a monster's blow.
+// Lance heavy (2026-12-21): a tap sets off a shell blast just past the opened
+// muzzle (user: "폭발이지 쏘는게아냐"), a real hold releases the dash, and the dash keeps going through a monster's blow.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { register } from 'node:module'; register('./offline-loader.mjs', import.meta.url);
 import { LEGACY_QUESTS } from './legacy-quests.mjs';
@@ -12,14 +12,27 @@ const at = () => { const s = new Sim(LEGACY_QUESTS[0], save, 1); s.p.x = 0; s.p.
 const step = (s, input = {}) => { s.stop = s.slow = 0; s.step({ [s.p.id]: { ...neutralInput(), ...input } }); return s.drainEvents(); };
 const press = (s, frames) => { const ev = [...step(s, { heavy: true, heavyHeld: true })]; for (let i = 1; i < frames; i++) ev.push(...step(s, { heavyHeld: true })); ev.push(...step(s)); return ev; };
 
-test('a tap of heavy fires a shell: the shot move, one shell spent, a cannon report', () => {
+test('a tap of heavy is a close blast: one shell spent, no projectile, a late boom', () => {
   const s = at(), p = s.p, ammo = p.shellAmmo;
   assert.ok(ammo > 0);
   const ev = press(s, 6);
-  assert.equal(p.state, 'atk'); assert.equal(p.combo, 3); assert.ok(p.cur.shell);
-  for (let i = 0; i < 30; i++) ev.push(...step(s));
+  assert.equal(p.state, 'atk'); assert.equal(p.combo, 3); assert.ok(p.cur.shell && p.cur.blast && !p.cur.shot);
   assert.equal(p.shellAmmo, ammo - 1);
-  assert.ok(ev.some(e => e.type === 'sound' && e.name === 'cannon'));
+  assert.ok(!ev.some(e => e.type === 'sound' && e.name === 'cannon'), 'not on the press');
+  assert.ok(p.cur.h0 >= .4, 'a heavy fuse');
+  for (let i = 0; i < 40; i++) ev.push(...step(s));
+  assert.equal(s.arrows.length, 0);
+  assert.equal(ev.filter(e => e.type === 'sound' && e.name === 'cannon').length, 1);
+});
+
+test('after the third thrust B is the finisher: the blast goes off twice', () => {
+  const s = at(), p = s.p, f = WTYPES.ln.combo.moves[5];
+  assert.ok(f.blast && f.finisher && f.multi === 2 && f.h1 > f.h0 + .2);
+  assert.deepEqual(WTYPES.ln.combo.next[2].includes(5), true);
+  s.startAtk(f, 0, 5, 0, false); const ev = [];
+  for (let i = 0; i < 90; i++) ev.push(...step(s));
+  assert.equal(ev.filter(e => e.type === 'sound' && e.name === 'cannon').length, 2);
+  assert.ok(f.mv * 2 > WTYPES.ln.combo.moves[4].mv);
 });
 
 test('a tap with no shells left is a plain thrust; a hold past the tap is the dash', () => {
@@ -40,7 +53,7 @@ test('the charged dash takes the damage but is not knocked out of the attack', (
   const n = at(); n.startAtk(WTYPES.ln.light[0], 0, 0, 0, false); n.hurt(40, 0, 5, false); assert.equal(n.p.state, 'hit');
 });
 
-test('the muzzle opens before the shot, flashes on it and closes after; the leaves hinge open', () => {
+test('the muzzle opens before the blast, flashes on it and closes after; the leaves hinge open', () => {
   const a = WTYPES.ln.combo.moves[3], p = t => ({ state: 'atk', cur: a, t });
   assert.deepEqual(muzzleOpen({ state: 'idle' }), [0, 0]);
   assert.ok(muzzleOpen(p(0))[0] < .05 && muzzleOpen(p(a.h0))[0] > .99);

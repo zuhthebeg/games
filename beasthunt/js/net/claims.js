@@ -1,6 +1,6 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261221bh182';
+import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261221bh183';
 // Nodes a heavy tap opens with from neutral (no prior strike): GS B chop (6)
-// and rising cut (3), the lance shell shot (3) (2026-12-21).
+// and rising cut (3), the lance shell blast (3) (2026-12-21).
 const opener=(w,node)=>w==='gs'&&(node===6||node===3)||w==='ln'&&node===3;
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const normal=(W,node)=>W?.light[node]||W?.combo?.moves[node];
@@ -120,6 +120,8 @@ export class HitClaims {
       const frac=Math.max(0,Math.min(1,((tick-charge.tick)/60-W.heavy.spinAt)/W.bat.spinFull));
       charge={...charge,base:W.bat.mv0+(W.bat.mv1-W.bat.mv0)*Math.pow(frac,1.3),frac};
     }
+    // The lance blast spends its shell when it starts, as the sim does (2026-12-21).
+    if(player.weapon==='ln' && move.blast){const m=this.magazine(player,sim,tick);m.ammo--;m.at=tick;if(!m.next)m.next=tick+180;this.magazines.set(lane(player.id,player.weapon),m);this.syncMagazine(player,sim);}
     if(id==='drawCounter'||id==='riposte'||id==='dance'||id==='heavy'||id==='heavyFull'||id==='bat')this.reset(from,tick);
     else this.actionChains.set(key,{tick,node,move});
     // Already validated launches survive a later interruption, unlike authority
@@ -233,7 +235,7 @@ export class HitClaims {
       if(!exact?.charge)return no('spin-budget');
       maxMv=exact.charge.base-exact.charge.spent;
     }
-    if((move.shell||moveId==='rollshot') && (!exact?.launch || exact.launch.id!==c.projectileId || c.hostTick<exact.launch.tick || c.hostTick-exact.launch.tick>45))return no('launch');
+    if((move.shell&&move.shot||moveId==='rollshot') && (!exact?.launch || exact.launch.id!==c.projectileId || c.hostTick<exact.launch.tick || c.hostTick-exact.launch.tick>45))return no('launch');
     if(c.raw>plusAtk(player.tier,player.plus)*maxMv*DMG_SCALE+.001)return no('raw');
 
     let frame=null;for(const h of this.history)if(h.tick<=c.hostTick)frame=h;else break;

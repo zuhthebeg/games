@@ -14,7 +14,7 @@ export const gsSwingAt = a => (a?.h0 || 0) * .62;
 // Spinning flash timing in clip seconds: the level cut starts from its own
 // gathered windup (from), the full charge swaps clips swap s after the first
 // hit and enters the spin clip already turning (spinFrom).
-export const GS_SWEEP = { from: .45, swap: .12, spinFrom: .5, fullCarry: .6, coil: .55 };
+export const GS_SWEEP = { from: .45, swap: .12, spinFrom: .5, fullCarry: .6, coil: .55, sink: .4, creep: .04, whip: 2.4 };
 export function gsClipName(p) {
   if(p.state==='guard') return 'guard';
   // Charged spinning flash (2026-12-21): the rig's own level cut (h2); a full
@@ -22,6 +22,8 @@ export function gsClipName(p) {
   // Charging coils into the level cut's own windup and holds it (2026-12-21).
   if (p.state === 'charge') return 'h2';
   if (p.state === 'atk' && p.cur?.sweep) return p.cur.full && (p.t || 0) >= p.cur.h0 + GS_SWEEP.swap ? 'spin' : 'h2';
+  // The third A plays the old charged jump slam (user 2026-12-21).
+  if (p.state === 'atk' && p.combo === 2 && p.cur?.sw === 'v') return 'heavy';
   if (p.state === 'atk' && (p.combo === -1 || p.cur?.finisher || p.cur?.charge > 0 && !p.cur?.shot)) return 'heavy';
   // The rising cut plays the overhead chop backwards (2026-12-14).
   if (p.state === 'atk') return p.cur?.sw === 'up' ? 'v' : ['v','h','h2','spin'].includes(p.cur?.sw) ? p.cur.sw : 'other';
@@ -47,7 +49,11 @@ export function gsClipTime(p, clip) {
         if(t<=a.h1) return S.spinFrom+(hit1-S.spinFrom)*gsCarry((t-swap)/Math.max(a.h1-swap,1e-8));
         return hit1+(end-hit1)*gsSettle((t-a.h1)/Math.max(a.dur-a.h1,1e-8));
       }
-      if(t<=a.h0) return S.from+(hit0-S.from)*gsLift(t/Math.max(a.h0,1e-8));
+      // Weight (user 2026-12-21 "좀 더 무게감있게"): the coil holds and creeps while the
+      // weight shifts, then the blade gathers speed late and hard into contact.
+      if(t<=a.h0){const u=t/Math.max(a.h0,1e-8),k=S.sink;
+        if(u<k) return S.from+S.creep*Math.sin(Math.PI/2*u/k);
+        return S.from+S.creep+(hit0-S.from-S.creep)*((u-k)/(1-k))**S.whip;}
       const stop=a.full?swap:a.h1,reach=a.full?S.fullCarry:1;
       if(t<=stop) return hit0+(hit1-hit0)*reach*gsCarry((t-a.h0)/Math.max(stop-a.h0,1e-8));
       return hit1+(end-hit1)*gsSettle((t-a.h1)/Math.max(a.dur-a.h1,1e-8));

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261221bh182';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh182';
+import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261221bh183';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh183';
 // Lance hunter presentation (2026-12-13), view only. The Paladin rig's own
 // clips carry the legs and body (stance, strafe walk, roll, hits, downs);
 // the lance and tower shield poses are solved on top: couched lance at the
@@ -45,10 +45,19 @@ const thrustPoses = sw => THRUSTS[sw] || THRUSTS.thrust;
 // How far the muzzle leaves are open, and the fire flash, for a shell action.
 export function muzzleOpen(p) {
   if (p.state !== 'atk' || !p.cur?.shell) return [0, 0];
-  const a = p.cur, t = p.t || 0, fire = a.h0;
-  const open = t < fire ? ease(clamp((t - .03) / Math.max(.01, fire - .06), 0, 1)) : 1 - ease(clamp((t - fire - .2) / .22, 0, 1));
-  const flash = t >= fire ? Math.max(0, 1 - (t - fire) / .12) : 0;
-  return [open, flash];
+  const a = p.cur, t = p.t || 0, last = blasts(a).at(-1);
+  // The leaves open while the charge cooks and close after the last blast.
+  const open = t < a.h0 ? ease(clamp((t - .03) / Math.max(.01, a.h0 - .1), 0, 1)) : 1 - ease(clamp((t - last - .22) / .24, 0, 1));
+  // The bore glows hotter until the boom, then each blast flashes.
+  const cook = t < a.h0 ? .35 * clamp((t - a.h0 * .4) / (a.h0 * .6), 0, 1) : 0;
+  return [open, Math.max(cook, kick(a, t, .12, 0))];
+}
+// Blast times of a shell move, and a 0..1 recoil kick that peaks fast after each.
+const blasts = a => (a.multi || 1) > 1 ? [a.h0, a.h1] : [a.h0];
+function kick(a, t, fall = .3, rise = .05) {
+  let k = 0;
+  for (const b of blasts(a)) { const d = t - b; if (d >= 0) k = Math.max(k, d < rise ? d / rise : Math.max(0, 1 - (d - rise) / fall)); }
+  return k;
 }
 function mix(a, b, k) {
   // Keys one pose leaves out (the thrusts' fwd/step) count as 0, so blends never pop.
@@ -102,7 +111,13 @@ export function lancePose(p) {
       if (t < a.h1) return DASH;
       return mix(DASH, REST, ease(clamp((t - a.h1) / Math.max(.01, a.dur - a.h1), 0, 1)));
     }
-    const P = a.shell ? SHOT : thrustPoses(a.sw);
+    if (a.shell) {
+      // Brace early, hold while it cooks, kick back with every blast, then recover.
+      const last = blasts(a).at(-1), braced = mix(REST, SHOT.cock, ease(clamp(t / (a.h0 * .7), 0, 1)));
+      const pose = mix(braced, SHOT.reach, kick(a, t) * (a.finisher && t >= last - 1e-9 && blasts(a).length > 1 ? 1.25 : 1));
+      return mix(pose, REST, ease(clamp((t - last - .3) / Math.max(.01, a.dur - last - .3), 0, 1)));
+    }
+    const P = thrustPoses(a.sw);
     if (t < a.h0) return mix(REST, P.cock, ease(t / a.h0));
     if (t < a.h1) return mix(P.cock, P.reach, ease((t - a.h0) / (a.h1 - a.h0)));
     const back = clamp((t - a.h1) / Math.max(.01, a.dur - a.h1), 0, 1);

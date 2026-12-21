@@ -70,9 +70,9 @@ export const WTYPES = {
     },
     // Charged heavy (2026-12-21, user pick "회전 일섬"): the blade drags low at the
     // hip while charging, then one wide horizontal cut with a step.
-    heavy: { charge: 1.5, mv0: 1.3, mv1: 3.8, dur: .95, h0: .28, h1: .46, reach: 4.1, arc: 2.1, lunge: 3, sw: 'h', sweep: true },
+    heavy: { charge: 1.5, mv0: 1.3, mv1: 3.8, dur: 1.1, h0: .38, h1: .56, reach: 4.1, arc: 2.1, lunge: 3, sw: 'h', sweep: true },
     // Full charge: the cut's pull carries one more full turn into a second cut.
-    heavyFull: { charge: 1.5, mv0: 2.4, mv1: 2.4, dur: 1.5, h0: .28, h1: .98, multi: 2, reach: 4.3, arc: 2.3, lunge: 3.4, sw: 'h', sweep: true, full: true },
+    heavyFull: { charge: 1.5, mv0: 2.4, mv1: 2.4, dur: 1.65, h0: .38, h1: 1.1, multi: 2, reach: 4.3, arc: 2.3, lunge: 3.4, sw: 'h', sweep: true, full: true },
   },
   db: {
     speed: 6.8, rollCost: 17,
@@ -143,6 +143,8 @@ WTYPES.kt.drawCounter={...WTYPES.kt.riposte,mv:undefined,drawCounter:true,mv0:3.
 WTYPES.db.dance={charge:.8,cost:32,drain:22,multi:8,mv:.34,dur:1.42,h0:.14,h1:1.12,reach:3.05,arc:2.1,lunge:1.25,sw:'h',dance:true};
 // Three normal inputs, three distinct finish routes. Total MV of multi-hit moves is per-hit MV*n.
 WTYPES.db.light = [WTYPES.db.light[0],WTYPES.db.light[1],{...WTYPES.db.light[3],mv:.32,multi:3,h0:.14,h1:.36,dur:.60}];
+// Blast: centre `at` m past the hunter; fuse = seconds from the press to the boom.
+export const LANCE_BLAST = { at: 2.9, fuse: .44, reach: 4.3, arc: 1.25 };
 for (const [weapon,W] of Object.entries(WTYPES)) {
  if (weapon === 'bow') continue;
  const last=W.light[2], gs=weapon==='gs', db=weapon==='db', ln=weapon==='ln';
@@ -175,7 +177,12 @@ for (const [weapon,W] of Object.entries(WTYPES)) {
    Object.assign(moves[4],{mv:1.23,h0:.31,h1:.49,dur:.78,sw:'h'});
    Object.assign(moves[5],{mv:1.82,h0:.38,h1:.53,dur:1,sw:'v'});
  }
- if(ln){for(let i=3;i<=5;i++) Object.assign(moves[i],{shot:true,shell:true,sw:'thrustHi',h0:.20,h1:.20,mv:[.85,1.05,1.35][i-3]});moves[7]={...last,mv:.85,branch:'empty'};for(let i=0;i<3;i++)W.combo.next[i].push(7);W.combo.next[7]=[0,3];}
+ if(ln){
+   // Lance heavy tap (user 2026-12-21): not a shot but a close blast just past the tip.
+   // The muzzle opens and the charge cooks before it goes off; after the third thrust
+   // B is the combo finisher, a blast that goes off twice, the second one bigger.
+   for(let i=3;i<=4;i++) Object.assign(moves[i],{shell:true,blast:true,sw:'thrustHi',dur:.98,h0:LANCE_BLAST.fuse,h1:LANCE_BLAST.fuse+.06,mv:[.95,1.15][i-3],reach:LANCE_BLAST.reach,arc:LANCE_BLAST.arc,lunge:.3});
+   Object.assign(moves[5],{shell:true,blast:true,sw:'thrustHi',dur:1.3,h0:.40,h1:.80,multi:2,mv:.9,reach:LANCE_BLAST.reach+.3,arc:LANCE_BLAST.arc+.25,lunge:.45,finisher:true});moves[7]={...last,mv:.85,branch:'empty'};for(let i=0;i<3;i++)W.combo.next[i].push(7);W.combo.next[7]=[0,3];}
 }
 WTYPES.bow.rollshot={shot:true,rollshot:true,dur:.62,h0:.16,h1:.16,mv:1.05};
 WTYPES.hm.spinHit={dur:.35,h0:0,h1:.01,mv:.25,reach:3.7,arc:Math.PI*2};

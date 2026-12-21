@@ -14,8 +14,8 @@ test('heavy mapping is distinct locally and for remote move-only poses; h0/h1 ex
  assert.equal(gsClipName({...p,cur:WTYPES.gs.light[0],combo:0}),'v');
 });
 test('impact crosses once, resets for new attacks, never mutates pose',()=>{
- const p={weapon:'gs',state:'atk',cur:WTYPES.gs.heavy,combo:-1,t:.27,frac:1},v={},before=JSON.stringify(p);
- assert.equal(crossedImpact(p,v),false);assert.equal(JSON.stringify(p),before);p.t=.3;assert.equal(crossedImpact(p,v),true);assert.equal(crossedImpact(p,v),false);
+ const p={weapon:'gs',state:'atk',cur:WTYPES.gs.heavy,combo:-1,t:.37,frac:1},v={},before=JSON.stringify(p);
+ assert.equal(crossedImpact(p,v),false);assert.equal(JSON.stringify(p),before);p.t=.4;assert.equal(crossedImpact(p,v),true);assert.equal(crossedImpact(p,v),false);
  p.t=0;assert.equal(crossedImpact(p,v),false);p.t=.5;assert.equal(crossedImpact(p,v),true);
  assert.equal(crossedImpact({...p,weapon:'db'},{}),false);assert.deepEqual([0,.4,1].map(frac=>chargeTier({frac})),[0,1,2]);
 });

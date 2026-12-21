@@ -18,7 +18,7 @@ function frame(n,t,yaw=0){
 }
 for(const fps of [24,60,120])test('greatsword carries the previous grip and edge through all branches at '+fps+'Hz',async()=>{
   const h=await hunter('gs');
-  for(const path of [[0,1,2,5],[0,3],[0,1,4],[6],[6,6]]){
+  for(const path of [[0,1],[0,3],[0,1,4],[6],[6,6]]){
     const yaw=path.length*.47;
     let prev=sample(h,pose('gs','idle',0,{yaw}),1/fps);
     for(const n of path){
@@ -107,4 +107,10 @@ test('body drives the steel: grounded front foot and loaded pelvis through the c
   }
  }
  h.dispose();
+});
+
+test('the third A is the rig jump slam again, not a flow stroke (user 2026-12-21)',async()=>{
+  const {strokeId}=await import('../js/gs-flow.js'),{gsClipName}=await import('../js/gs-phase.js');
+  const p={weapon:'gs',state:'atk',combo:2,cur:move(2),t:.2};
+  assert.equal(strokeId(p),-1);assert.equal(gsClipName(p),'heavy');
 });
