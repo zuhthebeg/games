@@ -18,14 +18,15 @@ test('greatsword counter is the old jump slam move, not the spinning flash', () 
   assert.equal(gsClipName(p), 'heavy'); assert.equal(strokeId(p), -1);
 });
 
-test('lance counter is a shield bash; a landed bash floors the beast once per cooldown', () => {
+test('lance counter rolls in and shield-bashes; a landed bash stuns the beast once per cooldown', () => {
   const s = at('ln', true), p = s.p, m = s.m; s.startCounter(0, false);
-  assert.ok(p.cur.bash); assert.equal(moveIdOf(p), 'counter');
-  for (let i = 0; i < 40 && m.state !== 'topple'; i++) step(s);
-  assert.equal(m.state, 'topple'); assert.ok(m.bashCD > s.clock);
+  assert.ok(p.cur.bash && p.cur.rollIn > 0 && p.cur.rollIn < p.cur.h0); assert.equal(moveIdOf(p), 'counter');
+  const ev = []; for (let i = 0; i < 60 && !(p.hits > 0); i++) ev.push(...step(s));
+  assert.equal(m.state, 'flinch'); assert.ok(Math.abs(m.dur - LANCE_BASH.stun) < 1e-9); assert.ok(m.bashCD > s.clock);
+  assert.ok(ev.some(e => e.type === 'toast' && e.key === 'bash_stun'));
   m.state = 'idle'; m.t = 0; p.state = 'idle';
-  s.startCounter(0, false); for (let i = 0; i < 40 && p.state === 'atk'; i++) step(s);
-  assert.notEqual(m.state, 'topple');
+  s.startCounter(0, false); for (let i = 0; i < 60 && !(p.hits > 0); i++) step(s);
+  assert.ok(!(m.state === 'flinch' && m.dur >= LANCE_BASH.stun - 1e-9), 'no second stun inside the cooldown');
   assert.ok(LANCE_BASH.cd > 10);
 });
 
@@ -39,6 +40,6 @@ test('coop host accepts the counter wire move with its own contact window', asyn
     const mv = WTYPES[w].dodgeCounter;
     atT(100); assert.ok(send('hunterAction', { id: 'a', startTick: 100, state: 'atk', moveId: 'counter' }), w);
     atT(100 + Math.ceil(mv.h0 * 60)); assert.ok(send('hit', { moveId: 'counter', actionTick: 100, hostTick: 100 + Math.ceil(mv.h0 * 60), part: 'head', raw: 20 }), w + ' hit');
-    if (w === 'ln') { h.tick(); assert.equal(h.sim.m.state, 'topple', 'a guest bash floors the beast'); }
+    if (w === 'ln') { h.tick(); assert.equal(h.sim.m.state, 'flinch', 'a guest bash stuns the beast'); }
   }
 });

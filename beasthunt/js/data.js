@@ -125,8 +125,8 @@ export const WTYPES = {
       { dur: .66, h0: .26, h1: .34, mv: .95, reach: 4.9, arc: .75, lunge: 1.6, sw: 'thrustHi' },
     ],
     heavy: { charge: 1.1, mv0: .45, mv1: 1.2, dur: .95, h0: .14, h1: .62, multi: 3, reach: 3.4, arc: .9, dash: [3.5, 11], sw: 'dash', guard: true },
-    // Perfect-dodge counter (user 2026-12-21): a shield bash that knocks the beast down on contact.
-    dodgeCounter: { dur: .78, h0: .22, h1: .32, mv: .9, reach: 3.3, arc: 1.5, lunge: 1.6, sw: 'bash', bash: true, dodge: true },
+    // Perfect-dodge counter (user 2026-12-21): roll in, then a shield bash that stuns the beast on contact.
+    dodgeCounter: { dur: 1.0, rollIn: .32, h0: .46, h1: .56, mv: .9, reach: 3.3, arc: 1.5, lunge: 3.2, sw: 'bash', bash: true, dodge: true },
   },
 };
 // Katana: stationary draw and a separate, earned cross-cut.
@@ -213,8 +213,10 @@ export function moveOf(W, id) {
 // (before the opening thrust lands, so a long press never pokes).
 export const LANCE_GUARD = { arc: 60 * Math.PI / 180, just: .2, chip: .1, cost: .6, bump: .5, arm: .15 };
 // Lance heavy (2026-12-21): a release within tap seconds of the press fires a shell; the charged dash keeps super armour (grace between hits so one blow lands once).
-// Shield bash counter: how long the beast stays down, and how often it can be floored.
-export const LANCE_BASH = { down: 3.2, cd: 18 };
+// Shield bash counter: how long the beast stays stunned, and how often a bash can stun it.
+// The lance's hold-attack guard is an in-place evade instead (user 2026-12-21): i-frames, no travel.
+export const LANCE_BASH = { stun: 2.6, cd: 18 };
+export const LANCE_EVADE = { dur: .5 };
 export const LANCE_SHOT = { tap: .18, armorGrace: .25 };
 
 export const MONSTERS = {

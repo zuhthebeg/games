@@ -85,31 +85,29 @@ test('hammer spin view speeds up as it spins and the slam fires once per swing',
   assert.equal(fired, 1);
 });
 
-test('lance: a long attack press raises the shield without poking; a short press thrusts the 3-hit combo', () => {
+test('lance: a long attack press is an in-place evade without poking; a short press thrusts the 3-hit combo', () => {
   const s = at('ln'), p = s.p; s.m.z = 4;
   const step = input => s.step({ [p.id]: { aimYaw: 0, ...input } });
-  step({ light: true, attackHeld: true }); for (let i = 0; i < 20; i++) step({ attackHeld: true });
-  assert.equal(p.state, 'guard'); assert.ok(!s.drainEvents().some(e => e.type === 'hit'), 'no poke before the guard');
-  // Frontal block in the guard: chip only, stays guarding, shield cost from stamina.
-  for (let i = 0; i < 20; i++) step({ attackHeld: true });
-  const hp = p.hp, st = p.st; assert.equal(s.hurt(40, 0, 5, true), true);
-  assert.equal(p.state, 'guard'); assert.ok(hp - p.hp >= 1 && hp - p.hp < 10); assert.ok(p.st < st);
-  // Heavy from the guard braces into the charge.
-  step({ attackHeld: true, heavy: true, heavyHeld: true }); assert.equal(p.state, 'charge');
+  const st = p.st;
+  step({ light: true, attackHeld: true }); let g = 0; while (p.state !== 'roll' && g++ < 30) step({ attackHeld: true });
+  const x = p.x, z = p.z;
+  assert.equal(p.state, 'roll'); assert.equal(p.still, true); assert.ok(p.inv > .3); assert.ok(p.st < st);
+  assert.ok(!s.drainEvents().some(e => e.type === 'hit'), 'no poke before the evade');
+  for (let i = 0; i < 40 && p.state === 'roll'; i++) step({});
+  assert.equal(p.state, 'idle'); assert.equal(p.still, undefined); assert.ok(Math.hypot(p.x - x, p.z - z) < .05, 'stays in place');
   // Short presses: thrust, thrust, upward thrust.
   const c = at('ln'), q = c.p, seen = [];
   for (let i = 0; i < 160; i++) { c.step({ [q.id]: { aimYaw: 0, light: i % 12 === 0, attackHeld: i % 12 < 2 } }); if (q.state === 'atk' && seen.at(-1) !== q.cur.sw) seen.push(q.cur.sw); }
   assert.deepEqual(seen.slice(0, 3), ['thrust', 'thrust2', 'thrustHi']);
 });
 
-test('lance: a perfect guard in the opening of the shield readies a free shield bash (2026-12-21)', () => {
+test('lance: a perfect in-place evade readies a free rolling shield bash (2026-12-21)', () => {
   const s = at('ln'), p = s.p;
   const step = input => s.step({ [p.id]: { aimYaw: 0, ...input } });
-  step({ light: true, attackHeld: true }); let g = 0; while (p.state !== 'guard' && g++ < 30) step({ attackHeld: true });
-  const hp = p.hp; assert.equal(s.hurt(40, 0, 5, true), false); assert.equal(p.hp, hp);
-  assert.ok(s.drainEvents().some(e => e.type === 'guard' && e.just)); assert.ok(p.just > 0);
-  step({ attackHeld: true, heavy: true, heavyHeld: true });
-  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, WTYPES.ln.dodgeCounter); assert.ok(p.cur.bash); assert.equal(p.counter, true);
+  step({ light: true, attackHeld: true }); let g = 0; while (p.state !== 'roll' && g++ < 30) step({ attackHeld: true });
+  const hp = p.hp; assert.equal(s.hurt(40, 0, 5, true), false); assert.equal(p.hp, hp); assert.ok(p.just > 0 || p.justRoll);
+  step({ light: true }); g = 0; while (p.state === 'roll' && g++ < 40) step({});
+  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, WTYPES.ln.dodgeCounter); assert.ok(p.cur.bash && p.cur.rollIn > 0); assert.equal(p.counter, true);
 });
 
 test('hammer poses are its own: shoulder carry, side swing, floor uppercut, buried slam', async () => {

@@ -1,10 +1,10 @@
-import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261221bh190';
-import { strokeId, poseFlow, holdFlow, rememberFlow, finisherRoot } from './gs-flow.js?v=20261221bh190';
-import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261221bh190';
+import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261221bh191';
+import { strokeId, poseFlow, holdFlow, rememberFlow, finisherRoot } from './gs-flow.js?v=20261221bh191';
+import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261221bh191';
 import * as THREE from 'three';
 import { createChargeWalk, applyChargeWalk, resetChargeWalk } from './gs-charge-walk.js?v=20261117mt1';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { gsClipName, gsClipTime, gsSwingAt } from 'bh/gs-phase';
+import { gsClipName, gsClipTime, gsSwingAt, GS_SWEEP } from 'bh/gs-phase';
 import { GS_EDGE, gsEdgeRoll } from './gs-edge.js?v=20261117mt1';
 // Baked source markers (seconds) and measured right-hand-local grip axes.
 export const GS_CLIPS = {
@@ -161,8 +161,9 @@ export function gsSlamAngle(a,t,impact){
  return impact+(C.rest-impact)*smooth((t-a.h1)/Math.max(1e-6,a.dur-a.h1-C.fade));
 }
 function slamBlade(gs,H,p){
- const a=p.cur,axes=bladeAxes(gs);if(!a||!axes)return false;
- const t=Math.max(0,p.t||0),yaw=p.yaw||0,F=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ // A full charge's second blow is this slam, timed from the swap to the second hit.
+ const a0=p.cur,sw=a0?.full?a0.h0+GS_SWEEP.swap:0,a=a0?.full?{...a0,h0:a0.h1-sw,h1:a0.h1-sw+.1,dur:a0.dur-sw}:a0,axes=bladeAxes(gs);if(!a||!axes)return false;
+ const t=Math.max(0,(p.t||0)-sw),yaw=p.yaw||0,F=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
  const sock=gs.socket.getWorldPosition(V()),len=gs.slamLen??2.43,floor=gs.slamFloor??.04;
  const down=Math.max(-.95,Math.min(-.05,(floor-sock.y)/len)),th=gsSlamAngle(a,t,Math.asin(down)/SLAM_RAD)*SLAM_RAD;
  const D=F.clone().multiplyScalar(Math.cos(th)).addScaledVector(Y,Math.sin(th)).normalize();
@@ -190,8 +191,10 @@ export function syncHunterGS(p,H,dt,clock=0) {
  const restart=gs.key!==name || normalRestart(gs,p);
  if(gs.maria)beginMariaFrame(gs,p,restart);
  if(restart){
-  // The full-charge spinning flash hands its first cut (h2) into the spin clip mid-move: cross-fade it.
-  const handoff=gs.key==='h2'&&name==='spin'&&p.state==='atk'&&!!p.cur?.full;
+  // The full charge hands its first cut (h2) into the jump slam mid-move: cross-fade it.
+  const handoff=gs.key==='h2'&&name==='heavy'&&p.state==='atk'&&!!p.cur?.full;
+  // The slam path leaves from where the first cut left the blade.
+  if(handoff)gs.slamFromQ=gs.socket.getWorldQuaternion(gs.slamFromQ||Q());
   const immediate=(p.state==='atk'&&!handoff)||!gs.key||!!(gs.stroke&&p.state==='idle'&&!p.moving);
   // The unarmed roll/drink/down poses may place the right hand out of reach.
   // Restore the grip after their 100ms crossfade, not by stretching the arm.

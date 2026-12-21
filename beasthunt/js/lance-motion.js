@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261221bh190';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh190';
+import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261221bh191';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh191';
 // Lance hunter presentation (2026-12-13), view only. The Paladin rig's own
 // clips carry the legs and body (stance, strafe walk, roll, hits, downs);
 // the lance and tower shield poses are solved on top: couched lance at the
@@ -47,6 +47,10 @@ const SHOT = {
   cock: { rh: [.04, .28, 1.08], dir: [1, -.02, .01], lh: [.5, -.08, 1.14], sn: [1, -.14, 0], crouch: .17, lean: .2, twist: -.3 },
   reach: { rh: [-.2, .3, 1.13], dir: [1, -.02, .17], lh: [.44, -.12, 1.17], sn: [1, -.14, 0], crouch: .22, lean: .04, twist: -.36 },
 };
+// In-place evade (user 2026-12-21, replaces the hold-attack guard): a quick deep tuck
+// behind the shield, i-frames only, no travel.
+const EVADE = { rh: [-.12, .3, .92], dir: [1, -.03, -.14], lh: [.36, -.12, .98], sn: [1, -.08, 0], crouch: .42, lean: .36, twist: -.34 };
+const rollingIn = p => p.state === 'atk' && p.cur?.rollIn > 0 && (p.t || 0) < p.cur.rollIn;
 const thrustPoses = sw => THRUSTS[sw] || THRUSTS.thrust;
 // How far the muzzle leaves are open, and the fire flash, for a shell action.
 export function muzzleOpen(p) {
@@ -94,6 +98,9 @@ export function createLanceMotion(model, clips, lance, shield) {
 
 // Which Paladin clip carries the body, and at what time.
 function baseClip(p, b, dt) {
+  // The shield-bash counter rolls in first on the rig's own roll clip.
+  if (rollingIn(p)) { const d = b.actions.roll?.getClip().duration || 1; return { name: 'roll', time: d * clamp((p.t || 0) / p.cur.rollIn, 0, 1) }; }
+  if (p.state === 'roll' && p.still) { b.idleTime += Math.max(0, dt); const d = b.actions.idle?.getClip().duration || 1; return { name: 'idle', time: b.idleTime % d }; }
   if (p.state === 'atk' && p.cur?.dash) {
     const d = b.actions.walkF?.getClip().duration || 1;
     return { name: 'walkF', time: (p.t * 2.4 * d) % d, run: p.t < p.cur.h1 };
@@ -105,6 +112,10 @@ function baseClip(p, b, dt) {
 }
 
 export function lancePose(p) {
+  if (p.state === 'roll' && p.still) {
+    const t = p.t || 0, inK = ease(clamp(t / .08, 0, 1)), outK = ease(clamp((t - .36) / .14, 0, 1));
+    return mix(REST, EVADE, inK * (1 - outK));
+  }
   if (p.state === 'guard') {
     const up = ease(clamp((p.t || 0) / .1, 0, 1)), down = ease(clamp((p.guardRelease || 0) / .12, 0, 1));
     return mix(REST, GUARD, up * (1 - down));
@@ -124,6 +135,13 @@ export function lancePose(p) {
       return mix(pose, REST, ease(clamp((t - last - .3) / Math.max(.01, a.dur - last - .3), 0, 1)));
     }
     const P = thrustPoses(a.sw);
+    if (a.rollIn > 0) {
+      // Rolled in: come up behind the shield, then drive it into the beast.
+      if (t < a.rollIn) return P.cock;
+      if (t < a.h0) return mix(P.cock, P.reach, ease((t - a.rollIn) / Math.max(.01, a.h0 - a.rollIn)));
+      if (t < a.h1) return P.reach;
+      return mix(P.reach, REST, ease(clamp((t - a.h1) / Math.max(.01, a.dur - a.h1), 0, 1)));
+    }
     if (t < a.h0) return mix(REST, P.cock, ease(t / a.h0));
     if (t < a.h1) return mix(P.cock, P.reach, ease((t - a.h0) / (a.h1 - a.h0)));
     const back = clamp((t - a.h1) / Math.max(.01, a.dur - a.h1), 0, 1);
@@ -139,7 +157,7 @@ export function syncHunterLance(p, H, dt, clock = 0, charge = 1.1) {
   H.root.visible = !(p.inv > 0 && p.state !== 'roll' && Math.floor(clock * 20) % 2 === 0);
   const base = baseClip(p, b, dt), clip = base.name === 'walk' ? 'walkF' : base.name, action = b.actions[clip];
   if (b.key !== base.name) {
-    const immediate = ['roll', 'hit', 'down', 'stun'].includes(p.state) || !b.key;
+    const immediate = ['roll', 'hit', 'down', 'stun'].includes(p.state) && !p.still || rollingIn(p) || !b.key;
     for (const a of Object.values(b.actions)) if (a !== action && !(base.name === 'walk' && a._walk)) { if (immediate) { a.stop(); a._walk = false; } else a.fadeOut(.12); }
     if (action) { action.reset(); action.paused = true; action.enabled = true; action.setEffectiveWeight(1); action.play(); if (!immediate) action.fadeIn(.12); }
     b.key = base.name;
@@ -154,9 +172,9 @@ export function syncHunterLance(p, H, dt, clock = 0, charge = 1.1) {
   b.mixer.update(Math.max(0, dt));
   groundRecovery(b, p);
   // Overlay weight: armed states solve the lance and shield, others keep the clip.
-  const armed = ['idle', 'charge', 'guard', 'atk'].includes(p.state), target = armed ? 1 : 0;
+  const armed = (['idle', 'charge', 'guard', 'atk'].includes(p.state) || p.state === 'roll' && p.still) && !rollingIn(p), target = armed ? 1 : 0;
   b.w = dt > 0 ? b.w + (target - b.w) * (1 - Math.exp(-18 * dt)) : target;
-  b.lance.visible = !UNARMED.includes(p.state); b.shield.visible = !['drink', 'dead'].includes(p.state);
+  b.lance.visible = (!UNARMED.includes(p.state) || p.state === 'roll' && p.still) && !rollingIn(p); b.shield.visible = !['drink', 'dead'].includes(p.state);
   // A new move (or a combo link) starts from wherever the last pose was.
   const sig = p.state + ':' + (p.cur?.sw || '') + ':' + (p.combo ?? '');
   if (sig !== b.sig || (p.t || 0) < (b.lastT ?? 0) - 1e-6) { if (b.pose) { b.from = b.pose; b.fromAge = 0; } }

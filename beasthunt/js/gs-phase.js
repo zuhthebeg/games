@@ -14,16 +14,17 @@ export const gsSwingAt = a => (a?.h0 || 0) * .62;
 // Spinning flash timing in clip seconds: the level cut starts from its own
 // gathered windup (from), the full charge swaps clips swap s after the first
 // hit and enters the spin clip already turning (spinFrom).
-export const GS_SWEEP = { from: .45, swap: .12, spinFrom: .5, fullCarry: .6, coil: .55, sink: .4, creep: .04, whip: 2.4 };
+export const GS_SWEEP = { from: .45, swap: .12, slamFrom: .55, fullCarry: .6, coil: .55, sink: .4, creep: .04, whip: 2.4 };
 export function gsClipName(p) {
   if(p.state==='guard') return 'guard';
   // Charged spinning flash (2026-12-21): the rig's own level cut (h2); a full
   // charge hands over to the rig's own spinning slash for the second cut.
   // Charging coils into the level cut's own windup and holds it (2026-12-21).
   if (p.state === 'charge') return 'h2';
-  if (p.state === 'atk' && p.cur?.sweep) return p.cur.full && (p.t || 0) >= p.cur.h0 + GS_SWEEP.swap ? 'spin' : 'h2';
-  // The third A plays the old charged jump slam (user 2026-12-21).
-  if (p.state === 'atk' && p.combo === 2 && p.cur?.sw === 'v') return 'heavy';
+  // Swapped (user 2026-12-21): a full charge's second blow is the jump slam, the third A the spinning slash.
+  if (p.state === 'atk' && p.cur?.sweep) return p.cur.full && (p.t || 0) >= p.cur.h0 + GS_SWEEP.swap ? 'heavy' : 'h2';
+  // The third A plays the rig's spinning slash (user 2026-12-21, swapped with the full charge's second blow).
+  if (p.state === 'atk' && p.combo === 2 && p.cur?.sw === 'v') return 'spin';
   if (p.state === 'atk' && (p.combo === -1 || p.cur?.finisher || p.cur?.charge > 0 && !p.cur?.shot)) return 'heavy';
   // The rising cut plays the overhead chop backwards (2026-12-14).
   if (p.state === 'atk') return p.cur?.sw === 'up' ? 'v' : ['v','h','h2','spin'].includes(p.cur?.sw) ? p.cur.sw : 'other';
@@ -46,8 +47,9 @@ export function gsClipTime(p, clip) {
     if(a.sweep){
       const S=GS_SWEEP,swap=a.h0+S.swap;
       if(a.full && t>=swap){
-        if(t<=a.h1) return S.spinFrom+(hit1-S.spinFrom)*gsCarry((t-swap)/Math.max(a.h1-swap,1e-8));
-        return hit1+(end-hit1)*gsSettle((t-a.h1)/Math.max(a.dur-a.h1,1e-8));
+        // The jump slam clip: rise from its gathered stance, land the slam (impact[0]) at h1.
+        if(t<=a.h1) return S.slamFrom+(hit0-S.slamFrom)*gsLift((t-swap)/Math.max(a.h1-swap,1e-8));
+        return hit0+(end-hit0)*gsSettle((t-a.h1)/Math.max(a.dur-a.h1,1e-8));
       }
       // Weight (user 2026-12-21 "좀 더 무게감있게"): the coil holds and creeps while the
       // weight shifts, then the blade gathers speed late and hard into contact.

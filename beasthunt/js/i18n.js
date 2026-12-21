@@ -1396,3 +1396,7 @@ Object.assign(D['zh-TW'], { cloud: '雲端存檔', cloud_guest: '登入後進度
 Object.assign(D.ko, { beast_tired: '지쳤다! 한동안 느려져요 — 몰아칠 기회' });
 Object.assign(D.en, { beast_tired: 'Exhausted! It slows down for a while — press the attack' });
 Object.assign(D['zh-TW'], { beast_tired: '筋疲力盡！暫時變慢了 — 趁機猛攻' });
+// Lance shield-bash counter stun (2026-12-21).
+Object.assign(D.ko, { bash_stun: '방패치기! 몬스터가 기절했다' });
+Object.assign(D.en, { bash_stun: 'Shield bash! The monster is stunned' });
+Object.assign(D['zh-TW'], { bash_stun: '盾擊！魔物暈眩了' });

@@ -21,15 +21,15 @@ test('a partial charge is one level sweep; a full charge is the two-cut turn', (
   assert.equal(moveIdOf(f.p), 'heavyFull'); assert.equal(moveOf(WTYPES.gs, 'heavyFull'), WTYPES.gs.heavyFull);
 });
 
-test('the cut plays the rig level slash; a full charge hands over to its spinning slash', () => {
+test('the cut plays the rig level slash; a full charge hands over to the jump slam (swapped 2026-12-21)', () => {
   const a = WTYPES.gs.heavyFull, h = WTYPES.gs.heavy, p = (cur, t) => ({ weapon: 'gs', state: 'atk', combo: -1, cur, t });
-  const h2 = { duration: 1.8, impact: [.7333, 1.0667] }, spin = { duration: 1.8667, impact: [.7333, 1.3] };
+  const h2 = { duration: 1.8, impact: [.7333, 1.0667] }, slam = { duration: 2.1667, impact: [1.2333, 1.3667] };
   assert.equal(gsClipName(p(h, .1)), 'h2'); assert.equal(gsClipName(p(h, .9)), 'h2');
-  assert.equal(gsClipName(p(a, a.h0)), 'h2'); assert.equal(gsClipName(p(a, a.h0 + GS_SWEEP.swap)), 'spin');
+  assert.equal(gsClipName(p(a, a.h0)), 'h2'); assert.equal(gsClipName(p(a, a.h0 + GS_SWEEP.swap)), 'heavy');
   assert.ok(Math.abs(gsClipTime(p(h, h.h0), h2) - h2.impact[0]) < 1e-9);
-  assert.ok(Math.abs(gsClipTime(p(a, a.h1), spin) - spin.impact[1]) < 1e-9);
+  assert.ok(Math.abs(gsClipTime(p(a, a.h1), slam) - slam.impact[0]) < 1e-9);
   let prev = -1; for (let t = 0; t <= h.dur; t += 1 / 60) { const v = gsClipTime(p(h, t), h2); assert.ok(v >= prev - 1e-9); prev = v; }
-  prev = -1; for (let t = a.h0 + GS_SWEEP.swap; t <= a.dur; t += 1 / 60) { const v = gsClipTime(p(a, t), spin); assert.ok(v >= prev - 1e-9); prev = v; }
+  prev = -1; for (let t = a.h0 + GS_SWEEP.swap; t <= a.dur; t += 1 / 60) { const v = gsClipTime(p(a, t), slam); assert.ok(v >= prev - 1e-9); prev = v; }
   const view = {}, hits = [];
   for (let t = 0; t <= a.dur; t += 1 / 60) if (crossedImpact({ weapon: 'gs', state: 'atk', combo: -1, cur: a, t }, view)) hits.push(t);
   assert.equal(hits.length, 2); assert.ok(hits[0] >= a.h0 && hits[1] >= a.h1);

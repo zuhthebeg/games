@@ -109,8 +109,8 @@ test('body drives the steel: grounded front foot and loaded pelvis through the c
  h.dispose();
 });
 
-test('the third A is the rig jump slam again, not a flow stroke (user 2026-12-21)',async()=>{
+test('the third A is the rig spinning slash, not a flow stroke (user 2026-12-21)',async()=>{
   const {strokeId}=await import('../js/gs-flow.js'),{gsClipName}=await import('../js/gs-phase.js');
   const p={weapon:'gs',state:'atk',combo:2,cur:move(2),t:.2};
-  assert.equal(strokeId(p),-1);assert.equal(gsClipName(p),'heavy');
+  assert.equal(strokeId(p),-1);assert.equal(gsClipName(p),'spin');
 });
