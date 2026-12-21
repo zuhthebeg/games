@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_lacquer:'옻칠사슴벌레',m_ls:'옻칠사슴벌레',qs_q62:'호박핥개가 벗긴 나무에서 검붉은 옻이 흐른다. 큰턱이 닫힐 때 빗살의 빈 홈으로 피하고, 등딱지가 들리면 정면 중앙으로 돌아와라. 꼬리빗을 부수면 양옆의 옻줄기가 멎는다.',
+ a_vise:'엇물림',a_lacquer_nip:'큰턱 베기',a_lacquer_maul:'뿔찍기',a_lacquer_dart:'턱밀이',
+ part_head_lacquer:'옻뿔',part_arms_lacquer:'가지턱',part_tail_lacquer:'꼬리빗',part_legs_lacquer:'가시다리',
+ brk_head_lacquer:'가운데 빗살이 사라짐',brk_arms_lacquer:'가까운 빗살과 먼 빗살이 사라짐',brk_tail_lacquer:'양옆 옻줄기를 막음',
+ n_ls_hide:'옻칠 등딱지',n_ls_fang:'수액니',n_ls_horn:'옻뿔',n_ls_blade:'가지턱',n_ls_tail:'꼬리빗',n_ls_gem:'금맥 호박',tro_giltfork:'금칠 가지관'
+});
+Object.assign(D.en,{
+ mon_lacquer:'Lacquer Stag Beetle',m_ls:'Lacquer Stag Beetle',qs_q62:'Red lacquer runs down a tree stripped by the Amber Eater. Stand in a notch as the jaws close, then return to the centre in front when the wing cases lift. Break the tail comb to stop both sap jets.',
+ a_vise:'Interlock',a_lacquer_nip:'Mandible Cut',a_lacquer_maul:'Horn Strike',a_lacquer_dart:'Jaw Rush',
+ part_head_lacquer:'Sap horn',part_arms_lacquer:'Forked jaws',part_tail_lacquer:'Tail comb',part_legs_lacquer:'Spined legs',
+ brk_head_lacquer:'Clears the middle tooth',brk_arms_lacquer:'Clears the near and far teeth',brk_tail_lacquer:'Stops both sap jets',
+ n_ls_hide:'Lacquered shell',n_ls_fang:'Sap fang',n_ls_horn:'Sap horn',n_ls_blade:'Forked jaw',n_ls_tail:'Tail comb',n_ls_gem:'Gilt amber',tro_giltfork:'Gilt Fork Crown'
+});
+Object.assign(D['zh-TW'],{
+ mon_lacquer:'漆甲鍬形蟲',m_ls:'漆甲鍬形蟲',qs_q62:'被剝去樹皮的樹幹流出暗紅色的漆液。大顎合攏時躲進梳齒空隙，翅鞘抬起時回到正前方中央。破壞尾梳就能阻止兩側的漆流。',
+ a_vise:'交錯咬合',a_lacquer_nip:'大顎斬',a_lacquer_maul:'角擊',a_lacquer_dart:'巨顎衝鋒',
+ part_head_lacquer:'漆角',part_arms_lacquer:'叉顎',part_tail_lacquer:'尾梳',part_legs_lacquer:'棘足',
+ brk_head_lacquer:'消除中間的梳齒',brk_arms_lacquer:'消除最近與最遠的梳齒',brk_tail_lacquer:'阻止兩側的漆流',
+ n_ls_hide:'漆甲',n_ls_fang:'樹液牙',n_ls_horn:'漆角',n_ls_blade:'叉顎',n_ls_tail:'尾梳',n_ls_gem:'金脈琥珀',tro_giltfork:'金漆叉冠'
+});
+Object.assign(D.ko,{
  mon_dancer:'꽃물결민숭이',m_cd:'꽃물결민숭이',qs_q61:'암초수염이 남긴 산호초에서 붉은 치마가 너울댄다. 꽃잎 사이에서 첫 물살을 피한 뒤 방금 터진 꽃잎 안으로 들어가라. 꼬리의 꽃아가미를 깨면 두 번째 물살이 멎는다.',
  a_petalturn:'꽃물 뒤집기',a_dancer_nip:'이빨 물기',a_dancer_maul:'치맛자락 찍기',a_dancer_dart:'미끄럼 돌진',
  part_head_dancer:'빗촉각',part_arms_dancer:'산호돛',part_tail_dancer:'꽃아가미',part_legs_dancer:'너울발',

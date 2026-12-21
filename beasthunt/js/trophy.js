@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'giltfork', mon: 'lacquer', q: 'q62', shards: 3200, mats: { ls_horn: 2, ls_blade: 2, ls_tail: 2 } },
   { id: 'tidalrose', mon: 'dancer', q: 'q61', shards: 3200, mats: { cd_horn: 2, cd_blade: 2, cd_tail: 2 } },
   { id: 'saltdial', mon: 'camel', q: 'q60', shards: 3200, mats: { hc_horn: 2, hc_blade: 2, hc_tail: 2 } },
   { id: 'budcirclet', mon: 'chameleon', q: 'q59', shards: 3200, mats: { pc_horn: 2, pc_blade: 2, pc_tail: 2 } },
@@ -106,6 +107,18 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  giltfork(g,[h,rx,rz,dz]) {
+    const black=mat(0x154555), cinnabar=mat(0xb62e11), gold=mat(0xffc460);
+    for(const s of [-1,1]){
+      const at=(x,y,z)=>[s*rx*x,h+y,dz+rz*z];
+      rod(g,at(0,.069,1.1),at(1.08,.013,.31),.056,.067,black);
+      rod(g,at(1.08,.013,.31),at(0,.02,-1),.067,.037,black);
+      rod(g,at(.33,.062,1.09),at(1.24,.245,.93),.042,.063,cinnabar);
+      rod(g,at(1.24,.245,.93),at(.63,.479,1.14),.062,.008,gold);
+      rod(g,at(1.17,.239,.96),at(.59,.283,1.28),.04,.006,gold);
+      rod(g,at(0,.061,1.12),at(.28,.246,1.21),.049,.005,gold);
+    }
   },
   tidalrose(g,[h,rx,rz,dz]) {
     const rose=mat(0xe53552), pearl=mat(0xffdfac), brine=mat(0x55ead9,{emissive:0x126565});
