@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_pelican:'노을사다새',m_kp:'노을사다새',qs_q63:'화포 풍뎅이의 알껍질을 건져 먹는 사다새가 불덩이를 토한다. 낙하지점에서 비켜섰다가 날개를 펴면 식은 바위 뒤 푸른 그늘로 들어가라. 날갯깃을 꺾으면 옆에서도 버틸 수 있다.',
+ a_kilnwind:'불돌 그늘',a_pelican_nip:'부리 훑기',a_pelican_maul:'내리쪼기',a_pelican_dart:'낮은 활주',
+ part_head_pelican:'갈고리부리',part_arms_pelican:'풍절깃',part_tail_pelican:'키깃',part_legs_pelican:'물갈퀴',
+ brk_head_pelican:'낙석과 정면 열풍 차단',brk_arms_pelican:'양옆 열풍 차단',brk_tail_pelican:'후방 열풍 차단',
+ n_kp_hide:'그을린 솜깃',n_kp_fang:'주머니막',n_kp_horn:'갈고리부리',n_kp_blade:'풍절깃',n_kp_tail:'키깃',n_kp_gem:'노을 호박석',tro_afterglow:'노을 깃관'
+});
+Object.assign(D.en,{
+ mon_pelican:'Kiln Pelican',m_kp:'Kiln Pelican',qs_q63:'This bird sifts Cannon Scarab eggshells from the lava. Dodge the falling clinker. When the wings rise, slip into the blue shade behind the cooled rock. Break the flight feathers for shelter on either flank.',
+ a_kilnwind:'Cinder Shadow',a_pelican_nip:'Bill Sweep',a_pelican_maul:'Hammer Peck',a_pelican_dart:'Low Glide',
+ part_head_pelican:'Bill hook',part_arms_pelican:'Primaries',part_tail_pelican:'Rudder',part_legs_pelican:'Webbed feet',
+ brk_head_pelican:'Stops the rock and front blast',brk_arms_pelican:'Stops both flank blasts',brk_tail_pelican:'Stops the rear blast',
+ n_kp_hide:'Singed down',n_kp_fang:'Pouch membrane',n_kp_horn:'Bill hook',n_kp_blade:'Flight quill',n_kp_tail:'Rudder plume',n_kp_gem:'Sunset amber',tro_afterglow:'Afterglow Crest'
+});
+Object.assign(D['zh-TW'],{
+ mon_pelican:'霞羽鵜鶘',m_kp:'霞羽鵜鶘',qs_q63:'啄食火砲金龜蛋殼的鵜鶘吐出了火岩。先避開落點，待牠展翅時躲進冷卻岩石後方的藍色陰影。折斷飛羽便能在兩側避風。',
+ a_kilnwind:'火岩之蔭',a_pelican_nip:'長喙橫掃',a_pelican_maul:'重啄',a_pelican_dart:'低空滑行',
+ part_head_pelican:'鉤喙',part_arms_pelican:'飛羽',part_tail_pelican:'舵羽',part_legs_pelican:'蹼足',
+ brk_head_pelican:'阻止落石與正面熱風',brk_arms_pelican:'阻止兩側熱風',brk_tail_pelican:'阻止後方熱風',
+ n_kp_hide:'焦絨羽',n_kp_fang:'喉囊膜',n_kp_horn:'鉤喙',n_kp_blade:'飛羽',n_kp_tail:'舵羽',n_kp_gem:'晚霞琥珀',tro_afterglow:'晚霞羽冠'
+});
+Object.assign(D.ko,{
  mon_lacquer:'옻칠사슴벌레',m_ls:'옻칠사슴벌레',qs_q62:'호박핥개가 벗긴 나무에서 검붉은 옻이 흐른다. 큰턱이 닫힐 때 빗살의 빈 홈으로 피하고, 등딱지가 들리면 정면 중앙으로 돌아와라. 꼬리빗을 부수면 양옆의 옻줄기가 멎는다.',
  a_vise:'엇물림',a_lacquer_nip:'큰턱 베기',a_lacquer_maul:'뿔찍기',a_lacquer_dart:'턱밀이',
  part_head_lacquer:'옻뿔',part_arms_lacquer:'가지턱',part_tail_lacquer:'꼬리빗',part_legs_lacquer:'가시다리',
