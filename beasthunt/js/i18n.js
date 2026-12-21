@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_looper:'서리자벌레',m_fl:'서리자벌레',qs_q64:'설겸룡이 벗어 둔 허물 속에서 겨울을 난다. 등이 활처럼 솟으면 붉은 실 사이 빈 마름모로 들어가라. 실이 끊기고 몸이 늘어질 때 실턱을 노려라.',
+ a_diamond:'서리실 매듭',a_looper_nip:'실턱 물기',a_looper_maul:'머리찍기',a_looper_dart:'접어달리기',
+ part_head_looper:'실턱',part_arms_looper:'얼음빗',part_tail_looper:'꼬리북',part_legs_looper:'갈고리발',
+ brk_head_looper:'앞쪽 실 네 줄 제거',brk_arms_looper:'중앙 교차실 제거',brk_tail_looper:'뒤쪽 실 네 줄 제거',
+ n_fl_hide:'눈솜털',n_fl_fang:'서리실',n_fl_horn:'실턱',n_fl_blade:'얼음빗',n_fl_tail:'꼬리북',n_fl_gem:'빙잠석',tro_rimeveil:'서리실 이마관'
+});
+Object.assign(D.en,{
+ mon_looper:'Frost Looper',m_fl:'Frost Looper',qs_q64:'It winters in a Sickle Drake’s shed skin. When its back arches, step into an empty diamond between red threads. Strike the spindles as the silk snaps and the body goes slack.',
+ a_diamond:'Frost Knot',a_looper_nip:'Spindle Bite',a_looper_maul:'Head Slam',a_looper_dart:'Looping Rush',
+ part_head_looper:'Spindles',part_arms_looper:'Ice combs',part_tail_looper:'Tail shuttle',part_legs_looper:'Hooked feet',
+ brk_head_looper:'Cuts four forward threads',brk_arms_looper:'Cuts the central cross',brk_tail_looper:'Cuts four rear threads',
+ n_fl_hide:'Snow fleece',n_fl_fang:'Frost silk',n_fl_horn:'Spindle',n_fl_blade:'Ice comb',n_fl_tail:'Tail shuttle',n_fl_gem:'Cocoon crystal',tro_rimeveil:'Frost Silk Circlet'
+});
+Object.assign(D['zh-TW'],{
+ mon_looper:'霜尺蠖',m_fl:'霜尺蠖',qs_q64:'躲在雪鐮龍蛻下的皮裡過冬。牠拱起背部時，走進紅絲之間的菱形空格。絲線斷裂、身體鬆弛時攻擊絲顎。',
+ a_diamond:'霜絲結',a_looper_nip:'絲顎咬擊',a_looper_maul:'頭槌',a_looper_dart:'屈身突進',
+ part_head_looper:'絲顎',part_arms_looper:'冰梳',part_tail_looper:'尾梭',part_legs_looper:'鉤足',
+ brk_head_looper:'切斷前方四條絲線',brk_arms_looper:'切斷中央交叉絲線',brk_tail_looper:'切斷後方四條絲線',
+ n_fl_hide:'雪絨',n_fl_fang:'霜絲',n_fl_horn:'絲顎',n_fl_blade:'冰梳',n_fl_tail:'尾梭',n_fl_gem:'冰繭石',tro_rimeveil:'霜絲額冠'
+});
+Object.assign(D.ko,{
  mon_pelican:'노을사다새',m_kp:'노을사다새',qs_q63:'화포 풍뎅이의 알껍질을 건져 먹는 사다새가 불덩이를 토한다. 낙하지점에서 비켜섰다가 날개를 펴면 식은 바위 뒤 푸른 그늘로 들어가라. 날갯깃을 꺾으면 옆에서도 버틸 수 있다.',
  a_kilnwind:'불돌 그늘',a_pelican_nip:'부리 훑기',a_pelican_maul:'내리쪼기',a_pelican_dart:'낮은 활주',
  part_head_pelican:'갈고리부리',part_arms_pelican:'풍절깃',part_tail_pelican:'키깃',part_legs_pelican:'물갈퀴',
