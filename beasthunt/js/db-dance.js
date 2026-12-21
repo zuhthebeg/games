@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261221bh192';
+import { WTYPES } from './data.js?v=20261221bh193';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261221bh192';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261221bh193';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -50,6 +50,33 @@ const MOVES = {
   v: { R: V_R, L: mirror(V_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.33, -.28], [.56, .42], [.8, .30], [1, 0]], drop: [[0, 0], [.33, 0], [.6, .2], [.85, .14], [1, 0]] },
   spin: { R: S_R, L: mirror(S_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.3, .1], [.7, .1], [1, 0]], drop: [[0, 0], [.3, .1], [.7, .1], [1, 0]] },
 };
+// Katana footwork (round 2026-12-21): the cuts used to swing from planted, square feet while
+// the lunge slid the whole body. Now the sword-side (right) foot steps in through contact,
+// the hips follow it forward and settle a little, and both come back by the end of recovery.
+// Curves are path u -> metres (u .35 = first contact, .65 = end of the hit window).
+export const KT_STEP = {
+  h: { step: [[0, 0], [.25, .06], [.42, .3], [.66, .32], [.88, .1], [1, 0]], fwd: [[0, 0], [.3, .02], [.45, .17], [.66, .18], [.9, .04], [1, 0]], drop: [[0, 0], [.42, .07], [.7, .05], [1, 0]] },
+  returnCut: { step: [[0, 0], [.25, .05], [.45, .24], [.68, .26], [.9, .08], [1, 0]], fwd: [[0, 0], [.3, .02], [.48, .13], [.68, .14], [.92, .03], [1, 0]], drop: [[0, 0], [.45, .05], [.72, .04], [1, 0]] },
+  v: { step: [[0, 0], [.3, .08], [.5, .42], [.72, .44], [.9, .14], [1, 0]], fwd: [[0, 0], [.33, -.04], [.52, .24], [.74, .25], [.92, .05], [1, 0]], drop: [[0, 0], [1, 0]] },
+  iai: { step: [[0, .06], [.2, .1], [.36, .46], [.66, .48], [.88, .16], [1, 0]], fwd: [[0, 0], [.2, .02], [.38, .28], [.66, .3], [.9, .06], [1, 0]], drop: [[0, 0], [1, 0]] },
+};
+export const ktStep = (name, u) => { const S = KT_STEP[name]; return S ? { step: curve(S.step, u), fwd: curve(S.fwd, u), drop: curve(S.drop, u) } : null; };
+// Right foot forward by `step`, hips forward by `fwd` and down by `drop`; the left foot stays put.
+function stepIn(n, st, fwdW, w) {
+  const hips = n.Hips; if (!hips || !n.LeftFoot || !n.RightFoot) return;
+  hips.updateWorldMatrix(true, true);
+  const feet = ['Left', 'Right'].map(S => ({ S, p: n[S + 'Foot'].getWorldPosition(new THREE.Vector3()), q: n[S + 'Foot'].getWorldQuaternion(new THREE.Quaternion()) }));
+  feet[1].p.addScaledVector(fwdW, st.step * w);
+  const hw = hips.getWorldPosition(new THREE.Vector3()), want = hw.clone().addScaledVector(fwdW, st.fwd * w); want.y -= st.drop * w;
+  hips.position.add(hips.parent.worldToLocal(want.clone()).sub(hips.parent.worldToLocal(hw.clone()))); hips.updateWorldMatrix(false, true);
+  for (const f of feet) {
+    const up = n[f.S + 'UpLeg'], lo = n[f.S + 'Leg'], ft = n[f.S + 'Foot'];
+    const side = up.getWorldPosition(new THREE.Vector3()).sub(hw).setY(0).normalize();
+    twoBone(up, lo, ft, f.p, fwdW.clone().addScaledVector(side, .35).addScaledVector(UP, .1));
+    ft.updateWorldMatrix(true, false);
+    const pq = ft.parent.getWorldQuaternion(new THREE.Quaternion()); ft.quaternion.copy(pq.invert().multiply(f.q)); ft.updateWorldMatrix(false, true);
+  }
+}
 // Ready stance (idle) and a low swept-back carry (moving).
 const STANCE = { R: [-.28, -.36, .24], Rd: [-.25, .35, 1], L: [.27, -.40, .16], Ld: [.35, .1, 1] };
 const RUN = { R: [-.30, -.52, .02], Rd: [-.3, -.4, -.85], L: [.30, -.52, .02], Ld: [.3, -.4, -.85] };
@@ -148,7 +175,9 @@ export class DbDance {
     // chest faces relative to the hunter and turn it to the authored yaw.
     const chestYaw = this.chestYaw(n, rq), dy = angWrap(yaw - chestYaw) * w;
     for (const s of ['Spine', 'Spine1', 'Spine2']) { twist(n[s], UP, dy / 3); twist(n[s], right, pitch / 3 * w); }
-    if (drop > 0) crouch(n, drop, fwd, w);
+    const kst = p.weapon === 'kt' && move ? ktStep(name, u) : null;
+    if (kst) stepIn(n, { step: kst.step, fwd: kst.fwd, drop: kst.drop + Math.max(0, drop) }, fwd, w);
+    else if (drop > 0) crouch(n, drop, fwd, w);
     n.Spine2.updateWorldMatrix(true, true);
     const chest = n.Spine2.getWorldPosition(new THREE.Vector3());
     const side = (S) => {
