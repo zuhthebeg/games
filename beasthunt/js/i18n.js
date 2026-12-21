@@ -1450,3 +1450,7 @@ Object.assign(D['zh-TW'], { c_roll_ln: '迴避 · 不按方向長按：舉盾防
 Object.assign(D.ko, { tranq_title: '포획 마취약', tranq_cost: '{n} 휘석 · 다음 혼자 사냥에 하나', tranq_name: '포획 마취약', tranq_d: '체력 25% 이하인 몬스터가 번개 덫에 걸리면 잠재워 포획해요. 보상 25% 추가', cap_hint: '지금 덫에 걸면 포획할 수 있어요', cap_go: '마취약이 들어갔다! 곧 잠들어요', captured: '포획 완료!', r_capture: '포획 보너스' });
 Object.assign(D.en, { tranq_title: 'Capture tranq', tranq_cost: '{n} Luma · one for your next solo hunt', tranq_name: 'Capture tranq', tranq_d: 'When a beast at or below 25% health is caught in your shock trap, it falls asleep and is captured. +25% reward', cap_hint: 'Trap it now to capture it', cap_go: 'The tranq is in! It will fall asleep soon', captured: 'Captured!', r_capture: 'Capture bonus' });
 Object.assign(D['zh-TW'], { tranq_title: '捕獲麻醉藥', tranq_cost: '{n} 輝石 · 下一場單人狩獵一個', tranq_name: '捕獲麻醉藥', tranq_d: '體力 25% 以下的魔物被雷擊陷阱困住時會睡著並被捕獲，獎勵多 25%', cap_hint: '現在用陷阱困住就能捕獲', cap_go: '麻醉藥生效了！牠快睡著了', captured: '捕獲完成！', r_capture: '捕獲獎勵' });
+// Hunt prep tab (user 2026-12-21: the folded list was too short on a phone).
+Object.assign(D.ko, { tab_prep: '준비' });
+Object.assign(D.en, { tab_prep: 'Prep' });
+Object.assign(D['zh-TW'], { tab_prep: '準備' });
