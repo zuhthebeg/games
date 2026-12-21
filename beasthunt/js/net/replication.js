@@ -1,4 +1,4 @@
-import { encodeMonster, decodeMonster, decodeHunter, validEnvelope, LatestState, SNAPSHOT_TICKS } from './protocol.js?v=20261221bh187';
+import { encodeMonster, decodeMonster, decodeHunter, validEnvelope, LatestState, SNAPSHOT_TICKS } from './protocol.js?v=20261221bh188';
 import { PlaybackClock } from './clock.js?v=20261117mt1';
 import { TickBuffer, HpDisplay } from './interp.js?v=20261117mt1';
 // These helpers only replicate presentation state. They do NOT step Sim or

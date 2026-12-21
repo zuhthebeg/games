@@ -1,23 +1,23 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh187';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh187';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh187';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh187';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh187';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh187';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh187';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh187';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh187';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh187';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh187';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh187';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh187';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh187';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh187';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261221bh187';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh187';
-import { DIVE, diveSpeed } from './dive.js?v=20261221bh187';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh187';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh188';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh188';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh188';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh188';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh188';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh188';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh188';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh188';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh188';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh188';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh188';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh188';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh188';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh188';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh188';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261221bh188';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh188';
+import { DIVE, diveSpeed } from './dive.js?v=20261221bh188';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh188';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -272,6 +272,11 @@ export const COAT = { hp: .07, cut: .5, dur: 24, cd: 42, down: 3.6, burst: 4.2 }
 // and it chokes and topples for `down` s. Eaten in full, the spot is gone for the hunters too
 // (solo). It gives up a run that takes longer than `give` s. Only on live hunting grounds (which
 // have gathering spots); not again for `cd` s after it starts.
+// Exhaustion (round 2026-12-21): when a rage runs out on a live hunting ground the beast is
+// spent for EXHAUST.dur s. It first stands panting for EXHAUST.pant s (if it is free), then
+// moves at EXHAUST.spd of its speed and waits EXHAUST.think s longer between attacks.
+// A new rage wakes it up at once. Host/solo sim only; guests just see the slower beast.
+export const EXHAUST = { dur: 14, pant: 2.2, spd: .62, think: 1.1 };
 export const FORAGE = { hp: .8, cd: 70, run: 1.45, give: 6, near: 1.3, eat: 4.5, heal: .025, heads: 3, cut: .045, down: 3.4, ring: 2.2 };
 export const THORN = { v: 19, v2: 21, gap: 2.4, gap2: 1.7, gapHead: 3.6, r: 1.35, d: .55, len: 22, dmg: .6 };
 export const STING = { reach: 8.5, reach2: 10, broken: 6, w: 1.1, pool: 2.6, life: 4.5, tick: .25 };
@@ -1725,7 +1730,13 @@ export class Sim {
     if(m.ak==='trace'){delete m.prints;delete m.traceEnr;}
     if(m.ak==='roll'){delete m.leg;delete m.ryaw;delete m.aims;}
     m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); this.sound('stomp'); } this.emitMonsterState(); }
-  monRoar(rage) { this.emit('roar', { rage }); const m = this.m; this.setMon('roar', 1.75); m.roared = false; if (rage) { m.enr = true; m.enrT = 40; m.rageQ = false; this.toast('enrage', 'bad'); } this.emitMonsterState(); }
+  // EXHAUST: a spent rage leaves the beast tired on a live hunting ground.
+  monTire() {
+    const m = this.m; if (!Number.isFinite(this.q.arena) || this.over || m.state === 'dead' || m.hp <= 0) return;
+    m.tired = this.clock + EXHAUST.dur; this.toast('beast_tired', 'good');
+    if (m.state === 'chase' || m.state === 'idle') { this.setMon('flinch', EXHAUST.pant); m.pant = this.clock + EXHAUST.pant; }
+  }
+  monRoar(rage) { this.emit('roar', { rage }); const m = this.m; this.setMon('roar', 1.75); m.roared = false; if (rage) { delete m.tired; delete m.pant; m.enr = true; m.enrT = 40; m.rageQ = false; this.toast('enrage', 'bad'); } this.emitMonsterState(); }
   monDie() { this.emit('death'); const m = this.m; m.hp = 0; this.setMon('dead', 0); this.slow = 1.3; this.toast('slain', 'good'); this.sound('hitBig'); this.projs.length = 0; delete m.zones; this.finish(true, 4.2); }
   hideTele() { this.emit('hideTele'); }
   showTele(...args) { this.emit('telegraph', { args }); }
@@ -1960,8 +1971,8 @@ export class Sim {
     let pf = null;
     if (m.petFocus) { pf = this.pets?.find(q => q.id === m.petFocus && q.st !== 'down') || null; if (m.state !== 'atk' && (!pf || this.clock > m.petFocusT)) { delete m.petFocus; delete m.petFocusT; pf = null; } }
     const T = pf || p;
-    const slw = m.slw && m.slw.end > this.clock ? m.slw.f : 1, spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1) * slw * (m.mud ? MUD.mon : 1), dx = T.x - m.x, dz = T.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
-    m.t += dt; m.moving = 0; if (m.enr) { m.enrT -= dt; if (m.enrT <= 0) m.enr = false; }
+    const slw = m.slw && m.slw.end > this.clock ? m.slw.f : 1, spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1) * slw * (m.mud ? MUD.mon : 1) * (m.tired > this.clock ? EXHAUST.spd : 1), dx = T.x - m.x, dz = T.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
+    m.t += dt; m.moving = 0; if (m.enr) { m.enrT -= dt; if (m.enrT <= 0) { m.enr = false; this.monTire(); } }
     if ((m.psn || m.pend || m.slw || m.cry || m.doom) && this.network?.role !== 'owner' && this.elemTick(dt)) return;
     const alive = pf ? true : p.state !== 'dead';
     switch (m.state) {
@@ -2091,7 +2102,7 @@ export class Sim {
       if (k === 'plumage') delete m.fanEnr;
       if (k === 'smelting') delete m.kilnEnr;
       if (k === 'trace') { delete m.prints; delete m.traceEnr; }
-      if (m.petFocus) { delete m.petFocus; delete m.petFocusT; delete m.petAt; } m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1) * (this.q.elite ? ELITE.think : 1); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; delete m.fs; delete m.fp; delete m.fh; delete m.op; delete m.oh; } }
+      if (m.petFocus) { delete m.petFocus; delete m.petFocusT; delete m.petAt; } m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1) * (this.q.elite ? ELITE.think : 1) + (m.tired > this.clock ? EXHAUST.think : 0); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; delete m.fs; delete m.fp; delete m.fh; delete m.op; delete m.oh; } }
   }
   spawnProj(x, z, yaw, sp, rad, dmg, heavy, kind, o) {
     if (this.projs.length >= 8) return; const fire = this.def.proj === 'fire';
