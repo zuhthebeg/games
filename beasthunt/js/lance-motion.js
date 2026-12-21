@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261221bh186';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh186';
+import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261221bh187';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh187';
 // Lance hunter presentation (2026-12-13), view only. The Paladin rig's own
 // clips carry the legs and body (stance, strafe walk, roll, hits, downs);
 // the lance and tower shield poses are solved on top: couched lance at the
@@ -37,8 +37,8 @@ const THRUSTS = {
   // Perfect-dodge counter (user 2026-12-21): gather behind the tower shield, then
   // drive it forward with the shoulder and a long step; the lance stays couched.
   bash: {
-    cock: { rh: [-.26, .32, .95], dir: [1, -.05, -.1], lh: [.16, -.34, 1.1], sn: [.82, -.57, 0], crouch: .22, lean: .1, twist: -.48, fwd: -.06, step: .1 },
-    reach: { rh: [.06, .32, 1.0], dir: [1, -.05, -.08], lh: [.94, -.1, 1.18], sn: [1, .06, 0], crouch: .12, lean: .44, twist: .4, fwd: .32, step: .48 },
+    cock: { rh: [-.36, .34, .9], dir: [1, -.05, -.32], lh: [.02, -.36, 1.08], sn: [.8, -.6, 0], crouch: .24, lean: .08, twist: -.55, fwd: -.08, step: .1 },
+    reach: { rh: [-.3, .34, .92], dir: [1, -.06, -.3], lh: [1.18, -.04, 1.2], sn: [1, .1, 0], crouch: .12, lean: .48, twist: .45, fwd: .36, step: .52 },
   },
 };
 // Shell shot (2026-12-21): brace with the lance level at the chest, then the
