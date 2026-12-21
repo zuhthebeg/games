@@ -214,9 +214,7 @@ export function moveOf(W, id) {
 export const LANCE_GUARD = { arc: 60 * Math.PI / 180, just: .2, chip: .1, cost: .6, bump: .5, arm: .15 };
 // Lance heavy (2026-12-21): a release within tap seconds of the press fires a shell; the charged dash keeps super armour (grace between hits so one blow lands once).
 // Shield bash counter: how long the beast stays stunned, and how often a bash can stun it.
-// The lance's hold-attack guard is an in-place evade instead (user 2026-12-21): i-frames, no travel.
 export const LANCE_BASH = { stun: 2.6, cd: 18 };
-export const LANCE_EVADE = { dur: .5 };
 export const LANCE_SHOT = { tap: .18, armorGrace: .25 };
 
 export const MONSTERS = {

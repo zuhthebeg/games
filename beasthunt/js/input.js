@@ -79,7 +79,7 @@ export class Input {
       edgeAgeMs[edge] = Math.max(0, now - (this.pressed[action] || 0));
     return { moveX: Math.round(mv.x*127), moveZ: Math.round(mv.y*127), aimYaw: yaw, ...(Number.isFinite(pitch) ? { aimPitch: pitch } : {}),
       light: this.take('attack'), heavy: this.take('heavy'), dodge: this.take('roll'), potion: this.take('potion'), lock: this.take('lock'), ...(this.take('spirit') ? { spirit: true } : {}), ...(this.take('trap') ? { trap: true } : {}), ...(this.take('flash') ? { flash: true } : {}), ...(this.take('bomb') ? { bomb: true } : {}), ...(this.take('oil') ? { oil: true } : {}),
-      edgeAgeMs, ...(Number.isFinite(this.heavyHoldMs)?{heavyHoldMs:this.heavyHoldMs}:{}), attackHeld: !!this.held.attack, heavyHeld: !!this.held.heavy, sprint: !!this.held.sprint };
+      edgeAgeMs, ...(Number.isFinite(this.heavyHoldMs)?{heavyHoldMs:this.heavyHoldMs}:{}), attackHeld: !!this.held.attack, dodgeHeld: !!this.held.roll, heavyHeld: !!this.held.heavy, sprint: !!this.held.sprint };
   }
   takeLook() { const r = { x: this.lx, y: this.ly }; this.lx = this.ly = 0; return r; }
 }

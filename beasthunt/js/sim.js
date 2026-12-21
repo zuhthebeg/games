@@ -1,23 +1,23 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh191';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh191';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh191';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh191';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh191';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh191';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh191';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh191';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh191';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh191';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh191';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh191';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh191';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh191';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh191';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261221bh191';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh191';
-import { DIVE, diveSpeed } from './dive.js?v=20261221bh191';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, LANCE_EVADE, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh191';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261221bh192';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261221bh192';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261221bh192';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261221bh192';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261221bh192';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261221bh192';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261221bh192';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261221bh192';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261221bh192';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh192';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261221bh192';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261221bh192';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261221bh192';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261221bh192';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261221bh192';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261221bh192';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261221bh192';
+import { DIVE, diveSpeed } from './dive.js?v=20261221bh192';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261221bh192';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -908,7 +908,8 @@ export class Sim {
       if (p.bPending) {
         const canLink=p.state==='idle'||this.canLink();
         // Preserve existing defensive priority before resolving a delayed B.
-        if(canLink && p.buffer.roll>0 && p.st>=W.rollCost){this.take('roll');this.startRoll(myaw);}
+        if(canLink && p.buffer.roll>0 && !hasMv && this.wt==='ln'){this.take('roll');this.raiseLanceGuard();}
+        else if(canLink && p.buffer.roll>0 && p.st>=W.rollCost){this.take('roll');this.startRoll(myaw);}
         else if(p.state==='idle' && p.buffer.potion>0 && p.potions>0 && p.hp<p.maxHp){
           this.take('potion');this.clearCombo();delete p.bPending;p.potions--;p.state='drink';p.t=0;this.sound('potion');
         }
@@ -937,6 +938,7 @@ export class Sim {
       case 'idle': {
         const sprint = inp.sprint && hasMv && p.st > 1; if (sprint) { p.st -= 11 * dt * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .5; p.spr = (p.spr || 0) + dt; } else if (p.spr !== undefined) delete p.spr;
         walk(W.speed * (sprint ? 1.45 : 1) * swarmSpeed(p, this.clock));
+        if (this.wt === 'ln' && !hasMv && this.take('roll')) { this.raiseLanceGuard(); break; }
         if (this.take('roll')) { if (p.st >= W.rollCost) { if (p.spr >= DIVE.need - 1e-9 && hasMv && p.st >= W.rollCost * DIVE.cost) this.startDive(myaw); else this.startRoll(myaw); break; } this.emit('tired', { playerId: p.id }); }
         if (this.take('potion') && p.potions > 0 && p.hp < p.maxHp) { this.clearCombo();delete p.bPending; p.potions--; p.state = 'drink'; p.t = 0; this.sound('potion'); break; }
         if (this.take('attack')) { this.startCombo(0, myaw, hasMv); if((this.wt==='gs'||this.wt==='ln') && inp.attackHeld) p.guardArm=true; break; }
@@ -951,10 +953,10 @@ export class Sim {
         }
         walk(W.speed*.35);
         if(this.lock && this.m.state!=='dead') p.yaw=turn(p.yaw,Math.atan2(this.m.x-p.x,this.m.z-p.z),8*dt);
-        if(this.take('roll') && p.st>=W.rollCost){delete p.guardRelease;this.startRoll(myaw);break;}
+        if((this.wt!=='ln'||hasMv) && this.take('roll') && p.st>=W.rollCost){delete p.guardRelease;this.startRoll(myaw);break;}
         // Lance: heavy from the guard braces straight into the charge (shield stays up).
         if(this.wt==='ln' && p.just===undefined && this.take('heavy')){delete p.guardRelease;this.beginCharge(myaw,hasMv);p.t=LANCE_GUARD.just+1e-3;break;}
-        if(inp.attackHeld) delete p.guardRelease;
+        if(inp.attackHeld || inp.dodgeHeld) delete p.guardRelease;
         else {p.guardRelease=(p.guardRelease||0)+dt;if(p.guardRelease>=.12-1e-9){p.state='idle';p.t=0;delete p.guardRelease;}}
         p.x+=p.kbx*dt;p.z+=p.kbz*dt;p.kbx*=.7;p.kbz*=.7;
         break;
@@ -985,11 +987,7 @@ export class Sim {
         if (recovery) { p.hits = p.cur?.multi || 1; if (p.t >= (p.cur?.dur ?? 0)) { p.state = 'idle'; p.spin = 0; } break; }
         if(p.guardArm){
           if(!inp.attackHeld) delete p.guardArm;
-          else if(p.t>=(this.wt==='ln'?LANCE_GUARD.arm:.20)-1e-9){
-            // Lance (user 2026-12-21): holding attack is an in-place evade, not a guard.
-            if(this.wt==='ln'){delete p.guardArm;if(p.st>=W.rollCost){this.startRoll(p.yaw,true);p.still=true;p.kbx=p.kbz=0;break;}}
-            else{this.clearCombo();delete p.guardArm;p.state='guard';p.t=0;p.spin=0;p.kbx=p.kbz=0;break;}
-          }
+          else if(p.t>=(this.wt==='ln'?LANCE_GUARD.arm:.20)-1e-9){this.clearCombo();delete p.guardArm;p.state='guard';p.t=0;p.spin=0;p.kbx=p.kbz=0;break;}
         }
         const a = p.cur, n = a.multi || 1;
         if (a.sw === 'spin') { if (p.t > a.h0 && p.t < a.h1) this.advance(a.lunge / (a.h1 - a.h0) * dt); p.spin = clamp((p.t - a.h0) / (a.h1 - a.h0), 0, 1) * TAU * 2; }
@@ -1021,6 +1019,7 @@ export class Sim {
           if (p.t >= a.dur && this.m.state !== 'dead' && !this.over && flurryGoes(p, this.clock)) { const n = (p.dl | 0) + 1; this.startAtk(W.dance, 1, -3, p.yaw, false); p.dl = n; break; }
         }
         if (this.canLink()) {
+          if (this.wt === 'ln' && !hasMv && this.take('roll')) { this.raiseLanceGuard(); break; }
           if (this.take('roll')) { if (p.st >= W.rollCost) { this.startRoll(myaw); break; } this.emit('tired', { playerId: p.id }); }
           if (p.combo>=0 && p.comboNext) { const button=p.comboNext===true?0:p.comboNext.button; if(button===1)this.startHeavy(myaw,hasMv);else this.startCombo(0,myaw,hasMv);break; }
           if (a.shot && this.take('attack')) { this.startCombo(0, myaw, hasMv); break; }
@@ -1032,7 +1031,6 @@ export class Sim {
       case 'roll': {
         if(p.rollShot&&!p.rollShot.done&&p.t>=p.rollShot.at&&!recovery){p.rollShot.done=true;this.fireArrow('rollshot',p.rollShot.mv,p.rollShot.yaw);}
         if (p.dv) { const v = diveSpeed(p.t) * dt; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; if (!p.dv2 && p.t >= DIVE.air) { p.dv2 = 1; this.emit('diveLand', { playerId: p.id, x: p.x, z: p.z }); this.burst('dust', p.x, .2, p.z, 10, 4, .5, 0); } if (p.t >= DIVE.dur) { p.state = 'idle'; delete p.dv; delete p.dv2; } break; }
-        if (p.still) { if (p.t >= LANCE_EVADE.dur) { p.state = 'idle'; delete p.still; } break; }
         const k = p.t / .62, v = 12.5 * (1 - k * .65) * dt; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v;
         if (p.t >= .62) {p.state = 'idle';delete p.rollShot;}
         break;
@@ -1089,6 +1087,12 @@ export class Sim {
     this.emit('swarm', { playerId: p.id, i, k }); this.sound('potion'); this.toast('sw_' + k, 'good');
   }
   advance(v) { const p = this.p; p.x += Math.sin(p.yaw) * v; p.z += Math.cos(p.yaw) * v; }
+  // Lance (user 2026-12-21): dodge pressed with no direction raises the shield instead of
+  // rolling, held while the dodge button stays down (attack-hold still raises it too).
+  raiseLanceGuard() {
+    const p = this.p; this.clearCombo(); delete p.guardArm; delete p.bPending; delete p.guardRelease;
+    p.state = 'guard'; p.t = 0; p.spin = 0; p.kbx = p.kbz = 0;
+  }
   startRoll(yaw, tech = false) {
     const p=this.p;
     if(!tech && this.wt==='kt' && Math.hypot(p.input.moveX,p.input.moveZ)<=127*.15){
@@ -1098,7 +1102,7 @@ export class Sim {
       if(this.lock)p.yaw=this.aimYawAt(p);
       return;
     }
-    const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; delete p.dv; delete p.dv2; delete p.still; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
+    const shot=this.wt==='bow'&&p.state==='atk'&&p.combo>=0&&p.combo<3&&p.cur?.shot&&p.hits>0&&this.canLink()&&!(p.rollShotCD>this.clock)?{mv:p.combo===2?1.05:.55+.15*p.combo,yaw:p.input?.aimYaw??p.yaw,stage:p.combo+1}:null; this.clearCombo();delete p.rollShot;if(shot){p.rollShot={...shot,at:.16,done:false};p.rollShotCD=this.clock+.8;p.attackTick=Math.round(this.network?.viewTick??this.tick);p.comboStage=shot.stage===3?4:shot.stage+1;this.emit('comboStage',{playerId:p.id,stage:p.comboStage,branch:'dodge-shot',finisher:shot.stage===3});} delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; delete p.dv; delete p.dv2; p.state = 'roll'; p.t = 0; p.yaw = yaw; p.st -= this.W.rollCost * charmStamina(p) * spiritStamina(p, this.clock); p.stDelay = .7; p.inv = Math.max(p.inv, .38); p.spin = 0; p.clv = 0; this.sound('roll'); this.burst('dust', p.x, .2, p.z, 4, 2, .4, 0); }
   // Sprint dive (dive.js): a longer roll with longer i-frames that ends lying flat.
   startDive(yaw) {
     const p = this.p; this.clearCombo(); delete p.rollShot; delete p.justRoll; delete p.counter; delete p.guardArm; delete p.guardRelease; delete p.bPending; delete p.spr; delete p.dv2;

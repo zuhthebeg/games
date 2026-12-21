@@ -1,7 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sim } from '../js/sim.js'; import { QUESTS, WTYPES } from '../js/data.js';
 const sim = (w = 'gs') => { const s = new Sim(QUESTS[0], { weapon: w, w: { [w]: 1 }, armor: 1 }, 3); s.p.x = 0; s.p.z = 0; s.m.x = 0; s.m.z = 20; return s; };
-const tap = (s, n = 1) => { s.p.buffer.roll = 1; for (let i = 0; i < n; i++) { s.updPlayer(1 / 60); s.clock += 1 / 60; } };
+const tap = (s, n = 1) => { s.p.buffer.roll = 1; if (s.p.weapon === 'ln') s.p.input = { ...s.p.input, moveZ: 127 }; // a lance dodge with no direction raises the shield (2026-12-21)
+  for (let i = 0; i < n; i++) { s.updPlayer(1 / 60); s.clock += 1 / 60; } };
 test('every dodge spends its stamina, a perfect dodge refunds none (user 2026-12-21)', () => {
   for (const w of ['gs', 'db', 'hm', 'ln', 'bow']) {
     const s = sim(w), p = s.p; tap(s); assert.equal(p.state, 'roll', w); assert.equal(p.st, 100 - WTYPES[w].rollCost, w);

@@ -1400,3 +1400,7 @@ Object.assign(D['zh-TW'], { beast_tired: '筋疲力盡！暫時變慢了 — 趁
 Object.assign(D.ko, { bash_stun: '방패치기! 몬스터가 기절했다' });
 Object.assign(D.en, { bash_stun: 'Shield bash! The monster is stunned' });
 Object.assign(D['zh-TW'], { bash_stun: '盾擊！魔物暈眩了' });
+// Lance dodge-in-place guard hint (2026-12-21).
+Object.assign(D.ko, { c_roll_ln: '회피 · 방향 없이 누르고 있으면 방패 막기' });
+Object.assign(D.en, { c_roll_ln: 'Dodge · Hold with no direction: shield guard' });
+Object.assign(D['zh-TW'], { c_roll_ln: '迴避 · 不按方向長按：舉盾防禦' });
