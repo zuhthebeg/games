@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'saltdial', mon: 'camel', q: 'q60', shards: 3200, mats: { hc_horn: 2, hc_blade: 2, hc_tail: 2 } },
   { id: 'budcirclet', mon: 'chameleon', q: 'q59', shards: 3200, mats: { pc_horn: 2, pc_blade: 2, pc_tail: 2 } },
   { id: 'inkbrush', mon: 'sepia', q: 'q58', shards: 3200, mats: { is_horn: 2, is_blade: 2, is_tail: 2 } },
   { id: 'windcomb', mon: 'quill', q: 'q57', shards: 3200, mats: { gq_horn: 2, gq_blade: 2, gq_tail: 2 } },
@@ -104,6 +105,19 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  saltdial(g,[h,rx,rz,dz]) {
+    const salt=mat(0x9ef5eb,{emissive:0x177e86}), bronze=mat(0xb35d27), gold=mat(0xffbc44);
+    for(const s of [-1,1]){
+      const at=(x,y,z)=>[s*rx*x,h+y,dz+rz*z];
+      rod(g,at(0,.096,1),at(1.13,.082,.25),.052,.038,bronze);
+      rod(g,at(1.13,.082,.25),at(0,.051,-1),.041,.026,bronze);
+      rod(g,at(.7,.109,.61),at(1.21,.216,.31),.076,.047,gold);
+      rod(g,at(1.21,.216,.31),at(.94,.355,.07),.055,.005,salt);
+      rod(g,at(.37,.109,.99),at(.37,.244,.99),.018,.012,gold);
+      rod(g,at(0,.244,.99),at(.37,.244,.99),.017,.017,gold);
+    }
+    for(const y of [.109,.244])rod(g,[0,h+y,dz+rz],[0,h+.176,dz+rz],.064,.009,salt);
   },
   budcirclet(g,[h,rx,rz,dz]) {
     const gold=mat(0xfbd24d),leaf=mat(0x0a977d),petal=mat(0xff405a);

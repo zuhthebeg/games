@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_camel:'모래시계낙타',m_hc:'모래시계낙타',qs_q60:'신루여우가 사라진 소금길에 쌍봉이 솟았다. 앞뒤에서 빨려드는 모래를 대각선으로 피하라. 앞발을 구르면 양옆으로 모래가 쏟아진다. 어깨를 깨면 이때 반격할 수 있다.',
+ a_hourglass:'모래시계 뒤집기',a_camel_nip:'송곳니 물기',a_camel_maul:'앞굽 찍기',a_camel_dart:'소금길 질주',
+ part_head_camel:'소금뿔',part_arms_camel:'어깨 결정',part_tail_camel:'모래솔',part_legs_camel:'두갈래굽',
+ brk_head_camel:'앞쪽 모래 흡입 차단',brk_arms_camel:'양옆 모래 분출 차단',brk_tail_camel:'뒤쪽 모래 흡입 차단',
+ n_hc_hide:'노을 갈기',n_hc_fang:'사구 송곳니',n_hc_horn:'초승 소금뿔',n_hc_blade:'어깨 결정',n_hc_tail:'모래솔',n_hc_gem:'쌍봉의 심장',tro_saltdial:'사금 모래시계관'
+});
+Object.assign(D.en,{
+ mon_camel:'Hourglass Camel',m_hc:'Hourglass Camel',qs_q60:'Two peaks rise on the salt road in the wake of the Mirage Fox. Move diagonally as sand rushes in from front and rear. A stomp sends it out on both flanks. Break the shoulders to punish the stomp.',
+ a_hourglass:'Turn the Glass',a_camel_nip:'Fang Bite',a_camel_maul:'Forefoot Stamp',a_camel_dart:'Salt Road Gallop',
+ part_head_camel:'Salt Horns',part_arms_camel:'Shoulder Crystals',part_tail_camel:'Sand Brush',part_legs_camel:'Split Hooves',
+ brk_head_camel:'Stops front intake',brk_arms_camel:'Stops both side jets',brk_tail_camel:'Stops rear intake',
+ n_hc_hide:'Sunset Fleece',n_hc_fang:'Dune Fang',n_hc_horn:'Salt Crescent',n_hc_blade:'Shoulder Crystal',n_hc_tail:'Sand Brush',n_hc_gem:'Twin Peak Heart',tro_saltdial:'Golden Hourglass Diadem'
+});
+Object.assign(D['zh-TW'],{
+ mon_camel:'沙漏駱駝',m_hc:'沙漏駱駝',qs_q60:'蜃影狐離開後，鹽道上冒出兩座山峰。前後流沙湧來時往斜角閃避。牠一跺腳就會向兩側噴沙，擊破肩晶便能趁機反擊。',
+ a_hourglass:'沙漏倒轉',a_camel_nip:'獠牙撕咬',a_camel_maul:'前蹄重踏',a_camel_dart:'鹽道疾馳',
+ part_head_camel:'鹽角',part_arms_camel:'肩晶',part_tail_camel:'沙帚尾',part_legs_camel:'雙瓣蹄',
+ brk_head_camel:'阻止前方吸沙',brk_arms_camel:'阻止兩側噴沙',brk_tail_camel:'阻止後方吸沙',
+ n_hc_hide:'晚霞鬃毛',n_hc_fang:'沙丘獠牙',n_hc_horn:'新月鹽角',n_hc_blade:'肩晶',n_hc_tail:'沙帚尾',n_hc_gem:'雙峰之心',tro_saltdial:'金沙漏冠'
+});
+Object.assign(D.ko,{
  mon_chameleon:'꽃눈카멜레온',m_pc:'꽃눈카멜레온',qs_q59:'이끼뿔 사슴이 꽃길을 연 숲에 벌 사냥꾼이 왔다. 두 눈이 모이면 혀를 옆으로 피하고, 혀를 거둘 때 입 앞에 터지는 꽃가루를 피해 옆구리를 노려라.',
  a_nectar:'꽃꿀 낚아채기',a_chameleon_nip:'턱 물기',a_chameleon_maul:'꽃뿔 찍기',a_chameleon_dart:'수풀 돌진',
  part_head_chameleon:'꽃뿔',part_arms_chameleon:'어깨꽃잎',part_tail_chameleon:'나선꼬리',part_legs_chameleon:'집게발',

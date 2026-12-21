@@ -443,6 +443,17 @@ MONSTERS.scorp = {
 };
 
 // An optional coda. q22 still opens elite hunts even on a pre-moth save.
+// Salt sails condense the mirage. The brush and brow draw sand inward.
+MONSTERS.camel = {
+  hp: 34005, scale: .93, speed: 5.94, turn: 1.97, dmg: 4.2105, biome: 'dune', proj: null, actor: 'HourglassCamel', loot: 'parts', fx: 'sand',
+  dims: { h: 3.035, bw: 1.09, bh: 1.28, hz: 1.83, headZ: 2.85, tailLen: 1.32, tailN: 2, tailW: .39,
+    legX: .8, legZ: 1.49, legCoords:[[1,1.56],[-1,1.56],[1,-1.52],[-1,-1.52]], armX: 1.68, armZ: .32, projectileY: 4.12 },
+  parts: { head: 1.47, body: .86, legs: 1.15, arms: 1.36, tail: 1.28 },
+  brk: { head: 1520, arms: 1710, tail: 1390, legs: 1970 },
+  atks: { hourglass: 7.36, bite: 2.3, stomp: 2.1, charge: 1.93 },
+  atks2: { hourglass: 7.68, bite: 2.34, stomp: 2.64, charge: 1.84 },
+  atkLabel: { bite:'camel_nip', stomp:'camel_maul', charge:'camel_dart' },
+};
 // Hunting pollinator in the forest canopy. Its coiled tail braces the cast.
 MONSTERS.chameleon = {
   hp: 34004, scale: 1, speed: 5.77, turn: 2.19, dmg: 4.2104, biome: 'forest', proj: null, actor: 'PrismChameleon', loot: 'parts', fx: 'poison',
@@ -909,6 +920,7 @@ export const QUESTS = Object.freeze([
   quest('q57', 'quill', 5, 5, 34002, 4.2102, 1.08, 25200, 870, true),
   quest('q58', 'sepia', 5, 5, 34003, 4.2103, 1.08, 25400, 880, true),
   quest('q59', 'chameleon', 5, 5, 34004, 4.2104, 1.08, 25600, 890, true),
+  quest('q60', 'camel', 5, 5, 34005, 4.2105, 1.08, 25800, 900, true),
 ]);
 // Old dusk repeats fold into the dawn quest of the same monster.
 export const RETIRED = Object.freeze({ q4: 'q1', q5: 'q2', q6: 'q3', q8: 'q7' });
@@ -932,7 +944,7 @@ function openIn(list, id, clears) {
   let far = -1; list.forEach((x, j) => { if (clears[x.id] || Object.entries(RETIRED).some(([o, to]) => to === x.id && clears[o])) far = j; });
   return i <= far + 1;
 }
-export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id) || ((q.id === 'q29' || q.id === 'q30' || q.id === 'q31' || q.id === 'q32' || q.id === 'q33' || q.id === 'q34' || q.id === 'q35' || q.id === 'q36' || q.id === 'q37' || q.id === 'q38' || q.id === 'q39' || q.id === 'q40' || q.id === 'q41' || q.id === 'q42' || q.id === 'q43' || q.id === 'q44' || q.id === 'q45' || q.id === 'q46' || q.id === 'q47' || q.id === 'q48' || q.id === 'q49' || q.id === 'q50' || q.id === 'q51' || q.id === 'q52' || q.id === 'q53' || q.id === 'q54' || q.id === 'q55' || q.id === 'q56' || q.id === 'q57' || q.id === 'q58' || q.id === 'q59') && clears.q26?.n > 0) || openIn(QUESTS, q.id, clears); }
+export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id) || ((q.id === 'q29' || q.id === 'q30' || q.id === 'q31' || q.id === 'q32' || q.id === 'q33' || q.id === 'q34' || q.id === 'q35' || q.id === 'q36' || q.id === 'q37' || q.id === 'q38' || q.id === 'q39' || q.id === 'q40' || q.id === 'q41' || q.id === 'q42' || q.id === 'q43' || q.id === 'q44' || q.id === 'q45' || q.id === 'q46' || q.id === 'q47' || q.id === 'q48' || q.id === 'q49' || q.id === 'q50' || q.id === 'q51' || q.id === 'q52' || q.id === 'q53' || q.id === 'q54' || q.id === 'q55' || q.id === 'q56' || q.id === 'q57' || q.id === 'q58' || q.id === 'q59' || q.id === 'q60') && clears.q26?.n > 0) || openIn(QUESTS, q.id, clears); }
 // The story list as it stood before the 2026-12-13 monster additions.
 export const LEGACY_ORDER = Object.freeze(['q9', 'q10', 'q11', 'q12', 'q1', 'q2', 'q3', 'q7']);
 export function keptOpen(clears = {}) { const list = LEGACY_ORDER.map((id) => QUESTS.find((q) => q.id === id)); return LEGACY_ORDER.filter((id) => openIn(list, id, clears)); }
@@ -952,7 +964,7 @@ export function sizeRules(size) {
 export const sizeClass = (s) => !Number.isFinite(s) ? '' : s >= SIZE.king ? 'king' : s <= SIZE.mini ? 'mini' : '';
 // Every monster has its own material prefix (2026-12-13): Maw, Mutant and Pumpkinhulk used to
 // share the beasts' b/f/e, so a Maw dropped Bramble hide. They now drop m/u/h.
-export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', stag: 'j', moth: 'y', crane: 'r', sickle: 'sd', chameleon: 'pc', sepia: 'is', quill: 'gq', newt: 'bn', weevil: 'lw', shrimp: 'ps', penguin: 'rp', fennec: 'mf', loom: 'hs', slag: 'sl', veil: 'pv', mole: 'st', goby: 'sg', eater: 'ae', owl: 'do', cobra: 'sun', shark: 'kh', mandrill: 'sm', caiman: 'vc', scarab: 'cs', chord: 'cb', walrus: 'rw', lotus: 'ml', ram: 'grm', opal: 'on', jade: 'jp', forge: 'fb', rime: 'rl', orchid: 'n', bell: 'q', ray: 'i', atlas: 't', scorp: 's' };
+export const PREFIX = { boar: 'm', frost: 'u', ember: 'h', warrok: 'w', bramble: 'b', legacy_frost: 'f', legacy_ember: 'e', reaper: 'c', weaver: 'v', gale: 'g', wyrm: 'd', crab: 'k', lantern: 'l', toad: 'a', pangolin: 'p', mammoth: 'z', hydra: 'x', golem: 'o', stag: 'j', moth: 'y', crane: 'r', sickle: 'sd', camel: 'hc', chameleon: 'pc', sepia: 'is', quill: 'gq', newt: 'bn', weevil: 'lw', shrimp: 'ps', penguin: 'rp', fennec: 'mf', loom: 'hs', slag: 'sl', veil: 'pv', mole: 'st', goby: 'sg', eater: 'ae', owl: 'do', cobra: 'sun', shark: 'kh', mandrill: 'sm', caiman: 'vc', scarab: 'cs', chord: 'cb', walrus: 'rw', lotus: 'ml', ram: 'grm', opal: 'on', jade: 'jp', forge: 'fb', rime: 'rl', orchid: 'n', bell: 'q', ray: 'i', atlas: 't', scorp: 's' };
 export const TIME_LIMIT = 600;
 export const MAX_CARTS = 3;
 // Coop: the third party faint leaves that hunter down to watch the others; the fourth fails the hunt.
@@ -998,7 +1010,7 @@ function partLoot(q, broke, rnd, p, out, add) {
 
 // ---------- hub presentation helpers (read-only; never used by the sim) ----------
 // Recommended weapon/armor tier per quest: the gear the previous region's materials can forge.
-export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q23: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q27: 7, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q24: 15, q25: 15, q26: 15, q28: 15, q29: 15, q30: 15, q31: 15, q32: 15, q33: 15, q34: 15, q35: 15, q36: 15, q37: 15, q38: 15, q39: 15, q40: 15, q41: 15, q42: 15, q43: 15, q44: 15, q45: 15, q46: 15, q47: 15, q48: 15, q49: 15, q50: 15, q51: 15, q52: 15, q53: 15, q54: 15, q55: 15, q56: 15, q57: 15, q58: 15, q59: 15 });
+export const QUEST_REC = Object.freeze({ q9: 1, q13: 2, q23: 2, q10: 2, q14: 3, q11: 3, q12: 4, q1: 5, q2: 5, q3: 5, q7: 6, q27: 7, q15: 7, q16: 8, q17: 9, q18: 10, q19: 11, q20: 12, q21: 13, q22: 14, q24: 15, q25: 15, q26: 15, q28: 15, q29: 15, q30: 15, q31: 15, q32: 15, q33: 15, q34: 15, q35: 15, q36: 15, q37: 15, q38: 15, q39: 15, q40: 15, q41: 15, q42: 15, q43: 15, q44: 15, q45: 15, q46: 15, q47: 15, q48: 15, q49: 15, q50: 15, q51: 15, q52: 15, q53: 15, q54: 15, q55: 15, q56: 15, q57: 15, q58: 15, q59: 15, q60: 15 });
 // Difficulty: the quest's own star rating, else effective HP x damage on a 1–5 log scale.
 export function questStars(q) {
   if (q.stars) return q.stars;
@@ -1059,6 +1071,7 @@ export const ELEM_WEAK = Object.freeze({
   mammoth: { fire: 1.3, thunder: 1.15, ice: .8 },
   hydra: { ice: 1.3, poison: 1.15, fire: .8 },
   sickle: { fire: 1.35, thunder: 1.15, ice: .65 },
+  camel: { ice: 1.35, poison: 1.15, fire: .55 },
   chameleon: { ice: 1.35, fire: 1.15, poison: .55 },
   sepia: { thunder: 1.35, poison: 1.15, ice: .55 },
   quill: { fire: 1.35, ice: 1.15, thunder: .55 },
