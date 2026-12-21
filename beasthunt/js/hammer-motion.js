@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261221bh178';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh178';
-import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261221bh178';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261221bh179';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261221bh179';
+import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261221bh179';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
@@ -19,6 +19,17 @@ const ease = k => k * k * (3 - 2 * k), accel = k => k * k * k, out2 = k => 1 - (
 const V = () => new THREE.Vector3();
 // Spin turns from the spin point on: eases in over SPIN_IN, then 1.7 -> 2.3 turns/s across `full` s.
 const SPIN_IN = .35, W0 = 1.7, W1 = 2.3;
+// Root turn of the sweep (radians): it winds back a little, whirls round so the head
+// crosses the front at the hit (h0) and finishes the whole turn by h1. 2*PI after.
+export const SWEEP = { back: .35, front: Math.PI / 2 };
+export function hammerSweepTurn(a, t) {
+  if (!a || a.sw !== 'spin') return 0;
+  const lift = a.h0 * hammerPhase(a).lift;
+  if (t <= lift) return -SWEEP.back * ease(t / lift);
+  if (t <= a.h0) { const k = (t - lift) / Math.max(.01, a.h0 - lift); return -SWEEP.back + (SWEEP.front + SWEEP.back) * k * k; }
+  if (t <= a.h1) return SWEEP.front + (TAU - SWEEP.front) * out2((t - a.h0) / Math.max(.01, a.h1 - a.h0));
+  return TAU;
+}
 export function hammerSpin(u, full = 1.2) {
   if (u <= 0) return 0;
   const a = u < SPIN_IN ? W0 * u * u / (2 * SPIN_IN) : W0 * (u - SPIN_IN / 2);
@@ -53,6 +64,12 @@ const MOVES = {
   heavy: { wind: P([-.1, .06, 1.92], [-.5, .04, .86], [.86, 0, .5], 0, -.26, 0, [-.04, 0], .26),
     hit: P([.58, .05, .76], [.95, 0, -.27], [0, 0, -1], .4, .6, .04, [.2, 0]),
     follow: P([.54, .05, .78], [.95, 0, -.27], [0, 0, -1], .38, .56, .04, [.2, 0]), hold: true, ext: .08 },
+  // Sweep (A then B, 2026-12-21): loaded back to the right like light 1, then the
+  // whole body whirls one turn with the head out at arm's length (hammerSweepTurn
+  // turns the root), and the swing unwinds low on the left.
+  spin: { wind: P([-.04, .44, 1.0], [-.55, .82, .1], [.55, -.8, 0], .2, -.02, -.85, [-.08, .08], 0, .45),
+    hit: P([.22, .5, 1.02], [-.08, .99, -.08], [1, 0, 0], .22, -.12, -.25, [.02, -.04], 0, .3),
+    follow: P([.2, .46, 1.0], [-.06, .98, -.18], [1, 0, -.1], .24, -.08, -.3, [.04, -.04], 0, .3), ext: .12 },
   // Bat swing out of the spin: loaded back over the right shoulder, a flat
   // full-body sweep through the front, and the head wrapping around the left shoulder.
   bat: { wind: P([-.06, .42, 1.22], [-.55, .62, .56], [.7, -.4, -.3], .2, -.02, -.95, [-.08, .08], 0, .45),
@@ -169,6 +186,7 @@ export function syncHunterHammer(p, H, dt, clock = 0, W = null) {
       const m = ((hm.angle % TAU) + TAU) % TAU; hm.carry = m > 1e-3 ? m - TAU : 0; hm.carryAge = 0;
       hm.carryDur = clamp(-hm.carry / 15, .12, (p.cur.h0 || .4) * hammerPhase(p.cur).lift);
     }
+    if (p.state === 'atk' && p.cur?.sw === 'spin') spin = hammerSweepTurn(p.cur, p.t || 0);
     if (p.state === 'atk' && p.cur?.sw === 'bat' && hm.carryAge < hm.carryDur) { spin = hm.carry * (1 - out2(hm.carryAge / hm.carryDur)); hm.carryAge += Math.max(0, dt); }
     if (p.state !== 'charge') hm.angle = 0;
   }
