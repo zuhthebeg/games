@@ -28,3 +28,15 @@ test('db-dance applies it for the katana only', () => {
   const src = fs.readFileSync(new URL('../js/db-dance.js', import.meta.url), 'utf8');
   assert.match(src, /p\.weapon === 'kt' && move \? ktStep\(name, u\) : null/);
 });
+test('the B finish has its own rising cut instead of replaying the third chop', async () => {
+  const { WTYPES } = await import('../js/data.js'); const fin = WTYPES.kt.combo.moves[5];
+  assert.equal(fin.branch, 'finish');
+  assert.equal(dbMoveName({ weapon: 'kt', state: 'atk', cur: fin, combo: 5 }), 'ktFinish');
+  assert.equal(dbMoveName({ weapon: 'kt', state: 'atk', cur: WTYPES.kt.light[2], combo: 2 }), 'v');
+  assert.equal(dbMoveName({ weapon: 'db', state: 'atk', cur: fin, combo: 5 }), 'v', 'dual blades keep theirs');
+  const s = ktStep('ktFinish', dbPathU({ cur: fin, t: (fin.h0 + fin.h1) / 2 }));
+  assert.ok(s.step > .3 && s.fwd > .1 && s.fwd < s.step);
+  for (const u of [0, 1]) assert.equal(+ktStep('ktFinish', u).step.toFixed(6), 0);
+  const src = fs.readFileSync(new URL('../js/db-dance.js', import.meta.url), 'utf8');
+  assert.match(src, /ktFinish:\{R:KF_R,L:H_L,/);
+});
