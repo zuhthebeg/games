@@ -10,7 +10,13 @@ test('the prep rows live in a foldable box that keeps its state across re-render
   for (const k of ['data-meal', 'data-trap', 'data-flash', 'data-oil', 'data-bomb']) assert.ok(main.includes(k), k);
 });
 test('the depart button never shrinks and the open list scrolls in its own box', () => {
-  assert.match(html, /#prep \.prepBody\{overflow-y:auto;[^}]*max-height:min\(44vh,430px\)/);
+  // 2026-12-21 user: opened, the list spilled under the depart button and would not scroll.
+  // <details> does not shrink as a flex box, so the box around it (#meal) is the scroller.
+  assert.match(html, /#meal\{[^}]*min-height:0;overflow-y:auto;[^}]*touch-action:pan-y;[^}]*max-height:min\(52vh,470px\)\}/);
+  assert.match(html, /#prep\{display:block\}/);
+  assert.match(html, /#prep>summary\{[^}]*position:sticky;top:0;/);
+  assert.doesNotMatch(html, /#prep \.prepBody\{[^}]*overflow/, 'no second scroller inside the box');
+  assert.match(html, /#hub:has\(#prep\[open\]\) #hero\{overflow:hidden\}/);
   assert.match(html, /#hunt>#depart,#hunt>#acts[^{]*\{flex-shrink:0\}/);
   assert.match(html, /#hunt\{order:3;flex-shrink:1;/);
 });

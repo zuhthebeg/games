@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261221bh180",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261221bh181",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261221bh180",
- "bh/data":"./js/data.js?v=20261221bh180",
- "bh/models":"./js/models.js?v=20261221bh180",
- "bh/audio":"./js/audio.js?v=20261221bh180",
- "bh/input":"./js/input.js?v=20261221bh180",
- "bh/i18n":"./js/i18n.js?v=20261221bh180",
- "bh/game":"./js/game.js?v=20261221bh180"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261221bh181",
+ "bh/data":"./js/data.js?v=20261221bh181",
+ "bh/models":"./js/models.js?v=20261221bh181",
+ "bh/audio":"./js/audio.js?v=20261221bh181",
+ "bh/input":"./js/input.js?v=20261221bh181",
+ "bh/i18n":"./js/i18n.js?v=20261221bh181",
+ "bh/game":"./js/game.js?v=20261221bh181"
 }}
 </script>
 <style>
@@ -125,7 +125,7 @@ h1 .claw{position:absolute;left:-.12em;top:-.18em;width:1.9em;height:1em;z-index
 #loadout .wp{min-height:44px}
 #loadout .wp span{display:block;font:600 10px/1.25 system-ui;color:#d7c7a7}
 #loadout .sel span{color:var(--gold)}
-#meal{margin:6px 0 8px;min-height:0;display:flex;flex-direction:column}#prep{min-height:0;display:flex;flex-direction:column}#prep>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:13px;flex-shrink:0}#prep>summary::-webkit-details-marker{display:none}#prep>summary::after{content:'▾';margin-left:auto;opacity:.7;transition:transform .2s}#prep:not([open])>summary::after{transform:rotate(-90deg)}#prep>summary span{opacity:.8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#prep .prepBody{overflow-y:auto;overscroll-behavior:contain;min-height:0;max-height:min(44vh,430px);padding:6px 2px 2px;-webkit-overflow-scrolling:touch}#hunt>#depart,#hunt>#acts,#hunt>#qinfo,#hunt>#loadout{flex-shrink:0}#meal .mlh{font-size:13px;opacity:.85;margin-bottom:4px}#meal .mlh small{opacity:.75;margin-left:4px}#meal .mlr{display:flex;gap:6px}#meal .ml{flex:1;min-width:0;padding:5px 4px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}#meal .ml small{font-size:10px;opacity:.75;line-height:1.2;text-align:center}#meal .ml.on{background:rgba(247,220,149,.22);border-color:#f7dc95}#meal .ml:disabled{opacity:.4}
+#meal{margin:6px 0 8px;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;max-height:min(52vh,470px)}#prep{display:block}#prep>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:13px;position:sticky;top:0;z-index:2;background:#2a2218}#prep>summary b{white-space:nowrap;flex-shrink:0}#prep>summary::-webkit-details-marker{display:none}#prep>summary::after{content:'▾';margin-left:auto;opacity:.7;transition:transform .2s}#prep:not([open])>summary::after{transform:rotate(-90deg)}#prep>summary span{opacity:.8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#prep .prepBody{padding:6px 2px 2px}@media (max-width:760px),(max-aspect-ratio:23/20){#hub:has(#prep[open]) #hero{overflow:hidden}}#hunt>#depart,#hunt>#acts,#hunt>#qinfo,#hunt>#loadout{flex-shrink:0}#meal .mlh{font-size:13px;opacity:.85;margin-bottom:4px}#meal .mlh small{opacity:.75;margin-left:4px}#meal .mlr{display:flex;gap:6px}#meal .ml{flex:1;min-width:0;padding:5px 4px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}#meal .ml small{font-size:10px;opacity:.75;line-height:1.2;text-align:center}#meal .ml.on{background:rgba(247,220,149,.22);border-color:#f7dc95}#meal .ml:disabled{opacity:.4}
 .wp{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 3px 5px;border-radius:9px;border:1px solid #3d3226;background:rgba(14,11,9,.72);text-align:center;font-size:10px;color:#b9ab94;min-width:0}
 .wp svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:#cdbfa6}
 .wp b{font-size:13px;color:var(--bone);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-family:"Black Han Sans","Gowun Dodum",sans-serif}
@@ -591,6 +591,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261221bh180&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261221bh181&ui=20261117roster1"></script>
 </body>
 </html>
