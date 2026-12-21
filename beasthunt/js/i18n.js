@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_dancer:'꽃물결민숭이',m_cd:'꽃물결민숭이',qs_q61:'암초수염이 남긴 산호초에서 붉은 치마가 너울댄다. 꽃잎 사이에서 첫 물살을 피한 뒤 방금 터진 꽃잎 안으로 들어가라. 꼬리의 꽃아가미를 깨면 두 번째 물살이 멎는다.',
+ a_petalturn:'꽃물 뒤집기',a_dancer_nip:'이빨 물기',a_dancer_maul:'치맛자락 찍기',a_dancer_dart:'미끄럼 돌진',
+ part_head_dancer:'빗촉각',part_arms_dancer:'산호돛',part_tail_dancer:'꽃아가미',part_legs_dancer:'너울발',
+ brk_head_dancer:'앞 꽃잎이 사라짐',brk_arms_dancer:'양옆 꽃잎이 사라짐',brk_tail_dancer:'두 번째 물살을 막음',
+ n_cd_hide:'비단 외투막',n_cd_fang:'조가비 이빨',n_cd_horn:'빗촉각',n_cd_blade:'산호돛',n_cd_tail:'꽃아가미',n_cd_gem:'꽃물 진주',tro_tidalrose:'산호꽃 머리띠'
+});
+Object.assign(D.en,{
+ mon_dancer:'Coral Dancer',m_cd:'Coral Dancer',qs_q61:'A scarlet mantle ripples across the reef left by the Reef Walrus. Wait between the petals, then step onto a spent petal as the tide turns. Break the tail gills to stop the second surge.',
+ a_petalturn:'Turning Bloom',a_dancer_nip:'Shell Bite',a_dancer_maul:'Mantle Slam',a_dancer_dart:'Skim',
+ part_head_dancer:'Rhinophores',part_arms_dancer:'Coral sails',part_tail_dancer:'Gill plume',part_legs_dancer:'Creeping foot',
+ brk_head_dancer:'Clears the front petal',brk_arms_dancer:'Clears both side petals',brk_tail_dancer:'Stops the second surge',
+ n_cd_hide:'Silk mantle',n_cd_fang:'Shell tooth',n_cd_horn:'Rhinophore',n_cd_blade:'Coral sail',n_cd_tail:'Gill plume',n_cd_gem:'Tide pearl',tro_tidalrose:'Coral Rose Band'
+});
+Object.assign(D['zh-TW'],{
+ mon_dancer:'花潮海蛞蝓',m_cd:'花潮海蛞蝓',qs_q61:'礁鬚海象留下的珊瑚礁上，緋紅的裙襬隨浪起舞。先在花瓣之間避開第一波，再踏入剛剛炸開的花瓣。破壞尾端的花鰓就能阻止第二波。',
+ a_petalturn:'花潮逆轉',a_dancer_nip:'貝齒咬擊',a_dancer_maul:'裙襬重擊',a_dancer_dart:'滑行衝刺',
+ part_head_dancer:'櫛狀觸角',part_arms_dancer:'珊瑚帆',part_tail_dancer:'花鰓',part_legs_dancer:'腹足',
+ brk_head_dancer:'消除前方花瓣',brk_arms_dancer:'消除兩側花瓣',brk_tail_dancer:'阻止第二波水流',
+ n_cd_hide:'絲綢外套膜',n_cd_fang:'貝齒',n_cd_horn:'櫛狀觸角',n_cd_blade:'珊瑚帆',n_cd_tail:'花鰓',n_cd_gem:'花潮珍珠',tro_tidalrose:'珊瑚花髮帶'
+});
+Object.assign(D.ko,{
  mon_camel:'모래시계낙타',m_hc:'모래시계낙타',qs_q60:'신루여우가 사라진 소금길에 쌍봉이 솟았다. 앞뒤에서 빨려드는 모래를 대각선으로 피하라. 앞발을 구르면 양옆으로 모래가 쏟아진다. 어깨를 깨면 이때 반격할 수 있다.',
  a_hourglass:'모래시계 뒤집기',a_camel_nip:'송곳니 물기',a_camel_maul:'앞굽 찍기',a_camel_dart:'소금길 질주',
  part_head_camel:'소금뿔',part_arms_camel:'어깨 결정',part_tail_camel:'모래솔',part_legs_camel:'두갈래굽',
