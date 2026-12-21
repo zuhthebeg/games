@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_eel:'등롱장어',m_ge:'등롱장어',qs_q67:'유리너울의 빛을 흉내 내 먹잇감을 꾄다. 이빨이 닫힐 때까지 타원 안에 머물다 그 자리에 붉은빛이 차오르면 옆으로 빠져라.',
+ a_undertow:'심해의 아가리',a_eel_snap:'덥석 물기',a_eel_pound:'턱 내리찍기',a_eel_dive:'잠영 돌진',
+ part_head_eel:'미끼등',part_arms_eel:'부채지느러미',part_tail_eel:'꼬리등',part_legs_eel:'배지느러미',
+ brk_head_eel:'앞뒤 이빨 소멸',brk_arms_eel:'양옆 이빨 소멸',brk_tail_eel:'안쪽 삼키기 차단',
+ n_ge_hide:'밤바다 가죽',n_ge_fang:'갈고리이빨',n_ge_horn:'미끼등',n_ge_blade:'부채지느러미',n_ge_tail:'꼬리등',n_ge_gem:'심해 보옥',tro_lurepin:'등롱 머리관'
+});
+Object.assign(D.en,{
+ mon_eel:'Lantern Eel',m_ge:'Lantern Eel',qs_q67:'It mimics the glow of the Glass Ray to lure prey. Wait inside the oval until the teeth snap shut, then step sideways as the center fills with red.',
+ a_undertow:'Abyssal Maw',a_eel_snap:'Snap',a_eel_pound:'Jaw Slam',a_eel_dive:'Diving Rush',
+ part_head_eel:'Lure',part_arms_eel:'Fan fins',part_tail_eel:'Tail lamp',part_legs_eel:'Pelvic fins',
+ brk_head_eel:'Removes front and rear teeth',brk_arms_eel:'Removes teeth on both sides',brk_tail_eel:'Stops the inner gulp',
+ n_ge_hide:'Midnight hide',n_ge_fang:'Barbed fang',n_ge_horn:'Lure',n_ge_blade:'Fan fin',n_ge_tail:'Tail lamp',n_ge_gem:'Abyss pearl',tro_lurepin:'Lantern Circlet'
+});
+Object.assign(D['zh-TW'],{
+ mon_eel:'燈籠鰻',m_ge:'燈籠鰻',qs_q67:'模仿琉璃魟的光芒引誘獵物。先待在橢圓中央，等利齒咬合、中央泛紅時再往側面閃開。',
+ a_undertow:'深淵巨口',a_eel_snap:'猛咬',a_eel_pound:'下顎重擊',a_eel_dive:'潛泳突進',
+ part_head_eel:'誘餌燈',part_arms_eel:'扇鰭',part_tail_eel:'尾燈',part_legs_eel:'腹鰭',
+ brk_head_eel:'消除前後利齒',brk_arms_eel:'消除兩側利齒',brk_tail_eel:'阻止中央吞噬',
+ n_ge_hide:'夜海皮',n_ge_fang:'鉤牙',n_ge_horn:'誘餌燈',n_ge_blade:'扇鰭',n_ge_tail:'尾燈',n_ge_gem:'深海寶玉',tro_lurepin:'燈籠頭冠'
+});
+Object.assign(D.ko,{
  mon_yak:'구름들소',m_yk:'구름들소',qs_q66:'벼랑산군이 몰아온 구름을 밀어 새끼가 다닐 길을 낸다. 낮춘 뿔 쪽의 틈으로 구름벽을 통과해 고개를 떨군 들소를 노려라.',
  a_cloudgate:'구름 밀어내기',a_yak_gore:'뿔 올려치기',a_yak_stamp:'굽 찍기',a_yak_rush:'벼랑 돌진',
  part_head_yak:'이마뿔',part_arms_yak:'쟁기뿔',part_tail_yak:'구름꼬리',part_legs_yak:'갈래굽',
