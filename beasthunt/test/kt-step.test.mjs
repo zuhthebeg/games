@@ -24,9 +24,9 @@ test('start and end at rest, so blends never pop', () => {
   for (const n of ['h', 'returnCut', 'v']) { for (const u of [0, 1]) { const s = ktStep(n, u); assert.equal(+s.step.toFixed(6), 0); assert.equal(+s.fwd.toFixed(6), 0); } }
   const e = ktStep('iai', 1); assert.equal(+e.step.toFixed(6), 0); assert.equal(ktStep('spin', .5), null);
 });
-test('db-dance applies it for the katana only', () => {
+test('db-dance applies the katana steps to the katana', () => {
   const src = fs.readFileSync(new URL('../js/db-dance.js', import.meta.url), 'utf8');
-  assert.match(src, /p\.weapon === 'kt' && move \? ktStep\(name, u\) : null/);
+  assert.match(src, /p\.weapon === 'kt' \? ktStep\(name, u\)/);
 });
 test('the B finish has its own rising cut instead of replaying the third chop', async () => {
   const { WTYPES } = await import('../js/data.js'); const fin = WTYPES.kt.combo.moves[5];

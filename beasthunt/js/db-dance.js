@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261221bh197';
+import { WTYPES } from './data.js?v=20261221bh198';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261221bh197';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261221bh198';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -76,13 +76,24 @@ export const KT_STEP = {
   ktFinish: { step: [[0, 0], [.28, .1], [.45, .4], [.68, .42], [.88, .14], [1, 0]], fwd: [[0, 0], [.3, .03], [.47, .2], [.68, .22], [.9, .05], [1, 0]], drop: [[0, 0], [1, 0]] },
   iai: { step: [[0, .06], [.2, .1], [.36, .46], [.66, .48], [.88, .16], [1, 0]], fwd: [[0, 0], [.2, .02], [.38, .28], [.66, .3], [.9, .06], [1, 0]], drop: [[0, 0], [1, 0]] },
 };
+// Dual blades footwork (round 2026-12-21): the same idea for the twin blades, but the foot
+// follows the blade that cuts: a right-hand cut steps in with the right foot, the mirrored
+// left-hand cut with the left, the double chop and the X cut drive in on the right. The whirl
+// and the flurry turn on the spot and keep their feet.
+export const DB_STEP = {
+  h: { foot: 'R', step: [[0, 0], [.25, .05], [.42, .24], [.66, .26], [.88, .08], [1, 0]], fwd: [[0, 0], [.3, .02], [.45, .13], [.66, .14], [.9, .03], [1, 0]], drop: [[0, 0], [.42, .05], [.7, .04], [1, 0]] },
+  h2: { foot: 'L', step: [[0, 0], [.25, .05], [.42, .24], [.66, .26], [.88, .08], [1, 0]], fwd: [[0, 0], [.3, .02], [.45, .13], [.66, .14], [.9, .03], [1, 0]], drop: [[0, 0], [.42, .05], [.7, .04], [1, 0]] },
+  v: { foot: 'R', step: [[0, 0], [.3, .06], [.5, .34], [.72, .36], [.9, .1], [1, 0]], fwd: [[0, 0], [.33, -.03], [.52, .19], [.74, .2], [.92, .04], [1, 0]], drop: [[0, 0], [1, 0]] },
+  h3: { foot: 'R', step: [[0, 0], [.28, .08], [.46, .32], [.68, .34], [.9, .1], [1, 0]], fwd: [[0, 0], [.3, .03], [.48, .17], [.68, .18], [.9, .04], [1, 0]], drop: [[0, 0], [1, 0]] },
+};
+export const dbStep = (name, u) => { const S = DB_STEP[name]; return S ? { foot: S.foot, step: curve(S.step, u), fwd: curve(S.fwd, u), drop: curve(S.drop, u) } : null; };
 export const ktStep = (name, u) => { const S = KT_STEP[name]; return S ? { step: curve(S.step, u), fwd: curve(S.fwd, u), drop: curve(S.drop, u) } : null; };
 // Right foot forward by `step`, hips forward by `fwd` and down by `drop`; the left foot stays put.
 function stepIn(n, st, fwdW, w) {
   const hips = n.Hips; if (!hips || !n.LeftFoot || !n.RightFoot) return;
   hips.updateWorldMatrix(true, true);
   const feet = ['Left', 'Right'].map(S => ({ S, p: n[S + 'Foot'].getWorldPosition(new THREE.Vector3()), q: n[S + 'Foot'].getWorldQuaternion(new THREE.Quaternion()) }));
-  feet[1].p.addScaledVector(fwdW, st.step * w);
+  feet[st.foot === 'L' ? 0 : 1].p.addScaledVector(fwdW, st.step * w);
   const hw = hips.getWorldPosition(new THREE.Vector3()), want = hw.clone().addScaledVector(fwdW, st.fwd * w); want.y -= st.drop * w;
   hips.position.add(hips.parent.worldToLocal(want.clone()).sub(hips.parent.worldToLocal(hw.clone()))); hips.updateWorldMatrix(false, true);
   for (const f of feet) {
@@ -193,8 +204,8 @@ export class DbDance {
     // chest faces relative to the hunter and turn it to the authored yaw.
     const chestYaw = this.chestYaw(n, rq), dy = angWrap(yaw - chestYaw) * w;
     for (const s of ['Spine', 'Spine1', 'Spine2']) { twist(n[s], UP, dy / 3); twist(n[s], right, pitch / 3 * w); }
-    const kst = p.weapon === 'kt' && move ? ktStep(name, u) : null;
-    if (kst) stepIn(n, { step: kst.step, fwd: kst.fwd, drop: kst.drop + Math.max(0, drop) }, fwd, w);
+    const kst = !move ? null : p.weapon === 'kt' ? ktStep(name, u) : p.weapon === 'db' && !p.cur?.dance ? dbStep(name, u) : null;
+    if (kst) stepIn(n, { foot: kst.foot, step: kst.step, fwd: kst.fwd, drop: kst.drop + Math.max(0, drop) }, fwd, w);
     else if (drop > 0) crouch(n, drop, fwd, w);
     n.Spine2.updateWorldMatrix(true, true);
     const chest = n.Spine2.getWorldPosition(new THREE.Vector3());
