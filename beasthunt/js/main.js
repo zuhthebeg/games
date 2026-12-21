@@ -1,31 +1,31 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261221bh179';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261221bh179';
+import {storyRows, dailyRows} from './quest-board.js?v=20261221bh180';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261221bh180';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261221bh179';
+import { Coop } from './net/coop.js?v=20261221bh180';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261221bh179';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261221bh179';
+import { CloudSave } from './cloud-save.js?v=20261221bh180';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261221bh180';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261221bh179';
-import { huntRank, recordRank, rankLetter } from './rank.js?v=20261221bh179';
-import { tradeQuote, buyQuote } from './trade.js?v=20261221bh179';
-import { matSources } from './mat-source.js?v=20261221bh179';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261221bh179';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261221bh179';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261221bh179';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261221bh179';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261221bh179';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261221bh179';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261221bh179';
-import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261221bh179';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261221bh179';
-import { attachHuntDebug } from './hunt-debug.js?v=20261221bh179';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh179';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261221bh179';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261221bh180';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261221bh180';
+import { tradeQuote, buyQuote } from './trade.js?v=20261221bh180';
+import { matSources } from './mat-source.js?v=20261221bh180';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261221bh180';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261221bh180';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261221bh180';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261221bh180';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261221bh180';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261221bh180';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261221bh180';
+import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261221bh180';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261221bh180';
+import { attachHuntDebug } from './hunt-debug.js?v=20261221bh180';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261221bh180';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261221bh180';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -207,6 +207,7 @@ function tradeOffer(mats, shards, attr, key = 'tr_btn') {
     + `<small>${q.items.map((x) => `${matName(x.k)} ${x.n}`).join(', ')}${can ? '' : ' · ' + t('tr_short').replace('{n}', (all - save.shards).toLocaleString())}</small></div>`;
 }
 let forgeKind = null, forgeSel = null;
+let prepOpen = null; // hub prep list folded or open (kept across re-renders, not saved)
 function forgeTree(k) {
   const own = save.wo[k], eq = save.we[k], sel = FORGE[forgeSel] ? forgeSel : eq;
   const head = `<div class="tr-r tr-h"><span class="rk"></span>${ELEMS.map((e) => `<span class="nd e-${e}" title="${elName(e)}">${EL_ICON[e]}<i>${elName(e)}</i></span>`).join('')}</div>`;
@@ -619,22 +620,28 @@ function renderHub() {
   }).join('');
   // pre-hunt meal (2026-12-17): one paid meal, eaten by the next hunt
   { const cur = mealOfSave(save), can = (save.shards | 0) + (cur ? MEAL_COST : 0) >= MEAL_COST;
-    $('meal').innerHTML = `<div class="mlh">${t('meal_title')} <small>${cur ? t('meal_ready') : t('meal_cost').replace('{n}', MEAL_COST)}</small></div><div class="mlr">` + MEAL_IDS.map((id) => {
+    let prep = `<div class="mlh">${t('meal_title')} <small>${cur ? t('meal_ready') : t('meal_cost').replace('{n}', MEAL_COST)}</small></div><div class="mlr">` + MEAL_IDS.map((id) => {
       const on = cur === id, tip = t('meal_d_' + id);
       return `<button class="ml ${on ? 'on' : ''}" data-meal="${id}" aria-pressed="${on}" title="${tip}" ${on || can ? '' : 'disabled'}><b>${t('meal_' + id)}</b><small>${tip}</small></button>`;
     }).join('') + '</div>';
     // shock trap (2026-12-18): one paid trap, carried into the next solo hunt
     const tOn = trapOfSave(save), tCan = tOn || (save.shards | 0) >= TRAP.cost;
-    $('meal').innerHTML += `<div class="mlh">${t('trap_title')} <small>${tOn ? t('trap_ready') : t('trap_cost').replace('{n}', TRAP.cost)}</small></div><div class="mlr"><button class="ml ${tOn ? 'on' : ''}" data-trap="1" aria-pressed="${tOn}" title="${t('trap_d')}" ${tCan ? '' : 'disabled'}><b>⚡ ${t('trap_name')}</b><small>${t('trap_d')}</small></button></div>`;
+    prep += `<div class="mlh">${t('trap_title')} <small>${tOn ? t('trap_ready') : t('trap_cost').replace('{n}', TRAP.cost)}</small></div><div class="mlr"><button class="ml ${tOn ? 'on' : ''}" data-trap="1" aria-pressed="${tOn}" title="${t('trap_d')}" ${tCan ? '' : 'disabled'}><b>⚡ ${t('trap_name')}</b><small>${t('trap_d')}</small></button></div>`;
     // flash orb (2026-12-18): up to two paid orbs, carried into the next solo hunt
     const fN = flashOfSave(save), fCan = fN > 0 || (save.shards | 0) >= FLASH.cost;
-    $('meal').innerHTML += `<div class="mlh">${t('flash_title')} <small>${fN ? t('flash_ready').replace('{n}', fN).replace('{m}', FLASH.n) : t('flash_cost').replace('{n}', FLASH.cost)}</small></div><div class="mlr"><button class="ml ${fN ? 'on' : ''}" data-flash="1" aria-pressed="${fN > 0}" title="${t('flash_d')}" ${fCan ? '' : 'disabled'}><b>✨ ${t('flash_name')}${fN ? ' ×' + fN : ''}</b><small>${t('flash_d')}</small></button></div>`;
+    prep += `<div class="mlh">${t('flash_title')} <small>${fN ? t('flash_ready').replace('{n}', fN).replace('{m}', FLASH.n) : t('flash_cost').replace('{n}', FLASH.cost)}</small></div><div class="mlr"><button class="ml ${fN ? 'on' : ''}" data-flash="1" aria-pressed="${fN > 0}" title="${t('flash_d')}" ${fCan ? '' : 'disabled'}><b>✨ ${t('flash_name')}${fN ? ' ×' + fN : ''}</b><small>${t('flash_d')}</small></button></div>`;
     // weakness oil (2026-12-20): up to two flasks, carried into the next solo hunt
     const oN = oilOfSave(save), oCan = oN > 0 || (save.shards | 0) >= OIL.cost;
-    $('meal').innerHTML += `<div class="mlh">${t('oil_title')} <small>${oN ? t('flash_ready').replace('{n}', oN).replace('{m}', OIL.n) : t('oil_cost').replace('{n}', OIL.cost)}</small></div><div class="mlr"><button class="ml ${oN ? 'on' : ''}" data-oil="1" aria-pressed="${oN > 0}" title="${t('oil_d')}" ${oCan ? '' : 'disabled'}><b>🧪 ${t('oil_name')}${oN ? ' ×' + oN : ''}</b><small>${t('oil_d')}</small></button></div>`;
+    prep += `<div class="mlh">${t('oil_title')} <small>${oN ? t('flash_ready').replace('{n}', oN).replace('{m}', OIL.n) : t('oil_cost').replace('{n}', OIL.cost)}</small></div><div class="mlr"><button class="ml ${oN ? 'on' : ''}" data-oil="1" aria-pressed="${oN > 0}" title="${t('oil_d')}" ${oCan ? '' : 'disabled'}><b>🧪 ${t('oil_name')}${oN ? ' ×' + oN : ''}</b><small>${t('oil_d')}</small></button></div>`;
     // barrel bomb (2026-12-21): up to two, carried into the next solo hunt
     const bN = bombOfSave(save), bCan = bN > 0 || (save.shards | 0) >= BOMB.cost;
-    $('meal').innerHTML += `<div class="mlh">${t('bomb_title')} <small>${bN ? t('flash_ready').replace('{n}', bN).replace('{m}', BOMB.n) : t('bomb_cost').replace('{n}', BOMB.cost)}</small></div><div class="mlr"><button class="ml ${bN ? 'on' : ''}" data-bomb="1" aria-pressed="${bN > 0}" title="${t('bomb_d')}" ${bCan ? '' : 'disabled'}><b>💣 ${t('bomb_name')}${bN ? ' ×' + bN : ''}</b><small>${t('bomb_d')}</small></button></div>`; }
+    prep += `<div class="mlh">${t('bomb_title')} <small>${bN ? t('flash_ready').replace('{n}', bN).replace('{m}', BOMB.n) : t('bomb_cost').replace('{n}', BOMB.cost)}</small></div><div class="mlr"><button class="ml ${bN ? 'on' : ''}" data-bomb="1" aria-pressed="${bN > 0}" title="${t('bomb_d')}" ${bCan ? '' : 'disabled'}><b>💣 ${t('bomb_name')}${bN ? ' ×' + bN : ''}</b><small>${t('bomb_d')}</small></button></div>`;
+    // The prep list folds (user 2026-12-21: on a phone it pushed the depart button off the screen).
+    // Folded, one line shows what is packed; open, the list scrolls inside its own box.
+    const packed = [cur ? '🍲 ' + t('meal_' + cur) : '', tOn ? '⚡' : '', fN ? '✨×' + fN : '', oN ? '🧪×' + oN : '', bN ? '💣×' + bN : ''].filter(Boolean).join(' · ') || t('prep_none');
+    if (prepOpen === null) prepOpen = typeof matchMedia === 'function' && matchMedia('(min-height: 820px)').matches;
+    $('meal').innerHTML = `<details id="prep" ${prepOpen ? 'open' : ''}><summary><b>${t('prep_title')}</b><span>${packed}</span></summary><div class="prepBody">${prep}</div></details>`;
+    $('prep').addEventListener('toggle', (e) => { prepOpen = e.target.open; }); }
   // forge
   const row = (key, name, tier, kind, stat) => {
     const u = UPG[tier], costHtml = u ? need(u[kind]).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}"${srcAt(x.k, x.have >= x.n)}>${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= u.shards ? 'ok' : 'no'}">${u.shards} ${t('currency')}</span>` : '';
