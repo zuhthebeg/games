@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261222bh207';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261222bh207';
+import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20261222bh208';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261222bh208';
 // Lance hunter presentation (2026-12-13), view only. The Paladin rig's own
 // clips carry the legs and body (stance, strafe walk, roll, hits, downs);
 // the lance and tower shield poses are solved on top: couched lance at the
@@ -95,7 +95,7 @@ export function createLanceMotion(model, clips, lance, shield) {
 
 // Which Paladin clip carries the body, and at what time.
 function baseClip(p, b, dt) {
-  // The shield-bash counter rolls in first on the rig's own roll clip.
+  // A move with rollIn rolls in first on the rig's own roll clip (the counter no longer does, 2026-12-22).
   if (rollingIn(p)) { const d = b.actions.roll?.getClip().duration || 1; return { name: 'roll', time: d * clamp((p.t || 0) / p.cur.rollIn, 0, 1) }; }
   if (p.state === 'atk' && p.cur?.dash) {
     const d = b.actions.walkF?.getClip().duration || 1;

@@ -18,9 +18,9 @@ test('greatsword counter is the old jump slam move, not the spinning flash', () 
   assert.equal(gsClipName(p), 'heavy'); assert.equal(strokeId(p), -1);
 });
 
-test('lance counter rolls in and shield-bashes; a landed bash stuns the beast once per cooldown', () => {
+test('lance counter shield-bashes straight away; a landed bash stuns the beast once per cooldown', () => {
   const s = at('ln', true), p = s.p, m = s.m; s.startCounter(0, false);
-  assert.ok(p.cur.bash && p.cur.rollIn > 0 && p.cur.rollIn < p.cur.h0); assert.equal(moveIdOf(p), 'counter');
+  assert.ok(p.cur.bash && !p.cur.rollIn && p.cur.h0 <= .25, 'straight into the bash'); assert.equal(moveIdOf(p), 'counter');
   const ev = []; for (let i = 0; i < 60 && !(p.hits > 0); i++) ev.push(...step(s));
   assert.equal(m.state, 'flinch'); assert.ok(Math.abs(m.dur - LANCE_BASH.stun) < 1e-9); assert.ok(m.bashCD > s.clock);
   assert.ok(ev.some(e => e.type === 'toast' && e.key === 'bash_stun'));

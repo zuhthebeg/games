@@ -125,8 +125,8 @@ export const WTYPES = {
       { dur: .66, h0: .26, h1: .34, mv: .95, reach: 4.9, arc: .75, lunge: 1.6, sw: 'thrustHi' },
     ],
     heavy: { charge: 1.1, mv0: .45, mv1: 1.2, dur: .95, h0: .14, h1: .62, multi: 3, reach: 3.4, arc: .9, dash: [3.5, 11], sw: 'dash', guard: true },
-    // Perfect-dodge counter (user 2026-12-21): roll in, then a shield bash that stuns the beast on contact.
-    dodgeCounter: { dur: 1.0, rollIn: .32, h0: .46, h1: .56, mv: .9, reach: 3.3, arc: 1.5, lunge: 3.2, sw: 'bash', bash: true, dodge: true },
+    // Perfect-dodge/guard counter (user 2026-12-22 "바로 방패가격"): an immediate shield bash, no roll, that stuns the beast on contact.
+    dodgeCounter: { dur: .78, h0: .2, h1: .3, mv: .9, reach: 3.3, arc: 1.5, lunge: 1.6, sw: 'bash', bash: true, dodge: true },
   },
 };
 // Katana: stationary draw and a separate, earned cross-cut.

@@ -116,7 +116,7 @@ test('lance: a perfect guard (by dodge held in place) readies the free rolling s
   const hp = p.hp; assert.equal(s.hurt(40, 0, 5, true), false); assert.equal(p.hp, hp);
   assert.ok(s.drainEvents().some(e => e.type === 'guard' && e.just)); assert.ok(p.just > 0);
   step({ dodgeHeld: true, heavy: true, heavyHeld: true });
-  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, WTYPES.ln.dodgeCounter); assert.ok(p.cur.bash && p.cur.rollIn > 0); assert.equal(p.counter, true);
+  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, WTYPES.ln.dodgeCounter); assert.ok(p.cur.bash && !p.cur.rollIn); assert.equal(p.counter, true);
 });
 
 test('hammer poses are its own: shoulder carry, side swing, floor uppercut, buried slam', async () => {
