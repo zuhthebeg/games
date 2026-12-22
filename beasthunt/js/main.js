@@ -1,33 +1,34 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261223bh239';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261223bh239';
+import {storyRows, dailyRows} from './quest-board.js?v=20261223bh240';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261223bh240';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261223bh239';
+import { Coop } from './net/coop.js?v=20261223bh240';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261223bh239';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261223bh239';
+import { CloudSave } from './cloud-save.js?v=20261223bh240';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261223bh240';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261223bh239';
-import { huntRank, recordRank, rankLetter } from './rank.js?v=20261223bh239';
-import { tradeQuote, buyQuote } from './trade.js?v=20261223bh239';
-import { coreDrop, forgeDrops, chooseCost } from './forge-materials.js?v=20261223bh239';
-import { matSources } from './mat-source.js?v=20261223bh239';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261223bh239';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261223bh239';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261223bh239';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261223bh239';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261223bh239';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261223bh239';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261223bh239';
-import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261223bh239';
-import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261223bh239';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261223bh239';
-import { attachHuntDebug } from './hunt-debug.js?v=20261223bh239';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh239';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261223bh239';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261223bh240';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261223bh240';
+import { noteRecords } from './records.js?v=20261223bh240';
+import { tradeQuote, buyQuote } from './trade.js?v=20261223bh240';
+import { coreDrop, forgeDrops, chooseCost } from './forge-materials.js?v=20261223bh240';
+import { matSources } from './mat-source.js?v=20261223bh240';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261223bh240';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261223bh240';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261223bh240';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261223bh240';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261223bh240';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261223bh240';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261223bh240';
+import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261223bh240';
+import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261223bh240';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261223bh240';
+import { attachHuntDebug } from './hunt-debug.js?v=20261223bh240';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh240';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261223bh240';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
@@ -62,7 +63,7 @@ function load() {
       migrateForge(migrated, Object.keys(WTYPES));
       // Plus upgrades (2026-12-14): wp[type][node] and ap hold the plus, pf the failed tries.
       // Added on first use only, so saves that never touch them keep their exact bytes.
-      for (const k of ['wp', 'pf']) if (k in migrated && (!migrated[k] || typeof migrated[k] !== 'object')) delete migrated[k];
+      for (const k of ['wp', 'pf', 'recs']) if (k in migrated && (!migrated[k] || typeof migrated[k] !== 'object')) delete migrated[k];
       if ('ap' in migrated && !Number.isInteger(migrated.ap)) delete migrated.ap;
       // Pets (2026-12-15): pet is the one taken along, pets the experience per kind; both
       // only appear once a pet was first taken along.
@@ -938,6 +939,12 @@ function onHuntEnd(res) {
   if (res.win && res.captured) rows.push(['💤 ' + t('r_capture'), typeof captureBonus === 'function' && !trial && !duplicate ? '+' + captureBonus(q.shards) + ' ' + t('currency') : '✓']);
   if (res.win && res.picked && !trial) rows.push(['✨ ' + t('r_picked'), Object.entries(res.picked).map(([k, n]) => matName(k) + (n > 1 ? ' ×' + n : '')).join(', ')]);
   for (const b of bty) rows.push(['📜 ' + t('bty_paid'), `${btyName(b)} · ${btyPay(b)}`]);
+  // Hunt records (#62): biggest blow and longest chain, against this weapon's bests.
+  { const r = typeof noteRecords === 'function' ? noteRecords(save, save.weapon, st, !duplicate) : null;
+    if (r) { if (!duplicate && (r.newHit || r.newChain)) persist();
+      const cell = (v, best, nw) => v.toLocaleString() + (nw ? ' · ' + t('rec_new') : best ? ' · ' + t('rec_best').replace('{n}', best.toLocaleString()) : '');
+      if (r.hit) rows.push(['💥 ' + t('rec_hit'), cell(r.hit, r.bestHit, r.newHit && r.bestHit > 0)]);
+      if (r.chain > 1) rows.push(['🔗 ' + t('rec_chain'), cell(r.chain, r.bestChain, r.newChain && r.bestChain > 0)]); } }
   if (petUp) rows.push([t('pet'), `${t('pet_' + petUp.kind)} +${petUp.g} XP` + (petUp.up ? ' · ' + t('pet_lvup').replace('{n}', petUp.lv) : '')]);
   $('resRows').innerHTML = (rk ? `<div class="rrank g-${rk.grade}"><b>${rk.grade}</b><span>${t('rank_score').replace('{n}', rk.score)}${rankNew ? ' · ' + t('rank_new') : ''}<small>${t('rank_parts').replace('{t}', rk.time).replace('{f}', rk.faint).replace('{p}', rk.parts)}</small>${rk.bonus && !trial && !duplicate ? `<em>+${rk.bonus} ${t('currency')}</em>` : ''}</span></div>` : '') + rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
   { const met = goalsMet(q, MONSTERS[q.mon], res), fresh = goals?.fresh || 0, per = Math.round(q.shards * .5);
