@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'fluxhelm', mon: 'rhino', q: 'q71', shards: 3200, mats: { lr_horn: 2, lr_blade: 2, lr_tail: 2 } },
   { id: 'polarbrush', mon: 'glider', q: 'q70', shards: 3200, mats: { ag_horn: 2, ag_blade: 2, ag_tail: 2 } },
   { id: 'pondlotus', mon: 'basin', q: 'q69', shards: 3200, mats: { bh_horn: 2, bh_blade: 2, bh_tail: 2 } },
   { id: 'ashdiadem', mon: 'frill', q: 'q68', shards: 3200, mats: { af_horn: 2, af_blade: 2, af_tail: 2 } },
@@ -115,6 +116,19 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  fluxhelm(g,[h,rx,rz,dz]) {
+    const ore=mat(0x28384c),gold=mat(0xffaf46),flux=mat(0x79faff);
+    const p=[0,h+.083,dz+rz*.86];
+    for(const s of [-1,1]){
+      const side=[s*rx,h+.036,dz];
+      rod(g,side,p,.057,.076,ore);
+      rod(g,side,[0,h+.037,dz-rz],.045,.04,ore);
+      for(let j=0;j<2;j++)rod(g,side,[s*rx*(1.68-j*.2),h+.274-j*.08,dz-.23*j],.058,.008,flux);
+    }
+    const base=[0,h+.25,p[2]+.049];
+    rod(g,p,base,.11,.062,ore);
+    rod(g,base,[0,h+.426,p[2]+.172],.063,.004,gold);
   },
   polarbrush(g,[h,rx,rz,dz]) {
     const ice=mat(0x9affed), night=mat(0x31315a), peach=mat(0xff986a);

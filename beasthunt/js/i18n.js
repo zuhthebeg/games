@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_rhino:'자철코뿔소',m_lr:'자철코뿔소',qs_q71:'화포 풍뎅이가 흘린 쇳가루를 핥아 뿔을 키운다. 끌려오는 광석 사이로 피한 뒤, 뿔이 들리면 방금 광석이 지나간 길로 옮겨라.',
+ a_polarity:'자극 반전',a_rhino_bite:'뿔 올려치기',a_rhino_stamp:'앞굽 찍기',a_rhino_run:'철갑 돌진',
+ part_head_rhino:'자철뿔',part_arms_rhino:'어깨 광맥',part_tail_rhino:'쇠추',part_legs_rhino:'철굽',
+ brk_head_rhino:'광석 반사 차단',brk_arms_rhino:'양옆 광석 제거',brk_tail_rhino:'광석 크기 감소',
+ n_lr_hide:'돌가죽',n_lr_fang:'철빛 어금니',n_lr_horn:'자철뿔',n_lr_blade:'어깨 광맥',n_lr_tail:'꼬리 쇠추',n_lr_gem:'자극석',tro_fluxhelm:'자철 뿔투구'
+});
+Object.assign(D.en,{
+ mon_rhino:'Lodestone Rhino',m_lr:'Lodestone Rhino',qs_q71:'It grows its horn by licking up iron filings left by Cannon Scarabs. Slip between the incoming stones. When the horn rises, move onto a path they just cleared.',
+ a_polarity:'Pole Reversal',a_rhino_bite:'Horn Toss',a_rhino_stamp:'Hoof Slam',a_rhino_run:'Iron Charge',
+ part_head_rhino:'Magnetic horn',part_arms_rhino:'Shoulder veins',part_tail_rhino:'Plummet',part_legs_rhino:'Iron hooves',
+ brk_head_rhino:'Stops the return volley',brk_arms_rhino:'Removes both outer stones',brk_tail_rhino:'Shrinks the stones',
+ n_lr_hide:'Stone hide',n_lr_fang:'Iron molar',n_lr_horn:'Magnetic horn',n_lr_blade:'Shoulder vein',n_lr_tail:'Tail weight',n_lr_gem:'Pole stone',tro_fluxhelm:'Lodestone Helm'
+});
+Object.assign(D['zh-TW'],{
+ mon_rhino:'磁鐵犀牛',m_lr:'磁鐵犀牛',qs_q71:'舔食砲甲蟲留下的鐵屑來滋養犀角。先躲進被吸回的礦石之間，犀角抬起時再踏上礦石剛通過的路。',
+ a_polarity:'磁極逆轉',a_rhino_bite:'挑角',a_rhino_stamp:'鐵蹄重踏',a_rhino_run:'鐵甲衝鋒',
+ part_head_rhino:'磁角',part_arms_rhino:'肩部礦脈',part_tail_rhino:'鐵錘',part_legs_rhino:'鐵蹄',
+ brk_head_rhino:'阻止礦石反射',brk_arms_rhino:'移除兩側礦石',brk_tail_rhino:'縮小礦石',
+ n_lr_hide:'石皮',n_lr_fang:'鐵臼齒',n_lr_horn:'磁角',n_lr_blade:'肩部礦脈',n_lr_tail:'尾錘',n_lr_gem:'磁極石',tro_fluxhelm:'磁角頭盔'
+});
+Object.assign(D.ko,{
  mon_glider:'극광날다람쥐',m_ag:'극광날다람쥐',qs_q70:'눈처마부엉이의 눈을 피해 극광 속에 숨는다. 두 빛줄기 사이로 파고들어 착지할 원을 벗어나라. 꼬리가 접히면 반격할 때다.',
  a_skyrail:'극광 활공',a_glider_bite:'앞니 찍기',a_glider_stamp:'눈발 차기',a_glider_run:'설원 질주',
  part_head_glider:'귀술',part_arms_glider:'날개가시',part_tail_glider:'붓꼬리',part_legs_glider:'눈발톱',
