@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261222bh224';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261222bh224';
-import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261222bh224';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261222bh225';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261222bh225';
+import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261222bh225';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
@@ -82,9 +82,27 @@ const MOVES = {
   golf: { wind: P([-.08, .38, .72], [-.72, .32, -.62], [1, -.2, .3], .34, .3, -.9, [-.07, .07], 0, .5),
     hit: P([.48, .06, 1.02], [.8, -.12, .58], [.3, -.3, 1], .12, .06, .15, [.16, -.02], .1, .45),
     follow: P([.08, -.3, 1.62], [-.35, -.52, .78], [-.6, .3, .6], 0, -.16, 1.0, [.08, -.08], 0, .45), ext: .14 },
+  // Charged release by level (round #57). The data move is one slam whatever the charge, so a
+  // tap of heavy used to hop and bury the hammer like a full charge. Now the release grows with
+  // the charge: level 1 (under a third) is a flat side swing out of the low wind-up, level 2
+  // (under two thirds) a rising strike that lifts the hunter onto the toes, and only a full
+  // charge hops into the buried slam. Same timing and damage as before; view only.
+  hside: { wind: P([-.08, .46, 1.0], [-.45, .88, .1], [.5, -.85, 0], .26, -.04, -1.0, [-.08, .1], 0, .45),
+    hit: P([.56, .06, 1.0], [.97, -.2, -.06], [-.25, -.97, 0], .28, .28, .3, [.18, -.03], 0, .45),
+    follow: P([.22, -.46, .98], [.05, -.97, -.24], [-.7, -.6, 0], .26, .26, 1.0, [.1, -.08], 0, .45), ext: .14 },
+  hup: { wind: P([-.06, .4, .72], [-.75, .4, -.52], [1, -.1, .4], .36, .3, -.75, [-.06, .06]),
+    hit: P([.5, .04, 1.22], [.7, -.02, .71], [.2, 0, 1], .1, 0, .05, [.18, 0], .12),
+    follow: P([.1, .1, 1.66], [-.3, .08, .95], [-.6, 0, .4], 0, -.18, -.15, [.08, .02], .04), ext: .1 },
 };
+// Charge level of a charged release (0 side swing, 1 rising strike, 2 slam), or -1 when the move
+// is not a charged release or its charge is unknown (a remote hunter: it plays the full slam).
+export const HM_TIER = ['hside', 'hup', 'heavy'];
+export function hammerTier(p) {
+  if (!p?.cur || p.cur.sw !== 'heavy' || p.combo !== -1 || !Number.isFinite(p.frac)) return -1;
+  return Math.min(2, Math.max(0, Math.floor(p.frac * 3 + 1e-6)));
+}
 // The finisher after the slam plays the rising swing (data keeps sw 'v').
-export const hammerMove = (p) => p?.cur ? (p.cur.finisher && p.combo === 5 ? 'golf' : (MOVES[p.cur.sw] ? p.cur.sw : 'h')) : null;
+export const hammerMove = (p) => { if (!p?.cur) return null; if (p.cur.finisher && p.combo === 5) return 'golf'; const k = hammerTier(p); return k >= 0 ? HM_TIER[k] : MOVES[p.cur.sw] ? p.cur.sw : 'h'; };
 // Which light move each normal combo index plays (data: h, h2, v).
 const LIGHT = ['h', 'h2', 'v'];
 export function mix(a, b, k) {
