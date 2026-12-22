@@ -3,7 +3,7 @@
 // it works loose and drops. A blocked ('dull') hit glances off and tumbles away instead, so a bad
 // angle reads at a glance. A weak-spot hit sinks deeper. Nothing here touches the sim.
 import * as THREE from 'three';
-export const STICK = Object.freeze({ max: 14, life: 6, fall: .7, len: .78, sink: .28, weak: .4, g: 9 });
+export const STICK = Object.freeze({ max: 14, life: 6, fall: .7, len: .9, sink: .28, weak: .4, g: 9 });
 // Where the shaft goes: from the shooter's bow (fx, fy, fz) to the hit (hx, hy, hz). Returns the
 // unit flight direction and the shaft's centre, set back from the hit so `sink` of it is buried.
 export function stickPose(fx, fy, fz, hx, hy, hz, weak = false) {
@@ -17,13 +17,12 @@ const Z = new THREE.Vector3(0, 0, 1);
 export class StuckArrows {
   constructor(scene) {
     this.scene = scene; this.list = [];
-    const shaft = new THREE.CylinderGeometry(.012, .012, STICK.len, 5); shaft.rotateX(Math.PI / 2);
-    const fl = new THREE.PlaneGeometry(.05, .14); fl.translate(0, 0, -STICK.len / 2 + .08);
-    const fl2 = fl.clone(); fl.rotateZ(Math.PI / 4); fl2.rotateZ(-Math.PI / 4);
-    // Fletching planes stand along the shaft: rotate so their long side runs along +z.
-    fl.rotateX(Math.PI / 2); fl2.rotateX(Math.PI / 2);
+    const shaft = new THREE.CylinderGeometry(.022, .022, STICK.len, 6); shaft.rotateX(Math.PI / 2);
+    // Two crossed fletching vanes along the tail: lay the plane along +z, turn it about the shaft, slide it back.
+    const vane = (r) => { const g = new THREE.PlaneGeometry(.09, .22); g.rotateX(Math.PI / 2); g.rotateZ(r); g.translate(0, 0, -STICK.len / 2 + .12); return g; };
+    const fl = vane(Math.PI / 4), fl2 = vane(-Math.PI / 4);
     this.geo = { shaft, fl, fl2 };
-    this.mat = { shaft: new THREE.MeshStandardMaterial({ color: 0xcdb892, roughness: .7 }), fl: new THREE.MeshStandardMaterial({ color: 0xeee4cf, roughness: .9, side: THREE.DoubleSide }) };
+    this.mat = { shaft: new THREE.MeshStandardMaterial({ color: 0xe6d3a8, emissive: 0x3a2e18, roughness: .6 }), fl: new THREE.MeshStandardMaterial({ color: 0xe0553a, emissive: 0x5a160c, roughness: .8, side: THREE.DoubleSide }) };
   }
   make() {
     const g = new THREE.Group();
