@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PoseScratch, crouch, twist } from './limb-ik.js?v=20261222bh214';
+import { PoseScratch, crouch, twist } from './limb-ik.js?v=20261222bh215';
 // Bow body language (2026-12-13), view only. A charged shot drops into a low
 // archer's crouch while the string comes back (sit, then pull), holds it as
 // the charge grows, and the release kicks the chest back before standing up.
@@ -9,6 +9,7 @@ import { PoseScratch, crouch, twist } from './limb-ik.js?v=20261222bh214';
 const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const UP = new THREE.Vector3(0, 1, 0);
 export const BOW_CROUCH = .2, BOW_COUNTER_CROUCH = .27;
+export const BOW_TUMBLE = .24; // = CROLL.tumble in bow-motion.js
 // Three quick shots in a row (round #52): each one sits a little lower into the draw and
 // kicks back harder on the release, so the third shot reads as the end of the volley.
 export const BOW_RHYTHM = Object.freeze([{ drop: .03, lean: .02, kick: .08 }, { drop: .07, lean: .04, kick: .12 }, { drop: .13, lean: .08, kick: .22 }]);
@@ -17,9 +18,11 @@ export function bowPoseTargets(p, hold) {
   if (p.state === 'charge') {
     const sit = smooth((p.t || 0) / .22), walk = Math.min(1, p.moving || 0);
     out.drop = BOW_CROUCH * sit * (1 - .55 * walk); out.lean = .1 * sit;
+  } else if (p.state === 'atk' && p.cur?.roll && (p.t || 0) < BOW_TUMBLE) {
+    // The dodge counter's tumble (bow-motion.js CROLL): the roll clip alone, no crouch on top.
   } else if (p.state === 'atk' && p.cur && (p.combo === -1 || p.cur.charge > 0)) {
     // hold: the crouch carried in from the charge (or the counter's own dive).
-    const a = p.cur, after = (p.t || 0) - a.h0, from = hold ?? BOW_CROUCH;
+    const a = p.cur, after = (p.t || 0) - a.h0, from = a.roll ? BOW_COUNTER_CROUCH : hold ?? BOW_CROUCH;
     const low = p.counter ? from + (BOW_COUNTER_CROUCH - from) * smooth((p.t || 0) / Math.max(a.h0, 1e-3)) : from;
     out.drop = low * (after <= 0 ? 1 : 1 - smooth(after / .38));
     out.lean = .1 * Math.min(1, out.drop / BOW_CROUCH);

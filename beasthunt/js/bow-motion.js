@@ -1,8 +1,8 @@
 import { createBowChargeWalk, restoreBowChargeWalk, applyBowChargeWalk } from './bow-charge-walk.js?v=20261117mt1';
-import { normalRestart, restoreNormalPose, blendNormalPose } from './normal-pose.js?v=20261222bh214';
+import { normalRestart, restoreNormalPose, blendNormalPose } from './normal-pose.js?v=20261222bh215';
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { BowPose } from './bow-pose.js?v=20261222bh214';
+import { BowPose } from './bow-pose.js?v=20261222bh215';
 // Baked source markers (seconds), left-hand-local bow axes and right-hand
 // nock samples. Generated from tmp/beasthunt-mixamo-bow/clips.json.
 export const BOW_CLIPS = {"idle":{"duration":3.7666666666666666,"impact":null},"walkF":{"duration":1.2,"impact":null},"walkB":{"duration":1.4666666666666666,"impact":null},"walkL":{"duration":1.2,"impact":null},"walkR":{"duration":1.3,"impact":null},"shot":{"duration":1.0666666666666667,"impact":[0.4,0.4]},"charge":{"duration":3.066666666666667,"impact":null,"drawEnd":0.5},"release":{"duration":0.4666666666666667,"impact":[0.06666666666666667,0.1]},"roll":{"duration":1.6333333333333333,"impact":null},"drink":{"duration":3.033333333333333,"impact":null},"hit":{"duration":1.2,"impact":null},"stun":{"duration":1.6666666666666667,"impact":null},"down":{"duration":2.0,"impact":null},"dead":{"duration":2.6,"impact":null}};
@@ -30,7 +30,19 @@ export function createBowMotion(model, clips, bow, { erika = false } = {}) {
   return b;
 }
 
-function bowClipName(p) {
+// Dodge counter (user 2026-12-22): a fast tumble along the roll (the roll clip's first `clip`
+// share in `tumble` s), then the hunter comes up low, twisting to the beast, and looses at h0.
+export const CROLL = Object.freeze({ tumble: .24, clip: .72, turn: .55 });
+const croll = p => p.state === 'atk' && !!p.cur?.roll;
+const smooth01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+export function crollYaw(p) {
+  if (!croll(p) || !p.croll) return p.yaw || 0;
+  const t0 = CROLL.tumble * CROLL.turn, k = smooth01(((p.t || 0) - t0) / Math.max(.01, p.cur.h0 - t0));
+  const d = Math.atan2(Math.sin((p.yaw || 0) - p.croll.yaw), Math.cos((p.yaw || 0) - p.croll.yaw));
+  return p.croll.yaw + d * k;
+}
+export function bowClipName(p) {
+  if (croll(p)) return (p.t || 0) < CROLL.tumble ? 'roll' : 'release';
   if (p.state === 'roll' && p.rollShot) return 'release';
   if (p.state === 'atk') return (p.cur?.charge > 0 || p.combo === -1) ? 'release' : 'shot';
   if (p.state === 'charge') return 'charge';
@@ -39,6 +51,7 @@ function bowClipName(p) {
 }
 function bowClipTime(p, name, meta) {
   const end = meta.duration;
+  if (croll(p) && name === 'roll') return end * CROLL.clip * clamp((p.t || 0) / CROLL.tumble, 0, 1);
   if (p.state === 'idle') return ((p.moving ? (p.walk || 0) / 2.6 : (p.t || 0)) % end + end) % end;
   if ((p.state === 'atk' || p.state === 'roll' && p.rollShot) && p.cur) {
     const a = p.cur, t = clamp(p.t, 0, a.dur), [r0, r1] = meta.impact || [.4, .4];
@@ -84,7 +97,7 @@ function updateString(b, p) {
   const hand = sock.worldToLocal(palm);
   const releaseAt = p.cur?.h0 ?? 0;
   const released = (p.state === 'atk' || p.state === 'roll' && p.rollShot) && p.t >= (p.rollShot?.at ?? releaseAt);
-  const held = !released && (['idle','charge','atk'].includes(p.state) || p.state==='roll' && p.rollShot);
+  const held = !released && (['idle','charge','atk'].includes(p.state) || p.state==='roll' && p.rollShot) && !(croll(p) && p.t < CROLL.tumble * .8);
   const nock = held ? hand : TIP_M;
   b.nockPos = nock.clone(); b.stringHeld = held;
   b.draw = held ? clamp(TIP_M.distanceTo(nock) / DRAW_FULL,0,1) : 0;
@@ -106,12 +119,13 @@ export function syncHunterBow(p, H, dt, clock = 0) {
   b.pose?.restore();
   restoreBowChargeWalk(b);
   restoreNormalPose(b);
-  H.root.position.set(p.x || 0, 0, p.z || 0); H.root.rotation.y = (p.yaw || 0) + (p.spin || 0);
+  H.root.position.set(p.x || 0, 0, p.z || 0); H.root.rotation.y = (croll(p) ? crollYaw(p) : (p.yaw || 0)) + (p.spin || 0);
   H.root.visible = !(p.inv > 0 && p.state !== 'roll' && Math.floor(clock * 20) % 2 === 0);
   const wanted = bowClipName(p), name = wanted === 'walk' ? 'walkF' : wanted, action = b.actions[name], meta = BOW_CLIPS[name] || { duration: action ? action.getClip().duration : 1 };
   const restart = b.key !== wanted || normalRestart(b,p);
   if (restart) {
-    const immediate = p.state === 'atk' || !b.key;
+    // Out of the counter's tumble into the shot: a short blend, not a cut.
+    const immediate = (p.state === 'atk' && !(croll(p) && b.key === 'roll')) || !b.key;
     for (const a of Object.values(b.actions)) if (a !== action && (immediate || !a._walk)) { if (immediate) { a.stop(); a.enabled=false; a._walk=false; } else a.fadeOut(.1); }
     if (action) {
       action.reset(); action.paused = true; action.enabled = true; action.setEffectiveWeight(1); action.play();

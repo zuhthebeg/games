@@ -1,25 +1,25 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261222bh214';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261222bh214';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261222bh214';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261222bh214';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261222bh214';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261222bh214';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261222bh214';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261222bh214';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261222bh214';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261222bh214';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261222bh214';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261222bh214';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261222bh214';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261222bh214';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261222bh214';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261222bh214';
-import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261222bh214';
-import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261222bh214';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261222bh214';
-import { DIVE, diveSpeed } from './dive.js?v=20261222bh214';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261222bh214';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261222bh215';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261222bh215';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261222bh215';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261222bh215';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261222bh215';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261222bh215';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261222bh215';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261222bh215';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261222bh215';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261222bh215';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261222bh215';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261222bh215';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261222bh215';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261222bh215';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261222bh215';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261222bh215';
+import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261222bh215';
+import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261222bh215';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261222bh215';
+import { DIVE, diveSpeed } from './dive.js?v=20261222bh215';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261222bh215';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -1125,6 +1125,7 @@ export class Sim {
         }
         else if (a.lunge && p.t < a.h0) this.advance(a.lunge / a.h0 * dt);
         if(a.riposte)this.crossCutStep(a,dt);
+        if(a.roll)this.counterRollStep(a,dt);
         while (p.hits < n) {
           const ht = n > 1 ? a.h0 + (a.h1 - a.h0) * p.hits / (n - 1) : a.h0; if (p.t < ht) break;
           if (a.blast) { this.lanceBlast(a, p.hits, n); this.meleeHit(a); p.hits++; }
@@ -1280,7 +1281,21 @@ export class Sim {
     const p = this.p, m = this.m, W = this.W; delete p.just; delete p.bPending; delete p.heavyPressAt; delete p.heavyReleasedAfter;
     this.startAtk(W.dodgeCounter || W.heavy, COUNTER_FRAC[this.wt] ?? 1, -1, myaw, hasMv); p.counter = true;
     if (m.state !== 'dead' && (W.heavy.shot || Math.hypot(m.x - p.x, m.z - p.z) < 14)) p.yaw = this.aimYawAt(p);
+    if (W.dodgeCounter?.roll) this.counterRoll(myaw, hasMv);
     this.emit('counter', { playerId: p.id, weapon: this.wt, x: p.x, z: p.z }); this.sound('counter');
+  }
+  // Bow dodge counter (user 2026-12-22): it rolls while it shoots. With a direction held it rolls
+  // that way; from a standing dodge it rolls to the side (alternating). The arrow still aims at the beast.
+  counterRoll(myaw, hasMv) {
+    const p = this.p, a = this.W.dodgeCounter, m = this.m;
+    let ry = myaw;
+    if (!hasMv) { const aim = m && m.state !== 'dead' ? Math.atan2(m.x - p.x, m.z - p.z) : p.yaw; p.cside = -(p.cside || -1); ry = aim + p.cside * Math.PI / 2; }
+    p.croll = { x: p.x, z: p.z, yaw: ry, dx: Math.sin(ry) * a.roll, dz: Math.cos(ry) * a.roll };
+  }
+  counterRollStep(a, dt) {
+    const p = this.p, c = p.croll; if (!c || p.t - dt >= a.rollT) return;
+    const u = clamp(p.t / a.rollT, 0, 1), f = 1 - (1 - u) * (1 - u);
+    p.x = c.x + c.dx * f; p.z = c.z + c.dz * f;
   }
   startCombo(button,myaw,hasMv) {
     const p=this.p,W=this.W,linked=p.combo>=0&&(p.state==='atk'||p.comboGrace>0);
