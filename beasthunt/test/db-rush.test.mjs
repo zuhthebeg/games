@@ -21,6 +21,7 @@ test('the dash faces the run (no whirl), runs on stride legs and keeps the feet 
   assert.match(src, /rush \? 0 : p\.state === 'atk' && p\.cur\?\.sw === 'spin' \? whirlwindTurns/);
   assert.match(src, /p\.counter && p\.combo === -1 && p\.cur\?\.sw === 'spin'\) return 'walkF'/);
   assert.match(src, /groundPivot\(b,p\.state==='atk' && p\.cur\?\.sw==='spin' && !rush\)/);
+  assert.match(readFileSync(new URL('../js/game.js', import.meta.url), 'utf8'), /dbRushYaw\(p\) \{ if \(typeof isDbRush === 'function' && isDbRush\(this\.p\)\) this\.H\.root\.rotation\.y -= p\.spin/, 'the local hunter root ignores the sim spin during the dash');
   assert.ok(RUSH.lean > .2 && RUSH.drop > .1, 'leans into the run');
 });
 
