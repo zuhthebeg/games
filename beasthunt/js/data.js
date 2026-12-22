@@ -259,6 +259,8 @@ for (const [id,archetype] of [['bramble','boar'],['legacy_frost','frost'],['lega
 MONSTERS.bramble.atks.thorn = 2;
 // Mutant's own move (2026-12-18): it roars and freezes itself into an ice coat (sim.js COAT).
 MONSTERS.frost.atks.icecoat = 2;
+MONSTERS.frost.atkLabel = {bite:'iceAxe'};
+MONSTERS.frost.briefAttacks = ['bite','icecoat','iceHalo'];
 // Maw's own move (2026-12-18): it runs to a gathering spot to eat (sim.js FORAGE).
 MONSTERS.boar.atks.forage = 2.5;
 // Warrok's own move (2026-12-20): a counter stance below 70% HP (sim.js STANCE).

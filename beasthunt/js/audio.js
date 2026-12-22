@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh235';
+import { voicePCM } from './monster-life.js?v=20261223bh236';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -600,6 +600,40 @@ function mawPCM(key){
   }
   return out;
 }
+// Mutant: two detuned sheets of ice beat against the strained voice.
+// Fractures travel upward in pitch; a snapped axe leaves a dry grip.
+const mutantTone={
+  roar:[1.42,81,657,.37,.41],land:[.68,55,313,.62,.54],
+  step:[.18,99,972,.56,.17],breath:[.45,122,721,.91,.21],flinch:[.36,165,556,.3,.31],
+  mutAxe:[.32,117,1389,.45,.35],mutHook:[.28,158,1641,.52,.33],mutGrip:[.24,90,213,.56,.32],
+  mutCore:[.53,131,1108,.26,.37],mutRim:[.72,96,1864,.58,.39],
+  mutShell:[.81,87,924,.47,.36],mutShatter:[.74,104,1966,.67,.43],
+  mutHorn:[.37,182,675,.6,.35],mutBlade:[.61,143,2210,.47,.36]
+};
+const mutantGain=Object.fromEntries(Object.entries(mutantTone).map(([k,v])=>[k,v[4]]));
+function mutantPCM(key){
+  const [seconds,hz,bell,air]=mutantTone[key];
+  const out=new Float32Array(Math.round(seconds*24000));
+  const voice=key==='roar'||key==='flinch', hiss=key==='breath';
+  const shards=['mutBlade','mutShatter','mutRim','mutShell'].includes(key);
+  let seed=bell,low=0,phase=0;
+  for(let i=0;i<out.length;i++){
+    const t=i/24000,u=t/seconds;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const n=seed/2147483648-1;
+    low+=.16*(n-low);
+    phase+=2*Math.PI*hz*(1.46-.76*u+.12*Math.sin(25*t))/24000;
+    const tone=2*Math.PI*bell*t*(1+(shards?.24:.012)*u);
+    const edge=(Math.sin(tone)+.69*Math.sin(tone*1.009)+.47*Math.sin(tone*1.73));
+    const body=Math.sin(phase)+.51*Math.sin(phase*2.018)+.27*Math.sin(.5*phase);
+    const cracks=shards?.38+.62*Math.cos(27*t+19*t*t)**8:1;
+    const env=hiss||voice?Math.sin(Math.PI*u)**.67:Math.min(1,t*320)*(1-u)**1.65;
+    const grit=air*(.38*(n-low)+low);
+    const pulse=voice?.69+.31*Math.sin(phase*.42):1;
+    out[i]=env*Math.tanh((hiss?0:voice?.51:.34)*body*pulse+cracks*(grit+(hiss?.018:voice?.068:.21)*edge));
+  }
+  return out;
+}
 const reaperGain={step:.15,breath:.21,flinch:.23,glassCut:.36,glassReturn:.35,glassClub:.4,
   glassPlant:.42,glassBloom:.34,bladeSnap:.34,crownSnap:.33,tailSnap:.36};
 const emberGain={step:.16,breath:.22,flinch:.26,hornDrive:.39,ashFan:.42,fireTongs:.43};
@@ -610,13 +644,14 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const data=mon==='boar'?mawPCM(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
+    const synth=mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);
   }
