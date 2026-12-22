@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261223bh230';
-import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261223bh230';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261223bh230';
+import {Sim,FIXED_DT} from '../sim.js?v=20261223bh231';
+import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261223bh231';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261223bh231';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261223bh230';
+import {GuestReplication} from './replication.js?v=20261223bh231';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
