@@ -1,25 +1,25 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261222bh208';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261222bh208';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261222bh208';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261222bh208';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261222bh208';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261222bh208';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261222bh208';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261222bh208';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261222bh208';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261222bh208';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261222bh208';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261222bh208';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261222bh208';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261222bh208';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261222bh208';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261222bh208';
-import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261222bh208';
-import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261222bh208';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261222bh208';
-import { DIVE, diveSpeed } from './dive.js?v=20261222bh208';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261222bh208';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261222bh209';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261222bh209';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261222bh209';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261222bh209';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261222bh209';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261222bh209';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261222bh209';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261222bh209';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261222bh209';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261222bh209';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261222bh209';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261222bh209';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261222bh209';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261222bh209';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261222bh209';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261222bh209';
+import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261222bh209';
+import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261222bh209';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261222bh209';
+import { DIVE, diveSpeed } from './dive.js?v=20261222bh209';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261222bh209';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -1044,7 +1044,7 @@ export class Sim {
         if (this.take('roll')) { if (p.st >= W.rollCost) { // The sprint dive (dive.js) is off (user 2026-12-21: it read as falling over mid-roll); a sprint dodge is a plain roll.
           this.startRoll(myaw); break; } this.emit('tired', { playerId: p.id }); }
         if (this.take('potion') && p.potions > 0 && p.hp < p.maxHp) { this.clearCombo();delete p.bPending; p.potions--; p.state = 'drink'; p.t = 0; this.sound('potion'); break; }
-        if (this.take('attack')) { this.startCombo(0, myaw, hasMv); if((this.wt==='gs'||this.wt==='ln') && inp.attackHeld) p.guardArm=true; break; }
+        if (this.take('attack')) { this.startCombo(0, myaw, hasMv); if(this.wt==='gs' && inp.attackHeld) p.guardArm=true; break; }
         if (this.take('heavy')) this.startHeavy(myaw, hasMv);
         break;
       }
@@ -1059,7 +1059,8 @@ export class Sim {
         if((this.wt!=='ln'||hasMv) && this.take('roll') && p.st>=W.rollCost){delete p.guardRelease;this.startRoll(myaw);break;}
         // Lance: heavy from the guard braces straight into the charge (shield stays up).
         if(this.wt==='ln' && p.just===undefined && this.take('heavy')){delete p.guardRelease;this.beginCharge(myaw,hasMv);p.t=LANCE_GUARD.just+1e-3;break;}
-        if(inp.attackHeld || inp.dodgeHeld) delete p.guardRelease;
+        // Lance (user 2026-12-22): only the dodge held in place keeps the shield up; attack no longer guards.
+        if(this.wt==='ln' ? inp.dodgeHeld : inp.attackHeld) delete p.guardRelease;
         else {p.guardRelease=(p.guardRelease||0)+dt;if(p.guardRelease>=.12-1e-9){p.state='idle';p.t=0;delete p.guardRelease;}}
         p.x+=p.kbx*dt;p.z+=p.kbz*dt;p.kbx*=.7;p.kbz*=.7;
         break;

@@ -85,13 +85,13 @@ test('hammer spin view speeds up as it spins and the slam fires once per swing',
   assert.equal(fired, 1);
 });
 
-test('lance: a long attack press raises the shield without poking; dodge held in place guards too; a short press thrusts the 3-hit combo', () => {
+test('lance: dodge held in place guards, a long attack press does not; a short press thrusts the 3-hit combo', () => {
   const s = at('ln'), p = s.p; s.m.z = 4;
   const step = input => s.step({ [p.id]: { aimYaw: 0, ...input } });
+  // Holding attack no longer guards (user 2026-12-22): it is just the thrust.
   step({ light: true, attackHeld: true }); for (let i = 0; i < 20; i++) step({ attackHeld: true });
-  assert.equal(p.state, 'guard'); assert.ok(!s.drainEvents().some(e => e.type === 'hit'), 'no poke before the guard');
-  for (let i = 0; i < 20; i++) step({});
   assert.notEqual(p.state, 'guard');
+  for (let i = 0; i < 40; i++) step({});
   s.m.think = 1e9; p.state = 'idle'; p.t = 0;
   // Dodge with no direction (user 2026-12-21): the shield comes up and stays while the button is held.
   step({ dodge: true, dodgeHeld: true }); assert.equal(p.state, 'guard');
