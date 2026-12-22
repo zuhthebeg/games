@@ -1559,3 +1559,7 @@ Object.assign(D['zh-TW'], { tranq_title: '捕獲麻醉藥', tranq_cost: '{n} 輝
 Object.assign(D.ko, { tab_prep: '준비' });
 Object.assign(D.en, { tab_prep: 'Prep' });
 Object.assign(D['zh-TW'], { tab_prep: '準備' });
+// Wild hive (map round #53).
+Object.assign(D.ko, { hive_hint: '나무에 매달린 벌집을 치거나 쏘면 떨어져서, 벌떼가 가까운 몬스터를 덮쳐요', hive_drop: '벌집이 떨어졌다!', hive_bees: '벌떼가 몬스터를 덮쳤다! 한동안 둔해져요' });
+Object.assign(D.en, { hive_hint: 'Hit or shoot the hive hanging from the tree: it drops, and the swarm goes for a nearby monster', hive_drop: 'The hive fell!', hive_bees: 'The swarm is on the monster! It slows for a while' });
+Object.assign(D['zh-TW'], { hive_hint: '打或射樹上的蜂巢，它會掉下來，蜂群會撲向附近的魔物', hive_drop: '蜂巢掉下來了！', hive_bees: '蜂群撲向魔物！牠會遲鈍一陣子' });

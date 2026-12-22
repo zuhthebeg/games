@@ -1,25 +1,26 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261222bh215';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261222bh215';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261222bh215';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261222bh215';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261222bh215';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261222bh215';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261222bh215';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261222bh215';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261222bh215';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261222bh215';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261222bh215';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261222bh215';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261222bh215';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261222bh215';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261222bh215';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261222bh215';
-import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261222bh215';
-import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261222bh215';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261222bh215';
-import { DIVE, diveSpeed } from './dive.js?v=20261222bh215';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261222bh215';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261222bh216';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261222bh216';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261222bh216';
+import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261222bh216';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261222bh216';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261222bh216';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261222bh216';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261222bh216';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261222bh216';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261222bh216';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261222bh216';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261222bh216';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261222bh216';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261222bh216';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261222bh216';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261222bh216';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261222bh216';
+import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261222bh216';
+import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261222bh216';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261222bh216';
+import { DIVE, diveSpeed } from './dive.js?v=20261222bh216';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261222bh216';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -2149,6 +2150,7 @@ export class Sim {
   }
 
   updMon(dt) {
+    if (this.m.bees > this.clock && this.m.state !== 'dead') this.m.hp = Math.max(1, this.m.hp - this.m.maxHp * HIVE.dot * dt);
     if (this.network?.role === 'owner') this.activeId = this.network.localId;
     else { const target=selectTarget(this.players, this.m, this.tick);
       if(this.network?.role==='world' && !target && !['atk','roar','dead'].includes(this.m.state)){this.m.targetId=null;this.m.moving=0;return;}
@@ -2168,7 +2170,7 @@ export class Sim {
     let pf = null;
     if (m.petFocus) { pf = this.pets?.find(q => q.id === m.petFocus && q.st !== 'down') || null; if (m.state !== 'atk' && (!pf || this.clock > m.petFocusT)) { delete m.petFocus; delete m.petFocusT; pf = null; } }
     const T = pf || p;
-    const slw = m.slw && m.slw.end > this.clock ? m.slw.f : 1, spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1) * slw * (m.mud ? MUD.mon : 1) * (m.tired > this.clock ? EXHAUST.spd : 1), dx = T.x - m.x, dz = T.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
+    const slw = m.slw && m.slw.end > this.clock ? m.slw.f : 1, spd = d.speed * this.hr.spd * (m.enr ? 1.25 : 1) * slw * (m.mud ? MUD.mon : 1) * (m.tired > this.clock ? EXHAUST.spd : 1) * (m.bees > this.clock ? HIVE.spd : 1), dx = T.x - m.x, dz = T.z - m.z, dist = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), ad = angDiff(toP, m.yaw);
     m.t += dt; m.moving = 0; if (m.enr) { m.enrT -= dt; if (m.enrT <= 0) { m.enr = false; this.monTire(); } }
     if ((m.psn || m.pend || m.slw || m.cry || m.doom) && this.network?.role !== 'owner' && this.elemTick(dt)) return;
     const alive = pf ? true : p.state !== 'dead';
@@ -2199,7 +2201,7 @@ export class Sim {
     if (m.zones) this.updZones(dt);
     this.updVents();
     this.updMud(dt);
-    if (!this.network) { this.updBoulder(dt); this.updTrap(); this.updCapture(); this.updFlash(); this.updPods(); }
+    if (!this.network) { this.updBoulder(dt); this.updTrap(); this.updCapture(); this.updFlash(); this.updPods(); this.updHive(dt); }
     if (!m.air && !m.under && m.y < 1.5) pushOut(m, pillarSpots(this.q), this.pd, this.def.dims.bw * this.def.scale * .55);
     this.clampArena(m, this.R - 2);
   }
@@ -2307,7 +2309,7 @@ export class Sim {
       if (k === 'plumage') delete m.fanEnr;
       if (k === 'smelting') delete m.kilnEnr;
       if (k === 'trace') { delete m.prints; delete m.traceEnr; }
-      if (m.petFocus) { delete m.petFocus; delete m.petFocusT; delete m.petAt; } m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1) * (this.q.elite ? ELITE.think : 1) + (m.tired > this.clock ? EXHAUST.think : 0); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; delete m.fs; delete m.fp; delete m.fh; delete m.op; delete m.oh; } }
+      if (m.petFocus) { delete m.petFocus; delete m.petFocusT; delete m.petAt; } m.state = 'chase'; m.atk = null; m.think = (.35 + this.random() * .6) * (m.enr ? .6 : 1) * (this.q.elite ? ELITE.think : 1) + (m.tired > this.clock ? EXHAUST.think : 0) + (m.bees > this.clock ? HIVE.think : 0); if (NEW_ATK.has(k)) { m.y = 0; delete m.air; delete m.under; delete m.guard; delete m.tl; delete m.leg; delete m.ryaw; delete m.aims; delete m.chain; delete m.lg; delete m.li; delete m.b0; delete m.fs; delete m.fp; delete m.fh; delete m.op; delete m.oh; } }
   }
   spawnProj(x, z, yaw, sp, rad, dmg, heavy, kind, o) {
     if (this.projs.length >= 8) return; const fire = this.def.proj === 'fire';
@@ -4095,6 +4097,28 @@ export class Sim {
       if (m.state !== 'topple' && !(m.hold && m.dur - m.t > 1.5)) this.setMon('topple', BOULDER.down, 'bd_hit'); else this.toast('bd_hit', 'good');
     }
     if (bd.s >= BOULDER.len) { this.bd = { at: +(this.clock + BOULDER.back).toFixed(3) }; this.burst('dust', x, 1, z, 30, 9, 1); this.sound('break'); this.emit('boulder_end', { x, z }); }
+  }
+  // Wild hive (hive.js, solo only): knock it down, and the swarm it lets out goes for the beast.
+  updHive(dt) {
+    const sp = hiveSpot(this.q), m = this.m; if (!sp || this.over) return;
+    const h = this.hv || (this.hv = { rest: 0 });
+    if (h.fall != null) { h.fall -= dt; if (h.fall <= 0) { h.fall = null; h.swarm = { x: sp.x, z: sp.z, t: 0 }; this.burst('dust', sp.x, .3, sp.z, 14, 4, .5); this.sound('break'); } }
+    if (h.swarm) {
+      const w = h.swarm, dx = m.x - w.x, dz = m.z - w.z, d = Math.hypot(dx, dz), reach = this.def.dims.bw * this.def.scale * .5 + 1.2;
+      w.t += dt;
+      if (m.state === 'dead' || w.t > HIVE.life) h.swarm = null;
+      else if (d <= reach && !m.air && !m.under) { h.swarm = null; this.beesOn(); }
+      else if (d <= HIVE.seek || w.chase) { w.chase = 1; const v = Math.min(d, HIVE.fly * dt); w.x += dx / d * v; w.z += dz / d * v; }
+    }
+    if (!hiveReady(h, this.clock)) return;
+    let hit = false;
+    for (const p of this.players) if (p.state === 'atk' && p.t < .5 && Math.hypot(p.x - sp.x, p.z - sp.z) < HIVE.reach) hit = true;
+    for (const a of this.arrows) if (Math.hypot(a.x - sp.x, a.z - sp.z) < HIVE.arrow) { hit = true; a.life = 0; }
+    if (hit) { h.fall = HIVE.fall; h.rest = this.clock + HIVE.back; this.toast('hive_drop', 'good'); }
+  }
+  beesOn() {
+    const m = this.m; m.bees = this.clock + HIVE.stag + HIVE.dur;
+    if (m.state !== 'topple' && m.state !== 'dead' && !(m.hold && m.dur - m.t > 1.5)) this.setMon('flinch', HIVE.stag, 'hive_bees'); else this.toast('hive_bees', 'good');
   }
   // Blast blooms (pod.js, solo only): an attack close by or an arrow lights a ready pod; the
   // beast lights one by charging into it. A lit pod is a zone of kind 'pod' until it bursts.
