@@ -1605,3 +1605,6 @@ Object.assign(D['zh-TW'], { tab_prep: '準備' });
 Object.assign(D.ko, { hive_hint: '나무에 매달린 벌집을 치거나 쏘면 떨어져서, 벌떼가 가까운 몬스터를 덮쳐요', hive_drop: '벌집이 떨어졌다!', hive_bees: '벌떼가 몬스터를 덮쳤다! 한동안 둔해져요' });
 Object.assign(D.en, { hive_hint: 'Hit or shoot the hive hanging from the tree: it drops, and the swarm goes for a nearby monster', hive_drop: 'The hive fell!', hive_bees: 'The swarm is on the monster! It slows for a while' });
 Object.assign(D['zh-TW'], { hive_hint: '打或射樹上的蜂巢，它會掉下來，蜂群會撲向附近的魔物', hive_drop: '蜂巢掉下來了！', hive_bees: '蜂群撲向魔物！牠會遲鈍一陣子' });
+Object.assign(D.ko, { mat_pick: '빛나는 소재를 주웠다! 이기면 보상에 더해져요', r_picked: '주운 소재', brk_drop_hint: '부위가 부서지면 빛나는 소재가 떨어져요. 40초 안에 주우세요' });
+Object.assign(D.en, { mat_pick: 'Picked up a glowing material! Added to the reward if you win', r_picked: 'Picked up', brk_drop_hint: 'Broken parts drop a glowing material. Pick it up within 40 s' });
+Object.assign(D['zh-TW'], { mat_pick: '撿到發光的素材！獲勝時加入報酬', r_picked: '撿到的素材', brk_drop_hint: '部位被破壞會掉出發光素材，40秒內撿起' });
