@@ -35,6 +35,7 @@ export function fallPose(id,time,dur=3) {
 // Seeded source/filter voice: pulsed air, two resonances, and a short subharmonic.
 // No samples fetched, and no consumption of the simulation RNG.
 export function voicePCM(id,impact=false) {
+  if(id==='legacy_ember')return emberPCM(typeof impact==='string'?impact:impact?'land':'roar');
   if(id==='legacy_frost')return frostPCM(typeof impact==='string'?impact:impact?'land':'roar');
   if(id==='bramble')return boarPCM(typeof impact==='string'?impact:impact?'land':'roar');
   const type=group[id]||'beast', [base,f1,f2,air]=profile[type];
@@ -153,4 +154,45 @@ function frostPCM(kind){
   for(let i=0;i<out.length;i++)out[i]*=.87/peak;
   return out;
   function pulseEnvelope(u){return smooth(u/.09)*(1-smooth((u-.52)/.48))}
+}
+
+// Emberhorn: a double reed under pressure, coal pops and two leathery
+// membranes catching air in succession. Separate the wing clap from the jet.
+function emberPCM(kind){
+  const len={roar:1.39,land:.73,step:.26,breath:.41,flinch:.37,hornDrive:.32,ashFan:.54,fireTongs:.64}[kind];
+  const rate=24000,tau=2*Math.PI,out=new Float32Array(Math.round(len*rate));
+  let seed=103,phase=0,low=0,mid=0,pop=0,peak=.001;
+  for(let i=0;i<out.length;i++){
+    const t=i/rate,u=t/len;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const n=seed/2147483648-1;
+    low+=.027*(n-low);mid+=.24*(n-mid);
+    pop=n>.995?1:pop*.977;
+    let v;
+    if(kind==='roar'||kind==='flinch'){
+      const hurt=kind==='flinch',rise=smooth(u/.22);
+      phase+=tau*(hurt?198-101*u:73+91*rise-109*u*u+8*Math.sin(t*34)+13*low)/rate;
+      const drive=.37*Math.sin(phase)+.24*Math.sin(2.04*phase)+.17*Math.sin(phase*.5);
+      const valve=.5+.5*Math.cos(phase);
+      v=(drive+.2*mid+valve**4*(.55*n+.29*Math.sin(5*phase)))*(.87+.13*Math.sin(t*27));
+    }else if(kind==='breath'||kind==='fireTongs'){
+      const jet=kind==='fireTongs';
+      phase+=tau*(jet?106+83*Math.exp(-14*t):332+158*u)/rate;
+      const pressure=jet?.75+Math.exp(-9*t):.3+smooth(u/.79);
+      v=pressure*(1.8*low+.3*mid+.42*n*pop+.13*Math.sin(phase)*(jet?1:.35));
+    }else{
+      const wing=kind==='ashFan',horn=kind==='hornDrive',step=kind==='step';
+      const delay=wing?.128:step?.051:.088;
+      const slap=Math.exp(-Math.abs(t-delay)*(wing?21:60));
+      const body=Math.exp(-t*(step?24:horn?17:wing?9:7));
+      phase+=tau*((horn?129:47)+(wing?67:122)*Math.exp(-29*t))/rate;
+      v=body*(.57*Math.sin(phase)+1.46*low+(horn?.45:.11)*n)+
+        slap*(wing?2.6*low+.44*mid:.37*n+.14*Math.sin(phase*4.1));
+      if(horn)v+=.19*Math.sin(tau*937*t)*Math.exp(-17*t);
+    }
+    out[i]=Math.tanh(v)*smooth(t/(kind==='roar'?.058:.003))*(1-smooth((u-.68)/.32));
+    peak=Math.max(peak,Math.abs(out[i]));
+  }
+  for(let i=0;i<out.length;i++)out[i]*=.86/peak;
+  return out;
 }
