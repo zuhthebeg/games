@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_frill:'잿깃도마뱀',m_af:'잿깃도마뱀',qs_q68:'삼두 용암뱀이 남긴 열기를 목깃에 모은다. 목깃을 펼치면 검은 돌기둥 뒤 그늘로 피하고, 고개를 떨구면 코뿔을 노려라.',
+ a_sunshade:'잿빛 해오름',a_frill_nip:'송곳 물기',a_frill_stamp:'앞발 찍기',a_frill_run:'잿길 질주',
+ part_head_frill:'코뿔',part_arms_frill:'불꽃 목깃',part_tail_frill:'열기꼬리',part_legs_frill:'비늘발',
+ brk_head_frill:'가운데 열선 차단',brk_arms_frill:'양옆 열선 차단',brk_tail_frill:'열선 사거리 감소',
+ n_af_hide:'잿빛 비늘',n_af_fang:'잿깃 송곳니',n_af_horn:'흑요 코뿔',n_af_blade:'불꽃 목깃',n_af_tail:'열기꼬리',n_af_gem:'화구의 심장',tro_ashdiadem:'잿깃 관'
+});
+Object.assign(D.en,{
+ mon_frill:'Ash Frill',m_af:'Ash Frill',qs_q68:'It stores the heat of the Magma Hydra in its frill. Shelter behind a black pillar when the frill opens. Strike the horn as its head droops.',
+ a_sunshade:'Ashen Sunrise',a_frill_nip:'Fang Snap',a_frill_stamp:'Claw Slam',a_frill_run:'Cinder Dash',
+ part_head_frill:'Nose horn',part_arms_frill:'Fire frill',part_tail_frill:'Thermal tail',part_legs_frill:'Scaled feet',
+ brk_head_frill:'Stops the central beam',brk_arms_frill:'Stops the side beams',brk_tail_frill:'Shortens the beams',
+ n_af_hide:'Ash scale',n_af_fang:'Cinder fang',n_af_horn:'Obsidian horn',n_af_blade:'Fire frill',n_af_tail:'Thermal tail',n_af_gem:'Caldera heart',tro_ashdiadem:'Ash Diadem'
+});
+Object.assign(D['zh-TW'],{
+ mon_frill:'灰燼傘蜥',m_af:'灰燼傘蜥',qs_q68:'頸傘蓄積了熔岩三頭蛇留下的熱氣。張傘時躲進黑色石柱的陰影，等牠垂頭再攻擊鼻角。',
+ a_sunshade:'灰燼日出',a_frill_nip:'尖牙咬擊',a_frill_stamp:'前爪重擊',a_frill_run:'灰燼疾奔',
+ part_head_frill:'鼻角',part_arms_frill:'火焰頸傘',part_tail_frill:'蓄熱尾',part_legs_frill:'鱗足',
+ brk_head_frill:'阻斷中央熱線',brk_arms_frill:'阻斷兩側熱線',brk_tail_frill:'縮短熱線射程',
+ n_af_hide:'灰燼鱗',n_af_fang:'灰燼尖牙',n_af_horn:'黑曜鼻角',n_af_blade:'火焰頸傘',n_af_tail:'蓄熱尾',n_af_gem:'火山之心',tro_ashdiadem:'灰燼頭冠'
+});
+Object.assign(D.ko,{
  mon_eel:'등롱장어',m_ge:'등롱장어',qs_q67:'유리너울의 빛을 흉내 내 먹잇감을 꾄다. 이빨이 닫힐 때까지 타원 안에 머물다 그 자리에 붉은빛이 차오르면 옆으로 빠져라.',
  a_undertow:'심해의 아가리',a_eel_snap:'덥석 물기',a_eel_pound:'턱 내리찍기',a_eel_dive:'잠영 돌진',
  part_head_eel:'미끼등',part_arms_eel:'부채지느러미',part_tail_eel:'꼬리등',part_legs_eel:'배지느러미',

@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'ashdiadem', mon: 'frill', q: 'q68', shards: 3200, mats: { af_horn: 2, af_blade: 2, af_tail: 2 } },
   { id: 'lurepin', mon: 'eel', q: 'q67', shards: 3200, mats: { ge_horn: 2, ge_blade: 2, ge_tail: 2 } },
   { id: 'skyhorn', mon: 'yak', q: 'q66', shards: 3200, mats: { yk_horn: 2, yk_blade: 2, yk_tail: 2 } },
   { id: 'reedpin', mon: 'darter', q: 'q65', shards: 3200, mats: { rd_horn: 2, rd_blade: 2, rd_tail: 2 } },
@@ -112,6 +113,22 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  ashdiadem(g,[h,rx,rz,dz]) {
+    const gold=mat(0xffb444), rock=mat(0x433750), ember=mat(0xf45625);
+    const point=(x,y,z)=>[rx*x,h+y,dz+rz*z];
+    for(const s of [-1,1]){
+      const p=point(1.01*s,.042,0);
+      rod(g,p,point(0,.057,1.12),.057,.041,gold);
+      rod(g,p,point(0,.057,-1.08),.061,.051,rock);
+      for(let i=0;i<5;i++){
+        const a=i*.41-.32, r=.304+.057*Math.sin(i*.75);
+        const tip=k=>[p[0]+s*r*k*Math.cos(a),p[1]+r*k*Math.sin(a),p[2]-k*.136];
+        rod(g,p,tip(.67),.033,.071,ember);
+        rod(g,tip(.67),tip(1),.071,.003,rock);
+      }
+    }
+    rod(g,point(0,.055,1.1),point(0,.294,.72),.073,.004,gold);
   },
   lurepin(g,[h,rx,rz,dz]) {
     const gold=mat(0xffab44), teal=mat(0x13527b), light=mat(0x82fffa);
