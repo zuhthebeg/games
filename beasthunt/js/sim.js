@@ -1,28 +1,29 @@
-import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261222bh229';
+import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20261223bh230';
+import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261223bh230';
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261222bh229';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261222bh229';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261222bh229';
-import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261222bh229';
-import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261222bh229';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261222bh229';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261222bh229';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261222bh229';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261222bh229';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261222bh229';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261222bh229';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261222bh229';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261222bh229';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261222bh229';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261222bh229';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261222bh229';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261222bh229';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261222bh229';
-import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261222bh229';
-import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261222bh229';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261222bh229';
-import { DIVE, diveSpeed } from './dive.js?v=20261222bh229';
-import { MONSTERS, PREFIX, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261222bh229';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261223bh230';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261223bh230';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261223bh230';
+import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261223bh230';
+import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261223bh230';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261223bh230';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261223bh230';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261223bh230';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261223bh230';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261223bh230';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261223bh230';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh230';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261223bh230';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261223bh230';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261223bh230';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261223bh230';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261223bh230';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261223bh230';
+import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261223bh230';
+import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261223bh230';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261223bh230';
+import { DIVE, diveSpeed } from './dive.js?v=20261223bh230';
+import { MONSTERS, PREFIX, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261223bh230';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -94,6 +95,7 @@ const BAT = { v0: 10, v1: 16, side: .55, decay: 5, full: .95, down: 2.4, cd: 20,
 // Monster attack timings: w=windup, a=active, r=recover; min/max = usable distance; ang = max |angle| to target.
 export const MA = {
   ...BRAMBLE_MELEE,
+  ...FROST_MOVES,
   bite: { w: .55, a: .22, r: .75, min: 0, max: 6.2, ang: 1.1, dmg: 20, melee: 1 },
   sweep: { w: .8, a: .55, r: .9, min: 0, max: 7.5, ang: 9, dmg: 24, melee: 1 },
   stomp: { w: .9, a: .15, r: .95, min: 0, max: 8, ang: 1.6, dmg: 30, heavy: 1, melee: 1 },
@@ -378,7 +380,7 @@ export const AIM_PITCH = [.08, .7, .9];
 export const ARROW = { y: 1.45, speed: 70, spread: .065, full: .02, counter: .01 };
 
 // Recovery footwork. Only the world chooses a lane, and only between attacks.
-const orbiters = new Set('gale weaver stag scorp moth crane bell orchid rime jade chord sickle veil fennec weevil quill chameleon lacquer darter glider looper'.split(' '));
+const orbiters = new Set('legacy_frost gale weaver stag scorp moth crane bell orchid rime jade chord sickle veil fennec weevil quill chameleon lacquer darter glider looper'.split(' '));
 const skirmishers = new Set('lantern ray opal lotus scarab cobra owl goby loom shrimp sepia dancer pelican eel'.split(' '));
 const chargers = new Set('bramble mammoth atlas forge ram walrus mandrill slag camel yak basin rhino'.split(' '));
 
@@ -1563,9 +1565,10 @@ export class Sim {
     this.m = JSON.parse(JSON.stringify(event.monster)); this.keepVents(own, vr);
     const late = Math.max(0, (viewTick-event.startTick)/60);
     const wind = this.m.state === 'atk' ? this.m.atk.w*(this.m.enr ? .85 : 1) : this.m.state === 'roar' ? .5 : 0;
-    if(this.m.state==='atk' && this.m.rooting) {
+    const locked=this.m.rooting||this.m.frostMark;
+    if(this.m.state==='atk' && locked) {
       // Never compress the short, directional warning into a last-frame hit.
-      this.m.t=Math.min(late,Math.max(0,this.m.rooting.wind-.62));
+      this.m.t=Math.min(late,Math.max(0,locked.wind-.62));
       this.m.hitPlayers={}; this.m.hitP=false;
       return {late,compressed:this.m.t,active:this.m.atk.a};
     }
@@ -1943,7 +1946,8 @@ export class Sim {
     const t=m.broke.arms?Math.min(1,10/(Math.hypot(dx,dz)||1)):1;
     m.tx=m.x+t*dx; m.tz=m.z+t*dz;
   }
-  setMon(state, dur, toast, hold) { const m = this.m; delete m.rooting; delete m.petAt; delete m.petFocus; delete m.petFocusT;
+  setMon(state, dur, toast, hold) { const m = this.m; delete m.frostMark; delete m.rooting; delete m.petAt; delete m.petFocus; delete m.petFocusT;
+    if(state==='topple' && this.q.mon==='legacy_frost')m.limpUntil=this.clock+dur+4;
     if(m.ak==='stance') delete m.st;
     if(m.ak==='polarity') delete m.orePose;
     if(m.ak==='skyrail') delete m.glidePose;
@@ -2000,6 +2004,12 @@ export class Sim {
 
   pickAttack(dist, ad) {
     const m = this.m, d = this.def, s = d.scale, c = []; let tot = 0;
+    const wolf=this.q.mon==='legacy_frost';
+    if(wolf && dist<=5.3*s){
+      const k=frostChoice(m,dist,ad,s,this.p.state==='atk');
+      if(!k)return false;
+      this.startMonAtk(k);return true;
+    }
     if(this.q.mon==='bramble' && dist<6 && dist<=6*s) {
       const target=m.petFocus?this.pets?.find(q=>q.id===m.petFocus):this.p;
       const k=target && brambleChoice(m,target,s);
@@ -2011,6 +2021,11 @@ export class Sim {
     const tactical = this.pets || !['boar','frost','ember','warrok'].includes(this.q.mon);
     const atks = (m.phase && d.atks2) || d.atks;
     for (const k in atks) {
+      if(wolf){
+        if(k==='bite'||k==='sweep'||m.petFocus)continue;
+        if(k==='leap'&&(m.limpUntil>this.clock||m.last==='leap'))continue;
+        if(k==='charge'&&(m.limpUntil>this.clock||dist<14||Math.abs(ad)>.52))continue;
+      }
       if(this.q.mon==='bramble' && (k==='bite'||k==='sweep'))continue;
       if (m.petFocus && !['bite','sweep','stomp'].includes(k)) continue;
       const A = MA[k], f = A.melee ? s : 1; if (dist < A.min * f || dist > A.max * f || Math.abs(ad) > A.ang) continue;
@@ -2038,7 +2053,12 @@ export class Sim {
       if (k === 'icecoat' && (m.coat || (m.coatCd ?? 0) > this.clock)) continue;
       if (k === 'forage' && !this.canForage()) continue;
       if (k === 'stance' && (m.hp >= m.maxHp * STANCE.hp || (m.stCd ?? 0) > this.clock)) continue;
-      let w = atks[k]; if (k === 'highwater' && m.zones?.some(z=>z.tide)) continue; if (k === m.last) w *= .3; if (k === 'sweep') w *= Math.abs(ad) > 1.6 ? 3 : dist > 4.5 * s ? .35 : 1; if (!A.melee && dist < 12) w *= .6;
+      let w = atks[k];
+      if(wolf && !m.petFocus){
+        if(k==='leap')w*=this.p.moving?2.2:.42;
+        if(k==='spit' && m.broke.head)w*=.4;
+      }
+      if (k === 'highwater' && m.zones?.some(z=>z.tide)) continue; if (k === m.last) w *= .3; if (k === 'sweep') w *= Math.abs(ad) > 1.6 ? 3 : dist > 4.5 * s ? .35 : 1; if (!A.melee && dist < 12) w *= .6;
       // Read the hunter only at decision time. No tracking changes after the tell.
       if (!m.petFocus && m.last && tactical) {
         const flank = Math.abs(ad) > .91, close = dist < 5.7*s;
@@ -2151,6 +2171,8 @@ export class Sim {
       if (this.pets) m.hunterBeats = Math.min(3,(m.hunterBeats || 0)+1);
     }
     if (this.network?.role === 'world') m.netTarget = pf ? { x: pf.x, z: pf.z } : { x: this.p.x, z: this.p.z };
+    if(FROST_MOVES[k])m.frostMark=frostMark(m,pf||this.p,this.def.scale,k,this.q.elite?ELITE.pace:1);
+    else delete m.frostMark;
     if(k==='tuskDig'||k==='hindKick'){
       m.rooting=brambleMove(m,pf||this.p,this.def.scale,k,this.q.elite?ELITE.pace:1);
     }else delete m.rooting;
@@ -2343,16 +2365,16 @@ export class Sim {
         if (m.rageQ) { this.monRoar(true); break; }
         m.yaw = turn(m.yaw, toP, d.turn * (m.enr ? 1.25 : 1) * slw * dt);
         // Do not shortcut a knockdown, steer a telegraph, or move through an arena wall.
-        const free = ['tuskDig','hindKick','bite','sweep','stomp','charge','leap','hop'].includes(m.last) && !m.atk && m.think>.11 && !m.enr && !m.hold &&
+        const free = ['iceFang','iceSeam','tuskDig','hindKick','bite','sweep','stomp','charge','leap','hop'].includes(m.last) && !m.atk && m.think>.11 && !m.enr && !m.hold &&
           !(m.tired>this.clock) && Math.abs(ad)<1.16 && Math.hypot(m.x,m.z)<this.R-3*s;
-        const orbit = free && orbiters.has(this.q.mon) && dist>2*s && dist<7*s;
+        const orbit = free && !(this.q.mon==='legacy_frost' && m.limpUntil>this.clock) && orbiters.has(this.q.mon) && dist>2*s && dist<7*s;
         const retreat = free && skirmishers.has(this.q.mon) && dist<5.4*s;
         const press = free && chargers.has(this.q.mon) && dist>3.5*s && dist<=4.6*s;
         if (orbit || retreat || press) {
           const way=orbit ? (m.broke.arms || m.last==='sweep' ? -1 : 1)*PI*.47 : retreat ? PI : 0;
           const v=spd*dt*(orbit?.61:retreat?.48:.33);
           m.x+=Math.sin(m.yaw+way)*v; m.z+=Math.cos(m.yaw+way)*v; m.walk+=v; m.moving=1;
-        } else if (dist > (this.q.mon==='bramble'?4.14:4.6) * s && Math.abs(ad) < 1.1) { const v = spd * dt; m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; m.walk += v; m.moving = 1; }
+        } else if (dist > (this.q.mon==='bramble'?4.14:this.q.mon==='legacy_frost' && m.broke.head?4.45:4.6) * s && Math.abs(ad) < 1.1) { const v = spd * dt; m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; m.walk += v; m.moving = 1; }
         m.think -= dt; if (alive && m.think <= 0) {
           if (this.pets) {
             const q = this.petAggro();
@@ -2386,6 +2408,26 @@ export class Sim {
   }
   updMonAtk(dt, dist, toP, ad, spd) {
     const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'polarity' ? m.orePose?.rage : k === 'skyrail' ? m.glidePose?.rage : k === 'floodjaw' ? m.pondPose?.rage : k === 'sunshade' ? m.ashPose?.rage : k === 'undertow' ? m.mawPose?.rage : k === 'cloudgate' ? m.gatePose?.rage : k === 'skimmer' ? m.skipPose?.rage : k === 'diamond' ? m.silkPose?.rage : k === 'kilnwind' ? m.kilnPose?.rage : k === 'vise' ? m.clampPose?.rage : k === 'petalturn' ? m.coral?.rage : k === 'hourglass' ? m.sandDial?.rage : k === 'nectar' ? m.nectar?.rage : k === 'inkwash' ? m.ink?.rage : k === 'harrow' ? m.scoreLine?.rage : k === 'bellows' ? m.ventPose?.rage : k === 'leafroll' ? m.scroll?.rage : k === 'pistol' ? m.jet?.rage : k === 'calving' ? m.shelf?.rage : k === 'spoor' ? m.paw?.rage : k === 'arpeggio' ? m.strings?.rage : k === 'caldera' ? m.cinder?.rage : k === 'prism' ? m.sunspot?.rage : k === 'furrow' ? m.seam?.rage : k === 'spawnfoam' ? m.roe?.rage : k === 'resin' ? m.sap?.rage : k === 'eaves' ? m.drift?.rage : k === 'sundial' ? m.sun?.rage : k === 'press' ? m.furnace?.rage : k === 'drum' ? m.grove?.rage : k === 'fork' ? m.drainage?.rage : k === 'floe' ? m.iceGrid?.rage : k === 'sonar' ? m.note?.rage : k === 'breaker' ? m.surf?.rage : k === 'germinate' ? m.budEnr : k === 'crosswind' ? m.galeEnr : k === 'helix' ? m.coilEnr : k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
+    if(m.frostMark){
+      const f=m.frostMark, seam=k==='iceSeam';
+      const strike=(pos,sound)=>{
+        this.hideTele();
+        // Both cracks share the hit ledger; no second knockdown in the same cast.
+        this.hurtPlayers(q=>Math.hypot(q.x-pos.x,q.z-pos.z)<pos.r,A.dmg,m.x,m.z,false,true);
+        this.sound(sound);
+        this.burst('ice',pos.x,.18,pos.z,12,5,.46);
+      };
+      if(m.t<f.wind)return this.showTele('circle',f.x,f.z,0,f.r,f.r,m.t/f.wind);
+      if(!m.flag){m.flag=1;strike(f,seam?'iceCrack':'iceFang')}
+      if(f.next && m.flag===1){
+        const b=f.next,u=(m.t-f.wind)/f.delay;
+        if(u<1)return this.showTele('circle',b.x,b.z,0,b.r,b.r,u);
+        m.flag=2;strike(b,'iceBreak');
+      }
+      if(m.t<f.wind+A.a+f.rest)return;
+      delete m.frostMark;
+      return this.finishMonAttack(k);
+    }
     if(m.rooting){
       const f=m.rooting;
       if(m.t<f.wind){

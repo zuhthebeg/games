@@ -1,65 +1,66 @@
-import { bramblePose } from './bramble-motion.js?v=20261222bh229';
-import { fallPose } from './monster-life.js?v=20261222bh229';
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261222bh229';
-import { clearLook, settleLook } from './hunter-look.js?v=20261222bh229';
-import { ComboHUD } from './combo-hud.js?v=20261222bh229';
+import { frostPose } from './frostmane-motion.js?v=20261223bh230';
+import { bramblePose } from './bramble-motion.js?v=20261223bh230';
+import { fallPose } from './monster-life.js?v=20261223bh230';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261223bh230';
+import { clearLook, settleLook } from './hunter-look.js?v=20261223bh230';
+import { ComboHUD } from './combo-hud.js?v=20261223bh230';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261222bh229';
+import {buildMonsterActor} from './monster-actor.js?v=20261223bh230';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261222bh229';
+import { VERSION } from './net/protocol.js?v=20261223bh230';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, elemThreshold, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, R_ARENA, BLIZZARD, FORGE_ARC, coralRim, GLIDE, POND, pondFront, ASH, MAW_INNER } from './sim.js?v=20261222bh229';
+import { Sim, R_ARENA, BLIZZARD, FORGE_ARC, coralRim, GLIDE, POND, pondFront, ASH, MAW_INNER } from './sim.js?v=20261223bh230';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin, hammerMove, hammerTier } from './hammer-motion.js?v=20261222bh229';
-import { hammerSwingAt } from './hammer-timing.js?v=20261222bh229';
-import { lanceTipPair } from './lance-motion.js?v=20261222bh229';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin, hammerMove, hammerTier } from './hammer-motion.js?v=20261223bh230';
+import { hammerSwingAt } from './hammer-timing.js?v=20261223bh230';
+import { lanceTipPair } from './lance-motion.js?v=20261223bh230';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, beastCue, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261222bh229';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261222bh229';
+import { GSSoundView } from './gs-sound.js?v=20261223bh230';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261223bh230';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261222bh229';
-import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261222bh229';
-import { redTop } from './recover.js?v=20261222bh229';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261223bh230';
+import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261223bh230';
+import { redTop } from './recover.js?v=20261223bh230';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261222bh229';
-import { pickWeather, applyWeather } from './weather.js?v=20261222bh229';
-import { wornDye } from './dye.js?v=20261222bh229';
-import { wornTrophy } from './trophy.js?v=20261222bh229';
-import { PetSoundView } from './pet-sound.js?v=20261222bh229';
-import { PetView } from './pet-view.js?v=20261222bh229';
-import { PillarView } from './pillar-view.js?v=20261222bh229';
-import { pillarSpots } from './pillars.js?v=20261222bh229';
-import { GatherView } from './gather-view.js?v=20261222bh229';
-import { gatherSpots, gatherWait } from './gather.js?v=20261222bh229';
-import { swarmCentres, swarmPos } from './swarm.js?v=20261222bh229';
-import { SwarmView } from './swarm-view.js?v=20261222bh229';
-import { VentView } from './vent-view.js?v=20261222bh229';
-import { BoulderView } from './boulder-view.js?v=20261222bh229';
-import { CoatView } from './coat-view.js?v=20261222bh229';
-import { FinishView } from './finish-view.js?v=20261222bh229';
-import { finishPart } from './finish.js?v=20261222bh229';
-import { TrapView } from './trap-view.js?v=20261222bh229';
-import { FlashView } from './flash-view.js?v=20261222bh229';
-import { BOULDER, boulderSpot, boulderPos, boulderReady } from './boulder.js?v=20261222bh229';
-import { ventSpots, ventRest } from './vents.js?v=20261222bh229';
-import { mudSpots, mudUnder } from './mud.js?v=20261222bh229';
-import { podSpots, podRest } from './pod.js?v=20261222bh229';
-import { PodView } from './pod-view.js?v=20261222bh229';
-import { HiveView } from './hive-view.js?v=20261222bh229';
-import { DropsView } from './drops-view.js?v=20261222bh229';
-import { StuckArrows } from './arrow-stick.js?v=20261222bh229';
-import { hiveSpot } from './hive.js?v=20261222bh229';
-import { DIVE, diveView, diveLift } from './dive.js?v=20261222bh229';
-import { ktChainFeel } from './kt-feel.js?v=20261222bh229';
-import { dbChainFeel } from './db-feel.js?v=20261222bh229';
-import { looseFeel } from './bow-feel.js?v=20261222bh229';
-import { DAZE, dazeStars, dazeSpin, dazeAlpha, dazeHitFeel } from './hm-daze.js?v=20261222bh229';
-import { MudView } from './mud-view.js?v=20261222bh229';
-import { MiniMap, mapMarks } from './minimap.js?v=20261222bh229';
+import { ElemFx } from './elem-fx.js?v=20261223bh230';
+import { pickWeather, applyWeather } from './weather.js?v=20261223bh230';
+import { wornDye } from './dye.js?v=20261223bh230';
+import { wornTrophy } from './trophy.js?v=20261223bh230';
+import { PetSoundView } from './pet-sound.js?v=20261223bh230';
+import { PetView } from './pet-view.js?v=20261223bh230';
+import { PillarView } from './pillar-view.js?v=20261223bh230';
+import { pillarSpots } from './pillars.js?v=20261223bh230';
+import { GatherView } from './gather-view.js?v=20261223bh230';
+import { gatherSpots, gatherWait } from './gather.js?v=20261223bh230';
+import { swarmCentres, swarmPos } from './swarm.js?v=20261223bh230';
+import { SwarmView } from './swarm-view.js?v=20261223bh230';
+import { VentView } from './vent-view.js?v=20261223bh230';
+import { BoulderView } from './boulder-view.js?v=20261223bh230';
+import { CoatView } from './coat-view.js?v=20261223bh230';
+import { FinishView } from './finish-view.js?v=20261223bh230';
+import { finishPart } from './finish.js?v=20261223bh230';
+import { TrapView } from './trap-view.js?v=20261223bh230';
+import { FlashView } from './flash-view.js?v=20261223bh230';
+import { BOULDER, boulderSpot, boulderPos, boulderReady } from './boulder.js?v=20261223bh230';
+import { ventSpots, ventRest } from './vents.js?v=20261223bh230';
+import { mudSpots, mudUnder } from './mud.js?v=20261223bh230';
+import { podSpots, podRest } from './pod.js?v=20261223bh230';
+import { PodView } from './pod-view.js?v=20261223bh230';
+import { HiveView } from './hive-view.js?v=20261223bh230';
+import { DropsView } from './drops-view.js?v=20261223bh230';
+import { StuckArrows } from './arrow-stick.js?v=20261223bh230';
+import { hiveSpot } from './hive.js?v=20261223bh230';
+import { DIVE, diveView, diveLift } from './dive.js?v=20261223bh230';
+import { ktChainFeel } from './kt-feel.js?v=20261223bh230';
+import { dbChainFeel } from './db-feel.js?v=20261223bh230';
+import { looseFeel } from './bow-feel.js?v=20261223bh230';
+import { DAZE, dazeStars, dazeSpin, dazeAlpha, dazeHitFeel } from './hm-daze.js?v=20261223bh230';
+import { MudView } from './mud-view.js?v=20261223bh230';
+import { MiniMap, mapMarks } from './minimap.js?v=20261223bh230';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -1251,8 +1252,8 @@ export class Hunt {
           // Bow loose: the newest arrow of the local hunter that has not had its feel yet.
           if (e.name === 'shot' && this.p?.weapon === 'bow' && typeof this.looseFx === 'function') { const a = this.sim.arrows?.findLast?.(a => a.owner === this.localId && !a.shell); if (a && a.id !== this.looseId) { this.looseId = a.id; this.looseFx({ mv: a.mv, counter: !!a.counter, x: this.p.x, z: this.p.z, yaw: a.yaw }); } }
           // Monsters with recorded voices roar with the file; the rest keep the synthesized roar.
-          if(e.name==='boarKick'||e.name==='boarRoot'){
-            if(!this.paused && !this.over && !document.hidden)beastCue('bramble',e.name,!!this.m.enr);
+          if(e.name==='iceFang'||e.name==='iceCrack'||e.name==='iceBreak'||e.name==='boarKick'||e.name==='boarRoot'){
+            if(!this.paused && !this.over && !document.hidden)beastCue(this.q.mon,e.name,!!this.m.enr);
             break;
           }
           if(e.name==='roar') { if (this.paused || this.over || document.hidden) break; if (monsterSfx(this.q?.mon,'roar')==='sample' || beastCue(this.q?.mon,false,!!this.m?.enr)) break; }
@@ -1614,6 +1615,13 @@ export class Hunt {
       }
       if (pieces.length) { this.shake = Math.max(this.shake, .5); this.impactStop = Math.max(this.impactStop || 0, .08); }
       return;
+    }
+    if(this.q.mon==='legacy_frost'){
+      const head=part==='head';
+      for(const o of head?G.horns:[G.tail[1]||G.tail[0]]){
+        const v=o.getWorldPosition(new THREE.Vector3());
+        this.burst(head?'ice':'breath',v.x,v.y,v.z,this.reducedMotion?3:11,head?5.3:3.4,.54);
+      }
     }
     if(this.q.mon==='bramble'){
       const tusk=part==='head';
@@ -3188,7 +3196,7 @@ export class Hunt {
     const fall=m.state==='topple'?fallPose(id,m.t,m.dur):null;
     const last=this.reactionState===m.state?this.reactionT:-1;
     this.reactionState=m.state;this.reactionT=m.t;
-    const roar=m.state==='roar', fx=this.def.fx||'breath';
+    const roar=m.state==='roar', fx=id==='legacy_frost'?'ice':this.def.fx||'breath';
     const x=Math.sin(m.yaw),z=Math.cos(m.yaw), y=m.y+s*d.h*1.12;
     for(let i=0;i<2;i++){
       const o=this.voiceRings[i], f=(m.t-.5-i*.16)/.58;
@@ -3200,20 +3208,20 @@ export class Hunt {
       o.scale.setScalar(s*(.35+f*2.55));o.material.opacity=.51*(1-f)**2;
     }
     if(!(dt>0)||this.paused||this.over||document.hidden)return fall;
-    if(id==='bramble'){
-      const step=Math.floor(m.walk*(m.moving===2?.86:1.7)/Math.PI);
+    if(id==='bramble'||id==='legacy_frost'){
+      const step=Math.floor(m.walk*(id==='legacy_frost'?1.95:m.moving===2?.86:1.7)/Math.PI);
       if(m.moving && step!==this.hoofBeat && this.clock>=(this.nextHoof||0)){
         beastCue(id,'step',m.enr);
         this.nextHoof=this.clock+.16;
       }
       this.hoofBeat=step;
       if(m.state==='flinch' && last<0)beastCue(id,'flinch');
-      const draw=roar?.12:m.rooting?.wind*.32;
+      const draw=roar?.12:(m.frostMark||m.rooting)?.wind*.32;
       if(draw && last<draw && m.t>=draw && m.t<draw+.16){
         beastCue(id,'breath');
         if(!this.reducedMotion){
           const [bx,bz]=this.mPt((m.rooting?.side||0)*.45,d.headZ+.68);
-          for(let i=0;i<4;i++)this.jet('breath',bx,.96*s,bz,m.yaw,2.6*s,.22,.52);
+          for(let i=0;i<4;i++)this.jet('breath',bx,(id==='legacy_frost'?2.76:.96)*s,bz,m.yaw,2.6*s,.22,.52);
         }
       }
     }
@@ -3243,7 +3251,9 @@ export class Hunt {
       if (m.enr && dt > 0 && Math.random() < .3) { const [x, z] = this.mPt(0, d.headZ + .8); this.burst(this.def.proj === 'ice' ? 'ice' : 'fire', x, d.h * this.def.scale, z, 1, 1.2, .5, -3); }
       return;
     }
-    if(this.q.mon==='bramble'){
+    if(this.q.mon==='legacy_frost'){
+      frostPose(G,m,d,t,fall,this.sim.q.elite?ELITE.pace:1);
+    }else if(this.q.mon==='bramble'){
       bramblePose(G,m,d,t,fall,this.sim.q.elite?ELITE.pace:1);
     }else{
       const T = Object.assign({}, this.hp0), A = m.atk, er = (m.enr ? .85 : 1) * (this.sim.q.elite ? ELITE.pace : 1); let legAmp = m.moving ? .55 : 0, legF = 1.7, flail = 0, tailWag = .12;

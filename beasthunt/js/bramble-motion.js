@@ -5,7 +5,7 @@ const bell=(x,a,b,c)=>smooth((x-a)/(b-a))*(1-smooth((x-b)/(c-b)));
 
 // Exact support on the small rigid meshes. A severed tail is no longer a
 // descendant, and shrinking either tusk changes its support automatically.
-function plant(G) {
+export function plant(G) {
   G.root.updateMatrixWorld(true);
   let floor=Infinity;
   G.body.traverseVisible(o=>{

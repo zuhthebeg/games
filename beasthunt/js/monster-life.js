@@ -35,6 +35,7 @@ export function fallPose(id,time,dur=3) {
 // Seeded source/filter voice: pulsed air, two resonances, and a short subharmonic.
 // No samples fetched, and no consumption of the simulation RNG.
 export function voicePCM(id,impact=false) {
+  if(id==='legacy_frost')return frostPCM(typeof impact==='string'?impact:impact?'land':'roar');
   if(id==='bramble')return boarPCM(typeof impact==='string'?impact:impact?'land':'roar');
   const type=group[id]||'beast', [base,f1,f2,air]=profile[type];
   let seed=17; for(const c of id)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
@@ -113,4 +114,43 @@ function boarPCM(kind){
   }
   for(let i=0;i<out.length;i++)out[i]*=.8/peak;
   return out;
+}
+
+// Frostmane: an ascending, doubled howl over a breathy fundamental.
+// Packed snow and fracture cues share the same seeded noise, not the hunt RNG.
+function frostPCM(kind){
+  const duration={roar:1.51,step:.17,breath:.43,iceFang:.27,iceCrack:.36,iceBreak:.56,flinch:.32,land:.69}[kind];
+  const out=new Float32Array(Math.round(duration*24000)),tau=2*Math.PI;
+  let phase=0,seed=43,lp=0,peak=.001;
+  for(let i=0;i<out.length;i++){
+    const u=i/out.length,t=i/24000;
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    lp+=.21*(noise-lp);
+    const air=noise-lp;
+    let v;
+    if(kind==='roar'||kind==='flinch'){
+      const hz=kind==='roar'?124+207*smooth(u*3.9)-142*u*u+6*Math.sin(t*31):280-162*u;
+      phase+=tau*hz/24000;
+      const hum=Math.sin(phase)+.37*Math.sin(2*phase)+.24*Math.sin(phase*.502);
+      v=(hum+.18*Math.sin(phase*1.013)+lp*(1.6-1.43*smooth(u*4)))*pulseEnvelope(u);
+    }else if(kind==='breath'){
+      v=(lp+.13*air)*Math.sin(Math.PI*u)**1.5*(.76+.24*Math.sin(t*25));
+    }else{
+      const land=kind==='land',foot=kind==='step',bite=kind==='iceFang';
+      const thump=Math.sin(tau*t*((land?85:foot?155:204)-64*u));
+      v=(thump+1.28*lp+.16*air)*Math.exp(-8*u);
+      const base=kind==='iceBreak'?840:bite?2150:1540;
+      for(let j=0;j<(foot?2:6);j++){
+        const dt=t-j*(land?.043:foot?.032:.021);
+        if(dt<0)break;
+        v+=(air+.54*Math.sin(tau*dt*base*(1+.193*j)))*Math.exp(-dt*(foot?133:36))*(foot?.24:.74);
+      }
+    }
+    out[i]=v*smooth(t/.004)*smooth((duration-t)/.038);
+    peak=Math.max(peak,Math.abs(out[i]));
+  }
+  for(let i=0;i<out.length;i++)out[i]*=.87/peak;
+  return out;
+  function pulseEnvelope(u){return smooth(u/.09)*(1-smooth((u-.52)/.48))}
 }
