@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261222bh218';
+import { WTYPES } from './data.js?v=20261222bh219';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261222bh218';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261222bh219';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -53,6 +53,17 @@ const KF_R = [
  K(.90, [-.36, -.22, .30], [-.45, -.5, .75]),
  K(1, GUARD_R, RD)
 ];
+// Dual-blade quick B (node 3, round #54): it used to replay light 1's sideways cut. Now both
+// blades draw back to the hips, then drive straight forward together at chest height, tips
+// closing in, and snap back to guard: a lunging double thrust.
+const DBT_R = [
+ K(0, GUARD_R, RD),
+ K(.26, [-.22, -.34, -.06], [-.05, -.12, 1]),
+ K(.40, [-.07, -.06, .58], [.1, .04, 1]),
+ K(.58, [-.06, -.07, .62], [.1, .02, 1]),
+ K(.78, [-.22, -.22, .30], [-.1, .15, 1]),
+ K(1, GUARD_R, RD)
+];
 const MOVES = {
   iai:{R:IAI_R,L:H_L,yaw:[[0,.94],[.12,1.01],[.36,-.09],[.64,-1.15],[.77,-1.1],[1,0]],
     pitch:[[0,.64],[.22,.68],[.41,.49],[.67,.15],[1,0]],drop:[[0,.36],[.20,.38],[.38,.29],[.68,.055],[.78,.04],[1,0]]},
@@ -63,6 +74,7 @@ const MOVES = {
   h2: { R: mirror(H_L), L: mirror(H_R), yaw: [[0, 0], [.30, .55], [.55, -.45], [.75, -.35], [1, 0]], pitch: [[0, 0], [.5, .12], [1, 0]] },
   h3: { R: X_R, L: mirror(X_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.30, .30], [.6, -.18], [1, 0]], drop: [[0, 0], [.30, .14], [.6, 0], [1, 0]] },
   v: { R: V_R, L: mirror(V_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.33, -.28], [.56, .42], [.8, .30], [1, 0]], drop: [[0, 0], [.33, 0], [.6, .2], [.85, .14], [1, 0]] },
+  dbThrust: { R: DBT_R, L: mirror(DBT_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.26, -.12], [.42, .24], [.62, .2], [1, 0]], drop: [[0, 0], [.26, .12], [.45, .16], [.7, .08], [1, 0]] },
   spin: { R: S_R, L: mirror(S_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.3, .1], [.7, .1], [1, 0]], drop: [[0, 0], [.3, .1], [.7, .1], [1, 0]] },
 };
 // Katana footwork (round 2026-12-21): the cuts used to swing from planted, square feet while
@@ -84,6 +96,7 @@ export const DB_STEP = {
   h: { foot: 'R', step: [[0, 0], [.25, .05], [.42, .24], [.66, .26], [.88, .08], [1, 0]], fwd: [[0, 0], [.3, .02], [.45, .13], [.66, .14], [.9, .03], [1, 0]], drop: [[0, 0], [.42, .05], [.7, .04], [1, 0]] },
   h2: { foot: 'L', step: [[0, 0], [.25, .05], [.42, .24], [.66, .26], [.88, .08], [1, 0]], fwd: [[0, 0], [.3, .02], [.45, .13], [.66, .14], [.9, .03], [1, 0]], drop: [[0, 0], [.42, .05], [.7, .04], [1, 0]] },
   v: { foot: 'R', step: [[0, 0], [.3, .06], [.5, .34], [.72, .36], [.9, .1], [1, 0]], fwd: [[0, 0], [.33, -.03], [.52, .19], [.74, .2], [.92, .04], [1, 0]], drop: [[0, 0], [1, 0]] },
+  dbThrust: { foot: 'R', step: [[0, 0], [.24, .03], [.42, .36], [.66, .38], [.9, .1], [1, 0]], fwd: [[0, 0], [.28, .01], [.45, .22], [.66, .24], [.9, .05], [1, 0]], drop: [[0, 0], [.45, .06], [.7, .05], [1, 0]] },
   h3: { foot: 'R', step: [[0, 0], [.28, .08], [.46, .32], [.68, .34], [.9, .1], [1, 0]], fwd: [[0, 0], [.3, .03], [.48, .17], [.68, .18], [.9, .04], [1, 0]], drop: [[0, 0], [1, 0]] },
 };
 export const dbStep = (name, u) => { const S = DB_STEP[name]; return S ? { foot: S.foot, step: curve(S.step, u), fwd: curve(S.fwd, u), drop: curve(S.drop, u) } : null; };
@@ -141,6 +154,7 @@ export function dbMoveName(p) {
   // The B finish (node 5) used to replay the third light chop; it now has its own rising cut.
   if (p.weapon==='kt' && p.combo===5) return 'ktFinish';
   if (p.weapon==='kt' && p.cur.sw==='h2') return 'returnCut';
+  if (p.weapon==='db' && p.combo===3) return 'dbThrust';
   if (p.cur.sw === 'h3') return 'h3';
   if (p.cur.sw === 'spin') return 'spin';
   if (p.cur.sw === 'v') return 'v';
