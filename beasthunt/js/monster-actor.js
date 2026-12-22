@@ -1,15 +1,15 @@
-import { LANDING } from './monster-landing.js?v=20261223bh234';
-import { fallPose } from './monster-life.js?v=20261223bh234';
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261223bh234';
-import {attachHeadCrest} from './monster-break.js?v=20261223bh234';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261223bh234';
+import { LANDING } from './monster-landing.js?v=20261223bh235';
+import { fallPose } from './monster-life.js?v=20261223bh235';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261223bh235';
+import {attachHeadCrest} from './monster-break.js?v=20261223bh235';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261223bh235';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {assetUrl} from './asset-opt.js?v=20261223bh234';
+import {assetUrl} from './asset-opt.js?v=20261223bh235';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261223bh234';
-import {deathPace} from './death-pace.js?v=20261223bh234';
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261223bh235';
+import {deathPace} from './death-pace.js?v=20261223bh235';
 export const MONSTER_ACTORS=Object.freeze({scarab:'CannonScarab',rhino:'LodestoneRhino',glider:'AuroraGlider',basin:'BasinHippo',frill:'AshFrill',eel:'LanternEel',yak:'CloudYak',darter:'ReedDarter',looper:'FrostLooper',pelican:'KilnPelican',lacquer:'LacquerStag',dancer:'CoralDancer',camel:'HourglassCamel',chameleon:'PrismChameleon',sepia:'InkSepia',quill:'GaleQuill',newt:'BellowsNewt',weevil:'ScrollWeevil',shrimp:'SurgeShrimp',penguin:'RimePenguin',fennec:'MirageFox',loom:'HarpSteed',slag:'CinderSpine',veil:'PrismVeil',mole:'StarMole',goby:'SailGoby',eater:'AmberEater',owl:'DriftOwl',cobra:'SunCobra',shark:'KilnHammer',mandrill:'SporeMandrill',caiman:'VoltCaiman',sickle:'SickleDrake',chord:'ChordBat',walrus:'ReefWalrus',lotus:'MireLotus',ram:'GaleRam',opal:'OpalNautilus',jade:'JadePeacock',forge:'ForgeBoar',rime:'RimeLynx',boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',orchid:'OrchidMantis',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
 const GLB_V={LodestoneRhino:'20261222lr1',AuroraGlider:'20261222ag1',BasinHippo:'20261222bp1',AshFrill:'20261222af1',LanternEel:'20261222ge1',CloudYak:'20261222yk1',ReedDarter:'20261222rd1',FrostLooper:'20261221fl1',KilnPelican:'20261221kp1',LacquerStag:'20261221ls1',CoralDancer:'20261221cd1',HourglassCamel:'20261221hc1',PrismChameleon:'20261221pc1',InkSepia:'20261221is1',GaleQuill:'20261221gq1',BellowsNewt:'20261220bn1',ScrollWeevil:'20261220lw1',SurgeShrimp:'20261220ps1',RimePenguin:'20261220rp1',MirageFox:'20261220mf1',HarpSteed:'20261220hs1',CinderSpine:'20261220sl1',PrismVeil:'20261220pv1',StarMole:'20261219st1',SailGoby:'20261219sg1',AmberEater:'20261219ae1',DriftOwl:'20261219do1',SunCobra:'20261219su1',KilnHammer:'20261219kh1',SporeMandrill:'20261219sm1',VoltCaiman:'20261219vc1',CannonScarab:'20261219cs1',SickleDrake:'20261218sd1',ChordBat:'20261218cb1',ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
@@ -228,7 +228,7 @@ export function buildMonsterActor(id,height){
   let hips;model.traverse(o=>{if(o.isBone&&(o.name.endsWith('Hips')||o.name==='hynzbr'))hips=o;});
   const support=(MONSTER_SUPPORTS[name]||[]).map(([mi,i])=>[meshes[mi],i]);
   const landing=(LANDING[id]||[]).map(([mi,i])=>[meshes[mi],i]);
-  const mantis=id==='reaper';
+  const maw=id==='boar', mantis=id==='reaper';
   w.ground=()=>{
     model.position.set(0,0,0);
     root.updateMatrixWorld(true);
@@ -280,7 +280,10 @@ export function buildMonsterActor(id,height){
   const pivot=new THREE.Vector3(),low=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   // Authored Hips already fall through 78 degrees. Replace the generic roll
   // with a shin buckle, delayed sickle recoil and a wrist brace on the way up.
-  const joints=mantis?['ShinL','ShinR','BladeL','BladeR','Jaw','Neck','Tail2','Tail4'].map(n=>{
+  const joints=maw?['LeftLeg','RightLeg','Spine','Head','LeftForeArm','RightForeArm'].map(n=>{
+    const o=model.getObjectByName('mixamorig'+n);
+    return {o,base:o.quaternion.clone()};
+  }):mantis?['ShinL','ShinR','BladeL','BladeR','Jaw','Neck','Tail2','Tail4'].map(n=>{
     const o=model.getObjectByName(n);
     return {o,base:o.quaternion.clone()};
   }):[];
@@ -298,7 +301,13 @@ export function buildMonsterActor(id,height){
    else if(['roar','flinch','topple','dead'].includes(m.state)){want=m.state;one=true;dur=m.dur||(m.state==='dead'?4.6:.95);}
    else if(m.moving)want=m.enr?'run':'walk';
    const cut=mantis && m.state==='atk' && m.cut;
-   planted=mantis && !!(m.state==='atk' || fall || m.state==='roar' || m.state==='flinch');
+   const chop=maw && m.state==='atk' && m.chop;
+   const feeding=maw && m.state==='atk' && m.ak==='forage' && !m.moving;
+   if(feeding)want='idle';
+   // The last downward stroke of the spin is where the actual metal
+   // reaches the ground. The nominal smash winds up behind the back.
+   if(chop && m.ak==='stomp')want='spin';
+   planted=maw && !!(chop || feeding || fall || m.state==='roar' || m.state==='flinch') || mantis && !!(m.state==='atk' || fall || m.state==='roar' || m.state==='flinch');
    const back=cut?.second && m.t>cut.wind+.37;
    if(cut){
      if(m.ak==='stomp')want='smash';
@@ -308,6 +317,11 @@ export function buildMonsterActor(id,height){
    const gob={idle:'idle',walk:'walk',run:'walk',swipe:'attack',smash:'attack',spin:'attack',rush:'walk',leap:'attack',cast:'attack',roar:'idle',flinch:'hit',topple:'hit',dead:'death'};
    if(id==='practice')want=gob[want];
    const a=(want==='undertow' && m.broke?.tail && actions.ebb)||(want==='cloudgate' && m.gatePose?.side<0 && actions.westgate)||(want==='harrow' && m.broke?.tail && actions.hush)||(want==='spoor' && m.broke?.tail && actions.scuff)||(want==='arpeggio' && m.broke?.arms && actions.unplugged)||(want==='caldera' && m.broke?.tail && actions.vent)||(want==='prism' && m.broke?.tail && actions.dimmed)||(want==='furrow' && m.broke?.tail && actions.hollow)||(want==='spawnfoam' && m.broke?.tail && m.broke?.arms && actions.stillwater)||(want==='resin' && (m.broke?.tail?actions.sheared:m.sap?.side<0&&actions.southpaw))||(want==='eaves' && m.broke?.arms && actions.clipped)||(want==='sundial' && m.broke?.arms && actions.shaded)||(want==='press' && m.broke?.arms && actions.vented)||(want==='drum' && m.broke?.arms && actions.damped)||(want==='fork' && m.broke?.tail && actions.drained)||(want==='floe' && m.broke?.arms && actions.blunt)||(want==='sonar' && m.broke?.head && actions.muted)||(want==='germinate' && m.broke?.tail && actions.sterile)||(want==='crosswind' && m.broke?.head && actions.breeze)||(want==='helix' && m.broke?.tail && actions.dimcoil)||(want==='plumage' && m.broke?.tail && actions.moult)||(want==='smelting' && m.broke?.head && actions.quench)||(want==='trace' && m.broke?.tail && actions.tracecut)||actions[want]||actions[Object.keys(actions).find(n=>n.toLowerCase().includes(want))]||Object.values(actions)[0];
+   if(maw && w.blending && (!chop || a!==w.current)){
+     actions.idle.stop().setEffectiveWeight(1);
+     w.current.setEffectiveWeight(1);
+     w.blending=false;
+   }
    if(w.current!==a){mixer.stopAllAction();a.reset().play();a.paused=true;w.current=a;}
    w.clock+=dt;const cd=a.getClip().duration;
    // Death skips the clip's slow wind-up and hits the floor fast (see death-pace.js).
@@ -324,6 +338,31 @@ export function buildMonsterActor(id,height){
      const rest=cut.second&&!back?.37:m.atk.a+cut.rest;
      const u=m.t<at?beat*(m.t-start)/(at-start):beat+(1-beat)*(m.t-at)/rest;
      a.time=Math.max(0,Math.min(cd-.00001,cd*u));
+   }
+   if(chop){
+     const heavy=m.ak==='stomp',hook=m.ak==='sweep',left=chop.turn<0;
+     const beat=heavy?.658:hook?(left?.30:.50):.595;
+     const offset=heavy?.63:hook?(left?-2.42:2.31):.40;
+     const start=heavy?.565:hook?beat-.061:.335;
+     const end=hook?beat+.045:1;
+     const t=m.t-chop.wind, hold=chop.delay*.77;
+     const u=Math.min(1,Math.max(0,m.t/chop.wind));
+     const v=Math.min(1,Math.max(0,(t-hold)/(chop.rest+m.atk.a+chop.delay-hold)));
+     // Keep the planted blade down through the first pulse of the heart.
+     const f=t<0?start+(beat-start)*(heavy?u**3:hook?u**2:u):beat+(end-beat)*v*v;
+     a.time=Math.min(cd-.00001,cd*f);
+     const q=Math.min(1,u*1.2)*(1-v);
+     // These are excerpts. Blend both cut points back into the same idle
+     // clock instead of teleporting the long blade on / off the shoulder.
+     const ramp=Math.min(1,u*2.7,(1-v)*2);
+     const weight=ramp*ramp*(3-2*ramp);
+     const idle=actions.idle;
+     if(!w.blending){idle.reset().play();idle.paused=true;w.blending=true}
+     idle.time=w.clock%idle.getClip().duration;
+     idle.setEffectiveWeight(1-weight);
+     a.setEffectiveWeight(weight);
+     model.rotateY((chop.turn-offset)*q*q*(3-2*q));
+     posed=true;
    }
    if(mantis && want==='leap'){
      // Simulation moves the root through the arc; the feet leave at .30 and
@@ -382,6 +421,38 @@ export function buildMonsterActor(id,height){
      const down=new THREE.Vector3(0,-1,0).applyQuaternion(parent.invert());
      const axis=new THREE.Vector3(0,1,0).applyQuaternion(bone.quaternion).cross(down);
      if(axis.lengthSq()>.001)bone.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(),.24));
+   }
+   if(maw && (chop || feeding || fall || m.state==='roar' || m.state==='flinch')){
+     adjusted=posed=true;
+     for(const j of joints)j.base.copy(j.o.quaternion);
+     const [{o:left},{o:right},{o:spine},{o:head},{o:free},{o:grip}]=joints;
+     if(fall){
+       // Mixamo hips already fall and get up. Buckle asymmetrically,
+       // thrash the free arm, then lean on it rather than rolling again.
+       left.rotateX(-.48*fall.load+.23*fall.kick);
+       right.rotateX(-.33*fall.load-.29*fall.brace);
+       free.rotateZ(.44*fall.kick-.35*fall.brace);
+       grip.rotateZ(.17*fall.load-.22*fall.kick);
+       spine.rotateX(.13*fall.load+.17*fall.brace);
+       head.rotateY(.24*fall.kick);
+     }else if(feeding){
+       const chew=m.fg?.at?Math.sin(m.fg.eat*11):0;
+       const bow=Math.min(1,m.t*3);
+       spine.rotateX((m.fg?.at?.59:.13)*bow);
+       head.rotateX(bow*(.16*chew+(m.fg?.at?.2:-.31)));
+       free.rotateZ(.16*chew);
+     }else if(chop){
+       const u=Math.min(1,m.t/chop.wind), load=Math.sin(Math.PI*u)**2;
+       right.rotateX(-.19*load);
+       spine.rotateX(-.12*load);
+       free.rotateZ(.23*load);
+       head.rotateY(.23*Math.sin(chop.turn)*load);
+     }else{
+       const roar=m.state==='roar', q=Math.sin(Math.PI*Math.min(1,m.t/(m.dur||1)));
+       head.rotateX((roar?-.27:.24)*q);
+       spine.rotateY((roar?.08:-.21)*q);
+       free.rotateZ((roar?.29:-.18)*q);
+     }
    }
    if(mantis && (fall || m.state==='roar' || m.state==='flinch')){
      adjusted=posed=true;

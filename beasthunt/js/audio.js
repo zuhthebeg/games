@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh234';
+import { voicePCM } from './monster-life.js?v=20261223bh235';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -566,6 +566,40 @@ export function setAudioHidden(on) { audioHidden = !!on; if (audioHidden) { stop
 export const bgmDebug = () => ({ want: bgmWant, playing: bgmName, voices: bgmVoices.size, musicOn, musicVolume, muted });
 
 // Keep generated cues only for the current species; share the monster voice stop path.
+// Maw: the buried heart answers the first throat pulse. The cleaver
+// rings in two inharmonic modes, while a broken haft has no metal tail.
+// [seconds, fundamental, ring, air, gain]
+const mawTone={
+  roar:[1.34,73,426,.30,.43],land:[.63,51,97,.37,.52],
+  step:[.19,76,129,.30,.16],breath:[.39,94,242,.73,.24],flinch:[.34,127,487,.26,.28],
+  mawGnaw:[.48,121,861,.46,.28],mawPlant:[.56,64,831,.35,.44],
+  mawHook:[.32,145,1173,.61,.33],mawSlice:[.25,178,1623,.55,.32],
+  mawSplit:[.66,57,1347,.69,.39],mawHaft:[.26,97,178,.36,.34],
+  mawFang:[.31,236,1506,.52,.31],mawSteel:[.58,182,2149,.36,.33]
+};
+const mawGain=Object.fromEntries(Object.entries(mawTone).map(([k,v])=>[k,v[4]]));
+function mawPCM(key){
+  const [length,hz,harm,air]=mawTone[key],out=new Float32Array(Math.round(24000*length));
+  const roar=key==='roar',voice=roar || key==='flinch',breath=key==='breath';
+  let seed=harm,phase=0,low=0;
+  for(let i=0;i<out.length;i++){
+    const t=i/24000,u=t/length,theta=t*2*Math.PI;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    low+=.22*(noise-low);
+    phase+=2*Math.PI*hz*(1.35-.63*u+.07*Math.sin(31*t))/24000;
+    const pulse=voice?.66+.34*Math.sin(phase*.5):1;
+    const env=voice?Math.sin(Math.PI*u)**.65:breath?Math.sin(Math.PI*u):
+      Math.min(1,t*350)*(1-u)**2;
+    const core=breath?.06:voice?.34:.42;
+    const body=core*(Math.sin(phase)+.38*Math.sin(2*phase));
+    const ring=(breath?.02:.17)*(Math.sin(harm*theta)+.52*Math.sin(1.61*harm*theta));
+    const grit=air*(1.6*low+.24*noise);
+    const beat=roar?.54+.46*Math.cos(12*t)**2:key==='mawGnaw'?.16+.84*Math.cos(21*t)**6:1;
+    out[i]=env*beat*Math.tanh((body+ring+grit)*pulse);
+  }
+  return out;
+}
 const reaperGain={step:.15,breath:.21,flinch:.23,glassCut:.36,glassReturn:.35,glassClub:.4,
   glassPlant:.42,glassBloom:.34,bladeSnap:.34,crownSnap:.33,tailSnap:.36};
 const emberGain={step:.16,breath:.22,flinch:.26,hornDrive:.39,ashFan:.42,fireTongs:.43};
@@ -576,13 +610,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const data=voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
+    const data=mon==='boar'?mawPCM(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);
   }
