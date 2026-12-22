@@ -267,6 +267,8 @@ MONSTERS.frost.briefAttacks = ['bite','icecoat','iceHalo'];
 MONSTERS.boar.atks.forage = 2.5;
 // Warrok's own move (2026-12-20): a counter stance below 70% HP (sim.js STANCE).
 MONSTERS.warrok.atks.stance = 2.5;
+MONSTERS.warrok.atkLabel = {bite:'boneChop',spit:'crossRift',stomp:'boneHaft'};
+MONSTERS.warrok.briefAttacks = ['bite','spit','stance'];
 
 // Regional stats and persistent IDs stay unchanged; only anatomy is replaced.
 // Actor breaks mirror Warrok: head and arms break, legs build toward a topple.

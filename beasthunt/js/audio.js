@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh240';
+import { voicePCM } from './monster-life.js?v=20261223bh241';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -602,6 +602,40 @@ function mawPCM(key){
 }
 // Mutant: two detuned sheets of ice beat against the strained voice.
 // Fractures travel upward in pitch; a snapped axe leaves a dry grip.
+// Warrok: paired bone resonances, a rasping subharmonic and the short
+// dry scrape of the haft. The cross cut answers at a higher pitch.
+const warrokTone={
+  roar:[1.54,47,337,.46,.41],land:[.74,46,183,.69,.54],
+  step:[.26,59,155,.43,.23],breath:[.48,87,449,.95,.27],flinch:[.38,97,526,.44,.36],
+  wrChop:[.54,77,827,.72,.41],wrHook:[.43,114,692,.78,.35],wrHaft:[.27,88,276,.48,.37],
+  wrRift:[.61,69,532,.59,.41],wrSplit:[.51,139,1064,.77,.37],
+  wrGuard:[.69,157,1301,.24,.33],wrCounter:[.56,65,321,.66,.42],
+  wrBone:[.46,173,1631,.83,.4],wrHorn:[.42,139,711,.78,.41]
+};
+const warrokGain=Object.fromEntries(Object.entries(warrokTone).map(([k,v])=>[k,v[4]]));
+function warrokPCM(key){
+  const [len,hz,ring,air]=warrokTone[key],out=new Float32Array(Math.round(24000*len));
+  const voice=key==='roar'||key==='flinch',breath=key==='breath',crack=key==='wrBone'||key==='wrHorn';
+  let seed=ring,phase=0,low=0,mid=0,peak=.001;
+  for(let i=0;i<out.length;i++){
+    const t=i/24000,u=t/len,angle=t*2*Math.PI,decay=Math.exp(-6*u);
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    low+=.12*(seed/2147483648-1-low);mid+=.57*(low-mid);
+    const hiss=air*(low*1.6+(low-mid)*4);
+    phase+=hz*2*Math.PI/24000*(voice?1.28-.58*u+.07*Math.sin(angle*8):1+.8*decay);
+    const bow=Math.sin(Math.PI*u),grit=Math.sin(phase)+.44*Math.sin(phase*.5);
+    const bone=Math.sin(angle*ring)+.45*Math.sin(angle*ring*1.58);
+    const click=crack?Math.abs(Math.sin(angle*17))**8:1;
+    const x=breath?hiss*bow:voice?
+      (Math.tanh(2.2*grit)*.48+(.28*bone+hiss)*(.5+.5*Math.sin(phase)))*bow**.55:
+      (.48*grit+.21*bone+hiss)*click*Math.exp(-3.9*u);
+    out[i]=x*Math.min(1,i/120,(out.length-i-1)/430);
+    peak=Math.max(peak,Math.abs(out[i]));
+  }
+  for(let i=0;i<out.length;i++)out[i]*=.76/peak;
+  return out;
+}
+
 // Pumpkinhulk: hollow rind resonance and loose seeds rattling inside it.
 // The returning trail climbs in pitch; a snapped haft loses its iron overtone.
 // [seconds, body Hz, shell Hz, grit, gain]
@@ -676,13 +710,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);
