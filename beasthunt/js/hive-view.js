@@ -1,10 +1,10 @@
 // Wild hive, drawn (2026-12-22). View only: hive.js places it, the sim drops it and sends the swarm.
 // A bare dead tree with a branch, the hive hanging under it, swaying a little. Knocked down, it
-// drops; after that a buzzing cloud of dark specks flies to the beast and circles its head while
+// drops; after that a buzzing cloud of gold specks flies to the beast and circles its head while
 // the bees last. The hive grows back on the branch as its regrowth runs out.
 import * as THREE from 'three';
-import { HIVE } from './hive.js?v=20261222bh216';
-const TAU = Math.PI * 2, N = 26;
+import { HIVE } from './hive.js?v=20261222bh217';
+const TAU = Math.PI * 2, N = 36;
 export class HiveView {
   constructor(scene, spot, low = false) {
     this.t = 0; this.objs = []; this.spot = spot;
@@ -27,7 +27,7 @@ export class HiveView {
     g.add(hive); scene.add(g);
     // The swarm: dark specks that buzz round a centre.
     const pos = new Float32Array(N * 3), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({ color: 0x241a08, size: low ? .14 : .11, transparent: true, opacity: .9, depthWrite: false });
+    const mat = new THREE.PointsMaterial({ color: 0xf2c23a, size: low ? .26 : .22, transparent: true, opacity: 1, depthWrite: false });
     this.swarm = new THREE.Points(geo, mat); this.swarm.frustumCulled = false; this.swarm.visible = false; scene.add(this.swarm);
     this.seed = Array.from({ length: N }, (_, i) => [Math.sin(i * 12.9898) * 43758.5453 % 1, Math.sin(i * 78.233) * 12345.678 % 1, Math.sin(i * 3.14) * 999.1 % 1]);
     this.objs.push(geo, mat);
