@@ -21,3 +21,9 @@ test('B after the slam plays its own rising swing, not the slam again', () => {
   // Wraps over the left shoulder.
   const f = p(fin.h1); assert.ok(f.d[1] < -.2 && f.twist > .5 && f.g[2] > 1.3, 'ends high on the left');
 });
+
+test('the rising finisher lands with the waist-high shock ring, not a floor crack', async () => {
+  const { readFileSync } = await import('node:fs');
+  const g = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  assert.match(g, /p\.cur\?\.sw === 'bat' \|\| hammerMove\(p\) === 'golf'/);
+});

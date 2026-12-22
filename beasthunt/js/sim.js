@@ -1,25 +1,25 @@
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261222bh210';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261222bh210';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261222bh210';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261222bh210';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261222bh210';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261222bh210';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261222bh210';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261222bh210';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261222bh210';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261222bh210';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261222bh210';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261222bh210';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261222bh210';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261222bh210';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261222bh210';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261222bh210';
-import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261222bh210';
-import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261222bh210';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261222bh210';
-import { DIVE, diveSpeed } from './dive.js?v=20261222bh210';
-import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261222bh210';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261222bh211';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261222bh211';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261222bh211';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261222bh211';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261222bh211';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261222bh211';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261222bh211';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261222bh211';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261222bh211';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261222bh211';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261222bh211';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261222bh211';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261222bh211';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261222bh211';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261222bh211';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261222bh211';
+import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261222bh211';
+import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261222bh211';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261222bh211';
+import { DIVE, diveSpeed } from './dive.js?v=20261222bh211';
+import { MONSTERS, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261222bh211';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
