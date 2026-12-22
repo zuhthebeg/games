@@ -23,3 +23,9 @@ test('the third quick shot closes the volley with a firmer push and a ring at th
   assert.ok(three.ring > 0 && three.fov > one.fov && three.shake > one.shake);
   assert.equal(looseFeel(2, false, 3).k, 1, 'a full draw is unchanged');
 });
+
+test('the game takes the shot stage from the hunter still in that attack (arrows carry no stage solo)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const g = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  assert.match(g, /q\.combo >= 0 && q\.combo <= 2 \? q\.combo \+ 1 : 0;\n    const f = looseFeel\(e\.mv, e\.counter, stage\)/);
+});
