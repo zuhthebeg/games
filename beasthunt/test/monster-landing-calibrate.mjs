@@ -5,7 +5,7 @@ const {MONSTER_ACTORS}=await import('../js/monster-actor.js');
 const {MONSTER_SUPPORTS}=await import('../js/monster-supports.js');
 const v=new T.Vector3(),out={};
 for(const [id,name] of Object.entries(MONSTER_ACTORS)){
- if(['ember','practice'].includes(id))continue;
+ if(id==='practice')continue;
  const a=buildMonsterActor(id,4);await a.ready;if(!a.motion)throw a.error;
  const meshes=[],base=new Set(MONSTER_SUPPORTS[name].map(x=>x.join())),pairs=new Set();
  a.motion.model.traverse(o=>{if(o.isMesh)meshes.push(o)});
@@ -16,7 +16,7 @@ for(const [id,name] of Object.entries(MONSTER_ACTORS)){
      a.motion.sync({state:roar?'roar':'topple',dur,t:j*dur/frames,broke:{arms:mode==='right'}},1/60);
      let min=Infinity,key;
      meshes.forEach((m,index)=>{
-       if(index && (id==='reaper'||id==='boar'||id==='frost'))return;
+       if(index && (id==='reaper'||id==='boar'||id==='frost'||id==='ember'))return;
        const n=m.geometry.attributes.position.count;
        for(let i=0;i<n;i++){
          m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);
