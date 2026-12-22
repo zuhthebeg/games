@@ -12,6 +12,7 @@ export const TROPHIES = Object.freeze([
   { id: 'crown', mon: 'reaper', q: 'q12', shards: 1200, mats: { c_horn: 2, c_blade: 1 } },
   { id: 'stinger', mon: 'scorp', q: 'q27', shards: 2400, mats: { s_tail: 1, s_hide: 2 } },
   { id: 'magmahorn', mon: 'scarab', q: 'q40', shards: 3200, mats: { cs_horn: 2, cs_blade: 2, cs_tail: 2 } },
+  { id: 'pondlotus', mon: 'basin', q: 'q69', shards: 3200, mats: { bh_horn: 2, bh_blade: 2, bh_tail: 2 } },
   { id: 'ashdiadem', mon: 'frill', q: 'q68', shards: 3200, mats: { af_horn: 2, af_blade: 2, af_tail: 2 } },
   { id: 'lurepin', mon: 'eel', q: 'q67', shards: 3200, mats: { ge_horn: 2, ge_blade: 2, ge_tail: 2 } },
   { id: 'skyhorn', mon: 'yak', q: 'q66', shards: 3200, mats: { yk_horn: 2, yk_blade: 2, yk_tail: 2 } },
@@ -113,6 +114,23 @@ const BUILD = {
     rod(g,at(.02,1.02),at(.16,1.2),.07,.05,coal);
     rod(g,at(.16,1.2),at(.36,1.26),.05,.003,coal);
     dot(g,at(.05,1.06),.042,lava);
+  },
+  pondlotus(g,[h,rx,rz,dz]) {
+    const bud=mat(0xff87b2), jade=mat(0x34997b), gold=mat(0xffce65);
+    const p=[0,h+.124,dz+rz*.85];
+    for(const s of [-1,1]){
+      const ear=[s*rx,h+.045,dz];
+      rod(g,ear,p,.054,.065,jade);
+      rod(g,ear,[0,h+.055,dz-rz],.05,.047,gold);
+      rod(g,ear,[s*rx*1.34,h+.286,dz-.114],.079,.005,jade);
+    }
+    for(let i=-2;i<=2;i++){
+      const a=i*.674;
+      const petal=k=>[k*.246*Math.sin(a),p[1]+k*.213*Math.cos(a),p[2]+k*.07];
+      rod(g,p,petal(.58),.023,.069,bud);
+      rod(g,petal(.58),petal(1),.069,.005,bud);
+    }
+    rod(g,p,[0,p[1]+.06,p[2]+.093],.082,.036,gold);
   },
   ashdiadem(g,[h,rx,rz,dz]) {
     const gold=mat(0xffb444), rock=mat(0x433750), ember=mat(0xf45625);

@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_basin:'연못등하마',m_bh:'연못등하마',qs_q69:'등에 고인 물에 늪아귀꽃 씨를 싣고 다닌다. 물니 두 줄이 맞물리기 전에 옆으로 빠지고, 턱이 처지면 엄니를 노려라.',
+ a_floodjaw:'늪턱 덫',a_basin_bite:'엄니 물기',a_basin_stamp:'진흙 찍기',a_basin_run:'둑길 돌진',
+ part_head_basin:'아래엄니',part_arms_basin:'물받이',part_tail_basin:'부채꼬리',part_legs_basin:'진흙발',
+ brk_head_basin:'하마 쪽 물니 제거',brk_arms_basin:'먼 쪽 물니 제거',brk_tail_basin:'덫 너비 감소',
+ n_bh_hide:'물먹은 가죽',n_bh_fang:'넓은 앞니',n_bh_horn:'하마 엄니',n_bh_blade:'물받이 잎',n_bh_tail:'부채꼬리',n_bh_gem:'등못의 연심',tro_pondlotus:'수련 화관'
+});
+Object.assign(D.en,{
+ mon_basin:'Basin Hippo',m_bh:'Basin Hippo',qs_q69:'Mire Lotus seeds drift in the pond on its back. Slip out sideways before the twin jaws of water close, then strike the tusks as its chin drops.',
+ a_floodjaw:'Flood Jaws',a_basin_bite:'Tusk Bite',a_basin_stamp:'Mud Stamp',a_basin_run:'Bank Charge',
+ part_head_basin:'Lower tusks',part_arms_basin:'Spillways',part_tail_basin:'Fan tail',part_legs_basin:'Mud feet',
+ brk_head_basin:'Stops the row nearest the hippo',brk_arms_basin:'Stops the far row',brk_tail_basin:'Narrows the trap',
+ n_bh_hide:'Soaked hide',n_bh_fang:'Broad incisor',n_bh_horn:'Hippo tusk',n_bh_blade:'Spillway leaf',n_bh_tail:'Fan tail',n_bh_gem:'Lotus heart',tro_pondlotus:'Water Lily Crown'
+});
+Object.assign(D['zh-TW'],{
+ mon_basin:'池背河馬',m_bh:'池背河馬',qs_q69:'背上的水池載著沼澤食人花的種子。趁兩排水牙合攏前從側面逃出，等牠垂下下顎再攻擊獠牙。',
+ a_floodjaw:'沼顎陷阱',a_basin_bite:'獠牙撕咬',a_basin_stamp:'泥濘重踏',a_basin_run:'河堤衝鋒',
+ part_head_basin:'下顎獠牙',part_arms_basin:'集水葉',part_tail_basin:'扇尾',part_legs_basin:'泥足',
+ brk_head_basin:'消除靠近河馬的水牙',brk_arms_basin:'消除遠側水牙',brk_tail_basin:'縮小陷阱寬度',
+ n_bh_hide:'浸水皮革',n_bh_fang:'寬門牙',n_bh_horn:'河馬獠牙',n_bh_blade:'集水葉',n_bh_tail:'扇尾',n_bh_gem:'池中蓮心',tro_pondlotus:'睡蓮花冠'
+});
+Object.assign(D.ko,{
  mon_frill:'잿깃도마뱀',m_af:'잿깃도마뱀',qs_q68:'삼두 용암뱀이 남긴 열기를 목깃에 모은다. 목깃을 펼치면 검은 돌기둥 뒤 그늘로 피하고, 고개를 떨구면 코뿔을 노려라.',
  a_sunshade:'잿빛 해오름',a_frill_nip:'송곳 물기',a_frill_stamp:'앞발 찍기',a_frill_run:'잿길 질주',
  part_head_frill:'코뿔',part_arms_frill:'불꽃 목깃',part_tail_frill:'열기꼬리',part_legs_frill:'비늘발',
