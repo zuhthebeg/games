@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261222bh223",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261222bh224",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261222bh223",
- "bh/data":"./js/data.js?v=20261222bh223",
- "bh/models":"./js/models.js?v=20261222bh223",
- "bh/audio":"./js/audio.js?v=20261222bh223",
- "bh/input":"./js/input.js?v=20261222bh223",
- "bh/i18n":"./js/i18n.js?v=20261222bh223",
- "bh/game":"./js/game.js?v=20261222bh223"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261222bh224",
+ "bh/data":"./js/data.js?v=20261222bh224",
+ "bh/models":"./js/models.js?v=20261222bh224",
+ "bh/audio":"./js/audio.js?v=20261222bh224",
+ "bh/input":"./js/input.js?v=20261222bh224",
+ "bh/i18n":"./js/i18n.js?v=20261222bh224",
+ "bh/game":"./js/game.js?v=20261222bh224"
 }}
 </script>
 <style>
@@ -497,6 +497,17 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 #bh-qr-sheet b{display:block;overflow-wrap:anywhere;letter-spacing:3px;color:#ffd68a}
 #bh-qr-sheet div{display:flex;gap:10px}
 #bh-qr-sheet button{min-height:44px}
+
+#matSrc .ms-card{max-height:100%;box-sizing:border-box;width:min(420px,100%);min-height:0}
+#matSrc .ms-list{display:grid;gap:6px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0}
+#matSrc .ms-q{min-height:46px;width:100%;touch-action:pan-y}
+#matSrc .ms-q small{text-align:right;flex-shrink:0;max-width:47%}
+#matSrc .ms-q.lock{opacity:.68}
+#matSrc .ms-x{min-height:42px;flex:none}
+#forge .recipes{display:flex;gap:4px;margin:6px 0}
+#forge .recipes button{flex:1;border:1px solid #526178;border-radius:8px;background:#1d2635;color:#c4cfe0;font-weight:bold;padding:7px 2px;min-height:36px}
+#forge .recipes button[aria-pressed=true]{background:#44351e;border-color:#d4aa62;color:#ffe2a4}
+#hub [data-src]{display:inline-flex;align-items:center;min-height:32px;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -592,6 +603,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261222bh223&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261222bh224&ui=20261117roster1"></script>
 </body>
 </html>

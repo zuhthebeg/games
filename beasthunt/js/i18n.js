@@ -436,6 +436,20 @@ Object.assign(D['zh-TW'], { chm: '狩獵護符', chm_none: '無', chm_make: '製
 Object.assign(D.ko, { tab_pet: '펫', tab_bag: '가방', bag_other: '기타', bag_empty: '아직 모은 소재가 없어요. 사냥에서 이기면 소재를 얻어요.', bag_note: '소재는 대장간에서 무기·방어구를 만들고 강화하는 데 써요.', pr_tab: '탭 전환' });
 Object.assign(D.en, { tab_pet: 'Pets', tab_bag: 'Bag', bag_other: 'Other', bag_empty: 'No materials yet. Win a hunt to collect some.', bag_note: 'Materials are spent at the forge to craft and upgrade gear.', pr_tab: 'Tabs' });
 Object.assign(D['zh-TW'], { tab_pet: '寵物', tab_bag: '背包', bag_other: '其他', bag_empty: '還沒有素材。贏得狩獵即可獲得。', bag_note: '素材在鍛造中用來打造與強化裝備。', pr_tab: '切換分頁' });
+Object.assign(D.ko, { recipe_core: '속성 결정', recipe_parts: '기존 소재', src_random: '확률 획득' });
+Object.assign(D.en, { recipe_core: 'Crystals', recipe_parts: 'Monster parts', src_random: 'Chance drop' });
+Object.assign(D['zh-TW'], { recipe_core: '屬性結晶', recipe_parts: '原有素材', src_random: '機率掉落' });
+for (const [el, ko, en, tw] of [
+  ['raw','강철','Steel','鋼鐵'], ['poison','맹독','Venom','劇毒'], ['ice','얼음','Frost','寒冰'],
+  ['thunder','번개','Thunder','雷電'], ['fire','화염','Flame','火焰'], ['crystal','광휘','Radiant','輝光'],
+]) {
+  for (let i=1; i<=3; i++) {
+    const k = 'n_core_' + el + i;
+    D.ko[k] = ['','하급','중급','상급'][i] + ' ' + ko + ' 결정';
+    D.en[k] = en + ' Crystal ' + ['','I','II','III'][i];
+    D['zh-TW'][k] = ['','初級','中級','高級'][i] + tw + '結晶';
+  }
+}
 export const matName = (id) => { const [m, p] = id.split('_'), n = t('n_' + id); return n !== 'n_' + id ? n : t('m_' + m) + ' ' + t('p_' + p); };
 export const partName = (mon, k) => tx('part_' + k + '_' + mon, 'part_' + k);
 export const LANG_LABEL = { ko: '한국어', en: 'English', 'zh-TW': '繁體中文' };
