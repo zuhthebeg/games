@@ -1,15 +1,15 @@
-import { LANDING } from './monster-landing.js?v=20261223bh232';
-import { fallPose } from './monster-life.js?v=20261223bh232';
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261223bh232';
-import {attachHeadCrest} from './monster-break.js?v=20261223bh232';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261223bh232';
+import { LANDING } from './monster-landing.js?v=20261223bh233';
+import { fallPose } from './monster-life.js?v=20261223bh233';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261223bh233';
+import {attachHeadCrest} from './monster-break.js?v=20261223bh233';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261223bh233';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {assetUrl} from './asset-opt.js?v=20261223bh232';
+import {assetUrl} from './asset-opt.js?v=20261223bh233';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261223bh232';
-import {deathPace} from './death-pace.js?v=20261223bh232';
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261223bh233';
+import {deathPace} from './death-pace.js?v=20261223bh233';
 export const MONSTER_ACTORS=Object.freeze({scarab:'CannonScarab',rhino:'LodestoneRhino',glider:'AuroraGlider',basin:'BasinHippo',frill:'AshFrill',eel:'LanternEel',yak:'CloudYak',darter:'ReedDarter',looper:'FrostLooper',pelican:'KilnPelican',lacquer:'LacquerStag',dancer:'CoralDancer',camel:'HourglassCamel',chameleon:'PrismChameleon',sepia:'InkSepia',quill:'GaleQuill',newt:'BellowsNewt',weevil:'ScrollWeevil',shrimp:'SurgeShrimp',penguin:'RimePenguin',fennec:'MirageFox',loom:'HarpSteed',slag:'CinderSpine',veil:'PrismVeil',mole:'StarMole',goby:'SailGoby',eater:'AmberEater',owl:'DriftOwl',cobra:'SunCobra',shark:'KilnHammer',mandrill:'SporeMandrill',caiman:'VoltCaiman',sickle:'SickleDrake',chord:'ChordBat',walrus:'ReefWalrus',lotus:'MireLotus',ram:'GaleRam',opal:'OpalNautilus',jade:'JadePeacock',forge:'ForgeBoar',rime:'RimeLynx',boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',orchid:'OrchidMantis',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
 const GLB_V={LodestoneRhino:'20261222lr1',AuroraGlider:'20261222ag1',BasinHippo:'20261222bp1',AshFrill:'20261222af1',LanternEel:'20261222ge1',CloudYak:'20261222yk1',ReedDarter:'20261222rd1',FrostLooper:'20261221fl1',KilnPelican:'20261221kp1',LacquerStag:'20261221ls1',CoralDancer:'20261221cd1',HourglassCamel:'20261221hc1',PrismChameleon:'20261221pc1',InkSepia:'20261221is1',GaleQuill:'20261221gq1',BellowsNewt:'20261220bn1',ScrollWeevil:'20261220lw1',SurgeShrimp:'20261220ps1',RimePenguin:'20261220rp1',MirageFox:'20261220mf1',HarpSteed:'20261220hs1',CinderSpine:'20261220sl1',PrismVeil:'20261220pv1',StarMole:'20261219st1',SailGoby:'20261219sg1',AmberEater:'20261219ae1',DriftOwl:'20261219do1',SunCobra:'20261219su1',KilnHammer:'20261219kh1',SporeMandrill:'20261219sm1',VoltCaiman:'20261219vc1',CannonScarab:'20261219cs1',SickleDrake:'20261218sd1',ChordBat:'20261218cb1',ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
@@ -38,7 +38,40 @@ export function buildMonsterActor(id,height){
   // local translation tracks. Remove ONLY world-ground-plane root displacement
   // after mixer evaluation, retaining the authored vertical/root motion.
   const clips=asset.animations.map(c=>c.clone());
+  if(id==='reaper'){
+    // The source smash sweeps through the floor and up behind the shoulders.
+    // Arrest both blades on the contact key; pull them free with the knees.
+    const clip=clips.find(c=>c.name==='smash');
+    for(const track of clip.tracks){
+      if(!/^(UpperArm|Forearm|Blade)[LR]\.quaternion$/.test(track.name))continue;
+      const hit=new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(.515*clip.duration));
+      const rest=new THREE.Quaternion().fromArray(track.values,track.values.length-4);
+      const q=new THREE.Quaternion();
+      track.times.forEach((t,i)=>{
+        const phase=t/clip.duration;
+        if(phase<.515)return;
+        const u=Math.max(0,(phase-.66)/.34);
+        q.slerpQuaternions(hit,rest,u*u*(3-2*u)).toArray(track.values,4*i);
+      });
+    }
+  }
   const mixer=new THREE.AnimationMixer(model),actions=Object.fromEntries(clips.map(c=>[c.name,mixer.clipAction(c)])),v=new THREE.Vector3();
+  // Mirror the authored swing about the sagittal plane, not the mesh:
+  // negative scale would also reverse the detached shards and contact shadows.
+  if(id==='reaper')for(const key of ['swipe','spin']){
+    const clip=actions[key].getClip().clone();
+    clip.name=key+'Mirror';
+    for(const track of clip.tracks){
+      track.name=track.name.replace(/[LR](?=\.)/,c=>c==='L'?'R':'L');
+      const data=track.values;
+      if(track.name.endsWith('.quaternion')){
+        for(let i=0;i<data.length;i+=4){data[i+1]*=-1;data[i+2]*=-1;}
+      }else if(track.name.endsWith('.position')){
+        for(let i=0;i<data.length;i+=3)data[i]*=-1;
+      }
+    }
+    actions[clip.name]=mixer.clipAction(clip);
+  }
   const w=actor.motion={model,mixer,actions,current:null,clock:0};
   w.weapon=attachMonsterWeapon(model,id,height,root);
   w.crest=attachHeadCrest(model,id,height);
@@ -195,14 +228,39 @@ export function buildMonsterActor(id,height){
   let hips;model.traverse(o=>{if(o.isBone&&(o.name.endsWith('Hips')||o.name==='hynzbr'))hips=o;});
   const support=(MONSTER_SUPPORTS[name]||[]).map(([mi,i])=>[meshes[mi],i]);
   const landing=(LANDING[id]||[]).map(([mi,i])=>[meshes[mi],i]);
-  w.ground=()=>{model.position.set(0,0,0);root.updateMatrixWorld(true);if(hips){root.worldToLocal(hips.getWorldPosition(v));model.position.x=-v.x;model.position.z=-v.z;if(w.baseHipY===undefined)w.baseHipY=v.y;if(w.inPlaceLeap)model.position.y=-Math.max(0,v.y-w.baseHipY);root.updateMatrixWorld(true);}let min=Infinity;for(const [mesh,i] of support){mesh.getVertexPosition(i,v);min=Math.min(min,v.applyMatrix4(mesh.matrixWorld).y-root.position.y);}if(posed)for(const [mesh,i] of landing){mesh.getVertexPosition(i,v);min=Math.min(min,v.applyMatrix4(mesh.matrixWorld).y-root.position.y);}if(!Number.isFinite(min))throw new Error('Invalid monster support');model.position.y+=Math.max(0,-min+.015);root.updateMatrixWorld(true);w.weapon?.sync();return min;};
+  const mantis=id==='reaper';
+  w.ground=()=>{
+    model.position.set(0,0,0);
+    root.updateMatrixWorld(true);
+    if(hips){
+      root.worldToLocal(hips.getWorldPosition(v));
+      model.position.x=-v.x;model.position.z=-v.z;
+      if(w.baseHipY===undefined)w.baseHipY=v.y;
+      if(w.inPlaceLeap)model.position.y=-Math.max(0,v.y-w.baseHipY);
+      root.updateMatrixWorld(true);
+    }
+    let min=Infinity;
+    for(const [mesh,i] of support){
+      mesh.getVertexPosition(i,v);
+      min=Math.min(min,v.applyMatrix4(mesh.matrixWorld).y-root.position.y);
+    }
+    if(posed)for(const [mesh,i] of landing){
+      mesh.getVertexPosition(i,v);
+      min=Math.min(min,v.applyMatrix4(mesh.matrixWorld).y-root.position.y);
+    }
+    if(!Number.isFinite(min))throw new Error('Invalid monster support');
+    model.position.y+=planted ? .015-min : Math.max(0,-min+.015);
+    root.updateMatrixWorld(true);
+    w.weapon?.sync();
+    return min;
+  };
   const upright=model.quaternion.clone(), lean=new THREE.Quaternion(), axis=new THREE.Euler();
   const humanoid=['boar','frost','ember','practice'].includes(id);
   const reactions=[], lift=new THREE.Vector3(), inv=new THREE.Quaternion();
   const broad=['shrimp','gale','ray','basin','atlas','darter','jade','moth','crab','eel','caiman','loom','opal','lotus','scorp','dancer','sepia'].includes(id);
   const fold=['rhino','yak','stag','camel','basin','chameleon','veil','forge','ram','walrus','mammoth','caiman'].includes(id);
   const tilt=broad?.18:fold?.5:.68;
-  if(!humanoid) model.traverse(o=>{
+  if(!humanoid && !mantis) model.traverse(o=>{
     if(!o.isBone)return;
     const part=/^(Skull|Head|Neck)$/.test(o.name)?1:/^(Jaw|Mandible)$/.test(o.name)?2:
       /^(Fore|Arm|Wing|Thigh|Hind|Foot|Hand|Leg)[LR](Upper|[0-9])?$/.test(o.name)?3:/^(Caudal|Tail|Tail1|Tail01)$/.test(o.name)?4:0;
@@ -210,13 +268,25 @@ export function buildMonsterActor(id,height){
   });
   // The reaper's scythes are intentionally NOT body supports. Tuck the arm,
   // not the whole animal, when the blade would burrow during a fall.
-  const elbows=id==='reaper'?['L','R'].map(side=>({
+  const elbows=mantis?['L','R'].map(side=>({
     bone:model.getObjectByName('Forearm'+side),tips:meshes.filter(o=>o.name.startsWith('BRK_arms_tip'+side)||o.name==='cuff'+side||o.name==='BRK_arms_stub'+side+'0'),
     base:new THREE.Quaternion()
   })):[];
+  // The tail club folds up against the same plane instead of lifting both feet.
+  if(mantis)elbows.push({bone:model.getObjectByName('Tail1'),
+    tips:meshes.filter(o=>o.name.startsWith('BRK_tail')||o.name.startsWith('tailShard')),
+    base:new THREE.Quaternion()});
+  const club=mantis?model.getObjectByName('Tail6'):null;
   const pivot=new THREE.Vector3(),low=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
-  let posed=false, tucked=false;
+  // Authored Hips already fall through 78 degrees. Replace the generic roll
+  // with a shin buckle, delayed sickle recoil and a wrist brace on the way up.
+  const joints=mantis?['ShinL','ShinR','BladeL','BladeR','Jaw','Neck','Tail2','Tail4'].map(n=>{
+    const o=model.getObjectByName(n);
+    return {o,base:o.quaternion.clone()};
+  }):[];
+  let planted=false,posed=false, tucked=false, adjusted=false;
   w.sync=(m,dt,pace=1)=>{
+   if(adjusted){for(const j of joints)j.o.quaternion.copy(j.base);adjusted=false;}
    if(tucked){for(const e of elbows)e.bone.quaternion.copy(e.base);tucked=false;}
    if(posed){for(const r of reactions){r.o.quaternion.copy(r.base);r.o.position.copy(r.rest);}model.quaternion.copy(upright);posed=false;}
    const fall=m.state==='topple'?fallPose(id,m.t,m.dur):null;
@@ -227,6 +297,13 @@ export function buildMonsterActor(id,height){
    else if(m.state==='atk'&&m.atk){want=ATTACK[m.ak]||m.ak;one=true;const er=m.enr?.85:1;dur=m.atk.w*er+m.atk.a+m.atk.r*er;}
    else if(['roar','flinch','topple','dead'].includes(m.state)){want=m.state;one=true;dur=m.dur||(m.state==='dead'?4.6:.95);}
    else if(m.moving)want=m.enr?'run':'walk';
+   const cut=mantis && m.state==='atk' && m.cut;
+   planted=mantis && !!(m.state==='atk' || fall || m.state==='roar' || m.state==='flinch');
+   const back=cut?.second && m.t>cut.wind+.37;
+   if(cut){
+     if(m.ak==='stomp')want='smash';
+     if((want==='swipe'||want==='spin') && (back?-cut.side:cut.side)>0)want+='Mirror';
+   }
    // Gobkit uses its own authored clip names, never a Mixamo retarget.
    const gob={idle:'idle',walk:'walk',run:'walk',swipe:'attack',smash:'attack',spin:'attack',rush:'walk',leap:'attack',cast:'attack',roar:'idle',flinch:'hit',topple:'hit',dead:'death'};
    if(id==='practice')want=gob[want];
@@ -238,6 +315,30 @@ export function buildMonsterActor(id,height){
    if(m.state!=='dead')w.pace=w.deathHit=null;
    a.time=m.state==='dead'&&w.pace?w.pace.time(Math.max(0,m.t)):one?Math.min(cd-.00001,Math.max(0,m.t)/Math.max(.01,dur)*cd):w.clock%cd;
    if(fall) a.time=cd*(humanoid?fall.biped:fall.clip);
+   if(cut){
+     // Re-seat the first blade before changing hands. Match the cutting
+     // frame even when the enrage/elite clock differs from the clip length.
+     const beat=m.ak==='bite'?.46:m.ak==='sweep'?.56:.515;
+     const at=back?cut.wind+cut.delay:cut.wind;
+     const start=back?cut.wind+.37:0;
+     const rest=cut.second&&!back?.37:m.atk.a+cut.rest;
+     const u=m.t<at?beat*(m.t-start)/(at-start):beat+(1-beat)*(m.t-at)/rest;
+     a.time=Math.max(0,Math.min(cd-.00001,cd*u));
+   }
+   if(mantis && want==='leap'){
+     // Simulation moves the root through the arc; the feet leave at .30 and
+     // meet the ground at .72, not midway through recovery.
+     const rate=(m.enr?.85:1)*pace, wind=m.atk.w*rate, t=m.t-wind;
+     const u=t<0?.3*m.t/wind:t<m.atk.a?.3+.42*t/m.atk.a:.72+.28*(t-m.atk.a)/(m.atk.r*rate);
+     a.time=Math.max(0,Math.min(cd-.00001,cd*u));
+   }
+   if(mantis && fall){
+     // Land at the authored impact frame instead of halfway through its flail.
+     const rise=Math.min(.78,dur*.32), up=Math.max(0,(m.t-dur+rise)/rise);
+     const u=m.t<fall.hit?.18*m.t/fall.hit:up>0?.78+.22*up:
+       .18+.60*(m.t-fall.hit)/(dur-rise-fall.hit);
+     a.time=Math.max(0,Math.min(cd-.00001,cd*u));
+   }
    // The active interval never speeds up. Keep each contact on its simulation beat.
    if(want==='polarity'||want==='skyrail'||want==='floodjaw'||want==='sunshade'||want==='undertow'||want==='cloudgate'||want==='skimmer'||want==='diamond'||want==='kilnwind'||want==='vise'||want==='petalturn'||want==='hourglass'||want==='nectar'||want==='inkwash'||want==='harrow'||want==='bellows'||want==='leafroll'||want==='pistol'||want==='calving'||want==='spoor'||want==='arpeggio'||want==='caldera'||want==='prism'||want==='furrow'||want==='spawnfoam'||want==='resin'||want==='eaves'||want==='sundial'||want==='press'||want==='drum'||want==='fork'||want==='floe'||want==='sonar'||want==='breaker'||want==='germinate'||want==='crosswind'||want==='helix'||want==='plumage'||want==='smelting'||want==='trace'||want==='twinpeck'||want==='refraction'||want==='shear'||want==='chime'){
      const {w:wind,a:active,r:rest}=m.atk, rate=((want==='polarity'?m.orePose?.rage:want==='skyrail'?m.glidePose?.rage:want==='floodjaw'?m.pondPose?.rage:want==='sunshade'?m.ashPose?.rage:want==='undertow'?m.mawPose?.rage:want==='cloudgate'?m.gatePose?.rage:want==='skimmer'?m.skipPose?.rage:want==='diamond'?m.silkPose?.rage:want==='kilnwind'?m.kilnPose?.rage:want==='vise'?m.clampPose?.rage:want==='petalturn'?m.coral?.rage:want==='hourglass'?m.sandDial?.rage:want==='nectar'?m.nectar?.rage:want==='inkwash'?m.ink?.rage:want==='harrow'?m.scoreLine?.rage:want==='bellows'?m.ventPose?.rage:want==='leafroll'?m.scroll?.rage:want==='pistol'?m.jet?.rage:want==='calving'?m.shelf?.rage:want==='spoor'?m.paw?.rage:want==='arpeggio'?m.strings?.rage:want==='caldera'?m.cinder?.rage:want==='prism'?m.sunspot?.rage:want==='furrow'?m.seam?.rage:want==='spawnfoam'?m.roe?.rage:want==='resin'?m.sap?.rage:want==='eaves'?m.drift?.rage:want==='sundial'?m.sun?.rage:want==='press'?m.furnace?.rage:want==='drum'?m.grove?.rage:want==='fork'?m.drainage?.rage:want==='floe'?m.iceGrid?.rage:want==='sonar'?m.note?.rage:want==='breaker'?m.surf?.rage:want==='germinate'?m.budEnr:want==='crosswind'?m.galeEnr:want==='helix'?m.coilEnr:want==='plumage'?m.fanEnr:want==='trace'?m.traceEnr:want==='smelting'?m.kilnEnr:m.enr)?.85:1)*pace;
@@ -282,7 +383,28 @@ export function buildMonsterActor(id,height){
      const axis=new THREE.Vector3(0,1,0).applyQuaternion(bone.quaternion).cross(down);
      if(axis.lengthSq()>.001)bone.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(),.24));
    }
-   if(!humanoid && (fall || m.state==='roar')){
+   if(mantis && (fall || m.state==='roar' || m.state==='flinch')){
+     adjusted=posed=true;
+     for(const j of joints)j.base.copy(j.o.quaternion);
+     const [left,right,bladeL,bladeR,jaw,neck,near,far]=joints;
+     if(fall){
+       left.o.rotateX(-.42*fall.load+.24*fall.kick);
+       right.o.rotateX(-.57*fall.load-.32*fall.brace);
+       bladeL.o.rotateX(.48*fall.kick);
+       bladeR.o.rotateX(-.46*fall.brace);
+       neck.o.rotateX(.18*fall.load-.24*fall.brace);
+       near.o.rotateZ(.26*fall.kick);
+       far.o.rotateZ(-.32*fall.kick+.24*fall.brace);
+     }else{
+       const cry=m.state==='roar', u=Math.min(1,m.t/(m.dur||1));
+       const ring=Math.sin(Math.PI*u)**2*Math.sin(m.t*(cry?32:20));
+       jaw.o.rotateX((cry?.23:.09)*ring);
+       neck.o.rotateZ((cry?.04:.19)*ring);
+       bladeL.o.rotateX(.16*ring);
+       bladeR.o.rotateX(-.16*ring);
+     }
+   }
+   if(!humanoid && !mantis && (fall || m.state==='roar')){
      posed=true;
      const cry=fall?0:Math.sin(Math.PI*Math.min(1,m.t/(m.dur||1.75)))**2;
      const side=m.broke?.arms?-1:1;
@@ -306,20 +428,30 @@ export function buildMonsterActor(id,height){
      }
    }
    w.ground();
-   if(fall && elbows.length){
+   if(elbows.length && (fall || m.state==='atk')){
      tucked=true;
      for(const e of elbows){
        e.base.copy(e.bone.quaternion);
-       for(let pass=0;pass<2;pass++){
+       if(cut && m.ak==='sweep' && e.bone.name==='Tail1'){
+         // Drop the club through hunter height on the shown flank.
+         const weight=Math.max(0,1-Math.abs(m.t-cut.wind)/(m.t<cut.wind?.28:.52));
+         e.bone.getWorldPosition(pivot);
+         club.getWorldPosition(low).sub(pivot);
+         e.bone.parent.getWorldQuaternion(inv);
+         low.cross(up).normalize().applyQuaternion(inv.invert());
+         e.bone.quaternion.premultiply(lean.setFromAxisAngle(low,-.49*weight*weight*(3-2*weight)));
+         root.updateMatrixWorld(true);
+       }
+       for(let pass=0;pass<4;pass++){
          low.y=Infinity;
-         for(const tip of e.tips)for(let j=0;j<tip.geometry.attributes.position.count;j++){
+         for(const tip of e.tips)if(tip.visible)for(let j=0;j<tip.geometry.attributes.position.count;j++){
            tip.getVertexPosition(j,v);v.applyMatrix4(tip.matrixWorld);if(v.y<low.y)low.copy(v);
          }
          const floor=root.position.y+.025;
          if(low.y>=floor)break;
          e.bone.getWorldPosition(pivot);low.sub(pivot);const r=low.length();
          if(r<.001)break;
-         const angle=Math.asin(Math.min(1,(floor-pivot.y)/r))-Math.asin(Math.max(-1,low.y/r));
+         const angle=Math.asin(Math.max(-1,Math.min(1,(floor-pivot.y)/r)))-Math.asin(Math.max(-1,low.y/r));
          e.bone.parent.getWorldQuaternion(inv);
          low.cross(up).normalize().applyQuaternion(inv.invert());
          e.bone.quaternion.premultiply(lean.setFromAxisAngle(low,angle));

@@ -35,6 +35,7 @@ export function fallPose(id,time,dur=3) {
 // Seeded source/filter voice: pulsed air, two resonances, and a short subharmonic.
 // No samples fetched, and no consumption of the simulation RNG.
 export function voicePCM(id,impact=false) {
+  if(id==='reaper')return reaperPCM(typeof impact==='string'?impact:impact?'land':'roar');
   if(id==='legacy_ember')return emberPCM(typeof impact==='string'?impact:impact?'land':'roar');
   if(id==='legacy_frost')return frostPCM(typeof impact==='string'?impact:impact?'land':'roar');
   if(id==='bramble')return boarPCM(typeof impact==='string'?impact:impact?'land':'roar');
@@ -194,5 +195,33 @@ function emberPCM(kind){
     peak=Math.max(peak,Math.abs(out[i]));
   }
   for(let i=0;i<out.length;i++)out[i]*=.86/peak;
+  return out;
+}
+
+// Crystal Reaper: chitin clicks below an inharmonic quartz ring. The recorded
+// call stays primary; only a missing sample uses the bowed-glass roar.
+function reaperPCM(kind){
+  // seconds, resonance, body, air
+  const [len,hz,body,air]=({
+    roar:[1.42,366,.68,.56],land:[.76,267,1,.37],step:[.21,720,.84,.19],
+    breath:[.43,918,.08,.93],flinch:[.33,1250,.45,.38],
+    glassCut:[.36,804,.26,.87],glassReturn:[.39,1088,.24,.83],
+    glassClub:[.47,403,.96,.38],glassPlant:[.54,482,.94,.56],glassBloom:[.68,593,.21,.42],
+    bladeSnap:[.49,1375,.48,.76],tailSnap:[.59,493,.95,.48],crownSnap:[.63,954,.48,.61]
+  })[kind];
+  const out=new Float32Array(24000*len),tau=Math.PI*2,breath=kind==='breath',roar=kind==='roar';
+  let seed=hz,low=0,phase=0;
+  for(let i=0;i<out.length;i++){
+    const t=i/24000,u=t/len;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    low+=.29*((seed/2147483648-1)-low);
+    const rise=kind==='glassBloom'?1+.125*Math.floor(t/.09):roar?.67+.42*Math.sin(Math.PI*u):1;
+    phase+=tau*hz*rise/24000;
+    const envelope=Math.min(1,t*280)*(breath||roar?Math.sin(Math.PI*u):Math.exp(-4.6*u))*Math.min(1,(len-t)*65);
+    const bell=Math.sin(phase)+.43*Math.sin(phase*1.513)+.22*Math.sin(phase*3.181);
+    const knock=Math.sin(tau*(61*t+.55*(1-Math.exp(-70*t))))*(roar?1:Math.exp(-14*t));
+    const rasp=low*(.72+.28*Math.cos(tau*(roar?32:47)*t));
+    out[i]=envelope*((breath?.021:.153)*bell+.38*body*knock+.43*air*rasp);
+  }
   return out;
 }
