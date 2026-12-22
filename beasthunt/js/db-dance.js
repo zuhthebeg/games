@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261223bh236';
+import { WTYPES } from './data.js?v=20261223bh237';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261223bh236';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261223bh237';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -85,6 +85,23 @@ const KTS_R = [
  K(.82, [.44, -.06, -.10], [.7, 0, -.7]),
  K(1, GUARD_R, RD)
 ];
+// Dual-blade dodge counter (round #61). The counter used to replay the B whirlwind: two full
+// turns on the spot while the sim carried the hunter 6 m. Now it is a dash: the hunter faces
+// the run with both blades swept back low, the right and left blades take turns cutting across
+// the front as they pass the beast, and a last crossing X cut closes it before the guard.
+const RB = [-.30, -.50, .0], RBD = [-.3, -.45, -.85];
+const RUSH_R = [
+ K(0, GUARD_R, RD),
+ K(.22, RB, RBD),
+ K(.34, [-.46, -.08, .24], [-.8, .05, .6]), K(.40, [.20, -.14, .46], [.6, -.1, .8]), K(.46, RB, RBD),
+ K(.50, [-.46, -.06, .26], [-.8, .05, .6]), K(.56, [.20, -.12, .46], [.6, -.1, .8]),
+ K(.61, [-.40, .16, .20], [-.5, .6, .6]), K(.68, [.18, -.40, .42], [.4, -.7, .6]),
+ K(.82, [-.30, -.40, .20], [-.3, -.2, .9]),
+ K(1, GUARD_R, RD)
+];
+// The left blade answers each right cut a beat later, and meets it in the X.
+const RUSH_L = mirror(RUSH_R.map(k => ({ ...k, u: k.u > .3 && k.u < .6 ? Math.min(.6, k.u + .055) : k.u })));
+export const RUSH = Object.freeze({ lean: .34, drop: .16 });
 const MOVES = {
   iai:{R:IAI_R,L:H_L,yaw:[[0,.94],[.12,1.01],[.36,-.09],[.64,-1.15],[.77,-1.1],[1,0]],
     pitch:[[0,.64],[.22,.68],[.41,.49],[.67,.15],[1,0]],drop:[[0,.36],[.20,.38],[.38,.29],[.68,.055],[.78,.04],[1,0]]},
@@ -98,6 +115,7 @@ const MOVES = {
   h3: { R: X_R, L: mirror(X_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.30, .30], [.6, -.18], [1, 0]], drop: [[0, 0], [.30, .14], [.6, 0], [1, 0]] },
   v: { R: V_R, L: mirror(V_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.33, -.28], [.56, .42], [.8, .30], [1, 0]], drop: [[0, 0], [.33, 0], [.6, .2], [.85, .14], [1, 0]] },
   dbThrust: { R: DBT_R, L: mirror(DBT_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.26, -.12], [.42, .24], [.62, .2], [1, 0]], drop: [[0, 0], [.26, .12], [.45, .16], [.7, .08], [1, 0]] },
+  dbRush: { R: RUSH_R, L: RUSH_L, yaw: [[0, 0], [.36, -.22], [.42, .2], [.52, -.22], [.58, .2], [.64, -.15], [.72, .12], [1, 0]], pitch: [[0, 0], [.2, RUSH.lean], [.6, RUSH.lean], [.72, .2], [1, 0]], drop: [[0, 0], [.2, RUSH.drop], [.6, RUSH.drop], [.75, .08], [1, 0]] },
   spin: { R: S_R, L: mirror(S_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.3, .1], [.7, .1], [1, 0]], drop: [[0, 0], [.3, .1], [.7, .1], [1, 0]] },
 };
 // Katana footwork (round 2026-12-21): the cuts used to swing from planted, square feet while
@@ -172,6 +190,8 @@ export function dbPathU(p) {
   if (t <= a.h1) return SW + (SA - SW) * (t - a.h0) / Math.max(a.h1 - a.h0, 1e-6);
   return SA + (1 - SA) * (t - a.h1) / Math.max(a.dur - a.h1, 1e-6);
 }
+// The counter (p.counter) plays the dash, not the whirl. A remote hunter without the flag keeps the whirl.
+export const isDbRush = p => p?.weapon === 'db' && p.state === 'atk' && !!p.counter && p.combo === -1 && p.cur?.sw === 'spin';
 export function dbMoveName(p) {
   if (p.state !== 'atk' || !p.cur) return null;
   if (p.weapon==='kt' && (p.cur.draw||p.cur.drawCounter)) return 'iai';
@@ -183,6 +203,7 @@ export function dbMoveName(p) {
   if (p.weapon==='kt' && p.cur.sw==='h2') return 'returnCut';
   if (p.weapon==='db' && p.combo===3) return 'dbThrust';
   if (p.cur.sw === 'h3') return 'h3';
+  if (isDbRush(p)) return 'dbRush';
   if (p.cur.sw === 'spin') return 'spin';
   if (p.cur.sw === 'v') return 'v';
   if (p.cur.sw === 'h2') return 'h2';

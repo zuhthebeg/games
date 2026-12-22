@@ -1,7 +1,7 @@
-import { normalRestart, restoreNormalPose, blendNormalPose } from './normal-pose.js?v=20261223bh236';
+import { normalRestart, restoreNormalPose, blendNormalPose } from './normal-pose.js?v=20261223bh237';
 import * as THREE from 'three';
 import { dualBladeClips, whirlwindTurns, groundPivot, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { DbDance } from './db-dance.js?v=20261223bh236';
+import { DbDance, isDbRush } from './db-dance.js?v=20261223bh237';
 // Presentation-only Mixamo one-hand sword clips; h2 is an X-reflected h.
 // Timings generated from the bake inventory. Authoritative state stays untouched.
 export const DB_CLIPS = {"idle":{"duration":3,"impact":null,"mirrored":false},"walkF":{"duration":0.9,"impact":null,"mirrored":false},"walkB":{"duration":0.6333333333333333,"impact":null,"mirrored":false},"walkL":{"duration":0.7,"impact":null,"mirrored":false},"walkR":{"duration":0.7333333333333333,"impact":null,"mirrored":false},"h":{"duration":1.3,"impact":[0.36666666666666664,0.6],"mirrored":false},"h2":{"duration":1.3,"impact":[0.36666666666666664,0.6],"mirrored":true},"h3":{"duration":1,"impact":[0.3,0.5],"mirrored":false},"v":{"duration":2.2666666666666666,"impact":[0.9,1.2],"mirrored":false},"spin":{"duration":3.1666666666666665,"impact":[0.8333333333333334,2.066666666666667],"mirrored":false},"roll":{"duration":1.6,"impact":null,"mirrored":false},"drink":{"duration":3,"impact":null,"mirrored":false},"hit":{"duration":1.1666666666666667,"impact":null,"mirrored":false},"stun":{"duration":1.6333333333333333,"impact":null,"mirrored":false},"down":{"duration":1.9666666666666666,"impact":null,"mirrored":false},"dead":{"duration":2.566666666666667,"impact":null,"mirrored":false}};
@@ -44,6 +44,7 @@ export function createDbMotion(model, clips, db, { arissa = false } = {}) {
 }
 
 export function dbClipName(p) {
+  if (p.state === 'atk' && p.counter && p.combo === -1 && p.cur?.sw === 'spin') return 'walkF'; // #61 dash counter: running legs
   if (p.state === 'atk') return p.cur?.sw==='h' && p.combo===2 ? 'h3' : (p.cur?.sw || 'h');
   if (p.state === 'charge') return 'idle';
   if (p.state === 'idle') return p.moving ? 'walk' : 'idle';
@@ -52,6 +53,7 @@ export function dbClipName(p) {
 export function dbClipTime(p, name, meta) {
   const end = meta.duration;
   if (p.state === 'idle') return ((p.moving ? (p.walk || 0) / 2.6 : (p.t || 0)) % end + end) % end;
+  if (p.state === 'atk' && p.cur && name === 'walkF') return ((p.t || 0) * 1.9 * end) % end; // fast strides through the dash
   if (p.state === 'atk' && p.cur) {
     const a = p.cur, t = clamp(p.t, 0, a.dur), [r0, r1] = meta.impact || [.4, .4];
     if (t <= a.h0) return r0 * (t / Math.max(a.h0, 1e-8));
@@ -67,7 +69,7 @@ export function syncHunterDb(p, H, dt, clock = 0) {
   b.dance?.restore(); restoreNormalPose(b);
   // Zero-first: paused evaluation must never consume last frame's lift.
   if (b.arissa) b.model.position.y = 0;
-  H.root.position.set(p.x || 0, 0, p.z || 0); H.root.rotation.y = (p.yaw || 0) + (p.state === 'atk' && p.cur?.sw === 'spin' ? whirlwindTurns((p.t-p.cur.h0)/Math.max(1e-8,p.cur.h1-p.cur.h0))*Math.PI*2 : (p.spin || 0));
+  H.root.position.set(p.x || 0, 0, p.z || 0); const rush = isDbRush(p); H.root.rotation.y = (p.yaw || 0) + (rush ? 0 : p.state === 'atk' && p.cur?.sw === 'spin' ? whirlwindTurns((p.t-p.cur.h0)/Math.max(1e-8,p.cur.h1-p.cur.h0))*Math.PI*2 : (p.spin || 0));
   H.root.visible = !(p.inv > 0 && p.state !== 'roll' && Math.floor(clock * 20) % 2 === 0);
   const wanted = dbClipName(p), name = wanted === 'walk' ? 'walkF' : wanted, action = b.actions[name];
   // Legacy metadata omits the source's terminal frame. The already-authored
@@ -113,7 +115,7 @@ export function syncHunterDb(p, H, dt, clock = 0) {
   if (b.arissa) groundArissa(b);
   else {
     groundRecovery(b,{state:'idle'});
-    groundPivot(b,p.state==='atk' && p.cur?.sw==='spin');
+    groundPivot(b,p.state==='atk' && p.cur?.sw==='spin' && !rush);
     groundRecovery(b,p);
   }
   for (const side of ['Right','Left']) b.blades[side].visible=!UNARMED.includes(p.state);
