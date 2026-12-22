@@ -4,3 +4,4 @@ One line per running job. Add a line before you start, delete it when your chang
 
 | Since (KST) | Tool | Area | Files | Quest no. |
 |---|---|---|---|---|
+| 12-23 01:51 | Astra | #35704 기존 잿불뿔 | beasthunt js 전투·모션·음향·net, test, cache | q11 |
