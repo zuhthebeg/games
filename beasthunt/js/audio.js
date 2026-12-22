@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261222bh226';
+import { voicePCM } from './monster-life.js?v=20261222bh227';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -565,20 +565,25 @@ export async function setHubBgm(on) {
 export function setAudioHidden(on) { audioHidden = !!on; if (audioHidden) { stopAllGS(); stopMonsterSfx(); } syncBgm(); }
 export const bgmDebug = () => ({ want: bgmWant, playing: bgmName, voices: bgmVoices.size, musicOn, musicVolume, muted });
 
-// Keep only the current hunt's two generated cues; share the monster voice stop path.
+// Keep generated cues only for the current species; share the monster voice stop path.
+const boarGain={step:.135,breath:.25,flinch:.27,boarRoot:.44,boarKick:.4};
+let cueSpecies;
 const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
+  const detail=typeof impact==='string';
+  if(detail && (mon!=='bramble'||!Object.hasOwn(boarGain,impact)))return false;
+  if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
+  if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
     const data=voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
-    if(calls.size>=2)calls.delete(calls.keys().next().value);
     calls.set(key,buf);
   }
   const source=ctx.createBufferSource(), volume=ctx.createGain();
   source.buffer=calls.get(key); source.playbackRate.value=(rage?1.095:1)*(.967+.066*Math.random());
-  volume.gain.value=impact?.54:rage?.49:.41;
+  volume.gain.value=detail?boarGain[impact]:impact?.54:rage?.49:.41;
   source.connect(volume);volume.connect(master);
   if(monVoices.size>=2){const old=monVoices.values().next().value;old.stop();monVoices.delete(old);}
   const v={stop(){try{source.stop()}catch{} source.disconnect(); volume.disconnect()}};

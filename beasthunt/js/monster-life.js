@@ -35,6 +35,7 @@ export function fallPose(id,time,dur=3) {
 // Seeded source/filter voice: pulsed air, two resonances, and a short subharmonic.
 // No samples fetched, and no consumption of the simulation RNG.
 export function voicePCM(id,impact=false) {
+  if(id==='bramble')return boarPCM(typeof impact==='string'?impact:impact?'land':'roar');
   const type=group[id]||'beast', [base,f1,f2,air]=profile[type];
   let seed=17; for(const c of id)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
   const rate=24000, pitch=.88+(seed%29)/100, length=impact?.72:1.24+(seed%47)/100;
@@ -72,5 +73,44 @@ export function voicePCM(id,impact=false) {
     peak=Math.max(peak,Math.abs(out[i]));
   }
   for(let i=0;i<out.length;i++)out[i]*=.83/peak;
+  return out;
+}
+
+// Split-hoof doublet through leaf litter, then a rough nasal second register.
+// Short sounds use the same 24 kHz voice bus and pause/mute boundary as the roar.
+function boarPCM(kind){
+  const duration={roar:1.23,land:.72,boarRoot:.38,boarKick:.31,breath:.42,step:.165,flinch:.235}[kind];
+  const rate=24000,out=new Float32Array(Math.round(duration*rate));
+  const tau=Math.PI*2,voice=kind==='roar'||kind==='flinch'||kind==='breath';
+  let seed=35704,phase=0,low=0,mid=0,peak=.001;
+  for(let i=0;i<out.length;i++){
+    const t=i/rate,u=t/duration;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    low+=.07*(noise-low);mid+=.38*(noise-mid);
+    let v;
+    if(voice){
+      const air=kind==='breath',squeal=kind==='flinch';
+      const call=smooth(u/.085)*(1-smooth((u-.28)/.28));
+      const reply=smooth((u-.42)/.15)*(1-smooth((u-.63)/.37));
+      const swell=air?Math.sin(Math.PI*u):squeal?1-u:call+.74*reply;
+      const hz=air?63:squeal?210-151*u:68+49*call+95*reply-24*u;
+      phase+=tau*hz*(1+.062*Math.sin(57*t)+.33*low)/rate;
+      const throat=Math.pow(.5+.5*Math.cos(phase),6)-.226;
+      const rasp=(mid-low)*(.53+.47*Math.cos(.5*phase));
+      v=swell*(air?rasp+low:.39*rasp+.68*throat+.19*Math.sin(phase)+.12*Math.sin(phase*4+.9*Math.sin(phase)));
+    }else{
+      const step=kind==='step',land=kind==='land',kick=kind==='boarKick';
+      const gap=step?.033:land?.116:kick?.056:.083;
+      const echo=t>gap?Math.exp(-(t-gap)*8/duration):0;
+      const hit=Math.exp(-7*u);
+      phase+=tau*((step?116:land?46:kick?79:64)+134*Math.exp(-43*t))/rate;
+      const wood=(hit+.56*echo)*(.38*Math.sin(phase)+.65*low);
+      const leaves=(mid-low)*(hit+echo*.69+(!step&&!land?.44*Math.sin(Math.PI*u):0));
+      v=wood+leaves*(land?.4:kick?.93:.67);
+    }
+    out[i]=v*smooth(t/.003)*(1-smooth((u-.85)/.15));peak=Math.max(peak,Math.abs(out[i]));
+  }
+  for(let i=0;i<out.length;i++)out[i]*=.8/peak;
   return out;
 }
