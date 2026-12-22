@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PoseScratch, crouch, twist } from './limb-ik.js?v=20261222bh212';
+import { PoseScratch, crouch, twist } from './limb-ik.js?v=20261222bh213';
 // Bow body language (2026-12-13), view only. A charged shot drops into a low
 // archer's crouch while the string comes back (sit, then pull), holds it as
 // the charge grows, and the release kicks the chest back before standing up.
@@ -9,6 +9,9 @@ import { PoseScratch, crouch, twist } from './limb-ik.js?v=20261222bh212';
 const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const UP = new THREE.Vector3(0, 1, 0);
 export const BOW_CROUCH = .2, BOW_COUNTER_CROUCH = .27;
+// Three quick shots in a row (round #52): each one sits a little lower into the draw and
+// kicks back harder on the release, so the third shot reads as the end of the volley.
+export const BOW_RHYTHM = Object.freeze([{ drop: .03, lean: .02, kick: .08 }, { drop: .07, lean: .04, kick: .12 }, { drop: .13, lean: .08, kick: .22 }]);
 export function bowPoseTargets(p, hold) {
   const out = { drop: 0, lean: 0, kick: 0 };
   if (p.state === 'charge') {
@@ -21,6 +24,11 @@ export function bowPoseTargets(p, hold) {
     out.drop = low * (after <= 0 ? 1 : 1 - smooth(after / .38));
     out.lean = .1 * Math.min(1, out.drop / BOW_CROUCH);
     if (after >= 0) out.kick = (p.counter ? .34 : .14 + .14 * (p.frac || 0)) * Math.exp(-after * 9) * smooth(after / .03);
+  } else if (p.state === 'atk' && p.cur?.shot && p.combo >= 0 && p.combo <= 2) {
+    const r = BOW_RHYTHM[p.combo], t = p.t || 0, after = t - p.cur.h0;
+    const k = after <= 0 ? smooth(t / Math.max(.06, p.cur.h0 * .7)) : 1 - smooth(after / .3);
+    out.drop = r.drop * k; out.lean = r.lean * k;
+    if (after >= 0) out.kick = r.kick * Math.exp(-after * 11) * smooth(after / .03);
   } else if (p.state === 'atk' && p.cur && (p.t || 0) >= p.cur.h0) {
     const after = p.t - p.cur.h0; out.kick = .08 * Math.exp(-after * 12) * smooth(after / .03);
   }
