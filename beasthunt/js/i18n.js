@@ -603,6 +603,27 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ mon_glider:'극광날다람쥐',m_ag:'극광날다람쥐',qs_q70:'눈처마부엉이의 눈을 피해 극광 속에 숨는다. 두 빛줄기 사이로 파고들어 착지할 원을 벗어나라. 꼬리가 접히면 반격할 때다.',
+ a_skyrail:'극광 활공',a_glider_bite:'앞니 찍기',a_glider_stamp:'눈발 차기',a_glider_run:'설원 질주',
+ part_head_glider:'귀술',part_arms_glider:'날개가시',part_tail_glider:'붓꼬리',part_legs_glider:'눈발톱',
+ brk_head_glider:'착지 충격 제거',brk_arms_glider:'양쪽 빛줄기 제거',brk_tail_glider:'활공 중앙 안전 폭 증가',
+ n_ag_hide:'겨울 모피',n_ag_fang:'금빛 앞니',n_ag_horn:'극광 귀술',n_ag_blade:'날개가시',n_ag_tail:'붓꼬리 털',n_ag_gem:'극야의 구슬',tro_polarbrush:'극광 귀장식'
+});
+Object.assign(D.en,{
+ mon_glider:'Aurora Glider',m_ag:'Aurora Glider',qs_q70:'It hides in the northern lights to elude the Drift Owl. Run between the two streaks of light and clear the landing circle. Strike as the tail curls back.',
+ a_skyrail:'Aurora Glide',a_glider_bite:'Chisel Bite',a_glider_stamp:'Snow Kick',a_glider_run:'Tundra Dash',
+ part_head_glider:'Ear tufts',part_arms_glider:'Wing spurs',part_tail_glider:'Brush',part_legs_glider:'Snow claws',
+ brk_head_glider:'Cancels the landing shock',brk_arms_glider:'Extinguishes both light trails',brk_tail_glider:'Widens the safe lane under the glide',
+ n_ag_hide:'Winter fur',n_ag_fang:'Golden incisor',n_ag_horn:'Aurora tuft',n_ag_blade:'Wing spur',n_ag_tail:'Brush hair',n_ag_gem:'Polar night pearl',tro_polarbrush:'Aurora Ear Cuffs'
+});
+Object.assign(D['zh-TW'],{
+ mon_glider:'極光飛鼠',m_ag:'極光飛鼠',qs_q70:'為了躲避雪簷鴞，牠藏身在極光中。從兩道光帶之間穿過，避開落地圓圈。尾巴捲起時趁機反擊。',
+ a_skyrail:'極光滑翔',a_glider_bite:'門牙咬擊',a_glider_stamp:'踏雪',a_glider_run:'雪原疾走',
+ part_head_glider:'耳穗',part_arms_glider:'翼刺',part_tail_glider:'筆尾',part_legs_glider:'雪爪',
+ brk_head_glider:'消除落地衝擊',brk_arms_glider:'消除兩道光帶',brk_tail_glider:'擴大滑翔中央的安全區',
+ n_ag_hide:'冬毛皮',n_ag_fang:'金色門牙',n_ag_horn:'極光耳穗',n_ag_blade:'翼刺',n_ag_tail:'筆尾毛',n_ag_gem:'極夜寶珠',tro_polarbrush:'極光耳飾'
+});
+Object.assign(D.ko,{
  mon_basin:'연못등하마',m_bh:'연못등하마',qs_q69:'등에 고인 물에 늪아귀꽃 씨를 싣고 다닌다. 물니 두 줄이 맞물리기 전에 옆으로 빠지고, 턱이 처지면 엄니를 노려라.',
  a_floodjaw:'늪턱 덫',a_basin_bite:'엄니 물기',a_basin_stamp:'진흙 찍기',a_basin_run:'둑길 돌진',
  part_head_basin:'아래엄니',part_arms_basin:'물받이',part_tail_basin:'부채꼬리',part_legs_basin:'진흙발',
