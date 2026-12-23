@@ -90,7 +90,7 @@ back_lobby:"大廳",party: "隊伍",coop: "合作 · 2–4",version_mismatch: "�
 // 2026-12-13 new monsters. Kept apart from the big tables above so each addition stays readable.
 Object.assign(D.ko, {
   mon_weaver: '독그물', m_v: '독그물',
-  qs_q13: '숲 너머 늪지에 거대한 거미가 그물을 쳤다. 설원으로 가려면 이 늪부터 지나야 한다. 거미줄에 걸리면 발이 느려지니 조심하자.',
+  qs_q13: '숲 너머 늪지에 거대한 거미가 그물을 쳤다. 설원으로 가려면 이 늪부터 지나야 한다. 거미줄이 갈라지면 옆으로 빠져라. 분노하면 매듭으로 뛰어든다.',
   a_bite_fang: '독니 물기', a_stomp_leg: '앞다리 찍기', a_web: '거미줄 발사', a_pool: '독액 웅덩이', a_hop: '덮치기',
   n_v_horn: '독그물 독니', n_v_blade: '독그물 갈고리발', n_v_tail: '독그물 독침', part_arms_weaver: '앞다리', part_tail_weaver: '독주머니', brk_tail_weaver: '독침 파괴', brk_arms_weaver: '앞다리 파괴',
   mon_gale: '폭풍날개', m_g: '폭풍날개',
@@ -117,7 +117,7 @@ Object.assign(D.ko, {
 });
 Object.assign(D.en, {
   mon_weaver: 'Swamp Weaver', m_v: 'Weaver',
-  qs_q13: 'Past the forest, a giant spider has strung its webs across the marsh, right on the road to the snowfields. Getting caught in its silk slows you down.',
+  qs_q13: 'Past the forest, a giant spider has strung its webs across the marsh, right on the road to the snowfields. Sidestep the forked silk. When enraged, it pounces on the knot.',
   a_bite_fang: 'Venom bite', a_stomp_leg: 'Foreleg slam', a_web: 'Web shot', a_pool: 'Venom pool', a_hop: 'Pounce',
   n_v_horn: 'Weaver Fang', n_v_blade: 'Weaver Hookleg', n_v_tail: 'Weaver Stinger', part_arms_weaver: 'Forelegs', part_tail_weaver: 'Venom sac', brk_tail_weaver: 'Stingers Broken', brk_arms_weaver: 'Forelegs Broken',
   mon_gale: 'Gale Wing', m_g: 'Gale Wing',
@@ -144,7 +144,7 @@ Object.assign(D.en, {
 });
 Object.assign(D['zh-TW'], {
   mon_weaver: '毒網蛛', m_v: '毒網蛛',
-  qs_q13: '森林另一頭的沼澤被巨大蜘蛛結滿了網。要前往雪原就得先穿過這片沼澤。被蛛絲纏住會變慢，小心。',
+  qs_q13: '森林另一頭的沼澤被巨大蜘蛛結滿了網。要前往雪原就得先穿過這片沼澤。蛛絲分岔時往側面閃。牠發怒時會撲向繩結。',
   a_bite_fang: '毒牙咬擊', a_stomp_leg: '前腳重砸', a_web: '蛛網射擊', a_pool: '毒液池', a_hop: '飛撲',
   n_v_horn: '毒網蛛毒牙', n_v_blade: '毒網蛛鉤爪', n_v_tail: '毒網蛛毒刺', part_arms_weaver: '前腳', part_tail_weaver: '毒囊', brk_tail_weaver: '毒刺破壞', brk_arms_weaver: '前腳破壞',
   mon_gale: '暴風翼', m_g: '暴風翼',

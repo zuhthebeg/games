@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh241';
+import { voicePCM } from './monster-life.js?v=20261223bh242';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -604,6 +604,42 @@ function mawPCM(key){
 // Fractures travel upward in pitch; a snapped axe leaves a dry grip.
 // Warrok: paired bone resonances, a rasping subharmonic and the short
 // dry scrape of the haft. The cross cut answers at a higher pitch.
+// Weaver: a stridulating pair of mouthparts above a hollow shell.
+// Stagger the feet; pitch slides up on stretched silk, down on impact.
+const weaverTone={
+  // seconds, cavity, scrape, pulses/second, wet mix, volume
+  roar:[1.19,132,1980,26,.49,.41],land:[.63,65,615,12,.45,.54],
+  step:[.17,251,1740,30,.46,.18],breath:[.37,214,1240,17,.88,.26],
+  flinch:[.29,310,2460,42,.44,.3],wvPluck:[.48,387,1540,11,.07,.33],
+  wvSpring:[.32,149,985,24,.42,.31],wvDrop:[.51,79,611,14,.54,.39],
+  wvFang:[.24,321,2211,21,.19,.32],wvHook:[.39,109,945,18,.34,.39],
+  wvSpill:[.55,126,533,31,.67,.32],wvSac:[.47,197,858,51,.65,.36],
+  wvShell:[.44,211,1683,35,.51,.35],wvTooth:[.31,424,2394,27,.24,.33]
+};
+const weaverGain=Object.fromEntries(Object.entries(weaverTone).map(([k,v])=>[k,v[5]]));
+function weaverPCM(key){
+  const [len,hz,ring,rate,wet]=weaverTone[key],data=new Float32Array(Math.round(len*24000));
+  const silk=key==='wvPluck',voice=key==='roar'||key==='breath'||key==='flinch';
+  const liquid=key==='wvSac'||key==='wvSpill',rise=key==='wvSpring'||silk;
+  let seed=hz,phase=0,noise=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/24000,u=t/len;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const white=seed/2147483648-1;
+    noise+=.32*(white-noise);
+    const cycle=t*rate*(1-.22*u),a=cycle%1;
+    const ratchet=Math.exp(-a*(voice?4:8));
+    const pitch=rise?.68+.71*u:voice?.93+.28*Math.sin(7*u):1.19-.52*u;
+    phase+=2*Math.PI*hz/24000*(pitch+(liquid?.54*Math.sin(8*cycle):.07*ratchet));
+    const shell=Math.sin(phase)+.38*Math.sin(phase*(silk?1.503:2.07));
+    const rasp=Math.sin(2*Math.PI*ring*t+.86*Math.sin(phase));
+    const env=Math.min(1,t*(voice?46:610))*(1-u)**(voice?1.1:2.25);
+    const click=(1-wet)*rasp+wet*(noise*1.7+.36*white);
+    data[i]=env*(.38*shell*(1-wet*.74)+(.24+.48*ratchet)*click);
+  }
+  return data;
+}
+
 const warrokTone={
   roar:[1.54,47,337,.46,.41],land:[.74,46,183,.69,.54],
   step:[.26,59,155,.43,.23],breath:[.48,87,449,.95,.27],flinch:[.38,97,526,.44,.36],
@@ -710,13 +746,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);
