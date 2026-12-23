@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh243';
+import { voicePCM } from './monster-life.js?v=20261223bh244';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -604,6 +604,50 @@ function mawPCM(key){
 // Fractures travel upward in pitch; a snapped axe leaves a dry grip.
 // Warrok: paired bone resonances, a rasping subharmonic and the short
 // dry scrape of the haft. The cross cut answers at a higher pitch.
+// Mossback: a rising bugle, split-hoof doublets on loam, and the
+// two different resonators of the rack and the flowering wood.
+const stagCalls={
+  roar:[1.51,116,980,.41],breath:[.52,108,1380,.21],flinch:[.34,224,1570,.27],
+  land:[.68,61,156,.44],step:[.22,103,516,.15],stagPaw:[.32,158,737,.26],
+  stagHoof:[.46,81,387,.37],stagJab:[.28,236,1023,.32],stagRake:[.43,163,808,.31],
+  stagRoot:[.29,94,433,.26],stagBud:[.40,392,587,.23],stagFlower:[.62,523,784,.29],
+  stagRack:[.49,327,1714,.35],stagBark:[.38,138,603,.34],stagTuft:[.26,264,1823,.24]
+};
+const stagGain=Object.fromEntries(Object.entries(stagCalls).map(([k,v])=>[k,v[3]]));
+function stagPCM(key){
+  const [length,hz,ring]=stagCalls[key],data=new Float32Array(Math.round(length*24000));
+  const cry=key==='roar',voice=cry||key==='flinch',air=key==='breath'||key==='stagTuft';
+  const bud=key==='stagBud'||key==='stagFlower',rack=key==='stagJab'||key==='stagRack';
+  const split=key==='step'||key==='stagHoof'||key==='land';
+  let seed=ring,low=0,phase=0;
+  for(let i=0;i<data.length;i++){
+    const u=i/data.length,t=i/24000,a=t*2*Math.PI;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    low+=.21*(noise-low);
+    const pitch=cry?1+1.3*Math.sin(Math.PI*u**.72)+.054*Math.sin(a*7):voice?1.4-.81*u:
+      bud?1:1.17-.53*u;
+    phase+=2*Math.PI*hz*pitch/24000;
+    let v;
+    if(voice){
+      const throat=Math.sin(phase+.36*Math.sin(phase*2))+.28*Math.sin(phase*4);
+      v=Math.sin(Math.PI*u)**.63*(.52*throat+.16*Math.sin(phase*3)+.29*low);
+    }else if(air){
+      v=Math.sin(Math.PI*u)*(.89*low+.21*(noise-low)+.11*Math.sin(a*ring));
+    }else if(bud){
+      v=(.38*Math.sin(phase)+.26*Math.sin(a*ring)+.17*Math.sin(a*hz*2.008))*Math.exp(-3.4*u);
+    }else{
+      const second=split?.068:rack?.031:.108;
+      const tap=Math.exp(-8*u)+(t>second?.74*Math.exp(-(t-second)*42):0);
+      const wood=.31*Math.sin(a*ring)+.14*Math.sin(1.71*a*ring);
+      v=tap*(.51*Math.sin(phase)+wood+.54*low);
+      if(!split)v+=(rack?.36*noise:.59*low)*Math.exp(-3*u)*(.75+.25*Math.cos(a*38));
+    }
+    data[i]=Math.tanh(v)*Math.min(1,t*160,(1-u)*21);
+  }
+  return data;
+}
+
 // Weaver: a stridulating pair of mouthparts above a hollow shell.
 // Stagger the feet; pitch slides up on stretched silk, down on impact.
 const weaverTone={
@@ -746,13 +790,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);

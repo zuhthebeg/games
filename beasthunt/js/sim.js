@@ -1,36 +1,37 @@
-import { weaverChoice, snarePlan, runSnare } from './weaver.js?v=20261223bh243';
-import { warrokChoice, cleavePlan, runCleave } from './warrok.js?v=20261223bh243';
-import { pumpkinChoice, seedPlan, runSeeds } from './pumpkin.js?v=20261223bh243';
-import { mutantChoice, freezePlan, runFreeze } from './mutant.js?v=20261223bh243';
-import { mawChoice, mawChop, runChop } from './maw.js?v=20261223bh243';
-import { reaperChoice, makeCut, runCut } from './reaper.js?v=20261223bh243';
-import { EMBER_MOVES, emberChoice, emberPlan, runEmber } from './emberhorn.js?v=20261223bh243';
-import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20261223bh243';
-import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261223bh243';
+import { stagChoice, stagPlan, runStag } from './stag.js?v=20261223bh244';
+import { weaverChoice, snarePlan, runSnare } from './weaver.js?v=20261223bh244';
+import { warrokChoice, cleavePlan, runCleave } from './warrok.js?v=20261223bh244';
+import { pumpkinChoice, seedPlan, runSeeds } from './pumpkin.js?v=20261223bh244';
+import { mutantChoice, freezePlan, runFreeze } from './mutant.js?v=20261223bh244';
+import { mawChoice, mawChop, runChop } from './maw.js?v=20261223bh244';
+import { reaperChoice, makeCut, runCut } from './reaper.js?v=20261223bh244';
+import { EMBER_MOVES, emberChoice, emberPlan, runEmber } from './emberhorn.js?v=20261223bh244';
+import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20261223bh244';
+import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261223bh244';
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261223bh243';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261223bh243';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261223bh243';
-import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261223bh243';
-import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261223bh243';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261223bh243';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261223bh243';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261223bh243';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261223bh243';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261223bh243';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261223bh243';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh243';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261223bh243';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261223bh243';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261223bh243';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261223bh243';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261223bh243';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261223bh243';
-import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261223bh243';
-import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261223bh243';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261223bh243';
-import { DIVE, diveSpeed } from './dive.js?v=20261223bh243';
-import { MONSTERS, PREFIX, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261223bh243';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261223bh244';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261223bh244';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261223bh244';
+import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261223bh244';
+import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261223bh244';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261223bh244';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261223bh244';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261223bh244';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261223bh244';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261223bh244';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261223bh244';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh244';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261223bh244';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261223bh244';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261223bh244';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261223bh244';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261223bh244';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261223bh244';
+import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261223bh244';
+import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261223bh244';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261223bh244';
+import { DIVE, diveSpeed } from './dive.js?v=20261223bh244';
+import { MONSTERS, PREFIX, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261223bh244';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -206,9 +207,7 @@ export const MA = {
   eclipse: { w: 1.15, a: 1.85, r: .90, min: 0, max: 32, ang: 9, dmg: 25, heavy: 1 },
   shuttle: { w: .95, a: 1.35, r: .8, min: 3, max: 28, ang: 1.4, dmg: 21, heavy: 1 },
   orbit: { w: 1.0, a: 3.0, r: 1.0, min: 0, max: 16, ang: 9, dmg: 22, heavy: 1 },
-  // Mossback Stag: thorny roots running through the ground toward a hunter (each spike turns
-  // a little toward them, a hit roots them in place), and a ring of moss flowers that bursts
-  // round the stag: safe right against it or well away.
+  // The stag commits these attacks to the host's furrow in stag.js.
   roots: { w: .9, a: 1.4, r: .9, min: 0, max: 22, ang: 9, dmg: 20 },
   bloom: { w: 1.0, a: .5, r: 1.1, min: 0, max: 14, ang: 9, dmg: 24, heavy: 1 },
   // Sand-tail Scorpion: the sting stabs far forward over its head and leaves a venom puddle,
@@ -270,12 +269,9 @@ export const GEYSER = { waves: 3, every: .55, r0: 4.5, step: 4.2, n0: 6, dn: 3, 
 // hitting within `r` once each way; in phase 2 the other fist follows `lag` s later at the next
 // hunter. Orbit: `n` shards (`n2` in phase 2) wheel at `w` rad/s, their radius swinging from r0
 // out to r1 and back every `period` s, each hitting a hunter within `r` once.
-// Mossback Stag: `n` root spikes `gap` m apart, one every `step` s, each turning at most
-// `turn` rad toward its hunter, bursting `lead` s after it shows; a hit slows that hunter for
-// `hold` s. The flower ring: `n` blooms (`broken` once the antlers break) of radius r at R
-// from the stag, bursting `d` s after they show; in phase 2 a second ring at R2, `gap2` later.
-export const ROOTS = { n: 7, gap: 2.4, step: .17, turn: .45, lead: .45, r: 1.35, hold: 1.6 };
-export const BLOOM = { n: 8, broken: 6, R: 5.8, R2: 10.2, r: 2.0, d: .75, gap2: .45 };
+// Mossback: intervals are measured from the first stamped hoof.
+export const ROOTS = { n: 7, gap: 2.4, step: .17, r: 1.35, hold: 1.6 };
+export const BLOOM = { n: 8, broken: 6, R: 5.8, R2: 10.2, r: 2.0, gap2: .45 };
 // Sand-tail Scorpion: the sting reaches `reach` m (`reach2` in phase 2, `broken` once the barb
 // breaks) in a strip `w` m either side; an unbroken barb leaves a venom puddle of radius `pool`
 // for `life` s that deals `tick` of the strike every .6 s. The whirlpool pulls hunters within
@@ -1571,7 +1567,7 @@ export class Sim {
     if (this.network?.role !== 'owner') throw new Error('Owner role required');
     // Vents are woken on each screen from the monster it sees: keep this screen's own and drop the host's.
     const own = this.m?.zones?.filter(z => z.k === 'vent'), vr = this.m?.vr;
-    if(this.m?.snarePlan||this.m?.cleave||this.m?.seeds||this.m?.freeze||this.m?.chop||this.m?.cut||this.m?.emberPlan)this.hideTele(); // a host interrupt cancels all locked tells
+    if(this.m?.grovePlan||this.m?.snarePlan||this.m?.cleave||this.m?.seeds||this.m?.freeze||this.m?.chop||this.m?.cut||this.m?.emberPlan)this.hideTele(); // a host interrupt cancels all locked tells
     const lostShell=this.isMutant() && this.m?.coat && !event.monster.coat && event.monster.state==='topple' && event.monster.dur===COAT.down;
     this.m = JSON.parse(JSON.stringify(event.monster)); this.keepVents(own, vr);
     // Coat HP is spent on the authority, so the owners only see its shatter here.
@@ -1584,7 +1580,7 @@ export class Sim {
       this.hideTele();this.sound('wrCounter');this.toast('stance_counter','bad');
       return {late,compressed:this.m.t,active:0};
     }
-    const locked=this.m.snarePlan||this.m.cleave||this.m.seeds||this.m.freeze||this.m.chop||this.m.cut||this.m.emberPlan||this.m.rooting||this.m.frostMark;
+    const locked=this.m.grovePlan||this.m.snarePlan||this.m.cleave||this.m.seeds||this.m.freeze||this.m.chop||this.m.cut||this.m.emberPlan||this.m.rooting||this.m.frostMark;
     if(this.m.state==='atk' && locked) {
       // Never compress the short, directional warning into a last-frame hit.
       this.m.t=Math.min(late,Math.max(0,locked.wind-.62));
@@ -1925,7 +1921,7 @@ export class Sim {
     const st = [.7, .35][m.enrStage]; if (st && m.hp / m.maxHp < st) { m.enrStage++; m.rageQ = true; }
   }
   breakPart(part) {
-    this.m.broke[part] = true; if(this.q.mon!=='weaver' && this.q.mon!=='reaper' && !this.isMaw() && !this.isMutant() && !this.isWarrok() && !this.isPumpkin())this.sound('break'); this.emit('shake', { amount: .6 }); this.stop = .14;
+    this.m.broke[part] = true; if(this.q.mon!=='stag' && this.q.mon!=='weaver' && this.q.mon!=='reaper' && !this.isMaw() && !this.isMutant() && !this.isWarrok() && !this.isPumpkin())this.sound('break'); this.emit('shake', { amount: .6 }); this.stop = .14;
     this.emit('break', { part });
     this.toast('brk_' + part, 'good'); if (!(this.m.hold && this.m.dur - this.m.t > 1.5)) this.setMon('flinch', 1.5);
     if (!this.network) this.dropPart(part);
@@ -1966,7 +1962,13 @@ export class Sim {
     const t=m.broke.arms?Math.min(1,10/(Math.hypot(dx,dz)||1)):1;
     m.tx=m.x+t*dx; m.tz=m.z+t*dz;
   }
-  setMon(state, dur, toast, hold) { const m = this.m; delete m.snarePlan; delete m.cleave; delete m.seeds; delete m.freeze; delete m.chop; delete m.cut; delete m.emberPlan; delete m.frostMark; delete m.rooting; delete m.petAt; delete m.petFocus; delete m.petFocusT;
+  setMon(state, dur, toast, hold) {
+    const m=this.m;
+    if(m.grovePlan){
+      delete m.grovePlan;
+      if(m.zones)m.zones=m.zones.filter(z=>!z.garden);
+    }
+    delete m.snarePlan; delete m.cleave; delete m.seeds; delete m.freeze; delete m.chop; delete m.cut; delete m.emberPlan; delete m.frostMark; delete m.rooting; delete m.petAt; delete m.petFocus; delete m.petFocusT;
     if(state==='topple' && this.q.mon==='legacy_frost')m.limpUntil=this.clock+dur+4;
     if(m.ak==='forage') delete m.fg;
     if(m.ak==='stance') delete m.st;
@@ -2011,7 +2013,7 @@ export class Sim {
     if(m.ak==='smelting') delete m.kilnEnr;
     if(m.ak==='trace'){delete m.prints;delete m.traceEnr;}
     if(m.ak==='roll'){delete m.leg;delete m.ryaw;delete m.aims;}
-    m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); if(this.q.mon!=='weaver' && (toast!=='coat_brk' || !this.isMutant()))this.sound('stomp'); } this.emitMonsterState(); }
+    m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); if(this.q.mon!=='stag' && this.q.mon!=='weaver' && (toast!=='coat_brk' || !this.isMutant()))this.sound('stomp'); } this.emitMonsterState(); }
   // EXHAUST: a spent rage leaves the beast tired on a live hunting ground.
   monTire() {
     const m = this.m; if (!Number.isFinite(this.q.arena) || this.over || m.state === 'dead' || m.hp <= 0) return;
@@ -2030,6 +2032,11 @@ export class Sim {
   isMutant(){return this.q.mon==='frost' && Number.isFinite(this.q.arena)}
   pickAttack(dist, ad) {
     const m = this.m, d = this.def, s = d.scale, c = []; let tot = 0;
+    if(this.q.mon==='stag'){
+      const k=stagChoice(m,dist,ad,s,this.clock,ROOTS);
+      if(!k || !((m.phase && d.atks2)||d.atks)[k])return false;
+      this.startMonAtk(k);return true;
+    }
     if(this.q.mon==='weaver' && !(m.phase && d.atks2)){
       const k=weaverChoice(m,dist,ad,s,this.clock);
       if(!k || !d.atks[k])return false;
@@ -2247,6 +2254,13 @@ export class Sim {
       if (this.pets) m.hunterBeats = Math.min(3,(m.hunterBeats || 0)+1);
     }
     if (this.network?.role === 'world') m.netTarget = pf ? { x: pf.x, z: pf.z } : { x: this.p.x, z: this.p.z };
+    if(this.q.mon==='stag' && ['bite','sweep','stomp','roots','bloom','leap','charge'].includes(k)){
+      const f=m.grovePlan=stagPlan(this,pf||this.p,this.q.elite?ELITE.pace:1,ROOTS,BLOOM);
+      const frame=k==='charge'?0:1/60;
+      m.atk={...m.atk,w:f.wind,a:f.delay+frame,r:f.rest-frame,
+        dmg:k==='stomp'?22:k==='bite' && m.broke.head?13:m.atk.dmg};
+      if(f.count || f.rings)m.gardenUntil=this.clock+f.wind+f.delay+f.rest+2.6;
+    }else delete m.grovePlan;
     if(this.q.mon==='weaver' && ['bite','stomp','web','pool','hop'].includes(k)){
       const f=m.snarePlan=snarePlan(this,pf||this.p,this.q.elite?ELITE.pace:1);
       m.atk={...m.atk,w:f.wind,a:f.delay+1/60,r:f.rest-1/60,
@@ -2481,8 +2495,9 @@ export class Sim {
         // Do not shortcut a knockdown, steer a telegraph, or move through an arena wall.
         const free = ['hornDrive','iceFang','iceSeam','tuskDig','hindKick','bite','sweep','stomp','charge','leap','hop'].includes(m.last) && !m.atk && m.think>.11 && !m.enr && !m.hold &&
           !(m.tired>this.clock) && Math.abs(ad)<1.16 && Math.hypot(m.x,m.z)<this.R-3*s;
-        const orbit = free && !(this.q.mon==='legacy_frost' && m.limpUntil>this.clock) && orbiters.has(this.q.mon) && dist>2*s && dist<7*s;
-        const retreat = free && (this.isPumpkin() && m.last==='stomp' && dist<2.65*s ||
+        const orbit = free && !(this.q.mon==='stag' && m.last==='stomp') && !(this.q.mon==='legacy_frost' && m.limpUntil>this.clock) && orbiters.has(this.q.mon) && dist>2*s && dist<7*s;
+        const retreat = free && (this.q.mon==='stag' && m.last==='stomp' && dist<3.8*s ||
+          this.isPumpkin() && m.last==='stomp' && dist<2.65*s ||
           this.q.mon==='reaper' && m.last==='stomp' && dist<4.6*s ||
           skirmishers.has(this.q.mon) && dist<5.4*s ||
           this.q.mon==='legacy_ember' && m.last==='hornDrive' && dist<3.65*s);
@@ -2492,7 +2507,7 @@ export class Sim {
           const way=orbit ? (m.broke.arms || m.last==='sweep' ? -1 : 1)*PI*.47 : retreat ? PI : 0;
           const v=spd*dt*(orbit?.61:retreat?.48:.33);
           m.x+=Math.sin(m.yaw+way)*v; m.z+=Math.cos(m.yaw+way)*v; m.walk+=v; m.moving=1;
-        } else if (dist > (this.q.mon==='weaver'?3.38:this.isWarrok()?(m.broke.arms?3.42:6.8):this.isPumpkin()?(m.broke.arms?2.78:4.37):this.isMutant()?(m.broke.arms?3.1:4.21):this.isMaw()?(m.broke.arms?3.15:4.07):this.q.mon==='reaper'?(m.broke.arms?3.08:3.82):this.q.mon==='bramble'?4.14:this.q.mon==='legacy_frost' && m.broke.head?4.45:4.6) * s && Math.abs(ad) < 1.1) { const v = spd * dt; m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; m.walk += v; m.moving = 1; }
+        } else if (dist > (this.q.mon==='stag'?3.18:this.q.mon==='weaver'?3.38:this.isWarrok()?(m.broke.arms?3.42:6.8):this.isPumpkin()?(m.broke.arms?2.78:4.37):this.isMutant()?(m.broke.arms?3.1:4.21):this.isMaw()?(m.broke.arms?3.15:4.07):this.q.mon==='reaper'?(m.broke.arms?3.08:3.82):this.q.mon==='bramble'?4.14:this.q.mon==='legacy_frost' && m.broke.head?4.45:4.6) * s && Math.abs(ad) < 1.1) { const v = spd * dt; m.x += Math.sin(m.yaw) * v; m.z += Math.cos(m.yaw) * v; m.walk += v; m.moving = 1; }
         m.think -= dt; if (alive && m.think <= 0) {
           if (this.pets) {
             const q = this.petAggro();
@@ -2525,7 +2540,9 @@ export class Sim {
     this.clampArena(m, this.R - 2);
   }
   updMonAtk(dt, dist, toP, ad, spd) {
-    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'polarity' ? m.orePose?.rage : k === 'skyrail' ? m.glidePose?.rage : k === 'floodjaw' ? m.pondPose?.rage : k === 'sunshade' ? m.ashPose?.rage : k === 'undertow' ? m.mawPose?.rage : k === 'cloudgate' ? m.gatePose?.rage : k === 'skimmer' ? m.skipPose?.rage : k === 'diamond' ? m.silkPose?.rage : k === 'kilnwind' ? m.kilnPose?.rage : k === 'vise' ? m.clampPose?.rage : k === 'petalturn' ? m.coral?.rage : k === 'hourglass' ? m.sandDial?.rage : k === 'nectar' ? m.nectar?.rage : k === 'inkwash' ? m.ink?.rage : k === 'harrow' ? m.scoreLine?.rage : k === 'bellows' ? m.ventPose?.rage : k === 'leafroll' ? m.scroll?.rage : k === 'pistol' ? m.jet?.rage : k === 'calving' ? m.shelf?.rage : k === 'spoor' ? m.paw?.rage : k === 'arpeggio' ? m.strings?.rage : k === 'caldera' ? m.cinder?.rage : k === 'prism' ? m.sunspot?.rage : k === 'furrow' ? m.seam?.rage : k === 'spawnfoam' ? m.roe?.rage : k === 'resin' ? m.sap?.rage : k === 'eaves' ? m.drift?.rage : k === 'sundial' ? m.sun?.rage : k === 'press' ? m.furnace?.rage : k === 'drum' ? m.grove?.rage : k === 'fork' ? m.drainage?.rage : k === 'floe' ? m.iceGrid?.rage : k === 'sonar' ? m.note?.rage : k === 'breaker' ? m.surf?.rage : k === 'germinate' ? m.budEnr : k === 'crosswind' ? m.galeEnr : k === 'helix' ? m.coilEnr : k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = A.w * er;
+    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'polarity' ? m.orePose?.rage : k === 'skyrail' ? m.glidePose?.rage : k === 'floodjaw' ? m.pondPose?.rage : k === 'sunshade' ? m.ashPose?.rage : k === 'undertow' ? m.mawPose?.rage : k === 'cloudgate' ? m.gatePose?.rage : k === 'skimmer' ? m.skipPose?.rage : k === 'diamond' ? m.silkPose?.rage : k === 'kilnwind' ? m.kilnPose?.rage : k === 'vise' ? m.clampPose?.rage : k === 'petalturn' ? m.coral?.rage : k === 'hourglass' ? m.sandDial?.rage : k === 'nectar' ? m.nectar?.rage : k === 'inkwash' ? m.ink?.rage : k === 'harrow' ? m.scoreLine?.rage : k === 'bellows' ? m.ventPose?.rage : k === 'leafroll' ? m.scroll?.rage : k === 'pistol' ? m.jet?.rage : k === 'calving' ? m.shelf?.rage : k === 'spoor' ? m.paw?.rage : k === 'arpeggio' ? m.strings?.rage : k === 'caldera' ? m.cinder?.rage : k === 'prism' ? m.sunspot?.rage : k === 'furrow' ? m.seam?.rage : k === 'spawnfoam' ? m.roe?.rage : k === 'resin' ? m.sap?.rage : k === 'eaves' ? m.drift?.rage : k === 'sundial' ? m.sun?.rage : k === 'press' ? m.furnace?.rage : k === 'drum' ? m.grove?.rage : k === 'fork' ? m.drainage?.rage : k === 'floe' ? m.iceGrid?.rage : k === 'sonar' ? m.note?.rage : k === 'breaker' ? m.surf?.rage : k === 'germinate' ? m.budEnr : k === 'crosswind' ? m.galeEnr : k === 'helix' ? m.coilEnr : k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = m.grovePlan?.wind ?? A.w * er;
+    const run=m.grovePlan?.speed?m.grovePlan:null;
+    if(m.grovePlan && !run)return runStag(this,dt,ROOTS,BLOOM);
     if(m.snarePlan)return runSnare(this);
     if(m.cleave)return runCleave(this);
     if(m.seeds)return runSeeds(this);
@@ -2576,6 +2593,12 @@ export class Sim {
     const [hx, hz] = this.mPt(0, dm.headZ + .6);
     if (wind) {
       const track = k==='polarity' || k==='skyrail' || k==='floodjaw' || k==='sunshade' || k==='undertow' || k==='cloudgate' || k==='skimmer' || k==='diamond' || k==='kilnwind' || k==='vise' || k==='petalturn' || k==='hourglass' || k==='nectar' || k==='inkwash' || k==='harrow' || k==='bellows' || k==='leafroll' || k==='pistol' || k==='calving' || k==='spoor' || k==='arpeggio' || k==='caldera' || k==='prism' || k==='furrow' || k==='spawnfoam' || k==='resin' || k==='eaves' || k==='sundial' || k==='press' || k==='drum' || k==='fork' || k==='floe' || k==='sonar' || k==='breaker' || k==='germinate' || k==='crosswind' || k==='helix' || k==='plumage' || k==='smelting' || k==='trace' || k==='shear' || k==='chime' || (k==='refraction' && wk>=.25) || (k==='twinpeck' && wk>=.6) || (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= (this.q.mon==='bramble'?.68:.85) ? 0 : TRACK[k] ?? 2;
+      if(run){
+        m.yaw=run.yaw+run.turn*ease(Math.min(1,wk/.36));
+        this.showTele('rect',m.x,m.z,run.yaw+run.turn,2*run.r,run.length,wk);
+        if(wk>=.58 && m.t-dt<.58*W)this.sound('stagPaw');
+        return;
+      }
       m.yaw = turn(m.yaw, toP, track * dt);
       if(k==='charge' && this.q.mon==='bramble'){
         for(const beat of [.26,.68]) if(m.t-dt<beat*W && m.t>=beat*W){
@@ -2618,8 +2641,9 @@ export class Sim {
       const ak = tA / A.a;
       if (k === 'sweep') { m.spin = ease(ak) * TAU; if (ak > .1) this.hurtPlayers(p => Math.hypot(p.x-m.x,p.z-m.z) < this.sweepR(),A.dmg,m.x,m.z,false,true); this.hideTele(); }
       else if (k === 'charge') {
-        if(this.q.mon!=='bramble')m.yaw = turn(m.yaw, toP, .55 * dt);
-        const v = 23 * (m.enr ? 1.15 : 1) * dt; fwd(v); m.walk += v * 1.5; m.moving = 2;
+        if(run)m.yaw=run.yaw+run.turn;
+        else if(this.q.mon!=='bramble')m.yaw = turn(m.yaw, toP, .55 * dt);
+        const v = (run?.speed ?? 23 * (m.enr ? 1.15 : 1)) * dt; fwd(v); m.walk += v * 1.5; m.moving = 2;
         this.hurtPlayers(p => this.mParts().some(c => c.n !== 'tail' && c.n !== 'legs' && Math.hypot(p.x-c.x,p.z-c.z) < c.r+.7),A.dmg,m.x,m.z,true,true);
         this.emit('chanceBurst', { chance: .5, args: ['dust', m.x, .2, m.z, 1, 3, .5, 0] });
         { const sp = pillarSpots(this.q), [hx2, hz2] = this.mPt(0, dm.headZ * .5), pi = pillarAt(sp, this.pd, hx2, hz2, dm.bw * s * .6); if (pi >= 0) return this.slamPillar(pi); }
@@ -2642,7 +2666,8 @@ export class Sim {
       if (NEW_ATK.has(k)) this.newEnd(k);
     }
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
-    if (m.t >= W + A.a + A.r * er) {
+    if (m.t >= W + A.a + (run?run.rest:A.r*er)) {
+      if(run)delete m.grovePlan;
       if (k === 'polarity') delete m.orePose;
       if (k === 'skyrail') delete m.glidePose;
       if (k === 'floodjaw') delete m.pondPose;
@@ -3444,7 +3469,6 @@ export class Sim {
     else if (k === 'fan') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; this.showTele('breath', hx, hz, m.yaw, FAN.len, FAN.len, wk); }
     else if (k === 'geyser') this.showTele('circle', m.x, m.z, 0, GEYSER.r0 * s, GEYSER.r0 * s, wk);
     else if (k === 'cage') this.showTele('circle', p.x, p.z, 0, CAGE.R, CAGE.R, wk);
-    else if (k === 'roots') this.showTele('rect', hx, hz, m.yaw, ROOTS.r * 2 * s, ROOTS.gap * 3, wk * .6);
     else if (k === 'sting') this.showTele('rect', m.x, m.z, m.yaw, STING.w * 2 * s, this.stingReach() * s, wk);
     else if (k === 'whirl') { if (wk < .6 || !Number.isFinite(m.tx)) { const t = { x: p.x, z: p.z }; this.clampArena(t, this.R - 2); m.tx = t.x; m.tz = t.z; }
       this.showTele('circle', m.tx, m.tz, 0, WHIRL.pr * s, WHIRL.pr * s, wk); }
@@ -4216,7 +4240,6 @@ export class Sim {
         }
       }
       else if (k === 'brood') this.broodFire(p);
-      else if (k === 'roots') { m.rx = hx; m.rz = hz; m.ryaw = toP; this.sound('stomp'); this.hideTele(); }
       else if (k === 'sting') { this.hideTele(); this.sound('swingH');
         // A long, narrow stab straight ahead; an unbroken barb leaves venom where it lands.
         const L = this.stingReach() * s, sx = Math.sin(m.yaw), sz = Math.cos(m.yaw), W = STING.w * s;
@@ -4229,12 +4252,6 @@ export class Sim {
           const far = this.players.find(q => q.state !== 'dead' && Math.hypot(q.x - m.tx, q.z - m.tz) > WHIRL.pr * 2 * s);
           if (far) at.push([far.x, far.z]); else { const a = Math.atan2(m.tx - m.x, m.tz - m.z) + PI / 2; at.push([m.tx + Math.sin(a) * WHIRL.side * s, m.tz + Math.cos(a) * WHIRL.side * s]); } }
         at.forEach(([x, z], j) => this.zone({ k: 'whirl', x, z, r: WHIRL.r * s, pr: WHIRL.pr * s, pull: WHIRL.pull, d: WHIRL.d + j * WHIRL.gap2, dmg: A.dmg, heavy: true, fx: 'sand', c: 0xffc060 })); }
-      else if (k === 'bloom') { this.hideTele(); this.sound('roar'); this.emit('shake', { amount: .5 }); this.burst('poison', m.x, .4, m.z, 24, 7, .6);
-        // A gap opens in the ring where an antler tine used to be: fewer blooms once they break.
-        const rings = m.phase ? 2 : 1, n = m.broke.head ? BLOOM.broken : BLOOM.n, a0 = this.arand(3) * TAU;
-        for (let j = 0; j < rings; j++) { const R = (j ? BLOOM.R2 : BLOOM.R) * s;
-          for (let i = 0; i < n; i++) { const a = a0 + (i + j * .5) / n * TAU;
-            this.zone({ k: 'bloom', x: m.x + Math.sin(a) * R, z: m.z + Math.cos(a) * R, r: BLOOM.r * s, d: BLOOM.d + j * BLOOM.gap2, dmg: A.dmg, heavy: true, fx: 'poison', c: 0xb8ff6a }); } } }
       else if (k === 'web') { for (const o of [-.24, 0, .24]) this.spawnProj(hx, hz, toP + o, 22, .8, A.dmg, false, 'web'); this.sound('swing'); this.hideTele(); }
       else if (k === 'pool') { this.zone({ k: 'pool', x: m.tx, z: m.tz, sx: hx, sz: hz, r: 3.2 * s, d: A.a, life: 5, dmg: A.dmg, tick: 0, fx: 'poison' }); this.sound('swing'); this.hideTele(); }
       else if (k === 'hop') { const t = { x: m.tx, z: m.tz }; this.clampArena(t, this.R - 3); m.tx = t.x; m.tz = t.z; m.yaw = Math.atan2(m.tx - m.x, m.tz - m.z); this.sound('swingH'); }
@@ -4354,15 +4371,6 @@ export class Sim {
       m.y = li > 0 && lt < .22 ? Math.sin(lt / .22 * PI) * ROLL.hop : 0;
       this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < dm.bw * 1.15 * s + .6, A.dmg, m.x, m.z, true, true);
       this.emit('chanceBurst', { chance: .6, args: ['thunder', m.x, .3, m.z, 1, 3, .35, 0] });
-    }
-    else if (k === 'roots') {
-      // Each spike steps on from the last, turning a little toward the hunter it chases.
-      while (m.fired < ROOTS.n && tA >= m.fired * ROOTS.step) {
-        m.fired++; const want = Math.atan2(p.x - m.rx, p.z - m.rz), d = angDiff(want, m.ryaw);
-        m.ryaw += Math.max(-ROOTS.turn, Math.min(ROOTS.turn, d)); m.rx += Math.sin(m.ryaw) * ROOTS.gap; m.rz += Math.cos(m.ryaw) * ROOTS.gap;
-        this.zone({ k: 'spike', x: m.rx, z: m.rz, r: ROOTS.r * s, d: ROOTS.lead, dmg: A.dmg, heavy: false, root: ROOTS.hold, fx: 'poison', c: 0x7bd34a, sc: 0x6b4a2a, se: 0x2f6a10 });
-        if (m.fired % 2) this.sound('stomp');
-      }
     }
     else if (k === 'icecoat') {
       if (!m.fired) { m.fired = 1; this.hideTele();
@@ -4491,7 +4499,6 @@ export class Sim {
     else if (k === 'burrow') { delete m.under; m.y = 0; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 4.2 * s, A.dmg, m.x, m.z, true); this.burst('sand', m.x, .4, m.z, 44, 12, .9); this.sound('stomp'); this.emit('shake', { amount: 1 }); }
     else if (k === 'shell') { delete m.guard; m.spin = 0; }
     else if (k === 'tongue') delete m.tl;
-    else if (k === 'roots') { delete m.rx; delete m.rz; delete m.ryaw; }
     else if (k === 'whirl') { m.tx = 0; m.tz = 0; }
     else if (k === 'roll') { m.y = 0; delete m.leg; delete m.ryaw; delete m.aims; }
     else if (k === 'chain') delete m.chain;
@@ -4688,14 +4695,26 @@ export class Sim {
         if (z.t >= z.d + .35) Z.splice(i, 1);
       } else {
         if (!z.done) { z.done = 1;
-          if (z.root) { for (const q of this.players) { if (q.state === 'dead' || Math.hypot(q.x - z.x, q.z - z.z) >= z.r) continue; this.activeId = q.id; if (this.hurt(z.dmg, z.x, z.z, z.heavy)) q.snare = z.root * (q.charm === 'antler' ? CHARM.snare : 1); } this.activeId = active; }
-          else this.hurtPlayers(q => Math.hypot(q.x - z.x, q.z - z.z) < z.r, z.dmg, z.x, z.z, z.heavy);
-          if (this.q.mon==='reaper' && z.k==='spike'){
+          if(z.garden && z.root){
+            for(const q of this.players){
+              if(m.hitPlayers[q.id] || Math.hypot(q.x-z.x,q.z-z.z)>=z.r)continue;
+              this.activeId=q.id;
+              if(this.hurt(z.dmg,z.x,z.z,false)){
+                m.hitP=m.hitPlayers[q.id]=true;
+                q.snare=z.root*(q.charm==='antler'?CHARM.snare:1);
+              }
+            }
+            this.activeId=active;
+          }else this.hurtPlayers(q=>Math.hypot(q.x-z.x,q.z-z.z)<z.r,z.dmg,z.x,z.z,z.heavy,!!z.garden);
+          if(z.garden){
+            this.burst(z.fx,z.x,.26,z.z,3,3,.33);
+            if(z.chime)this.sound(z.root?'stagRoot':'stagFlower');
+          }else if (this.q.mon==='reaper' && z.k==='spike'){
             // A whole fan is one rising chord, not 25 layered stomps and shakes.
             this.burst('crystal',z.x,.4,z.z,3,4,.38);
             if(z.chime)this.sound('glassBloom');
           }else{
-            this.burst(z.fx, z.x, .4, z.z, 16, 7, .6); this.sound('stomp'); this.emit('shake', { amount: z.root ? .15 : .35 });
+            this.burst(z.fx, z.x, .4, z.z, 16, 7, .6); this.sound('stomp'); this.emit('shake', { amount: .35 });
           }
         }
         if (z.t >= z.d + (z.k === 'spike' ? .8 : .35)) Z.splice(i, 1);

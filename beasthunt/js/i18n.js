@@ -377,22 +377,22 @@ Object.assign(D['zh-TW'], { t_golem: '水晶巨像', look_15: '第三盞燈與�
   part_head_golem: '冠晶', part_arms_golem: '水晶拳', part_tail_golem: '背晶', brk_head_golem: '冠晶破壞', brk_arms_golem: '水晶拳破壞', brk_tail_golem: '背晶破壞' });
 // Mossback Stag (q23) and hunt trophies (2026-12-16)
 Object.assign(D.ko, { mon_stag: '이끼뿔 사슴', m_j: '이끼뿔 사슴',
-  qs_q23: '가시엄니가 날뛰는 숲 깊은 곳에 오래된 수호자가 있다. 이끼와 빛나는 꽃이 자란 뿔을 낮추고 돌진하고, 사냥꾼에게 뛰어들며, 땅속으로 가시 뿌리를 보내 쫓아온다. 뿌리에 맞으면 잠깐 발이 묶인다. 앞발을 들어 올리면 주위에 이끼꽃 고리가 터지는데, 사슴에게 바짝 붙거나 멀리 떨어져야 안전하다. 뿔을 부러뜨리면 꽃 고리에 틈이 생긴다.',
-  a_bite_antler: '뿔 들이받기', a_stomp_hooves: '앞발 내리찍기', a_sweep_antler: '뿔 휘두르기', a_roots: '쫓아오는 가시 뿌리', a_bloom: '이끼꽃 고리',
+  qs_q23: '가시엄니가 날뛰던 숲의 수호자다. 가시뿌리는 옆으로 피하자. 분노하면 양옆에 꽃이 터지니 뿌리가 지나가면 그 길로 돌아오자. 앞발을 높이 들면 꽃고리 안으로 파고들자. 뿔을 꺾으면 양옆에 꽃이 피지 않고 고리 정면도 열린다.',
+  a_bite_antler: '뿔 들이받기', a_stomp_hooves: '앞발 내리찍기', a_sweep_antler: '뿔 휘두르기', a_roots: '발굽 가시뿌리', a_bloom: '이끼꽃 고리',
   n_j_hide: '이끼뿔 털가죽', n_j_fang: '이끼뿔 송곳니', n_j_horn: '이끼뿔 뿔가지', n_j_blade: '이끼뿔 나무껍질 정강이', n_j_tail: '이끼뿔 흰 꼬리털',
   part_head_stag: '뿔', part_arms_stag: '나무껍질 정강이', part_tail_stag: '꼬리털', brk_head_stag: '뿔 파괴', brk_arms_stag: '나무껍질 정강이 파괴', brk_tail_stag: '꼬리털 파괴',
   tro: '사냥 트로피', tro_none: '없음', tro_make: '만들기', tro_wear: '쓰기', tro_off: '벗기', tro_lock: '{m}을(를) 잡으면 열려요', tro_hint: '이긴 몬스터의 소재로 한 번 만들면 언제든 바꿔 쓸 수 있어요. 협동 동료에게도 보여요.', tro_lance: '랜스 사냥꾼은 트로피를 쓰지 않아요.',
   tro_tusks: '가시엄니 엄니 머리띠', tro_antlers: '이끼뿔 관', tro_plume: '폭풍깃 장식', tro_crown: '수정낫 왕관' });
 Object.assign(D.en, { mon_stag: 'Mossback Stag', m_j: 'Mossback Stag',
-  qs_q23: 'Deep in the wood where the bramble boar runs wild lives an old guardian. It lowers antlers grown with moss and glowing flowers and charges, bounds onto hunters, and sends thorny roots through the ground after them; a root that hits holds you in place for a moment. When it rears, a ring of moss flowers bursts around it: stay right against it or well away. Break its antlers and the ring opens up.',
-  a_bite_antler: 'Antler butt', a_stomp_hooves: 'Hoof slam', a_sweep_antler: 'Antler sweep', a_roots: 'Chasing thorn roots', a_bloom: 'Moss flower ring',
+  qs_q23: 'The old guardian of the bramble wood stamps a line of roots. Step aside, then slip back onto the trail before flowers burst on both sides in a rage. When it rears, get inside the ring. Break its antlers to stop the flanking flowers and open the front of the ring.',
+  a_bite_antler: 'Antler butt', a_stomp_hooves: 'Hoof slam', a_sweep_antler: 'Antler sweep', a_roots: 'Thorn trail', a_bloom: 'Moss flower ring',
   n_j_hide: 'Mossback Hide', n_j_fang: 'Mossback Tooth', n_j_horn: 'Mossback Tine', n_j_blade: 'Mossback Bark Greave', n_j_tail: 'Mossback Tail Tuft',
   part_head_stag: 'Antlers', part_arms_stag: 'Bark greaves', part_tail_stag: 'Tail tuft', brk_head_stag: 'Antlers Broken', brk_arms_stag: 'Bark Greaves Broken', brk_tail_stag: 'Tail Tuft Broken',
   tro: 'Hunt trophy', tro_none: 'None', tro_make: 'Make', tro_wear: 'Wear', tro_off: 'Take off', tro_lock: 'Opens after you beat the {m}', tro_hint: 'Make one once from a beaten monster\'s parts, then swap any time. Co-op partners see it too.', tro_lance: 'The lance hunter does not wear trophies.',
   tro_tusks: 'Bramble tusk band', tro_antlers: 'Mossback antlers', tro_plume: 'Storm plume', tro_crown: 'Reaper crown' });
 Object.assign(D['zh-TW'], { mon_stag: '苔角鹿', m_j: '苔角鹿',
-  qs_q23: '荊牙橫行的森林深處住著一位古老的守護者。牠低下長滿青苔與發光花朵的鹿角衝鋒、撲向獵人，還會讓帶刺的樹根從地下追來，被根刺中會被短暫定住。牠抬起前腳時，周圍會爆開一圈苔花，只有緊貼牠或遠離才安全。折斷鹿角後花圈會出現缺口。',
-  a_bite_antler: '鹿角頂撞', a_stomp_hooves: '前蹄重踏', a_sweep_antler: '鹿角橫掃', a_roots: '追擊刺根', a_bloom: '苔花環',
+  qs_q23: '荊棘林的守護者踏出一道刺根。往側面閃，暴怒時兩側會開花，等刺根通過就回到原路。牠高抬前蹄時，貼近牠躲開花環。折斷鹿角就能阻止兩側開花，花環正面也會露出缺口。',
+  a_bite_antler: '鹿角頂撞', a_stomp_hooves: '前蹄重踏', a_sweep_antler: '鹿角橫掃', a_roots: '刺根小徑', a_bloom: '苔花環',
   n_j_hide: '苔角鹿毛皮', n_j_fang: '苔角鹿牙', n_j_horn: '苔角鹿角枝', n_j_blade: '苔角鹿樹皮脛甲', n_j_tail: '苔角鹿白尾毛',
   part_head_stag: '鹿角', part_arms_stag: '樹皮脛甲', part_tail_stag: '尾毛', brk_head_stag: '鹿角破壞', brk_arms_stag: '樹皮脛甲破壞', brk_tail_stag: '尾毛破壞',
   tro: '狩獵戰利品', tro_none: '無', tro_make: '製作', tro_wear: '戴上', tro_off: '取下', tro_lock: '擊敗{m}後開放', tro_hint: '用擊敗魔物的素材製作一次後即可隨時更換，協力隊友也看得到。', tro_lance: '長槍獵人不戴戰利品。',

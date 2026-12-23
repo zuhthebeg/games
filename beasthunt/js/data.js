@@ -435,10 +435,9 @@ MONSTERS.golem = {
 
 // Mossback Stag (2026-12-16, assets/monsters/MossStag.glb, tools/monster-kit/stag.py): the
 // bramble wood's old guardian, a tall stag whose antlers have grown moss and glowing flowers.
-// It charges with the rack levelled, bounds onto a hunter, sends a line of thorny roots chasing
-// one through the ground (a hit roots them in place for a moment) and rears to make a ring of
-// moss flowers burst round it: safe only right against it or well away. Breaking the antlers
-// thins the flower ring. Antler tines (head), bark greaves (arms) and tail tuft (tail) break.
+// A stamped line of thorns, followed in rage by flowers on both sides.
+// Bark greaves power the leap and the last two spikes. Broken antlers
+// leave the line bare and open the front and back of the flower rings.
 MONSTERS.stag = {
   hp: 2550, scale: 1.15, speed: 6.8, turn: 2.8, dmg: 1.13, biome: 'forest', proj: null, actor: 'MossStag', loot: 'parts', fx: 'poison',
   dims: { h: 2.0, bw: .55, bh: 1.0, hz: .75, headZ: 1.6, tailLen: .3, tailN: 1, tailW: .25, legX: .3, legZ: .47, armX: .3, armZ: .76, sweepR: 4.2, projectileY: 2.2, legCoords: [[1, -.47], [-1, -.47]] },
