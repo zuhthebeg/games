@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh247';
+import { voicePCM } from './monster-life.js?v=20261223bh248';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -600,6 +600,50 @@ function mawPCM(key){
   }
   return out;
 }
+// Dune Wyrm: air through three flaring reeds, sand rolling under the
+// plates and a descending hollow resonance in the floor after the dive.
+const wyrmCalls={
+  roar:[1.41,84,910,.4],breath:[.47,184,2480,.17],flinch:[.31,243,1250,.26],
+  step:[.24,116,1710,.14],land:[.69,69,358,.4],dwDive:[.91,102,690,.31],
+  dwRise:[.57,78,560,.39],dwEcho:[.63,64,402,.37],dwBite:[.22,214,1870,.31],
+  dwQuake:[.82,74,740,.37],dwWhip:[.34,167,2030,.31],dwRush:[.72,111,1150,.25],
+  dwSpit:[.38,235,2630,.28],dwEnamel:[.39,521,3350,.31],
+  dwSlate:[.42,262,1530,.32],dwBore:[.54,161,846,.31]
+};
+const wyrmGain=Object.fromEntries(Object.entries(wyrmCalls).map(([key,v])=>[key,v[3]]));
+function wyrmPCM(key){
+  const [len,hz,band]=wyrmCalls[key],pcm=new Float32Array(Math.round(len*24000));
+  const hiss=key==='roar'||key==='flinch'||key==='breath';
+  const grit=key==='dwDive'||key==='dwRush'||key==='step'||key==='dwSpit'||key==='dwWhip';
+  const impact=key==='dwRise'||key==='dwEcho'||key==='dwQuake'||key==='land';
+  let seed=band,bass=0,high=0,phase=0;
+  for(let i=0;i<pcm.length;i++){
+    const u=i/pcm.length,t=i/24000,tau=Math.PI*2,a=t*tau;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const n=seed/2147483648-1;
+    bass+=.048*(n-bass);high+=.49*(n-high);
+    const air=high-bass,env=Math.sin(Math.PI*u);
+    phase+=tau*hz*(hiss?.83+.65*env+.072*Math.sin(a*12):1.48-.91*u)/24000;
+    let v;
+    if(hiss){
+      const reeds=Math.sin(phase)+.48*Math.sin(phase*1.53)+.29*Math.sin(phase*3.04);
+      v=env**.63*((key==='breath'?.07:.36)*reeds+air*(.56+.29*Math.sin(a*9))+.12*env*Math.sin(a*band+5*air));
+    }else if(grit){
+      const scrape=.61+.38*Math.sin(a*(key==='dwDive'?19-8*u:9+8*u));
+      v=env**.55*(scrape*air+.45*bass+.21*Math.sin(phase+2.7*air));
+    }else if(impact){
+      const crest=key==='dwQuake'?Math.cos(a/.42)**14:Math.exp(-4*u);
+      v=(.46*Math.sin(phase)+.54*bass)*Math.exp(-2.8*u)+crest*(.58*air+.18*Math.sin(phase*2.1));
+    }else{
+      const rattle=Math.exp(-60*t)+.71*Math.exp(-87*Math.abs(t-.032))+.54*Math.exp(-88*Math.abs(t-.081));
+      v=rattle*(.74*air+.26*Math.sin(a*band))+.33*Math.sin(phase)*Math.exp(-5*u)+
+        .21*Math.sin(a*band*1.38)*Math.exp(-9*u);
+    }
+    pcm[i]=Math.tanh(v)*Math.min(1,t*680,(len-t)*128);
+  }
+  return pcm;
+}
+
 // Dune Scorpion: serrated plates rasp together, then a short hollow knock.
 // Two asynchronous click trains distinguish the small feet from the jaws.
 const scorpCalls={
@@ -876,13 +920,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);
