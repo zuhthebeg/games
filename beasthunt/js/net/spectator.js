@@ -1,7 +1,7 @@
-import {GuestSession} from './guest.js?v=20261224bh270';
-import {GuestReplication} from './replication.js?v=20261224bh270';
-import {envelope} from './protocol.js?v=20261224bh270';
-import {neutralInput} from '../sim.js?v=20261224bh270';
+import {GuestSession} from './guest.js?v=20261224bh271';
+import {GuestReplication} from './replication.js?v=20261224bh271';
+import {envelope} from './protocol.js?v=20261224bh271';
+import {neutralInput} from '../sim.js?v=20261224bh271';
 // A watcher outside the plan's roster. It plays the world exactly like a guest
 // (monster events, replicated hunters) but owns no hunter: its local actor stays
 // down and hidden, it sends no state, action, claim or cart, and it never earns a

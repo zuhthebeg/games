@@ -1507,24 +1507,24 @@ Object.assign(D['zh-TW'],{
 });
 
 Object.assign(D.ko,{
- mon_bell:'종울토',m_q:'종울토',qs_q29:'해루귀의 등대 소리가 옛 모래길의 종울토를 깨웠다. 먼 곳부터 세 번 땅이 울린다. 옆으로 빠져 귀를 깨면 마지막 울림이 멎는다. 앞발을 뻗고 쉬는 틈을 노려라.',
- a_chime:'세 번의 땅울림',a_bell_nip:'앞니 찍기',a_bell_slam:'금동 내려치기',a_bell_dash:'모랫길 질주',
+ mon_bell:'종울토',m_q:'종울토',qs_q29:'먼 곳부터 세 번 울린다. 분노하면 금빛 메아리가 양옆을 번갈아 친다. 꼬리를 자르면 메아리가, 종귀를 깨면 마지막 울림이 멎는다.',
+ a_chime:'세 번의 땅울림',a_bell_nip:'앞니 찍기',a_bell_slam:'금동 발차기',a_bell_dash:'모래 두 뜀',
  part_head_bell:'종귀',part_arms_bell:'금동 앞발',part_tail_bell:'방울꼬리',part_legs_bell:'뒷다리',
- brk_head_bell:'마지막 울림 소멸',brk_arms_bell:'땅울림 범위 감소',brk_tail_bell:'방울꼬리 절단',
+ brk_head_bell:'마지막 울림 소멸',brk_arms_bell:'땅울림 범위 감소',brk_tail_bell:'금빛 메아리 소멸',
  n_q_hide:'종울토 솜털',n_q_fang:'종울토 앞니',n_q_horn:'종울토 귀울림판',n_q_blade:'종울토 금동발톱',n_q_tail:'종울토 꼬리방울',n_q_gem:'종울토 공명석',tro_charmbell:'사막 방울관'
 });
 Object.assign(D.en,{
- mon_bell:'Bell Hare',m_q:'Bell Hare',qs_q29:'The Atlas beacon woke a Bell Hare on the old dune road. Three tremors strike from far to near. Step aside and break its ears to silence the last. Counter as it stretches out to rest.',
- a_chime:'Triple toll',a_bell_nip:'Chisel bite',a_bell_slam:'Brass pound',a_bell_dash:'Dune dash',
+ mon_bell:'Bell Hare',m_q:'Bell Hare',qs_q29:'Three tolls, far to near. In rage, golden echoes alternate sides. Cut the tail to silence the echoes, or break the ears to cancel the last toll.',
+ a_chime:'Triple toll',a_bell_nip:'Chisel bite',a_bell_slam:'Brass kick',a_bell_dash:'Double bound',
  part_head_bell:'Bell ears',part_arms_bell:'Brass paws',part_tail_bell:'Bell tail',part_legs_bell:'Hind legs',
- brk_head_bell:'Last toll silenced',brk_arms_bell:'Smaller tremors',brk_tail_bell:'Bell tail severed',
+ brk_head_bell:'Last toll silenced',brk_arms_bell:'Smaller tremors',brk_tail_bell:'Golden echoes silenced',
  n_q_hide:'Bell Hare down',n_q_fang:'Bell Hare incisor',n_q_horn:'Bell Hare resonator',n_q_blade:'Bell Hare brass claw',n_q_tail:'Bell Hare tail bell',n_q_gem:'Bell Hare echo stone',tro_charmbell:'Dune Bell Crown'
 });
 Object.assign(D['zh-TW'],{
- mon_bell:'鳴鐘兔',m_q:'鳴鐘兔',qs_q29:'海樓龜的鐘聲喚醒了古沙道上的鳴鐘兔。三次地鳴由遠而近。往側面閃，擊破鐘耳就能消除最後一擊。趁牠伸直前爪休息時反擊。',
- a_chime:'三重地鳴',a_bell_nip:'門牙咬擊',a_bell_slam:'銅爪重擊',a_bell_dash:'沙道疾奔',
+ mon_bell:'鳴鐘兔',m_q:'鳴鐘兔',qs_q29:'地鳴由遠而近響三次。狂怒時金色迴音交替襲擊兩側。斬尾可消除迴音，擊破鐘耳可消除最後一響。',
+ a_chime:'三重地鳴',a_bell_nip:'門牙咬擊',a_bell_slam:'銅爪踢擊',a_bell_dash:'沙丘二連跳',
  part_head_bell:'鐘耳',part_arms_bell:'銅爪',part_tail_bell:'鈴尾',part_legs_bell:'後腿',
- brk_head_bell:'最後一響消失',brk_arms_bell:'地鳴範圍縮小',brk_tail_bell:'鈴尾斷裂',
+ brk_head_bell:'最後一響消失',brk_arms_bell:'地鳴範圍縮小',brk_tail_bell:'金色迴音消失',
  n_q_hide:'鳴鐘兔絨毛',n_q_fang:'鳴鐘兔門牙',n_q_horn:'鳴鐘兔共鳴板',n_q_blade:'鳴鐘兔銅爪',n_q_tail:'鳴鐘兔尾鈴',n_q_gem:'鳴鐘兔回音石',tro_charmbell:'沙漠鈴冠'
 });
 
