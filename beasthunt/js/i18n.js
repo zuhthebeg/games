@@ -359,22 +359,22 @@ Object.assign(D['zh-TW'], { t_hydra: '熔岩三頭', look_14: '背後火焰光�
 // Prism Colossus (q22, 2026-12-13).
 Object.assign(D.ko, { t_golem: '수정 거상', look_15: '세 번째 등불과 가슴 수정',
   mon_golem: '수정 거상', m_o: '수정 거상',
-  qs_q22: '수정낫이 쓰러진 동굴 가장 깊은 곳에서 수정으로 된 거인이 깨어났다. 사냥꾼 둘레에 수정 기둥을 세워 가두는데, 한 곳만 비어 있으니 안쪽이 터지기 전에 그 틈으로 빠져나가야 한다. 날아가는 주먹은 휘어서 돌아오고, 머리 위 수정 조각들이 넓게 퍼졌다가 다시 좁혀지며 주위를 돈다.',
+  qs_q22: '수정 감옥이 솟기 전에 화살표를 따라 빠져나가라. 주먹은 금빛 곡선을 따라 돌아온다. 왕관 조각이 퍼지면 발밑으로 파고들어라. 분노하면 조각이 거꾸로 돈다.',
   a_bite_backhand: '손등 후려치기', a_stomp_fists: '두 주먹 내리찍기', a_sweep_arms: '두 팔 회전', a_cage: '수정 감옥', a_fist: '주먹 발사', a_orbit: '수정 공전',
   n_o_hide: '거상 수정암', n_o_fang: '거상 심장조각', n_o_horn: '거상 왕관수정', n_o_blade: '거상 수정주먹', n_o_tail: '거상 등수정',
-  part_head_golem: '왕관 수정', part_arms_golem: '수정 주먹', part_tail_golem: '등 수정', brk_head_golem: '왕관 수정 파괴', brk_arms_golem: '수정 주먹 파괴', brk_tail_golem: '등 수정 파괴' });
+  part_head_golem: '왕관 수정', part_arms_golem: '수정 주먹', part_tail_golem: '등 수정', brk_head_golem: '왕관 파괴 · 공전 봉쇄', brk_arms_golem: '주먹 파괴 · 발사 봉쇄', brk_tail_golem: '등 수정 파괴 · 감옥 봉쇄' });
 Object.assign(D.en, { t_golem: 'Prism Colossus', look_15: 'Third wisp and heart crystal',
   mon_golem: 'Prism Colossus', m_o: 'Prism Colossus',
-  qs_q22: 'In the deepest part of the cave where the Crystal Reaper fell, a giant of living crystal has woken. It walls a hunter in with crystal pillars and leaves one way out; get through it before the inside bursts. Its fist flies out and curves back, and the shards over its head wheel round it, swinging out wide and back in close.',
+  qs_q22: 'Follow the arrow out before the cage rises. Fists return along the gold curves. Slip under the crown shards as they spread. In a rage they reverse on the way in.',
   a_bite_backhand: 'Backhand', a_stomp_fists: 'Double fist slam', a_sweep_arms: 'Spinning arms', a_cage: 'Crystal cage', a_fist: 'Rocket fist', a_orbit: 'Shard orbit',
   n_o_hide: 'Colossus Crystal Rock', n_o_fang: 'Colossus Heart Shard', n_o_horn: 'Colossus Crown Crystal', n_o_blade: 'Colossus Crystal Fist', n_o_tail: 'Colossus Back Crystal',
-  part_head_golem: 'Crown crystals', part_arms_golem: 'Crystal fists', part_tail_golem: 'Back crystals', brk_head_golem: 'Crown Crystals Broken', brk_arms_golem: 'Crystal Fists Broken', brk_tail_golem: 'Back Crystals Broken' });
+  part_head_golem: 'Crown crystals', part_arms_golem: 'Crystal fists', part_tail_golem: 'Back crystals', brk_head_golem: 'Crown broken · No orbit', brk_arms_golem: 'Fists broken · No launch', brk_tail_golem: 'Back broken · No cage' });
 Object.assign(D['zh-TW'], { t_golem: '水晶巨像', look_15: '第三盞燈與胸前心晶',
   mon_golem: '水晶巨像', m_o: '水晶巨像',
-  qs_q22: '晶鐮魔倒下的洞窟最深處，一個由水晶構成的巨人醒了過來。牠會在獵人周圍立起水晶柱把人困住，只留一個缺口，要在內部爆開前從缺口逃出。飛出去的拳頭會繞彎飛回，頭上的水晶碎片則會繞著牠旋轉，時而擴大時而收窄。',
+  qs_q22: '沿箭頭在晶柱升起前脫逃。飛拳沿金色弧線飛回。冠晶散開時貼近巨像腳邊，狂怒時碎片會反向轉回。',
   a_bite_backhand: '反手揮擊', a_stomp_fists: '雙拳重擊', a_sweep_arms: '雙臂旋轉', a_cage: '水晶牢籠', a_fist: '火箭拳', a_orbit: '水晶環繞',
   n_o_hide: '巨像水晶岩', n_o_fang: '巨像心晶碎片', n_o_horn: '巨像冠晶', n_o_blade: '巨像水晶拳', n_o_tail: '巨像背晶',
-  part_head_golem: '冠晶', part_arms_golem: '水晶拳', part_tail_golem: '背晶', brk_head_golem: '冠晶破壞', brk_arms_golem: '水晶拳破壞', brk_tail_golem: '背晶破壞' });
+  part_head_golem: '冠晶', part_arms_golem: '水晶拳', part_tail_golem: '背晶', brk_head_golem: '冠晶破壞 · 封鎖環繞', brk_arms_golem: '水晶拳破壞 · 封鎖飛拳', brk_tail_golem: '背晶破壞 · 封鎖牢籠' });
 // Mossback Stag (q23) and hunt trophies (2026-12-16)
 Object.assign(D.ko, { mon_stag: '이끼뿔 사슴', m_j: '이끼뿔 사슴',
   qs_q23: '가시엄니가 날뛰던 숲의 수호자다. 가시뿌리는 옆으로 피하자. 분노하면 양옆에 꽃이 터지니 뿌리가 지나가면 그 길로 돌아오자. 앞발을 높이 들면 꽃고리 안으로 파고들자. 뿔을 꺾으면 양옆에 꽃이 피지 않고 고리 정면도 열린다.',
