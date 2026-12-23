@@ -1,18 +1,19 @@
 {
-  "asOf": "2026-12-22T12:00:00Z",
+  "asOf": "2026-12-23T12:00:00Z",
   "hot": [
     "voicematch",
     "beasthunt",
     "gostop",
-    "songquiz",
-    "footprints"
+    "wordheat",
+    "animalface"
   ],
   "order": [
     "voicematch",
     "beasthunt",
     "gostop",
-    "songquiz",
+    "wordheat",
+    "animalface",
     "footprints",
-    "gomoku"
+    "d2r"
   ]
 }
