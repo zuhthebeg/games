@@ -2,7 +2,7 @@
 // A glowing shard spins and bobs above a ring of light on the ground, with a thin beam so it can
 // be found across the arena. It blinks through its last seconds, and pops when picked up.
 import * as THREE from 'three';
-import { DROP } from './drops.js?v=20261223bh251';
+import { DROP } from './drops.js?v=20261223bh252';
 const TINT = { head: 0xffe7a0, arms: 0x9fd8ff, tail: 0xffb46a };
 export const dropTint = (part) => TINT[part] ?? 0xd8ffb0;
 // Visibility while blinking: steady until the last DROP.blink s, then on/off faster and faster.

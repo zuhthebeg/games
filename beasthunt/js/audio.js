@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh251';
+import { voicePCM } from './monster-life.js?v=20261223bh252';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -461,6 +461,9 @@ export function monsterSfx(mon, kind, options = {}) {
   monVoices.add(v); source.onended = () => { monVoices.delete(v); source.disconnect(); g.disconnect(); };
   source.start(); return 'sample';
 }
+export function stopLanternRay() {
+  for(const voice of monVoices)if(voice.ray){voice.stop();monVoices.delete(voice)}
+}
 export function stopMonsterSfx() { for (const v of monVoices) v.stop(); monVoices.clear(); }
 
 // ---------- hunt music ----------
@@ -602,6 +605,44 @@ function mawPCM(key){
 }
 // Bastion Crab: a flooded stone resonator and two hard shell edges.
 // Length, cavity tone, edge, water mix, double strike interval, level.
+// Abyssal angler: descending swim-bladder resonance, small air releases
+// and beating glass partials. Keep the high notes of the lure out of the wake.
+// duration, bladder Hz, crystal Hz, water, pitch sweep, output gain
+const lanternCalls={
+  roar:[1.36,98,572,.23,-.49,.41],land:[.61,67,430,.68,-.71,.54],
+  step:[.23,156,514,.78,-.29,.12],breath:[.42,201,836,.72,.26,.17],
+  flinch:[.36,153,1226,.42,-.42,.29],slPing:[.38,322,1328,.08,.54,.24],
+  slRay:[2.4,123,744,.19,.62,.29],slShards:[.51,257,1573,.27,-.44,.35],
+  slDrop:[.46,142,981,.41,-.68,.38],slPulse:[.69,81,562,.32,.45,.43],
+  slHalo:[.78,108,867,.2,-.38,.35],slBite:[.27,109,1524,.32,-.71,.41],
+  slDive:[.53,107,648,.83,.37,.33],slWake:[.57,82,427,.87,-.57,.37],
+  slFan:[.35,172,954,.76,-.62,.34],slGlass:[.63,361,2055,.18,-.37,.31],
+  slSilk:[.33,219,982,.83,-.35,.29],slMirror:[.56,265,1734,.33,-.6,.34]
+};
+const lanternGain=Object.fromEntries(Object.entries(lanternCalls).map(([key,v])=>[key,v[5]]));
+function lanternPCM(key){
+  const [duration,hz,note,water,sweep]=lanternCalls[key];
+  const out=new Float32Array(Math.round(24000*duration));
+  const call=key==='roar'||key==='breath',ray=key==='slRay';
+  const glass=key==='slGlass'||key==='slShards'||key==='slMirror';
+  let seed=note,low=0,body=0,high=0;
+  for(let i=0;i<out.length;i++){
+    const t=i/24000,u=t/duration;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    low+=.15*(seed/2147483648-1-low);
+    const wobble=Math.sin((ray?12:28)*t+2*u*u);
+    body+=Math.PI/12000*hz*(1+sweep*u+(call?.15:.026)*wobble);
+    high+=Math.PI/12000*note*(1+.18*sweep*u+.012*wobble);
+    const voice=Math.sin(body+.68*Math.sin(body*.51))+.38*Math.sin(body*2.01);
+    const bell=Math.sin(high)+.46*Math.sin(high*1.489)+.24*Math.sin(high*2.703);
+    const swell=ray?.76+.19*wobble:call?.72+.28*Math.sin(15*t):Math.exp(-3.4*u);
+    const air=water*low*(1+.6*Math.sin(39*t+3*wobble));
+    const ring=glass?.74*(.55+.45*Math.cos(74*t)):call?.17:ray?.24:.49*(1-water);
+    const env=Math.min(1,t/(call?.055:.007),(1-u)*8);
+    out[i]=env*Math.tanh(swell*(.48*voice+ring*bell+1.82*air));
+  }
+  return out;
+}
 const crabCalls={
   roar:[1.16,83,428,.37,.154,.41],land:[.72,51,278,.44,.089,.54],
   step:[.21,145,958,.35,.056,.17],breath:[.35,217,665,.84,.135,.23],
@@ -957,23 +998,24 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);
   }
   const source=ctx.createBufferSource(), volume=ctx.createGain();
-  source.buffer=calls.get(key); source.playbackRate.value=(rage?1.095:1)*(.967+.066*Math.random());
+  const ray=mon==='lantern' && impact==='slRay';
+  source.buffer=calls.get(key); source.playbackRate.value=ray?1:(rage?1.095:1)*(.967+.066*Math.random());
   volume.gain.value=detail?gain[impact]:impact?.54:rage?.49:.41;
   source.connect(volume);volume.connect(master);
   if(monVoices.size>=2){const old=monVoices.values().next().value;old.stop();monVoices.delete(old);}
-  const v={stop(){try{source.stop()}catch{} source.disconnect(); volume.disconnect()}};
+  const v={ray,stop(){try{source.stop()}catch{} source.disconnect(); volume.disconnect()}};
   monVoices.add(v);source.onended=()=>{monVoices.delete(v);source.disconnect();volume.disconnect()};
   source.start();return true;
 }
