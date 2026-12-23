@@ -567,19 +567,19 @@ Object.assign(D['zh-TW'],{
 });
 
 Object.assign(D.ko,{
- mon_atlas:'해루귀',m_t:'해루귀',qs_q26:'홍련학이 떠난 바다에 사라진 등대가 다시 켜졌다. 불빛이 밝아지면 파도가 밀려온다. 앞발 수정을 깨면 돌아오는 파도를 막을 수 있다.',
+ mon_atlas:'해루귀',m_t:'해루귀',qs_q26:'홍련학이 떠난 바다에 사라진 등대가 다시 켜졌다. 초록 물길로 피하라. 분노하면 썰물 때 길이 돌아간다. 산호뿔을 깨면 길이 고정되고 앞발 수정을 깨면 썰물이 멎는다.',
  a_highwater:'밀물과 썰물',a_atlas_snap:'암초 부리',a_atlas_step:'해저 진동',a_atlas_fan:'닻꼬리 휩쓸기',
  part_head_atlas:'산호뿔',part_arms_atlas:'앞발 수정',part_tail_atlas:'닻꼬리',brk_head_atlas:'산호뿔 파괴',brk_arms_atlas:'앞발 수정 파괴',brk_tail_atlas:'닻꼬리 절단',
  n_t_hide:'해루귀 등갑',n_t_fang:'해루귀 부리',n_t_horn:'해루귀 산호뿔',n_t_blade:'해루귀 앞발 수정',n_t_tail:'해루귀 닻꼬리',n_t_gem:'해루귀 등대석'
 });
 Object.assign(D.en,{
- mon_atlas:'Tide Atlas',m_t:'Tide Atlas',qs_q26:'A lost lighthouse wakes beneath the waves. A bright beacon warns of the tide. Break the foreclaw crystals to stop the returning wave.',
+ mon_atlas:'Tide Atlas',m_t:'Tide Atlas',qs_q26:'A lost lighthouse wakes beneath the waves. Shelter in the green channels. In rage they shift on the ebb. Break the coral to hold them still or the claw crystals to stop the ebb.',
  a_highwater:'Ebb and flow',a_atlas_snap:'Reef snap',a_atlas_step:'Seabed tremor',a_atlas_fan:'Anchor sweep',
  part_head_atlas:'Coral horns',part_arms_atlas:'Foreclaw crystals',part_tail_atlas:'Anchor tail',brk_head_atlas:'Coral broken',brk_arms_atlas:'Crystals broken',brk_tail_atlas:'Tail severed',
  n_t_hide:'Atlas Shell',n_t_fang:'Atlas Beak',n_t_horn:'Atlas Coral',n_t_blade:'Atlas Prism',n_t_tail:'Atlas Anchor',n_t_gem:'Beacon Stone'
 });
 Object.assign(D['zh-TW'],{
- mon_atlas:'海樓龜',m_t:'海樓龜',qs_q26:'消失的燈塔在深海再次亮起。燈光增強時當心潮汐，擊碎前爪水晶可阻止回流。',
+ mon_atlas:'海樓龜',m_t:'海樓龜',qs_q26:'消失的燈塔在深海再次亮起。躲進綠色水道。狂怒時退潮會使水道轉向。擊碎珊瑚角可固定水道，擊碎前爪水晶可阻止回流。',
  a_highwater:'潮起潮落',a_atlas_snap:'礁岩啄擊',a_atlas_step:'海床震動',a_atlas_fan:'錨尾橫掃',
  part_head_atlas:'珊瑚角',part_arms_atlas:'前爪水晶',part_tail_atlas:'錨尾',brk_head_atlas:'珊瑚角破壞',brk_arms_atlas:'前爪水晶破壞',brk_tail_atlas:'錨尾切斷',
  n_t_hide:'海樓龜甲',n_t_fang:'海樓龜喙',n_t_horn:'海樓龜珊瑚角',n_t_blade:'海樓龜前爪水晶',n_t_tail:'海樓龜錨尾',n_t_gem:'海樓龜燈芯石'
