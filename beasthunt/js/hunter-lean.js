@@ -6,7 +6,7 @@
 // rolls; the sign of the roll was checked on the live rigs.
 import * as THREE from 'three';
 
-export const LEAN = Object.freeze({ k: .045, max: .2, fwd: .07, rate: 9, rateHz: 12, head: .5 });
+export const LEAN = Object.freeze({ k: .06, max: .26, fwd: .07, rate: 9, rateHz: 12, head: .5 });
 const free = (p) => !!p && p.state === 'idle' && !p.spin && !p.cur;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // Target roll (into the turn) and pitch for a yaw rate in rad/s.
