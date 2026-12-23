@@ -100,35 +100,37 @@ a {
   margin: 8px 0;
   color: var(--bad);
 }
-#options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+
+.clues .line {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 700;
 }
-#options button {
-  padding: 6px;
-  overflow-wrap: anywhere;
+.clues small {
+  color: var(--dim);
+  margin-right: 12px;
+  font-weight: 400;
 }
-#options button[aria-pressed='true'] {
-  border-color: var(--gold);
-  background: #3b3920;
+.clues .line:last-child {
+  border: 0;
 }
-#options span {
-  display: block;
-  font-size: 0.86rem;
+.clues {
+  margin-bottom: 10px;
 }
-#moreHints {
-  margin: 8px 0;
+.hintHead {
+  color: var(--dim);
+  font-size: 0.88rem;
+  text-align: left;
+  margin: 12px 0 0;
 }
-#publishForm label {
+#entry label {
   display: block;
   font-weight: 700;
-  margin: 14px 0 8px;
+  margin: 12px 0 6px;
 }
-#publishForm label input {
-  display: block;
-  margin-top: 6px;
-  font-weight: 400;
+#state.solved {
+  color: var(--ok);
 }
 .seg button {
   padding: 0 6px;
