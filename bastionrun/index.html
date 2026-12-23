@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="theme-color" content="#0d192e" />
+    <title>백명돌파 · 성문을 깨라</title>
+    <link rel="stylesheet" href="./style.css?v=1" />
+  </head>
+  <body>
+    <main id="game">
+      <canvas id="world" width="800" height="1600" aria-label="성문을 향해 진군하는 부대"></canvas>
+      <div id="hud" hidden>
+        <div class="route">
+          <strong id="where"></strong>
+          <div id="meter"></div>
+        </div>
+        <button id="pause" aria-label="일시정지">Ⅱ</button>
+        <div id="orders">
+          <b id="order"></b><small id="tip"></small>
+          <div id="time"></div>
+        </div>
+        <div id="banner">
+          <div id="ticker"></div>
+          <div id="roster"></div>
+        </div>
+      </div>
+      <button id="sound" aria-label="소리"></button>
+      <div id="home">
+        <div class="logo">
+          <span>◆ &nbsp; BASTION RUN &nbsp; ◆</span>
+          <h1>백명돌파</h1>
+        </div>
+        <div id="select" class="glass">
+          <div class="picker">
+            <button id="prev" aria-label="이전 전장">‹</button>
+            <div>
+              <small id="number"></small>
+              <h2 id="title"></h2>
+            </div>
+            <button id="next" aria-label="다음 전장">›</button>
+          </div>
+          <p id="intro"></p>
+          <button class="gold" id="start">출정하기 &nbsp; ▶</button>
+        </div>
+      </div>
+      <div id="overlay" hidden>
+        <section class="glass" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+          <small id="tag"></small>
+          <h2 id="resultTitle"></h2>
+          <p id="detail"></p>
+          <button class="gold" id="primary"></button>
+          <div class="buttons"><button id="retry">다시 도전</button><button id="menu">전장 선택</button></div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.mjs?v=1"></script>
+  </body>
+</html>
