@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0d1f17" />
+    <meta name="referrer" content="no-referrer" />
+    <meta property="og:title" content="단어 온도 · 모두의 문제" />
+    <meta
+      property="og:description"
+      content="힌트를 보고 숨은 단어를 맞혀 보세요. 가까워질수록 온도가 올라가요!"
+    />
+    <title>모두의 문제 · 단어 온도</title>
+    <link rel="icon" href="./icon.svg" />
+    <link rel="stylesheet" href="./style.css?v=4" />
+    <link rel="stylesheet" href="./board.css?v=1" />
+  </head>
+  <body>
+    <div class="snow" aria-hidden="true"></div>
+    <div id="app">
+      <header class="bar">
+        <a href="./">‹ 단어 온도</a>
+        <h1>모두의 문제</h1>
+        <a id="make" href="?new">문제 내기</a>
+      </header>
+      <main id="view"><p role="status">불러오는 중…</p></main>
+      <footer>
+        출제와 채점을 위해 입력한 단어를 서버로 보내요.<br />추리 기록은 이 브라우저에 남아요. ·
+        <a href="./credits.html">데이터 출처</a>
+      </footer>
+    </div>
+    <script type="module" src="./board.mjs?v=1"></script>
+  </body>
+</html>

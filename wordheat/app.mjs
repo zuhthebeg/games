@@ -644,6 +644,8 @@ function renderHome(){
   h += '<div class="card hero"><h2>선물상자 속 단어를 숨기고, 온도로 추리해요</h2>' + (pre ? '' : '<div style="margin-bottom:10px">' + nickInput + '</div>') +
     '<div class="seg" role="group" aria-label="AI 난이도">' + Object.entries(LEVELS).map(([k, v]) => '<button type="button" data-lv="' + k + '" aria-pressed="' + (S.level === k) + '">' + v.name + '</button>').join('') + '</div>' +
     '<button class="wide" id="ai" style="margin-top:8px">AI 루돌프와 한 판</button></div>';
+  h += '<div class="card"><h2>모두의 문제</h2><p class="wait">내가 낸 문제를 누구나 나중에 풀 수 있어요.</p>' +
+    '<div class="row"><button id="board">문제 풀기</button><button class="ghost" id="publish">문제 내기</button></div></div>';
   h += '<div class="card"><h2>친구와 2~4명</h2><div class="row"><button id="mk">방 만들기</button><button class="ghost" id="qm">빠른 참가</button></div>' +
     '<div class="row" style="margin-top:8px"><input data-k="code" id="code" maxlength="12" placeholder="방 코드" autocapitalize="characters" aria-label="방 코드" style="text-transform:uppercase"><button class="ghost" id="jn" style="flex:0 0 86px">입장</button></div>' +
     roomsHTML() + '</div>' +
@@ -652,6 +654,8 @@ function renderHome(){
   view.innerHTML = h;
   view.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { S.level = b.dataset.lv; lsSet('wh_level', S.level); render(); });
   if ($('whLogin')) $('whLogin').onclick = login;
+  $('board').onclick = () => location.assign('./board.html');
+  $('publish').onclick = () => location.assign('./board.html?new');
   $('ai').onclick = () => { saveNick(); startAI(); };
   $('mk').onclick = () => { saveNick(); enterNet(rid(5)); };
   $('qm').onclick = async () => {
