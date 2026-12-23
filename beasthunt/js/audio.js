@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh244';
+import { voicePCM } from './monster-life.js?v=20261223bh245';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -600,6 +600,49 @@ function mawPCM(key){
   }
   return out;
 }
+// Gale Wing: a two-register falcon call above turbulent air. The return
+// stroke whistles upwards; the talons scrape twice before the body lands.
+const galeCalls={
+  roar:[1.38,312,1460,.41],flinch:[.33,419,1820,.25],breath:[.47,218,993,.19],
+  step:[.19,112,2380,.15],land:[.69,67,590,.4],gwSlice:[.48,178,650,.32],
+  gwBack:[.41,266,910,.32],gwFan:[.31,142,1230,.29],gwBeak:[.23,323,1832,.3],
+  gwQuill:[.56,595,2740,.31],gwStoop:[.73,452,1213,.26],gwCrash:[.61,81,307,.38],
+  gwGold:[.53,819,1901,.31],gwShaft:[.37,275,1520,.32],gwTuft:[.29,188,2307,.26]
+};
+const galeGain=Object.fromEntries(Object.entries(galeCalls).map(([k,v])=>[k,v[3]]));
+function galePCM(key){
+  const [len,hz,ring]=galeCalls[key],pcm=new Float32Array(Math.round(len*24000));
+  const cry=key==='roar'||key==='flinch',soft=key==='breath'||key==='gwTuft';
+  const wing=key==='gwSlice'||key==='gwBack'||key==='gwFan'||key==='gwQuill'||key==='gwStoop';
+  let seed=ring,phase=0,slow=0,fast=0;
+  for(let i=0;i<pcm.length;i++){
+    const u=i/pcm.length,t=i/24000,a=t*2*Math.PI;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    slow+=.11*(noise-slow);fast+=.53*(noise-fast);
+    const air=fast-slow,env=Math.sin(Math.PI*u);
+    const pitch=key==='roar'?.94+1.12*env+.085*Math.sin(a*9):
+      key==='gwBack'?.74+1.4*u:1.6-1.13*u;
+    phase+=2*Math.PI*hz*pitch/24000;
+    let v;
+    if(cry){
+      const split=Math.sin(phase+.58*Math.sin(phase*2))+.52*Math.sin(phase*2.021);
+      v=env**.58*(.48*split+.26*Math.sin(phase*.5)+.27*air)*(.81+.19*Math.cos(a*3));
+    }else if(soft||wing){
+      const flap=key==='gwQuill'?Math.cos(a*4)**4:key==='gwFan'?Math.cos(a*13)**2:1;
+      const whistle=soft?0:.21*Math.sin(phase)+.09*Math.sin(phase*ring/hz);
+      v=env**.65*(whistle+1.33*slow+.59*air)*(.57+.43*flap);
+    }else{
+      const scrape=Math.exp(-16*u)+(t>.047?.54*Math.exp(-69*(t-.047)):0);
+      const chime=key==='gwGold',heavy=key==='land'||key==='gwCrash';
+      v=scrape*(.57*air+.27*Math.sin(a*ring))+
+        Math.exp(-3.9*u)*(chime?.44*Math.sin(a*hz)+.35*Math.sin(a*ring):
+        .6*Math.sin(phase)+(heavy?1.46*slow:.36*noise));
+    }
+    pcm[i]=Math.min(1,t*230,(1-u)*30)*Math.tanh(v);
+  }
+  return pcm;
+}
 // Mutant: two detuned sheets of ice beat against the strained voice.
 // Fractures travel upward in pitch; a snapped axe leaves a dry grip.
 // Warrok: paired bone resonances, a rasping subharmonic and the short
@@ -790,13 +833,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);

@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261223bh244';
-import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261223bh244';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261223bh244';
+import {Sim,FIXED_DT} from '../sim.js?v=20261223bh245';
+import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261223bh245';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261223bh245';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261223bh244';
+import {GuestReplication} from './replication.js?v=20261223bh245';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -78,7 +78,7 @@ export class GuestSession {
   }
   suspend(nowMs) {
     if(this.recovery||this.sim.over||!this.initialized)return;
-    const s=this.sim,m=s.m,W=m.grovePlan?.wind??m.snarePlan?.wind??m.seeds?.wind??m.freeze?.wind??m.cut?.wind??m.emberPlan?.wind??m.frostMark?.wind??m.rooting?.wind??m.atk?.w*(m.enr?.85:1);
+    const s=this.sim,m=s.m,W=m.wingPlan?.wind??m.grovePlan?.wind??m.snarePlan?.wind??m.seeds?.wind??m.freeze?.wind??m.cut?.wind??m.emberPlan?.wind??m.frostMark?.wind??m.rooting?.wind??m.atk?.w*(m.enr?.85:1);
     const remaining=m.state==='atk'&&m.t>=W&&m.t<W+m.atk.a?Math.ceil((W+m.atk.a-m.t)*60-1e-7):0;
     this.recovery={phase:remaining||s.projs.length?'active':'anchor',remaining,foregroundMs:0,wallAt:null,wasHidden:true,candidate:null,started:nowMs,wallGapMs:this.lastService===null?0:Math.max(0,nowMs-this.lastService),nonce:null,requested:null};
     // Cancel offensive commands at the lifecycle boundary, even if no contact
@@ -230,7 +230,7 @@ export class GuestSession {
       this.suspend(nowMs);this.hardResync(nowMs);return this.drainEvents();
     }
     // Absorb clock slew only while winding up. Active contact/motion remains 60Hz.
-    if(s.m.state==='atk' && s.m.atk){const W=s.m.grovePlan?.wind??s.m.snarePlan?.wind??s.m.seeds?.wind??s.m.freeze?.wind??s.m.cut?.wind??s.m.emberPlan?.wind??s.m.frostMark?.wind??s.m.rooting?.wind??s.m.atk.w*(s.m.enr?.85:1);if(s.m.t<W-1/60){const target=(viewTick-s.m.startTick)/60;s.m.t+=Math.max(-1/1200,Math.min(1/1200,target-s.m.t));}}
+    if(s.m.state==='atk' && s.m.atk){const W=s.m.wingPlan?.wind??s.m.grovePlan?.wind??s.m.snarePlan?.wind??s.m.seeds?.wind??s.m.freeze?.wind??s.m.cut?.wind??s.m.emberPlan?.wind??s.m.frostMark?.wind??s.m.rooting?.wind??s.m.atk.w*(s.m.enr?.85:1);if(s.m.t<W-1/60){const target=(viewTick-s.m.startTick)/60;s.m.t+=Math.max(-1/1200,Math.min(1/1200,target-s.m.t));}}
     const prev={state:s.p.state,t:s.p.t,move:s.p.cur};
     s.step({[this.uid]:input});
     // Action and launch identities share reliable ordering. The launch must be
