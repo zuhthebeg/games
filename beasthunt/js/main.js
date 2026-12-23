@@ -1,36 +1,37 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261223bh258';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261223bh258';
+import {storyRows, dailyRows} from './quest-board.js?v=20261223bh259';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261223bh259';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261223bh258';
+import { Coop } from './net/coop.js?v=20261223bh259';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261223bh258';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261223bh258';
+import { CloudSave } from './cloud-save.js?v=20261223bh259';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261223bh259';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261223bh258';
-import { huntRank, recordRank, rankLetter } from './rank.js?v=20261223bh258';
-import { noteRecords } from './records.js?v=20261223bh258';
-import { tradeQuote, buyQuote } from './trade.js?v=20261223bh258';
-import { coreDrop, forgeDrops, chooseCost } from './forge-materials.js?v=20261223bh258';
-import { matSources } from './mat-source.js?v=20261223bh258';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261223bh258';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261223bh258';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261223bh258';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261223bh258';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261223bh258';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261223bh258';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261223bh258';
-import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261223bh258';
-import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261223bh258';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261223bh258';
-import { attachHuntDebug } from './hunt-debug.js?v=20261223bh258';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh258';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261223bh258';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261223bh259';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261223bh259';
+import { noteRecords } from './records.js?v=20261223bh259';
+import { tradeQuote, buyQuote } from './trade.js?v=20261223bh259';
+import { coreDrop, forgeDrops, chooseCost } from './forge-materials.js?v=20261223bh259';
+import { matSources } from './mat-source.js?v=20261223bh259';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261223bh259';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261223bh259';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261223bh259';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261223bh259';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261223bh259';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261223bh259';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261223bh259';
+import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261223bh259';
+import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261223bh259';
+import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261223bh259';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261223bh259';
+import { attachHuntDebug } from './hunt-debug.js?v=20261223bh259';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh259';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261223bh259';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
-import { attachKtChargePresentation } from './kt-charge.js?v=20261223bh258';
+import { attachKtChargePresentation } from './kt-charge.js?v=20261223bh259';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
 import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setAudioHidden, preloadPet } from 'bh/audio';
@@ -668,9 +669,12 @@ function renderHub() {
     // capture tranquilliser (2026-12-21): one dose; a weak beast caught in the shock trap is captured
     const qOn = tranqOfSave(save), qCan = qOn || (save.shards | 0) >= CAPTURE.cost;
     prep += `<div class="mlh">${t('tranq_title')} <small>${qOn ? t('trap_ready') : t('tranq_cost').replace('{n}', CAPTURE.cost)}</small></div><div class="mlr"><button class="ml ${qOn ? 'on' : ''}" data-tranq="1" aria-pressed="${qOn}" title="${t('tranq_d')}" ${qCan ? '' : 'disabled'}><b>💤 ${t('tranq_name')}</b><small>${t('tranq_d')}</small></button></div>`;
+    // mega potion (2026-12-23): up to two; a drink at half health or below takes one
+    const gN = megaOfSave(save), gCan = gN > 0 || (save.shards | 0) >= MEGA.cost;
+    prep += `<div class="mlh">${t('mega_title')} <small>${gN ? t('flash_ready').replace('{n}', gN).replace('{m}', MEGA.n) : t('mega_cost').replace('{n}', MEGA.cost)}</small></div><div class="mlr"><button class="ml ${gN ? 'on' : ''}" data-mega="1" aria-pressed="${gN > 0}" title="${t('mega_d')}" ${gCan ? '' : 'disabled'}><b>💗 ${t('mega_name')}${gN ? ' ×' + gN : ''}</b><small>${t('mega_d')}</small></button></div>`;
     // The prep list folds (user 2026-12-21: on a phone it pushed the depart button off the screen).
     // Folded, one line shows what is packed; open, the list scrolls inside its own box.
-    const packed = [cur ? '🍲 ' + t('meal_' + cur) : '', tOn ? '⚡' : '', fN ? '✨×' + fN : '', oN ? '🧪×' + oN : '', bN ? '💣×' + bN : '', qOn ? '💤' : ''].filter(Boolean).join(' · ') || t('prep_none');
+    const packed = [cur ? '🍲 ' + t('meal_' + cur) : '', tOn ? '⚡' : '', fN ? '✨×' + fN : '', oN ? '🧪×' + oN : '', bN ? '💣×' + bN : '', qOn ? '💤' : '', gN ? '💗×' + gN : ''].filter(Boolean).join(' · ') || t('prep_none');
     // User 2026-12-21: the fold was too short on a phone, so the list has its own hub tab ('prep');
     // the hunt panel keeps one line with what is packed, and a tap opens that tab.
     $('prepList').innerHTML = `<h4 class="prepH">${t('prep_title')}</h4>${prep}`;
@@ -715,6 +719,7 @@ $('hub').addEventListener('click', (e) => {
   else if (b.dataset.trap) { if (!pickTrap(save)) return; sfx(trapOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.flash) { if (!pickFlash(save)) return; sfx(flashOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.oil) { if (!pickOil(save)) return; sfx(oilOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
+  else if (b.dataset.mega) { if (!pickMega(save)) return; sfx(megaOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.tranq) { if (!pickTranq(save)) return; sfx(tranqOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.bomb) { if (!pickBomb(save)) return; sfx(bombOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.meal) { if (!pickMeal(save, b.dataset.meal)) return; sfx(mealOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
@@ -866,6 +871,8 @@ function startHunt(qid, session = null, debugOptions = null, paired = false) {
   if (!session && typeof takeBomb === 'function' && takeBomb(save)) persist();
   // A bought capture dose goes into this solo hunt too.
   if (!session && typeof takeTranq === 'function' && takeTranq(save)) persist();
+  // Bought mega potions go into this solo hunt too.
+  if (!session && typeof takeMega === 'function' && takeMega(save)) persist();
   attachGSChargePresentation(hunt);
   attachBowChargePresentation(hunt);
   if (typeof attachKtChargePresentation === 'function') attachKtChargePresentation(hunt);

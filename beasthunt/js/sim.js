@@ -1,45 +1,46 @@
-import { tuskChoice, tuskPlan, runTusk, TRUNK, STAMPEDE, BLIZZARD } from './mammoth.js?v=20261223bh258';
-import { pangoChoice, pangoPlan, runPango, ROLL, BOLT, CHAIN } from './pangolin.js?v=20261223bh258';
-import { toadChoice, toadPlan, runToad, foldBubble, TONGUE } from './toad.js?v=20261223bh258';
-import { lanternChoice, lanternPlan, runLantern } from './lantern.js?v=20261223bh258';
-import { crabChoice, crabPlan, runCrab } from './crab.js?v=20261223bh258';
-import { wyrmChoice, wyrmPlan, runWyrm } from './wyrm.js?v=20261223bh258';
-import { scorpChoice, scorpPlan, runScorp } from './scorp.js?v=20261223bh258';
-import { galeChoice, wingPlan, runWing } from './gale.js?v=20261223bh258';
-import { stagChoice, stagPlan, runStag } from './stag.js?v=20261223bh258';
-import { weaverChoice, snarePlan, runSnare } from './weaver.js?v=20261223bh258';
-import { warrokChoice, cleavePlan, runCleave } from './warrok.js?v=20261223bh258';
-import { pumpkinChoice, seedPlan, runSeeds } from './pumpkin.js?v=20261223bh258';
-import { mutantChoice, freezePlan, runFreeze } from './mutant.js?v=20261223bh258';
-import { mawChoice, mawChop, runChop } from './maw.js?v=20261223bh258';
-import { reaperChoice, makeCut, runCut } from './reaper.js?v=20261223bh258';
-import { EMBER_MOVES, emberChoice, emberPlan, runEmber } from './emberhorn.js?v=20261223bh258';
-import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20261223bh258';
-import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261223bh258';
+import { tuskChoice, tuskPlan, runTusk, TRUNK, STAMPEDE, BLIZZARD } from './mammoth.js?v=20261223bh259';
+import { pangoChoice, pangoPlan, runPango, ROLL, BOLT, CHAIN } from './pangolin.js?v=20261223bh259';
+import { toadChoice, toadPlan, runToad, foldBubble, TONGUE } from './toad.js?v=20261223bh259';
+import { lanternChoice, lanternPlan, runLantern } from './lantern.js?v=20261223bh259';
+import { crabChoice, crabPlan, runCrab } from './crab.js?v=20261223bh259';
+import { wyrmChoice, wyrmPlan, runWyrm } from './wyrm.js?v=20261223bh259';
+import { scorpChoice, scorpPlan, runScorp } from './scorp.js?v=20261223bh259';
+import { galeChoice, wingPlan, runWing } from './gale.js?v=20261223bh259';
+import { stagChoice, stagPlan, runStag } from './stag.js?v=20261223bh259';
+import { weaverChoice, snarePlan, runSnare } from './weaver.js?v=20261223bh259';
+import { warrokChoice, cleavePlan, runCleave } from './warrok.js?v=20261223bh259';
+import { pumpkinChoice, seedPlan, runSeeds } from './pumpkin.js?v=20261223bh259';
+import { mutantChoice, freezePlan, runFreeze } from './mutant.js?v=20261223bh259';
+import { mawChoice, mawChop, runChop } from './maw.js?v=20261223bh259';
+import { reaperChoice, makeCut, runCut } from './reaper.js?v=20261223bh259';
+import { EMBER_MOVES, emberChoice, emberPlan, runEmber } from './emberhorn.js?v=20261223bh259';
+import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20261223bh259';
+import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261223bh259';
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261223bh258';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261223bh258';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261223bh258';
-import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261223bh258';
-import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261223bh258';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261223bh258';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261223bh258';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261223bh258';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261223bh258';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261223bh258';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261223bh258';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh258';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261223bh258';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261223bh258';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261223bh258';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261223bh258';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261223bh258';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261223bh258';
-import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261223bh258';
-import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261223bh258';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261223bh258';
-import { DIVE, diveSpeed } from './dive.js?v=20261223bh258';
-import { MONSTERS, PREFIX, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261223bh258';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261223bh259';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261223bh259';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261223bh259';
+import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261223bh259';
+import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261223bh259';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261223bh259';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261223bh259';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261223bh259';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261223bh259';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261223bh259';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261223bh259';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh259';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261223bh259';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261223bh259';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261223bh259';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261223bh259';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261223bh259';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261223bh259';
+import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261223bh259';
+import { MEGA, megaOfSave, canDrink, spendDrink } from './mega.js?v=20261223bh259';
+import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261223bh259';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261223bh259';
+import { DIVE, diveSpeed } from './dive.js?v=20261223bh259';
+import { MONSTERS, PREFIX, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261223bh259';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -412,6 +413,8 @@ export class Sim {
     if (bombOfSave(save)) player.bomb = bombOfSave(save);
     // Capture tranquilliser (2026-12-21): one dose, stored only when bought.
     if (tranqOfSave(save)) player.tranq = 1;
+    // Mega potions (2026-12-23): up to two, stored only when bought; they share the potion button.
+    if (megaOfSave(save)) player.mega = megaOfSave(save);
     if(player.weapon==='ln'){player.shellAmmo=shellCapacity(player);player.shellReloadAt=0;}
     this.players = [player]; this.activeId = player.id;
     // Hunting companion (2026-12-15), only when the save brings one, so pet-less hunts keep
@@ -1167,8 +1170,8 @@ export class Sim {
         // Preserve existing defensive priority before resolving a delayed B.
         if(canLink && p.buffer.roll>0 && !hasMv && this.wt==='ln'){this.take('roll');this.raiseLanceGuard();}
         else if(canLink && p.buffer.roll>0 && p.st>=W.rollCost){this.take('roll');this.startRoll(myaw);}
-        else if(p.state==='idle' && p.buffer.potion>0 && p.potions>0 && p.hp<p.maxHp){
-          this.take('potion');this.clearCombo();delete p.bPending;p.potions--;p.state='drink';p.t=0;this.sound('potion');
+        else if(p.state==='idle' && p.buffer.potion>0 && canDrink(p)){
+          this.take('potion');this.clearCombo();delete p.bPending;if(spendDrink(p))p.megaDrink=1;else delete p.megaDrink;p.state='drink';p.t=0;this.sound('potion');
         }
       }
       if (p.bPending) {
@@ -1198,7 +1201,7 @@ export class Sim {
         if (this.wt === 'ln' && !hasMv && this.take('roll')) { this.raiseLanceGuard(); break; }
         if (this.take('roll')) { if (p.st >= W.rollCost) { // The sprint dive (dive.js) is off (user 2026-12-21: it read as falling over mid-roll); a sprint dodge is a plain roll.
           this.startRoll(myaw); break; } this.emit('tired', { playerId: p.id }); }
-        if (this.take('potion') && p.potions > 0 && p.hp < p.maxHp) { this.clearCombo();delete p.bPending; p.potions--; p.state = 'drink'; p.t = 0; this.sound('potion'); break; }
+        if (this.take('potion') && canDrink(p)) { this.clearCombo();delete p.bPending; if (spendDrink(p)) p.megaDrink = 1; else delete p.megaDrink; p.state = 'drink'; p.t = 0; this.sound('potion'); break; }
         if (this.take('attack')) { this.startCombo(0, myaw, hasMv); if(this.wt==='gs' && inp.attackHeld) p.guardArm=true; break; }
         if (this.take('heavy')) this.startHeavy(myaw, hasMv);
         break;
@@ -1295,7 +1298,7 @@ export class Sim {
         if (p.t >= .62) {p.state = 'idle';delete p.rollShot;}
         break;
       }
-      case 'drink': if (recovery) { p.state = 'idle'; p.drank = false; break; } if (p.t > .55 && !p.drank) { p.drank = true; p.healLeft += potionHeal(p.maxHp) * charmPotion(p); this.burst('heal', p.x, 1.2, p.z, 10, 2, .7, -2); } if (p.t >= 1.25) { p.state = 'idle'; p.drank = false; } break;
+      case 'drink': if (recovery) { p.state = 'idle'; p.drank = false; break; } if (p.t > .55 && !p.drank) { p.drank = true; p.healLeft += potionHeal(p.maxHp) * charmPotion(p) * (p.megaDrink ? MEGA.heal : 1); this.burst('heal', p.x, 1.2, p.z, 10, 2, .7, -2); if (p.megaDrink) { p.st = 100; this.burst('heal', p.x, 1.6, p.z, 16, 3.5, .9, -3); this.toast('mega_drink', 'good'); } } if (p.t >= 1.25) { p.state = 'idle'; p.drank = false; delete p.megaDrink; } break;
       case 'hit': p.x += p.kbx * dt; p.z += p.kbz * dt; p.kbx *= .9; p.kbz *= .9; if (p.t >= .42) p.state = 'idle'; break;
       case 'down': p.x += p.kbx * dt; p.z += p.kbz * dt; p.kbx *= .92; p.kbz *= .92;
         if (p.t >= TECH.min && !this.over && p.st >= W.rollCost && this.take('roll')) { const m = this.m, away = m ? Math.atan2(p.x - m.x, p.z - m.z) : p.yaw; p.kbx = p.kbz = 0; this.startRoll(hasMv ? myaw : away, true); this.emit('tech', { playerId: p.id, x: p.x, z: p.z }); this.burst('dust', p.x, .3, p.z, 8, 3, .4, 1); break; }

@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261223bh258",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261223bh259",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261223bh258",
- "bh/data":"./js/data.js?v=20261223bh258",
- "bh/models":"./js/models.js?v=20261223bh258",
- "bh/audio":"./js/audio.js?v=20261223bh258",
- "bh/input":"./js/input.js?v=20261223bh258",
- "bh/i18n":"./js/i18n.js?v=20261223bh258",
- "bh/game":"./js/game.js?v=20261223bh258"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261223bh259",
+ "bh/data":"./js/data.js?v=20261223bh259",
+ "bh/models":"./js/models.js?v=20261223bh259",
+ "bh/audio":"./js/audio.js?v=20261223bh259",
+ "bh/input":"./js/input.js?v=20261223bh259",
+ "bh/i18n":"./js/i18n.js?v=20261223bh259",
+ "bh/game":"./js/game.js?v=20261223bh259"
 }}
 </script>
 <style>
@@ -366,7 +366,7 @@ html[lang=en] #tTag{letter-spacing:.24em}
 .dn.el{font-size:27px}.dn.weak.el{font-size:32px}.dn.el-fire{color:#ff7a3a}.dn.el-ice{color:#8fe0ff}.dn.el-thunder{color:#ffe25a}.dn.el-poison{color:#9be35a}.dn.el-crystal{color:#d2b0ff}.dn.el-res{opacity:.7}.dn.proc{font-size:24px;font-style:italic;text-shadow:0 2px 0 #000,0 0 10px currentColor}
 .dn.pet{font-size:15px;opacity:.85}.dn.pet.el{font-size:17px}
 #flash{position:absolute;inset:0;box-shadow:inset 0 0 120px 40px rgba(226,60,40,.8);opacity:0}#flash.on{animation:flash .45s ease-out}
-#gutsTag{color:#ffcf6a;font-weight:700}#gutsTag.used{opacity:.35;text-decoration:line-through;color:inherit}#gutsfx{position:absolute;inset:0;background:radial-gradient(circle,transparent 45%,rgba(255,170,40,.55));opacity:0;pointer-events:none}#gutsfx.on{animation:gutsfx .7s ease-out}#woundfx{position:absolute;inset:0;background:radial-gradient(circle,transparent 52%,rgba(190,20,20,.6));opacity:0;pointer-events:none;transition:opacity .4s}#woundfx.on{opacity:calc(var(--w,0)*.55);animation:woundfx var(--hz,1.2s) ease-in-out infinite}@keyframes woundfx{0%,100%{filter:brightness(.7)}45%{filter:brightness(1.35)}}@media (prefers-reduced-motion:reduce){#woundfx.on{animation:none}}@keyframes gutsfx{0%{opacity:0}15%{opacity:1}100%{opacity:0}}#whiteout{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,252,230,.85),rgba(255,248,210,.35) 60%,transparent);opacity:0;pointer-events:none}#whiteout.on{animation:whiteout .5s ease-out}@keyframes whiteout{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+#gutsTag{color:#ffcf6a;font-weight:700}#megaTag{color:#ff8fb8;font-weight:700}#gutsTag.used{opacity:.35;text-decoration:line-through;color:inherit}#gutsfx{position:absolute;inset:0;background:radial-gradient(circle,transparent 45%,rgba(255,170,40,.55));opacity:0;pointer-events:none}#gutsfx.on{animation:gutsfx .7s ease-out}#woundfx{position:absolute;inset:0;background:radial-gradient(circle,transparent 52%,rgba(190,20,20,.6));opacity:0;pointer-events:none;transition:opacity .4s}#woundfx.on{opacity:calc(var(--w,0)*.55);animation:woundfx var(--hz,1.2s) ease-in-out infinite}@keyframes woundfx{0%,100%{filter:brightness(.7)}45%{filter:brightness(1.35)}}@media (prefers-reduced-motion:reduce){#woundfx.on{animation:none}}@keyframes gutsfx{0%{opacity:0}15%{opacity:1}100%{opacity:0}}#whiteout{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,252,230,.85),rgba(255,248,210,.35) 60%,transparent);opacity:0;pointer-events:none}#whiteout.on{animation:whiteout .5s ease-out}@keyframes whiteout{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
 @keyframes toast{0%{opacity:0;transform:scale(1.5)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 @keyframes dn{0%{opacity:0;transform:translate(-50%,-30%) scale(1.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-170%)}}
 @keyframes flash{0%{opacity:1}100%{opacity:0}}
@@ -569,7 +569,7 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
       <div class="bar hp"><i id="hpRed"></i><i id="hpHeal"></i><i id="hpFill"></i></div>
       <div class="bar st"><i id="stFill"></i></div>
       <div class="bar sp" id="spBar"><i id="spFill"></i><u id="spKey"></u></div>
-      <div class="row"><span>✚ <b id="potions"></b></span><span>♥ <b id="carts"></b></span><span>⏱ <b id="timer"></b></span><span id="gutsTag" hidden></span></div>
+      <div class="row"><span>✚ <b id="potions"></b></span><span>♥ <b id="carts"></b></span><span>⏱ <b id="timer"></b></span><span id="megaTag" hidden></span><span id="gutsTag" hidden></span></div>
     </div>
     <div class="mn"><div class="mname"><span id="monName"></span><span id="wxTag" hidden></span><span id="rage" hidden></span><span id="doomTag" hidden></span></div><div class="bar mon"><i id="monFill"></i></div><div id="elb" hidden><b id="elIco"></b><div class="bar elg"><i id="elFill"></i></div></div></div>
     <button id="lockBtn" aria-label="lock-on">◎</button><button id="pauseBtn" aria-label="pause">Ⅱ</button>
@@ -603,6 +603,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261223bh258&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261223bh259&ui=20261117roster1"></script>
 </body>
 </html>
