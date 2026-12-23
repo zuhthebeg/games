@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh246';
+import { voicePCM } from './monster-life.js?v=20261223bh247';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -600,6 +600,49 @@ function mawPCM(key){
   }
   return out;
 }
+// Dune Scorpion: serrated plates rasp together, then a short hollow knock.
+// Two asynchronous click trains distinguish the small feet from the jaws.
+const scorpCalls={
+  roar:[1.29,105,1690,.4],breath:[.39,146,1150,.17],flinch:[.32,246,2140,.27],
+  step:[.18,291,2800,.16],land:[.66,62,440,.4],scClamp:[.43,87,624,.39],
+  scSnap:[.21,214,1520,.33],scJab:[.34,445,2600,.3],scDrill:[.83,122,880,.31],
+  scRake:[.38,162,1613,.27],scRush:[.59,90,782,.28],scBurst:[.52,74,342,.36],
+  scIvory:[.36,660,2415,.3],scShell:[.45,312,1264,.32],scSac:[.49,175,840,.3]
+};
+const scorpGain=Object.fromEntries(Object.entries(scorpCalls).map(([key,v])=>[key,v[3]]));
+function scorpPCM(key){
+  const [len,hz,ring]=scorpCalls[key],pcm=new Float32Array(Math.round(len*24000));
+  const cry=key==='roar'||key==='flinch', drill=key==='scDrill'||key==='scRush';
+  const hiss=key==='breath'||key==='scRake'||key==='scSac'||key==='scJab';
+  let seed=ring,low=0,mid=0,phase=0;
+  for(let i=0;i<pcm.length;i++){
+    const t=i/24000,u=i/pcm.length,tau=2*Math.PI,a=t*tau;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const n=seed/2147483648-1;
+    low+=.075*(n-low);mid+=.58*(n-mid);
+    const air=mid-low,env=Math.sin(Math.PI*u),rate=drill?12+14*u:22-9*u;
+    const tooth=Math.cos(a*rate*.5)**12;
+    phase+=tau*hz*(cry?.74+env*.85:1.47-.82*u)/24000;
+    let v;
+    if(cry||drill){
+      const throat=Math.sin(phase+.73*Math.sin(phase*2.04));
+      v=(env**.58)*(.27*throat+.18*Math.sin(phase*.5)+.37*air+
+        tooth*(.21*Math.sin(a*ring)+.51*air));
+    }else if(hiss){
+      const spray=key==='scSac'?Math.cos(a*11)**4:key==='scJab'?1-u:.45*tooth;
+      v=env**.7*((.5+spray)*air+.28*low+.21*spray*Math.sin(phase));
+    }else{
+      const double=key==='step'?.039:key==='scClamp'?.026:.077;
+      const clicks=Math.exp(-63*t)+.75*Math.exp(-79*Math.abs(t-double))+
+        .4*Math.exp(-85*Math.abs(t-double*2.41));
+      v=(.54*Math.sin(phase)+.43*low)*Math.exp(-5*u)+
+        clicks*(.48*air+.29*Math.sin(ring*a)+.21*Math.sin(1.63*ring*a));
+    }
+    pcm[i]=Math.tanh(v)*Math.min(1,t*750,(len-t)*122);
+  }
+  return pcm;
+}
+
 // Gale Wing: a two-register falcon call above turbulent air. The return
 // stroke whistles upwards; the talons scrape twice before the body lands.
 const galeCalls={
@@ -833,13 +876,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);

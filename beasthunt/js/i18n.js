@@ -587,19 +587,19 @@ Object.assign(D['zh-TW'],{
 
 // Sand-tail Scorpion (q27, 2026-12-16)
 Object.assign(D.ko,{
- mon_scorp:'모래꼬리 전갈',m_s:'모래꼬리 전갈',qs_q27:'모래굴뱀이 사는 사막 어귀를 거대한 전갈이 지키고 있다. 집게로 물고 내려찍고, 꼬리를 휘두르며, 독침을 머리 위로 넘겨 멀리 찌른다. 찔린 자리에는 독 웅덩이가 남는다. 꼬리를 모래에 박으면 소용돌이가 열려 가운데로 끌려가는데, 가운데가 터지기 전에 걸어서 빠져나와야 한다. 독침을 부러뜨리면 찌르기가 짧아지고 독이 남지 않는다.',
+ mon_scorp:'모래꼬리 전갈',m_s:'모래꼬리 전갈',qs_q27:'모래굴뱀의 길목을 지키는 전갈이다. 두 집게가 들리면 그 사이로 파고들자. 분노하면 집게가 떨어진 뒤 중앙을 찌르니 곧장 옆으로 빠져라. 모래 소용돌이는 터지기 전에 걸어 나오자. 독침을 자르면 연속 찌르기와 독 웅덩이, 두 번째 소용돌이를 막을 수 있다.',
  a_sting:'독침 찌르기',a_whirl:'모래 소용돌이',
  part_head_scorp:'독니',part_arms_scorp:'집게',part_tail_scorp:'독침',brk_head_scorp:'독니 파괴',brk_arms_scorp:'집게 파괴',brk_tail_scorp:'독침 절단',
  n_s_hide:'모래꼬리 등판',n_s_fang:'모래꼬리 독니',n_s_horn:'모래꼬리 이마가시',n_s_blade:'모래꼬리 집게날',n_s_tail:'모래꼬리 독침',n_s_gem:'모래꼬리 호박독'
 });
 Object.assign(D.en,{
- mon_scorp:'Sand-tail Scorpion',m_s:'Sand-tail Scorpion',qs_q27:'A giant scorpion guards the edge of the dunes where the Dune Wyrm lives. It bites and slams with its pincers, rakes its tail round and whips the sting over its head to stab far ahead, leaving a puddle of venom. When it drives its tail into the sand a whirlpool opens and drags you toward the middle: walk out before the middle bursts. Break the sting and the stab gets shorter and leaves no venom.',
+ mon_scorp:'Sand-tail Scorpion',m_s:'Sand-tail Scorpion',qs_q27:'Slip between the raised pincers. In a rage the scorpion stabs down the middle after the slam, so step aside as the claws land. Walk out of the sand pits before they burst. Cut the sting to stop the follow-up, venom pools and the second pit.',
  a_sting:'Sting stab',a_whirl:'Sand whirlpool',
  part_head_scorp:'Fangs',part_arms_scorp:'Pincers',part_tail_scorp:'Sting',brk_head_scorp:'Fangs broken',brk_arms_scorp:'Pincers broken',brk_tail_scorp:'Sting cut',
  n_s_hide:'Sand-tail Plate',n_s_fang:'Sand-tail Fang',n_s_horn:'Sand-tail Brow Spike',n_s_blade:'Sand-tail Pincer',n_s_tail:'Sand-tail Sting',n_s_gem:'Sand-tail Amber Venom'
 });
 Object.assign(D['zh-TW'],{
- mon_scorp:'沙尾蠍',m_s:'沙尾蠍',qs_q27:'沙穴蛇棲息的沙漠入口，由一隻巨蠍把守。牠用螯夾咬、重砸，甩尾橫掃，還會把毒針越過頭頂遠遠刺出，刺中處會留下毒池。牠把尾巴插進沙中時會出現流沙漩渦，把人拖向中心，要在中心爆開前走出去。折斷毒針後刺擊變短，也不再留下毒液。',
+ mon_scorp:'沙尾蠍',m_s:'沙尾蠍',qs_q27:'雙螯舉起時，鑽進正中間。牠發怒時會在雙螯落地後往中央突刺，記得立刻往旁邊走。流沙爆開前要走出漩渦。斬斷毒針可阻止追刺、毒池與第二道漩渦。',
  a_sting:'毒針突刺',a_whirl:'流沙漩渦',
  part_head_scorp:'毒牙',part_arms_scorp:'螯',part_tail_scorp:'毒針',brk_head_scorp:'毒牙破壞',brk_arms_scorp:'螯破壞',brk_tail_scorp:'毒針切斷',
  n_s_hide:'沙尾蠍背甲',n_s_fang:'沙尾蠍毒牙',n_s_horn:'沙尾蠍額刺',n_s_blade:'沙尾蠍螯刃',n_s_tail:'沙尾蠍毒針',n_s_gem:'沙尾蠍琥珀毒'
