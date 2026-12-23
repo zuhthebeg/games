@@ -6,7 +6,7 @@
 // so glow maps, eyes and break effects keep working and a blink costs nothing per material.
 export const MON_FLASH = Object.freeze({
   life: .15,                 // seconds from full to nothing
-  mix: { hit: .36, weak: .48, fin: .6, dull: .12 },
+  mix: { hit: .26, weak: .34, fin: .45, dull: .1 },
   col: { hit: 0xffffff, weak: 0xffa040, fin: 0xffe08a, dull: 0xb0b0b0 },
 });
 export function flashKind(cls = '', finisher = false) {
