@@ -1441,24 +1441,24 @@ Object.assign(D['zh-TW'],{
 });
 
 Object.assign(D.ko,{
- mon_forge:'쇳불멧돼지',m_fb:'쇳불멧돼지',qs_q32:'홍련학이 떠난 화산에 쇳불멧돼지가 광맥을 파헤쳤다. 엄니를 찍으면 십자, 퍼올리면 대각선으로 쇳물이 터진다. 첫 불길이 꺼진 자리로 옮겨라. 숨을 고를 때 엄니를 부수면 두 번째 분출이 멎는다.',
+ mon_forge:'쇳불멧돼지',m_fb:'쇳불멧돼지',qs_q32:'엄니가 찍으면 십자, 퍼올리면 대각선으로 쇳물이 터진다. 분노한 놈의 돌진 뒤엔 노란 고랑까지 벗어나라. 꼬리를 자르면 고랑이 식는다.',
  a_smelting:'십자 쇳물',a_forge_hook:'엄니 걸기',a_forge_crush:'모루찍기',a_forge_rush:'불길 돌진',
  part_head_forge:'쇳물 엄니',part_arms_forge:'어깨 철갑',part_tail_forge:'꼬리추',part_legs_forge:'뒷다리',
- brk_head_forge:'대각선 분출 차단',brk_arms_forge:'분출 거리 감소',brk_tail_forge:'쇳물 피해 감소',
+ brk_head_forge:'대각선 분출 차단',brk_arms_forge:'분출 거리 감소',brk_tail_forge:'쇳물 피해 감소 · 고랑 분출 차단',
  n_fb_hide:'쇳불 강모피',n_fb_fang:'쇳불 이빨',n_fb_horn:'쇳물 엄니',n_fb_blade:'쇳불 철갑',n_fb_tail:'쇳불 꼬리추',n_fb_gem:'쇳불 노심석',tro_kiln:'쌍엄니 이마관'
 });
 Object.assign(D.en,{
- mon_forge:'Forge Boar',m_fb:'Forge Boar',qs_q32:'A Forge Boar digs for ore where the Ember Crane once nested. Its tusks drive molten iron in a cross, then fling it along the diagonals. Step onto a cooled spoke. Break the tusks while it pants to stop the second blast.',
+ mon_forge:'Forge Boar',m_fb:'Forge Boar',qs_q32:'Tusks split the ground in a cross, then diagonally. After a raging charge, clear the amber furrow. Sever the tail to keep it cold.',
  a_smelting:'Molten cross',a_forge_hook:'Tusk hook',a_forge_crush:'Anvil drop',a_forge_rush:'Furnace charge',
  part_head_forge:'Smelting tusks',part_arms_forge:'Shoulder plates',part_tail_forge:'Tail weight',part_legs_forge:'Hind legs',
- brk_head_forge:'No diagonal blast',brk_arms_forge:'Shorter jets',brk_tail_forge:'Weaker molten iron',
+ brk_head_forge:'No diagonal blast',brk_arms_forge:'Shorter jets',brk_tail_forge:'Weaker jets, no burning furrow',
  n_fb_hide:'Forge Boar bristles',n_fb_fang:'Forge Boar tooth',n_fb_horn:'Smelting tusk',n_fb_blade:'Forge Boar plate',n_fb_tail:'Forge Boar tail weight',n_fb_gem:'Furnace core',tro_kiln:'Twin tusk circlet'
 });
 Object.assign(D['zh-TW'],{
- mon_forge:'熔鐵野豬',m_fb:'熔鐵野豬',qs_q32:'紅蓮鶴離開後，熔鐵野豬開始在火山挖掘礦脈。獠牙砸下時鐵水呈十字噴發，挑起時沿斜線噴發。移到剛冷卻的地方。趁牠喘息時破壞獠牙，就能阻止第二次噴發。',
+ mon_forge:'熔鐵野豬',m_fb:'熔鐵野豬',qs_q32:'獠牙砸出十字鐵水，再挑起斜向噴發。狂怒衝鋒後避開金黃溝槽，切斷尾巴就能阻止溝槽噴火。',
  a_smelting:'十字鐵水',a_forge_hook:'獠牙鉤擊',a_forge_crush:'鐵砧重擊',a_forge_rush:'熔爐衝鋒',
  part_head_forge:'熔鐵獠牙',part_arms_forge:'肩甲',part_tail_forge:'尾錘',part_legs_forge:'後腿',
- brk_head_forge:'阻止斜向噴發',brk_arms_forge:'噴發距離縮短',brk_tail_forge:'鐵水傷害降低',
+ brk_head_forge:'阻止斜向噴發',brk_arms_forge:'噴發距離縮短',brk_tail_forge:'鐵水減傷、阻止溝槽噴火',
  n_fb_hide:'熔鐵剛毛皮',n_fb_fang:'熔鐵野豬牙',n_fb_horn:'熔鐵獠牙',n_fb_blade:'熔鐵肩甲',n_fb_tail:'熔鐵尾錘',n_fb_gem:'熔爐核心',tro_kiln:'雙牙額冠'
 });
 
