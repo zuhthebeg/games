@@ -146,7 +146,21 @@ function terrain(i) {
         poly(n ? hill : far, x - 110, 273, x, y, x + 109, 273)
         poly('#32305b29', x, y, x + 109, 273, x + 18, 273)
         if (!n)
-          poly('#fff9edcc', x, y, x + 19, y + 24, x + 5, y + 17, x - 5, y + 24, x - 10, y + 19, x - 22, y + 27)
+          poly(
+            '#fff9edcc',
+            x,
+            y,
+            x + 19,
+            y + 24,
+            x + 5,
+            y + 17,
+            x - 5,
+            y + 24,
+            x - 10,
+            y + 19,
+            x - 22,
+            y + 27,
+          )
       }
     rect(grad(235, 650, sea, tree), 0, 235, 400, 565)
     for (let j = 0; j < 75; j++)
@@ -215,7 +229,11 @@ function path(s) {
     return
   }
   const boss = ['boss', 'strike', 'finish'].includes(s.phase)
-  const z = boss ? 1.99 : s.phase === 'plan' ? 1.12 : 0.76 + (0.24 * s.round) / stages[i][5].length
+  const z = boss
+    ? 1.99
+    : s.phase === 'plan'
+      ? 1.12
+      : 0.76 + (0.24 * s.round) / (s.battle?.stage ?? stages[i])[5].length
   fort(boss ? 411 : s.phase === 'plan' ? 308 : 254, z, s.hp)
 }
 const sprites = Array.from({ length: 5 }, (_, type) =>
@@ -322,6 +340,62 @@ function gate(x, y, col, sel, main, sub, w = 126) {
   text(main, x, y - 27, main.length > 3 ? 23 : 31, '#fff', 3)
   if (sel) poly('#ffffbb', x - 12, y + 24, x, y + 8, x + 12, y + 24)
 }
+function water(x, y, w, h) {
+  rect('#187ba8', x, y, w, h)
+  for (let j = 0; j < 20; j++)
+    rect('#82f9ff', x + 7 + ((j * 31) % (w - 24)), y + ((j * 73 + t * 70) % (h - 5)), 14, 2)
+}
+function river(s, u) {
+  const b = s.battle
+  if (!b) return
+  if (s.channel && s.phase === 'clash') water(270, 256, 132, 446)
+  if (s.channel && ['clash', 'evade'].includes(s.phase)) {
+    const x = 312,
+      y = 594 + Math.sin(t * 4) * 3
+    for (let j = 0; j < 6; j++) {
+      rect('#613836', x - 59, y - 48 + 14 * j, 118, 16, 5)
+      rect(b.ship === 2 ? '#f79540' : '#edbe71', x - 55, y - 46 + 14 * j, 110, 10, 4)
+    }
+    flag(x + 30, y - 50, '#0e63bf', 1.2)
+    if (b.ship) poly(b.ship === 1 ? '#fff6cf' : '#ffac38', x + 30, y - 106, x - 12, y - 58, x + 30, y - 58)
+  }
+  if (s.phase === 'gate') {
+    if (!s.round && b.supply === 'tower') {
+      tower(45, 349, 1.2, '#1475af')
+      for (let j = 0; j < 4; j++) {
+        let q = (u * 3 + j * 0.05) % 1
+        rect('#ffe571', 40 + q * 146, 275 - 47 * Math.sin(q * 3.14) + 44 * q + j * 6, 16, 3)
+      }
+    }
+    if (b.wave === s.round) {
+      tower(342, 351, 1, '#954533')
+      if (!b.perks.includes(2)) {
+        for (let j = 0; j < 9; j++) soldier(275 + j * 8, 396 - (j % 2) * 11, 0.59, 3, j)
+        oval('#ff9035', 342, 286, 9, 18)
+      } else text('×', 342, 279, 40, '#8affda', 4)
+    }
+  }
+  if (s.phase === 'plan' && b.perks.includes(4)) {
+    const q = clamp(u * 2)
+    if (q < 1) oval('#534655', 57 + 143 * q, 551 - 260 * q - 158 * Math.sin(3.14 * q), 13, 13)
+    else text('투석기 −20%', 200, 334, 18, '#ffe799', 4)
+  }
+  if (s.phase === 'boss' && b.k === 6) {
+    for (let j = -1; j <= 1; j++) {
+      const x = 200 + 80 * j
+      rect('#3a3544', x - 32, 318, 64, 85, 10)
+      for (let i = 0; i < 5; i++) rect('#bcb1a6', x - 28 + i * 13, 318, 5, 82, 3)
+      if (
+        (s.zone === 'B' && j !== 0) ||
+        (s.zone === 'F' && !j) ||
+        (s.zone === 'L' && j >= 0) ||
+        (s.zone === 'R' && j <= 0)
+      )
+        water(x - 31, 401 - 61 * u, 62, 5 + 61 * u)
+    }
+  }
+  if (s.guard) text('해솔 ◆', 43, 209, 13, '#97ffdf', 3)
+}
 function hazards(s, u) {
   const z = s.zone
   if (z === '-') return
@@ -363,7 +437,9 @@ function hazards(s, u) {
       411,
     )
     const x = 200 + (l + r) * 67
-    if (ok && bridge) {
+    if (ok && s.channel) {
+      water(274, 431, 135, 288)
+    } else if (ok && bridge) {
       for (let j = 0; j < 11; j++) {
         const w = 64 + j * 4
         rect('#a3633b', 200 - w / 2, 412 + j * 25, w, 22)
@@ -371,12 +447,31 @@ function hazards(s, u) {
       }
     }
     text(ok ? '✓' : bridge ? '×' : '!', x, 457, 34, ok ? '#b0ffdb' : '#ffdd8a', 5)
-    if (!ok && !bridge) {
+    if (!ok && s.phase === 'boss' && s.battle) {
+      if (s.battle.k === 6) {
+        for (let j = 0; j < 6; j++) {
+          const y = 426 + ((u * 2 + j / 6) % 1) * 254
+          poly('#87e6efbb', x - 25, y - 32, x + 25, y - 32, x + 26, y, x, y + 10, x - 26, y)
+          oval('#fff4da', x, y + 6, 20, 3)
+        }
+      } else if (s.flank) {
+        poly('#ffe36d88', 200, 318, x - 63, 674, x + 63, 674)
+        oval('#fff3a6aa', x, 530 + 110 * u, 49, 26)
+      } else
+        for (let j = 0; j < 3; j++) {
+          const y = 300 + 310 * clamp((u - 0.12 * j) * 1.3) ** 2
+          const q = x + 28 * (j - 1)
+          oval('#453846', q, y, 16, 17)
+          poly('#92706a', q - 14, y, q - 6, y - 15, q + 7, y - 13, q + 11, y, q - 4, y + 8)
+        }
+    } else if (!ok && !bridge && !s.channel) {
       for (let j = 0; j < 3; j++) {
         const p = clamp((u - 0.07 * j) / 0.86),
           bx = 200 + (x - 200) * p + 24 * (j - 1),
           by =
-            (s.phase === 'boss' ? 274 : 323) + p * (s.phase === 'boss' ? 300 : 248) - 133 * Math.sin(Math.PI * p)
+            (s.phase === 'boss' ? 274 : 323) +
+            p * (s.phase === 'boss' ? 300 : 248) -
+            133 * Math.sin(Math.PI * p)
         oval('#ad3726', bx, by, 10, 10)
         oval('#ffa526', bx, by - 3, 8, 10)
         oval('#fff4ae', bx - 2, by - 6, 4, 6)
@@ -429,7 +524,8 @@ function assaults(s, u) {
       }
     } else {
       const y = 529 - 90 * u
-      for (let j = 0; j < 5; j++) soldier(cx * (1 - u) + 200 * u + (j - 2) * 21, y, 0.94, k === 'W' ? 2 : 0, j)
+      for (let j = 0; j < 5; j++)
+        soldier(cx * (1 - u) + 200 * u + (j - 2) * 21, y, 0.94, k === 'W' ? 2 : 0, j)
       for (let j = 0; j < 4; j++) {
         const f = clamp((u - 0.52 - j * 0.07) * 5)
         if (f > 0 && f < 1) {
@@ -482,20 +578,26 @@ export function draw(s, clock, fx, reduce) {
   const u = clamp(s.elapsed / s.duration || 0),
     phase = s.phase
   if (['gate', 'evade', 'clash'].includes(phase)) enemy(s, u)
-  if (['clash', 'boss', 'strike'].includes(phase)) assaults(s, u)
+  river(s, u)
+  if (['clash', 'boss', 'strike'].includes(phase) && !(phase === 'clash' && s.boarded)) assaults(s, u)
   if (phase === 'evade' || phase === 'boss') hazards(s, u)
   if (phase === 'gate' || phase === 'plan') {
     const plan = phase === 'plan',
       y = 428 + 78 * u
     for (let j = 0; j < 2; j++) {
       const p = plan ? null : s.row[3 + j]
+      if (!plan && s.task?.[1] === j) {
+        const x = 111 + j * 178
+        rect('#3f2918', x - 47, y - 118, 94, 25, 9)
+        text('★ 구조', x, y - 105, 15, '#ffdf80')
+      }
       gate(
         111 + j * 178,
         y,
         j ? '#167a78' : '#1c65bf',
         s.x > 0 === !!j,
         plan ? (j ? '측면 돌파' : '공성추') : label(p),
-        plan ? (j ? '검병 우세' : '공병 우세') : kind(p),
+        plan ? (s.battle ? (j ? '승리 · 망루' : '승리 · 방패병') : j ? '검병 우세' : '공병 우세') : kind(p),
         plan ? 142 : 128,
       )
     }
@@ -503,7 +605,7 @@ export function draw(s, clock, fx, reduce) {
   if (phase === 'boss' || phase === 'strike') {
     rect('#16213e', 64, 199, 272, 26, 12)
     rect('#d64443', 68, 203, Math.max(0, 264 * s.hp), 18, 9)
-    text('성문  ' + Math.ceil(s.hp * stages[s.stage][4]), 200, 212, 15, '#ffefd2', 3)
+    text('성문  ' + Math.ceil(s.hp * (s.battle?.stage ?? stages[s.stage])[4]), 200, 212, 15, '#ffefd2', 3)
   }
   troop(s)
   for (const v of fx.bits) {

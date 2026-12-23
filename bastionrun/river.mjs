@@ -1,0 +1,193 @@
+import { stages, total, loss } from './rules.mjs?v=1'
+export const sites = [
+  { name: '솔바람 성', skin: 0, n: 36, hp: 144, gift: '강 건너 두 길 개방', rows: stages[0][5] },
+  {
+    name: '조선소',
+    skin: 0,
+    n: 28,
+    hp: 158,
+    gift: '뗏목 · 첫 목책 옆 수로 개방',
+    rows: [
+      ['W', 23, 'B', 'e11', 24],
+      ['P', 21, 'X', 'x2', 39],
+      ['A', 34, 'F', 's15', 29],
+      ['W', 44, 'B', 33, 'e20'],
+      ['P', 31, 'X', 42, 'x2'],
+    ],
+  },
+  {
+    name: '봉화대',
+    skin: 1,
+    n: 32,
+    hp: 182,
+    gift: '봉화 차단 · 적 증원 봉쇄',
+    rows: [
+      ['A', 29, 'X', 23, 's13'],
+      ['P', 16, 'F', 35, 'x2'],
+      ['W', 31, 'B', 'e14', 29],
+      ['P', 26, 'X', 'x2', 45],
+      ['A', 48, 'X', 34, 's20'],
+    ],
+  },
+  {
+    name: '둑길 마을',
+    skin: 0,
+    n: 29,
+    hp: 207,
+    gift: '구호대 · 첫 손실 최대 12명 복귀',
+    rows: [
+      ['P', 17, 'F', 'x2', 35],
+      ['W', 35, 'B', 'e15', 32],
+      ['A', 43, 'X', 35, 's18'],
+      ['P', 29, 'B', 39, 'x2'],
+      ['W', 49, 'F', 'e22', 40],
+      ['A', 52, 'X', 's24', 45],
+    ],
+  },
+  {
+    name: '강변 공방',
+    skin: 1,
+    n: 31,
+    hp: 246,
+    gift: '투석기 · 성문 내구도 20% 파괴',
+    rows: [
+      ['W', 31, 'X', 30, 'e14'],
+      ['A', 32, 'F', 's15', 32],
+      ['P', 22, 'B', 'x2', 44],
+      ['A', 49, 'X', 42, 's19'],
+      ['W', 58, 'B', 'e22', 40],
+      ['P', 41, 'F', 55, 'x2'],
+    ],
+  },
+  {
+    name: '사슬교',
+    skin: 2,
+    n: 30,
+    hp: 282,
+    gift: '철문항 진입 · 왕성 보급로 차단',
+    rows: [
+      ['A', 32, 'B', 's15', 33],
+      ['P', 20, 'X', 42, 'x2'],
+      ['W', 42, 'B', 36, 'e18'],
+      ['A', 50, 'F', 's22', 39],
+      ['P', 42, 'B', 'x2', 56],
+      ['W', 76, 'X', 'e30', 50],
+    ],
+  },
+  {
+    name: '철문항',
+    skin: 4,
+    n: 32,
+    hp: 412,
+    gift: '수도 부두 · 선장 해솔 합류',
+    rows: [
+      ['P', 22, 'X', 32, 'x2'],
+      ['W', 49, 'B', 'e22', 39],
+      ['A', 47, 'F', 36, 's19'],
+      ['P', 35, 'X', 'x2', 55],
+      ['W', 62, 'B', 'e26', 50],
+      ['A', 79, 'F', 's31', 54],
+      ['P', 49, 'X', 62, 'x2'],
+    ],
+  },
+  { name: '노을 요새', skin: 1, n: 32, hp: 267, gift: '강 너머 원정 · 최고 생존 도전', rows: stages[1][5] },
+]
+export const skills = ['', '뗏목', '봉화 차단', '구호대', '투석기']
+export function allowed(p, k) {
+  const b = p.best
+  return !![true, b[0], b[0], b[1] || b[2], b[1] || b[2], b[3] || b[4], b[5], b[6]][k]
+}
+export function restore(raw) {
+  const p = { v: 1, rescued: [], best: Array(8).fill(0), slots: [], supply: '', captain: false, ship: 0 }
+  try {
+    const q = JSON.parse(raw)
+    if (q?.v !== 1 || !Array.isArray(q.best)) return p
+    for (let i = 0; i < 8; i++)
+      if (allowed(p, i) && Number.isSafeInteger(q.best[i]) && q.best[i] > 0 && q.best[i] <= 10000)
+        p.best[i] = q.best[i]
+    if (Array.isArray(q.rescued))
+      p.rescued = rescues.map((_, i) => i).filter((i) => p.best[i] && q.rescued.includes(i))
+    if (Array.isArray(q.slots))
+      p.slots = [...new Set(q.slots.filter((i) => [1, 2, 3, 4].includes(i) && p.best[i]))].slice(0, 2)
+    if (p.best[0] && ['shield', 'tower'].includes(q.supply)) p.supply = q.supply
+    p.captain = !!p.best[6] && q.captain === true
+    if (p.best[6] && [1, 2].includes(q.ship)) p.ship = q.ship
+  } catch {}
+  return p
+}
+export function conquer(prev, k, flank, n, rescue = false) {
+  if (!allowed(prev, k) || n < 1) return prev
+  const p = restore(JSON.stringify(prev))
+  if (!p.best[k]) {
+    if (k >= 1 && k <= 4 && p.slots.length < 2) p.slots.push(k)
+    if (k === 6) p.captain = true
+  }
+  p.best[k] = Math.max(p.best[k], n)
+  if (rescue && k < 7 && !p.rescued.includes(k)) p.rescued.push(k)
+  p.rescued.sort((a, b) => a - b)
+  p.supply = flank ? 'tower' : 'shield'
+  return p
+}
+export const medals = (p) =>
+  p.best.slice(0, 7).filter(Boolean).length * 3 + p.rescued.length - (p.ship ? 6 : 0)
+export function deploy(p, k) {
+  const { name, n, hp, rows, skin } = sites[k]
+  const perks = k === 7 ? [1] : p.slots
+  const wave = k >= 3 ? rows.length - 2 : -1
+  const army = [n, p.supply === 'shield' ? 7 : 0, 0]
+  const stage = [
+    name,
+    '강변 개척지',
+    '',
+    n,
+    perks.includes(4) ? Math.floor(hp * 0.8) : hp,
+    rows.map((r, i) => {
+      const row = r.slice()
+      if (i === wave && !perks.includes(2)) row[1] += 18
+      if (i === 0 && p.supply === 'tower') row[1] = Math.max(1, row[1] - 16)
+      return row
+    }),
+  ]
+  return {
+    stage,
+    army,
+    k,
+    task: p.rescued.includes(k) ? null : rescues[k],
+    skin,
+    perks,
+    ship: k === 7 ? p.ship : 0,
+    supply: p.supply,
+    captain: p.captain,
+    wave,
+    raft: perks.includes(1) ? rows.findIndex((r) => r[0] === 'W') : -1,
+  }
+}
+export function encounter(b, i, a, boarded) {
+  const lost = b.raft === i && boarded ? 0 : Math.min(total(a), loss(a, b.stage[5][i]))
+  const saved =
+    b.ship === 1 && b.raft === i && boarded
+      ? 15
+      : i === 0 && b.perks.includes(3) && lost < total(a)
+        ? Math.min(lost, 12)
+        : 0
+  return { lost, saved }
+}
+export function power(b, a, flank) {
+  return Math.floor(
+    total(a) + (b.ship === 2 && flank ? 38 : 0) + (flank ? a[0] * 0.48 : a[2] * 2.65 + a[1] * 0.48),
+  )
+}
+// round, gate, captives. Escort volunteers leave the attacking column.
+export const rescues = [
+  [3, 1, '척후대'],
+  [3, 0, '뱃사공'],
+  [2, 1, '전령'],
+  [2, 0, '피난민'],
+  [3, 0, '대장장이'],
+  [1, 0, '교량지기'],
+  [3, 0, '수문지기'],
+]
+export function escort(b, round, side, a) {
+  const task = b.task
+  return task && task[0] === round && task[1] === side && total(a) > 8 ? 8 : 0
+}

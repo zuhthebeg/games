@@ -1,0 +1,214 @@
+import { sites, rescues, skills, allowed, medals, restore, conquer } from './river.mjs?v=2'
+const $ = (id) => document.getElementById(id)
+let stored = true,
+  p = restore(null),
+  selected = 0
+try {
+  p = restore(localStorage.brRiver1)
+} catch {
+  stored = false
+}
+export const profile = () => p
+function save() {
+  try {
+    localStorage.brRiver1 = JSON.stringify(p)
+    stored = true
+  } catch {
+    stored = false
+  }
+}
+export function win(k, flank, n, rescue) {
+  const first = !p.best[k]
+  p = conquer(p, k, flank, n, rescue)
+  save()
+  return (
+    (first ? sites[k].gift + (k === 7 ? '' : '  ·  군표 +3') : '최고 생존 ' + p.best[k] + '명') +
+    (rescue ? '\n' + rescues[k][2] + ' 구조 · 군표 +1' : '') +
+    '\n다음 출정  ·  ' +
+    (flank ? '망루 지원 사격' : '방패병 +7') +
+    (stored ? '' : '\n기기 저장 불가')
+  )
+}
+const xy = [
+  [50, 88],
+  [21, 68],
+  [79, 68],
+  [21, 46],
+  [79, 46],
+  [50, 29],
+  [50, 10],
+  [83, 12],
+]
+const roads = [
+  [0, 1],
+  [0, 2],
+  [1, 3],
+  [2, 4],
+  [1, 4],
+  [2, 3],
+  [3, 5],
+  [4, 5],
+  [5, 6],
+  [6, 7],
+]
+function landscape() {
+  let trees = ''
+  for (let i = 0; i < 117; i++) {
+    const x = (i * 163 + 27) % 400,
+      y = (i * 67 + 12) % 500
+    if (Math.abs(x - 200) < 49 || xy.some(([a, b]) => Math.abs(x - 4 * a) < 48 && Math.abs(y - 5 * b) < 38))
+      continue
+    trees +=
+      '<use href="#fir" transform="translate(' + x + ' ' + y + ') scale(' + (0.5 + (i % 5) * 0.14) + ')"/>'
+  }
+  let paths = ''
+  for (const [a, b] of roads) {
+    if (b === 7 && !p.best[6]) continue
+    const [x, y] = xy[a],
+      [u, v] = xy[b]
+    const d = 'M' + 4 * x + ' ' + 5 * y + ' L' + 4 * u + ' ' + 5 * v
+    paths +=
+      '<path d="' +
+      d +
+      '" stroke="#594a34" stroke-width="10" opacity=".55"/><path d="' +
+      d +
+      '" stroke="' +
+      (p.best[a] ? (p.best[b] ? '#7decf7' : '#ffe09c') : '#dbc497') +
+      '" stroke-width="6" ' +
+      (p.best[a] ? '' : 'stroke-dasharray="6 7"') +
+      '/>'
+  }
+  return `<svg viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true">
+ <defs><linearGradient id="field" x2="0" y2="1"><stop stop-color="#394963"/><stop offset=".35" stop-color="#6b9e78"/><stop offset="1" stop-color="#9bb95e"/></linearGradient>
+ <g id="fir"><ellipse cy="2" rx="9" ry="4" fill="#183f3c" opacity=".4"/><path fill="#174f47" d="M0 -23 -9 0 9 0Z"/><path fill="#39895d" d="M0 -23 -9 -3 0 -5Z"/></g>
+ <g id="peak"><path fill="#48657a" d="M0 0 46 -74 100 0Z"/><path fill="#7792a0" d="M0 0 46 -74 35 0Z"/><path fill="#e0f0e3" d="M26 -42 46 -74 69 -42 49 -50 43 -40 39 -49Z"/></g>
+ </defs>
+ <rect width="400" height="500" fill="url(#field)"/>
+ <path fill="#bbce7d" opacity=".46" d="M0 200 Q110 120 205 225 T400 180 V420 Q250 480 105 360 T0 320Z"/>
+ <path fill="#427c57" opacity=".55" d="M0 450 Q100 310 210 430T400 350V500H0Z"/>
+ ${[0, 1, 2, 3, 4, 5, 6].map((i) => '<use href="#peak" x="' + (i * 63 - 44) + '" y="' + (69 + (i % 3) * 16) + '"/>').join('')}
+ ${[52, 42, 29].map((w, i) => '<path d="M228 -12 C280 89 136 115 205 203 S132 296 163 351 S360 423 301 530" fill="none" stroke="' + ['#454838', '#64ced2', '#2188ae'][i] + '" stroke-width="' + w + '"/>').join('')}
+ ${trees}${paths}
+ </svg>`
+}
+const motifs = [
+  'M18 42V21H25V25H30V21H36V42Z M40 42V21H46V25H51V21H58V42Z',
+  'M9 32H66L54 45H21Z M34 7V30H14Z M39 12V30H57Z',
+  'M27 45L31 20H45L50 45Z M24 20H52V14H24Z M32 13Q25 6 38 -3L39 6 44 1Q52 12 43 13Z',
+  'M10 42V26H34V42Z M7 26L22 13 38 26Z M36 42V20H63V42Z M31 20L49 4 67 20Z',
+  'M13 44V24H24V16L39 25V17L55 27V6H63V44Z M31 44V34Q38 26 45 34V44Z',
+  'M5 38V23H71V38H59Q38 8 17 38Z M12 23V12H18V23Z M58 23V12H64V23Z',
+  'M9 44V18H23V30H30V8H46V30H53V18H67V44Z M6 18L16 5 26 18Z M50 18L60 5 70 18Z M26 8L38 -7 50 8Z',
+  'M7 43V32H67V43Z M13 32H61L51 44H23Z M35 1V29H11Z M40 8V29H58Z',
+]
+function icon(i) {
+  const blue = p.best[i] || i === 7,
+    color = p.rescued.includes(i) ? '#ffce2a' : blue ? '#52ceff' : '#ff7155'
+  return `<svg viewBox="0 -9 76 62" aria-hidden="true"><ellipse cx="38" cy="42" rx="37" ry="10" fill="#333d44"/><ellipse cx="38" cy="39" rx="36" ry="9" fill="${blue ? '#85d6ec' : '#dfad62'}"/>
+ <g stroke-linejoin="round" stroke="#283342" stroke-width="2.6"><path fill="#ffdc97" d="${motifs[i]}"/>
+ <path d="M54 36V-4" fill="none"/><path fill="${color}" d="M54 -5L74 -1 68 4 74 9 54 8Z"/></g></svg>`
+}
+export function nextSite() {
+  return [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => allowed(p, i) && !p.best[i]).sort((a, b) => b - a)[0] ?? 7
+}
+export function mapView(k, launch, justWon = -1) {
+  selected = k
+  $('atlas').hidden = false
+  $('area').textContent = '강변 개척지'
+  $('progress').textContent =
+    '점령 ' +
+    p.best.slice(0, 7).filter(Boolean).length +
+    '/7  ·  ★ ' +
+    p.rescued.length +
+    '/7  ·  군표 ' +
+    medals(p)
+  $('chart').innerHTML =
+    landscape() +
+    sites
+      .map(({ name }, i) => {
+        if (i === 7 && !p.best[6]) return ''
+        const taken = p.best[i],
+          open = allowed(p, i)
+        return `<button id="fort${i}" class="${taken ? 'taken' : ''} ${justWon === i ? 'new' : ''}" style="left:${xy[i][0]}%;top:${xy[i][1]}%" aria-pressed="${i === k}" ${open ? '' : 'disabled'}>${icon(i)}<b>${i === 7 ? '⚓ 수도 부두' : (p.rescued.includes(i) ? '★ ' : taken ? '⚑ ' : open ? '' : '· ') + name}</b></button>`
+      })
+      .join('')
+  sites.forEach((_, i) => {
+    const el = $('fort' + i)
+    if (el) el.onclick = () => mapView(i, launch)
+  })
+  function details() {
+    $('progress').textContent =
+      '점령 ' +
+      p.best.slice(0, 7).filter(Boolean).length +
+      '/7  ·  ★ ' +
+      p.rescued.length +
+      '/7  ·  군표 ' +
+      medals(p)
+    const dock = k === 7,
+      all = [1, 2, 3, 4].filter((i) => p.best[i])
+    const info = p.supply === 'tower' ? '망루 · 첫 적 −16' : p.supply ? '방패병 +7' : '첫 출정 · 검병 36'
+    $('boon').textContent = !stored
+      ? '저장 불가 · 현재 창에서만 유지'
+      : dock
+        ? '수도 부두 · ' + info
+        : info + (all.length ? '  ｜  작전 ' + p.slots.length + '/2' : '')
+    $('site').textContent = sites[k].name + (p.best[k] ? '  ·  최고 ' + p.best[k] + '명' : '')
+    $('reward').textContent = dock
+      ? [
+          '뗏목 · 오른쪽 수로로 목책 우회',
+          '구조선 · 우회 성공 시 검병 15명 합류',
+          '쾌속선 · 측면 돌파 공격 +38',
+        ][p.ship]
+      : p.best[k]
+        ? p.rescued.includes(k)
+          ? '★ ' + rescues[k][2] + ' 구조 완료'
+          : '남은 목표 · ' + rescues[k][2] + ' 구조 시 군표 +1'
+        : sites[k].gift
+    const kit = $('kit')
+    kit.replaceChildren()
+    function chip(id, label, hint, on, fn) {
+      const el = document.createElement('button')
+      el.id = id
+      el.innerHTML = (on ? '✓ ' : '') + label + '<span>' + hint + '</span>'
+      el.setAttribute('aria-pressed', on)
+      el.onclick = () => {
+        fn()
+        save()
+        details()
+      }
+      kit.append(el)
+    }
+    if (dock) {
+      ;['뗏목', '구조선', '쾌속선'].forEach((label, i) =>
+        chip(
+          'ship' + i,
+          label,
+          i === 0 ? (p.ship ? '6 환급' : '기본') : p.ship === i ? '장착' : p.ship ? '교체' : '군표 6',
+          p.ship === i,
+          () => (p.ship = i),
+        ),
+      )
+      chip('captain', '해솔', '첫 회피 보호', p.captain, () => (p.captain = !p.captain))
+    } else
+      for (const i of all)
+        chip(
+          'skill' + i,
+          skills[i],
+          ['', '목책 우회', '증원 차단', '첫 전투 회복', '성문 −20%'][i],
+          p.slots.includes(i),
+          () => {
+            if (p.slots.includes(i)) p.slots = p.slots.filter((n) => n !== i)
+            else p.slots = [...p.slots.slice(-1), i]
+          },
+        )
+    $('launch').textContent = dock
+      ? '강 너머 출정  ▶'
+      : p.best[k]
+        ? '다시 출정  ▶'
+        : k === 0
+          ? '백명돌파  ·  출정하기  ▶'
+          : '출정하기  ▶'
+    $('launch').onclick = () => launch(selected)
+  }
+  details()
+}

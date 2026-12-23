@@ -1,5 +1,19 @@
-import { draw } from './art.mjs?v=1'
-import { stages, army, enemies, total, gain, loss, attrition, siege, safe, zones, kind } from './rules.mjs?v=1'
+import { draw } from './art.mjs?v=2'
+import { deploy, power, encounter, escort } from './river.mjs?v=2'
+import { mapView, profile, nextSite, win as claim } from './atlas.mjs?v=2'
+import {
+  stages,
+  army,
+  enemies,
+  total,
+  gain,
+  loss,
+  attrition,
+  siege,
+  safe,
+  zones,
+  kind,
+} from './rules.mjs?v=1'
 const $ = (id) => document.getElementById(id)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const canvas = $('world'),
@@ -81,8 +95,32 @@ function burst(x, y, col, count = 22) {
 function pop(msg, col = '#fff3a8', shake = 0) {
   Object.assign(fx, { msg, col, time: 0.89, shake })
 }
-const stage = () => stages[s.stage]
+const stage = () => s.battle?.stage ?? stages[s.stage]
+const strength = (flank) => (s.battle ? power(s.battle, s.a, flank) : siege(s.a, flank))
+function map(k = nextSite(), justWon = -1) {
+  paused = false
+  pointer = null
+  s.phase = 'map'
+  s.battle = null
+  $('hud').hidden = $('home').hidden = $('overlay').hidden = true
+  $('game').dataset.phase = 'map'
+  mapView(
+    k,
+    (i) => {
+      const b = deploy(profile(), i)
+      start(b.skin, b)
+    },
+    justWon,
+  )
+}
+$('classic').onclick = () => select(0)
+$('return').onclick = () => map()
+
 function select(i) {
+  s.battle = null
+  $('atlas').hidden = true
+  $('game').dataset.phase = 'home'
+  $('menu').textContent = '전장 선택'
   pointer = null
   paused = false
   Object.assign(s, {
@@ -124,7 +162,9 @@ function show(phase, duration, title, tip, helper) {
   $('tip').textContent = tip
   $('ticker').textContent = helper
   $('where').textContent =
-    stage()[0] + ' · ' + (s.round < stage()[5].length ? s.round + 1 + '/' + stage()[5].length : '공성전')
+    (s.practice ? '연습' : stage()[0]) +
+    ' · ' +
+    (s.round < stage()[5].length ? s.round + 1 + '/' + stage()[5].length : '공성전')
   $('meter').innerHTML = Array.from(
     { length: stage()[5].length + 1 },
     (_, i) => '<i class="' + (i <= s.round ? 'on' : '') + '"></i>',
@@ -141,42 +181,76 @@ const tips = {
 }
 function gate() {
   s.row = stage()[5][s.round]
+  const b = s.battle
+  s.boarded = false
+  s.task = b?.task?.[0] === s.round ? b.task : null
+  s.channel = b?.raft === s.round
+  if (b) s.checkpoint = { round: s.round, a: [...s.a], guard: s.guard }
   s.zone = '-'
   if (!s.row) {
     show(
       'plan',
       4.7,
       '성문 돌파 · 내구도 ' + stage()[4],
-      '공병은 왼쪽 · 검병은 오른쪽',
-      '예상 총공격  ' + Math.floor(siege(s.a, false)) + '   ｜   ' + Math.floor(siege(s.a, true)),
+      b ? '정문 승리 시 방패병 · 측면 승리 시 망루' : '공병은 왼쪽 · 검병은 오른쪽',
+      '예상 총공격  ' + Math.floor(strength(false)) + '   ｜   ' + Math.floor(strength(true)),
     )
     notes(392, 523, 659)
     return
   }
   const [type, n] = s.row
+  const event = !b
+    ? ''
+    : s.round === b.wave
+      ? b.perks.includes(2)
+        ? '봉화 차단 · 증원 없음'
+        : '적 증원 +18'
+      : s.round === 0
+        ? b.supply === 'tower'
+          ? '망루 사격 −16'
+          : b.supply === 'shield'
+            ? '방패병 +7'
+            : ''
+        : ''
   show(
     'gate',
     s.stage === 0 && s.round === 0 ? 5 : 3.85 - s.stage * 0.18,
     '전방 ' + enemies[type] + ' ' + n,
-    tips[type],
-    s.round === 0 ? '◀  화면을 좌우로 끌어 문 선택  ▶' : '금빛 문으로 진군 중',
+    s.channel ? '문 통과 후 오른쪽 뗏목으로 우회' : event || tips[type],
+    s.task
+      ? s.task[2] + ' 구조 시 호위 8명 이탈 · 승리 시 군표 +1'
+      : s.round === 0
+        ? '◀  화면을 좌우로 끌어 문 선택  ▶'
+        : '금빛 문으로 진군 중',
   )
 }
-function start(i) {
+function restart() {
+  start(s.stage, s.battle)
+}
+function start(i, battle = null, practice = null) {
+  $('atlas').hidden = true
+  $('retry').textContent = '다시 도전'
+  $('menu').textContent = battle ? '정복전 지도' : '전장 선택'
+  $('practice').hidden = true
   $('menu').hidden = false
   unlock()
   paused = false
   pointer = null
   Object.assign(s, {
+    battle,
+    practice,
+    rescue: false,
+    guard: practice?.guard ?? battle?.captain,
     stage: i,
-    round: 0,
+    round: practice?.round ?? 0,
     hp: 1,
     travel: 0,
     x: -0.76,
     target: -0.76,
-    a: army(i),
+    a: practice ? [...practice.a] : battle ? [...battle.army] : army(i),
     mistakes: 0,
     worst: 0,
+    training: null,
     reason: '',
     boss: 0,
     zone: '-',
@@ -194,6 +268,7 @@ function damage(n, reason) {
   if (lost > s.worst) {
     s.worst = lost
     s.reason = reason
+    s.training = s.checkpoint
   }
   s.a = attrition(s.a, lost)
   roster()
@@ -207,10 +282,16 @@ function hitZone() {
     }
     return true
   }
+  if (s.guard) {
+    s.guard = false
+    pop('해솔 · 구조 성공', '#94fff6')
+    notes(392, 587)
+    return false
+  }
   s.mistakes++
   const n = damage(
     Math.max(5, Math.ceil(total(s.a) * (s.phase === 'boss' ? 0.17 : 0.22))),
-    s.zone === 'B' ? '좁은 다리' : '화염탄',
+    s.channel ? '수로 이탈' : s.zone === 'B' ? '좁은 다리' : '화염탄',
   )
   burst(200 + 110 * s.x, 560, '#ff5933', 31)
   pop('−' + n + '명', '#ffac92', 6)
@@ -219,58 +300,99 @@ function hitZone() {
 }
 function boss() {
   const x = s.x
+  s.channel = false
   s.zone = s.boss === 1 ? 'F' : x > 0 ? 'L' : 'R'
+  if (s.battle) {
+    const seq = s.flank ? ['F', 'B', 'L', 'R'] : ['R', 'L', 'F', 'B']
+    if (s.battle.k === 6) seq.splice(0, 4, ...(s.flank ? ['B', 'R', 'B', 'L'] : ['L', 'F', 'R', 'B']))
+    s.zone = seq[s.boss]
+  }
   show(
     'boss',
     2.15 - s.stage * 0.09,
     zones[s.zone],
-    '포격 ' + (s.boss + 1) + ' / 4 · 피한 뒤 자동 공격',
+    (s.battle ? (s.battle.k === 6 ? '수문장 · 급류 ' : s.flank ? '탐조등 ' : '낙석 ') : '포격 ') +
+      (s.boss + 1) +
+      ' / 4 · 피한 뒤 자동 공격',
     s.flank ? '측면 돌파 · 검병 돌격' : '공성추 · 공병 돌격',
   )
   tone(210, 90, 0.44, 'triangle')
 }
 function advance() {
+  const b = s.battle
   switch (s.phase) {
     case 'gate': {
       const pick = s.row[s.x > 0 ? 4 : 3],
         n = total(s.a)
       s.a = gain(s.a, pick)
+      if (b && escort(b, s.round, s.x > 0 ? 1 : 0, s.a)) {
+        s.rescue = true
+        s.a = attrition(s.a, 8)
+      }
       burst(200 + 110 * s.x, 545, '#6bfff1', 28)
-      pop(kind(pick) + ' +' + (total(s.a) - n), '#baffdf')
+      if (s.task && s.rescue) pop(s.task[2] + ' 구조 · 호위 −8', '#ffef9a')
+      else pop(kind(pick) + ' +' + (total(s.a) - n), '#baffdf')
       notes(440, 659, 880)
-      const z = s.row[2]
+      const z = s.channel ? 'R' : s.row[2]
       s.zone = z === 'X' ? (s.x > 0 ? 'L' : 'R') : z
       show(
         'evade',
         z === '-' ? 1.25 : 2.65 - 0.17 * s.stage,
-        zones[s.zone],
-        z === 'B' ? '부대를 가운데에 맞추세요' : z === '-' ? '검병이 앞장섭니다' : '붉은 지대에서 벗어나세요',
+        s.channel ? '오른쪽 수로로 이동' : zones[s.zone],
+        s.channel
+          ? '뗏목에 오르면 목책 피해 없음'
+          : z === 'B'
+            ? '부대를 가운데에 맞추세요'
+            : z === '-'
+              ? '검병이 앞장섭니다'
+              : '붉은 지대에서 벗어나세요',
         z === '-' ? '자동 전투' : '✓ 표시로 이동',
       )
       break
     }
     case 'evade': {
-      hitZone()
+      s.boarded = hitZone() && s.channel
       if (!total(s.a)) return end(false)
       if (s.row[0] === 'A') tone(2180, 270, 0.47, 'triangle', 0.065)
       else {
         tone(390, 55, 0.25)
         tone(330, 65, 0.26, 'triangle', 0.09, 0.32)
       }
-      show('clash', 1.12, enemies[s.row[0]] + ' 격돌', tips[s.row[0]], '전열 유지 · 자동 전투')
+      show(
+        'clash',
+        1.12,
+        s.boarded ? '수로 진입' : enemies[s.row[0]] + ' 격돌',
+        s.boarded ? '목책 우회 성공' : tips[s.row[0]],
+        '전열 유지 · 자동 전투',
+      )
       break
     }
     case 'clash': {
       const type = s.row[0],
-        n = damage(loss(s.a, s.row), enemies[type])
+        result = b ? encounter(b, s.round, s.a, s.boarded) : { lost: loss(s.a, s.row), saved: 0 },
+        n = damage(result.lost, enemies[type])
+      if (result.saved) {
+        s.a[0] += result.saved
+        notes(523, 784)
+      }
       burst(200 + s.x * 89, 520, '#ff9533', 36)
-      boom()
+      if (s.boarded) notes(494, 740)
+      else boom()
       if (!total(s.a)) return end(false)
-      pop('−' + n + '명', '#ffb496', 4)
-      show('report', 1.04, '방어선 돌파', enemies[type] + ' · ' + n + '명 손실', '생존 ' + total(s.a) + '명')
+      if (s.boarded || result.saved)
+        pop(result.saved ? (s.boarded ? '구조선' : '구호대') + ' +' + result.saved : '목책 우회!', '#a7ffe1')
+      else pop('−' + n + '명', '#ffb496', 4)
+      show(
+        'report',
+        1.04,
+        '방어선 돌파',
+        enemies[type] + ' · ' + n + '명 손실' + (result.saved ? ' · ' + result.saved + '명 복귀' : ''),
+        '생존 ' + total(s.a) + '명',
+      )
       break
     }
     case 'report':
+      if (s.practice) return end(true)
       s.round++
       gate()
       break
@@ -281,7 +403,7 @@ function advance() {
     case 'boss': {
       const ok = hitZone()
       if (!total(s.a)) return end(false)
-      const strike = siege(s.a, s.flank) / 4
+      const strike = strength(s.flank) / 4
       s.hp = Math.max(0, s.hp - strike / stage()[4])
       boom()
       fx.shake = 5
@@ -308,6 +430,7 @@ function advance() {
   }
 }
 function dialog(tag, title, detail, primary, fn, retry) {
+  $('practice').hidden = true
   $('tag').textContent = tag
   $('resultTitle').textContent = title
   $('detail').textContent = detail
@@ -324,7 +447,7 @@ function end(win) {
   const n = total(s.a),
     last = s.stage === 4
   let hint = s.reason + '에서 ' + s.worst + '명 손실'
-  if (n && siege(s.a, !s.flank) > siege(s.a, s.flank))
+  if (n && strength(!s.flank) > strength(s.flank))
     hint += ' · ' + (s.flank ? '공성추' : '측면 돌파') + '를 써 보세요.'
   else
     hint +=
@@ -336,6 +459,51 @@ function end(win) {
           : s.reason === '목책 진지'
             ? tips.W
             : '검병을 늘린 후 ×2를 노려보세요.')
+  if (s.battle) {
+    const k = s.battle.k
+    if (win) notes(392, 494, 587, 784, 988)
+    else notes(294, 220, 147)
+    $('menu').hidden = false
+    if (s.practice) {
+      dialog(
+        '구간 연습 · 기록 제외',
+        win ? '연습 성공' : '연습 실패',
+        '생존 ' + n + '명',
+        '다시 연습',
+        () => start(s.stage, s.battle, s.practice),
+        true,
+      )
+      $('retry').textContent = '처음부터'
+      return
+    }
+    const newly = !profile().best[k]
+    const detail = win ? claim(k, s.flank, n, s.rescue) : hint
+    dialog(
+      stage()[0] + ' · 생존 ' + n + '명',
+      win
+        ? newly && k === 6
+          ? '철문항 해방!'
+          : k === 7
+            ? '원정 성공!'
+            : '점령 성공!'
+        : n
+          ? '성문 돌파 실패'
+          : '진군 실패',
+      detail,
+      win ? (k === 6 ? '수도 부두로' : '정복전 지도') : '다시 도전',
+      win ? () => map(k === 6 ? 7 : nextSite(), newly ? k : -1) : restart,
+      win,
+    )
+    $('menu').hidden = win
+    if (!win && s.training) {
+      const cp = s.training
+      $('practice').hidden = false
+      $('practice').textContent =
+        (cp.round === stage()[5].length ? '공성전' : cp.round + 1 + '구간') + ' 연습 · 기록 제외'
+      $('practice').onclick = () => start(s.stage, s.battle, cp)
+    }
+    return
+  }
   if (win) {
     best[s.stage] = Math.max(best[s.stage], n)
     try {
@@ -347,7 +515,13 @@ function end(win) {
     '0' + (s.stage + 1) + '  /  ' + stage()[0],
     win ? '성문 돌파!' : n ? '성문 돌파 실패' : '진군 실패',
     win
-      ? '생존 ' + n + '명  ·  회피 실패 ' + s.mistakes + '회\n점령한 성 ' + best.filter(Boolean).length + ' / 5'
+      ? '생존 ' +
+          n +
+          '명  ·  회피 실패 ' +
+          s.mistakes +
+          '회\n점령한 성 ' +
+          best.filter(Boolean).length +
+          ' / 5'
       : (n ? '성문 내구도 ' + Math.ceil(s.hp * stage()[4]) + ' 남음\n' : '') + hint,
     win ? (last ? '전장 선택' : '다음 전장  ▶') : '다시 도전',
     () => (win ? (last ? select(0) : start(s.stage + 1)) : start(s.stage)),
@@ -356,7 +530,7 @@ function end(win) {
   $('menu').hidden = win && last
 }
 function pause() {
-  if (paused || ['home', 'finish'].includes(s.phase)) return
+  if (paused || ['home', 'map', 'finish'].includes(s.phase)) return
   paused = true
   pointer = null
   $('menu').hidden = false
@@ -375,8 +549,8 @@ function pause() {
   )
 }
 $('pause').onclick = pause
-$('menu').onclick = () => select(s.stage)
-$('retry').onclick = () => start(s.stage)
+$('menu').onclick = () => (s.battle ? map(s.battle.k) : select(s.stage))
+$('retry').onclick = restart
 $('prev').onclick = () => {
   select(s.stage - 1)
   notes(440)
@@ -387,7 +561,7 @@ $('next').onclick = () => {
 }
 $('start').onclick = () => start(s.stage)
 function move(x) {
-  if (paused || ['home', 'finish'].includes(s.phase)) return
+  if (paused || ['home', 'map', 'finish'].includes(s.phase)) return
   const old = s.target > 0
   s.target = Math.max(-1, Math.min(1, x))
   if (s.target > 0 !== old && ['gate', 'plan'].includes(s.phase)) tone(620, 960, 0.09, 'sine', 0.045)
@@ -408,6 +582,7 @@ canvas.onlostpointercapture = (e) => {
   if (pointer === e.pointerId) pointer = null
 }
 window.addEventListener('keydown', (e) => {
+  if (s.phase === 'map') return
   if (e.key === 'Escape') return paused ? $('primary').click() : pause()
   if (e.key === ' ' && !e.repeat && !e.target.closest('button')) {
     e.preventDefault()
@@ -429,7 +604,7 @@ document.addEventListener('visibilitychange', () => {
 function frame(now) {
   const dt = Math.min(0.08, Math.max(0, (now - prior) / 1000))
   prior = now
-  if (!paused && s.phase !== 'finish') {
+  if (!paused && s.phase !== 'finish' && s.phase !== 'map') {
     clock += dt
     const home = s.phase === 'home'
     if (!home) {
@@ -462,5 +637,5 @@ function frame(now) {
   requestAnimationFrame(frame)
 }
 setSound()
-select(0)
+map()
 requestAnimationFrame(frame)

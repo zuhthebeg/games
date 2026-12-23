@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
     <meta name="theme-color" content="#0d192e" />
-    <title>백명돌파 · 성문을 깨라</title>
-    <link rel="stylesheet" href="./style.css?v=1" />
+    <title>백명돌파 · 강변 개척지</title>
+    <link rel="stylesheet" href="./style.css?v=2" />
   </head>
   <body>
     <main id="game">
@@ -26,7 +26,21 @@
         </div>
       </div>
       <button id="sound" aria-label="소리"></button>
-      <div id="home">
+      <div id="atlas" hidden>
+        <header>
+          <button id="classic">빠른 전투</button><strong id="area"></strong><small id="progress"></small>
+        </header>
+        <div id="chart"></div>
+        <div id="dispatch" class="glass">
+          <small id="boon"></small>
+          <h2 id="site"></h2>
+          <p id="reward"></p>
+          <div id="kit"></div>
+          <button id="launch" class="gold"></button>
+        </div>
+      </div>
+      <div id="home" hidden>
+        <button id="return">정복전 지도</button>
         <div class="logo">
           <span>◆ &nbsp; BASTION RUN &nbsp; ◆</span>
           <h1>백명돌파</h1>
@@ -50,10 +64,11 @@
           <h2 id="resultTitle"></h2>
           <p id="detail"></p>
           <button class="gold" id="primary"></button>
+          <button id="practice" hidden>구간 연습</button>
           <div class="buttons"><button id="retry">다시 도전</button><button id="menu">전장 선택</button></div>
         </section>
       </div>
     </main>
-    <script type="module" src="./main.mjs?v=1"></script>
+    <script type="module" src="./main.mjs?v=2"></script>
   </body>
 </html>
