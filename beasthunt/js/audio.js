@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh250';
+import { voicePCM } from './monster-life.js?v=20261223bh251';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -600,6 +600,43 @@ function mawPCM(key){
   }
   return out;
 }
+// Bastion Crab: a flooded stone resonator and two hard shell edges.
+// Length, cavity tone, edge, water mix, double strike interval, level.
+const crabCalls={
+  roar:[1.16,83,428,.37,.154,.41],land:[.72,51,278,.44,.089,.54],
+  step:[.21,145,958,.35,.056,.17],breath:[.35,217,665,.84,.135,.23],
+  flinch:[.31,129,731,.29,.073,.31],bcLock:[.38,94,562,.19,.109,.38],
+  bcPrime:[.36,287,1549,.16,.076,.29],bcSalvo:[.61,74,409,.74,.053,.45],
+  bcSnap:[.24,183,1890,.14,.037,.38],bcSlam:[.59,63,376,.4,.061,.44],
+  bcLaunch:[.47,98,512,.39,.072,.41],bcSplash:[.68,68,305,.92,.049,.46],
+  bcRun:[.46,126,881,.61,.083,.32],bcBrake:[.39,82,640,.77,.08,.35],
+  bcSlash:[.43,153,961,.69,.101,.37],bcLens:[.32,381,2356,.41,.062,.32],
+  bcChitin:[.42,215,1474,.16,.044,.38],bcStone:[.56,92,498,.26,.097,.41]
+};
+const crabGain=Object.fromEntries(Object.entries(crabCalls).map(([key,v])=>[key,v[5]]));
+function crabPCM(key){
+  const [len,hz,edge,wet,span]=crabCalls[key],out=new Float32Array(Math.round(24000*len));
+  const bellow=key==='roar'||key==='breath',rattle=key==='bcRun'||key==='bcPrime'||key==='bcStone';
+  let seed=edge,lo=0,body=0;
+  for(let i=0;i<out.length;i++){
+    const t=i/24000,u=t/len;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const white=seed/2147483648-1;
+    lo+=.22*(white-lo);
+    const count=Math.min(Math.floor(t/span),rattle?4:bellow?7:1),v=t-count*span;
+    const click=Math.exp(-v*65)*(.91**count);
+    const swell=bellow?Math.sin(Math.PI*u)**.68:Math.exp(-3.6*u);
+    body+=Math.PI*2*hz/24000*(1+.43*click+.13*Math.sin(37*t)-.18*u);
+    const throat=Math.sin(body)+.46*Math.sin(body*1.48)+.22*Math.sin(3*body);
+    const ring=Math.sin(6.283185*edge*v)+.38*Math.sin(10.34*edge*v);
+    const foam=lo*(.74+.26*Math.sin(77*t))+white*.14;
+    const env=Math.min(1,t*500,(len-t)*62);
+    out[i]=env*(swell*(throat*(.36-.23*wet)+foam*wet)+
+      click*Math.min(1,v*850)*(.24*ring+.23*white));
+  }
+  return out;
+}
+
 // Dune Wyrm: air through three flaring reeds, sand rolling under the
 // plates and a descending hollow resonance in the floor after the dive.
 const wyrmCalls={
@@ -920,13 +957,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);

@@ -1,15 +1,15 @@
-import { LANDING } from './monster-landing.js?v=20261223bh250';
-import { fallPose } from './monster-life.js?v=20261223bh250';
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261223bh250';
-import {attachHeadCrest} from './monster-break.js?v=20261223bh250';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261223bh250';
+import { LANDING } from './monster-landing.js?v=20261223bh251';
+import { fallPose } from './monster-life.js?v=20261223bh251';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261223bh251';
+import {attachHeadCrest} from './monster-break.js?v=20261223bh251';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261223bh251';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {assetUrl} from './asset-opt.js?v=20261223bh250';
+import {assetUrl} from './asset-opt.js?v=20261223bh251';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261223bh250';
-import {deathPace} from './death-pace.js?v=20261223bh250';
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261223bh251';
+import {deathPace} from './death-pace.js?v=20261223bh251';
 export const MONSTER_ACTORS=Object.freeze({scarab:'CannonScarab',rhino:'LodestoneRhino',glider:'AuroraGlider',basin:'BasinHippo',frill:'AshFrill',eel:'LanternEel',yak:'CloudYak',darter:'ReedDarter',looper:'FrostLooper',pelican:'KilnPelican',lacquer:'LacquerStag',dancer:'CoralDancer',camel:'HourglassCamel',chameleon:'PrismChameleon',sepia:'InkSepia',quill:'GaleQuill',newt:'BellowsNewt',weevil:'ScrollWeevil',shrimp:'SurgeShrimp',penguin:'RimePenguin',fennec:'MirageFox',loom:'HarpSteed',slag:'CinderSpine',veil:'PrismVeil',mole:'StarMole',goby:'SailGoby',eater:'AmberEater',owl:'DriftOwl',cobra:'SunCobra',shark:'KilnHammer',mandrill:'SporeMandrill',caiman:'VoltCaiman',sickle:'SickleDrake',chord:'ChordBat',walrus:'ReefWalrus',lotus:'MireLotus',ram:'GaleRam',opal:'OpalNautilus',jade:'JadePeacock',forge:'ForgeBoar',rime:'RimeLynx',boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',orchid:'OrchidMantis',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
 const GLB_V={LodestoneRhino:'20261222lr1',AuroraGlider:'20261222ag1',BasinHippo:'20261222bp1',AshFrill:'20261222af1',LanternEel:'20261222ge1',CloudYak:'20261222yk1',ReedDarter:'20261222rd1',FrostLooper:'20261221fl1',KilnPelican:'20261221kp1',LacquerStag:'20261221ls1',CoralDancer:'20261221cd1',HourglassCamel:'20261221hc1',PrismChameleon:'20261221pc1',InkSepia:'20261221is1',GaleQuill:'20261221gq1',BellowsNewt:'20261220bn1',ScrollWeevil:'20261220lw1',SurgeShrimp:'20261220ps1',RimePenguin:'20261220rp1',MirageFox:'20261220mf1',HarpSteed:'20261220hs1',CinderSpine:'20261220sl1',PrismVeil:'20261220pv1',StarMole:'20261219st1',SailGoby:'20261219sg1',AmberEater:'20261219ae1',DriftOwl:'20261219do1',SunCobra:'20261219su1',KilnHammer:'20261219kh1',SporeMandrill:'20261219sm1',VoltCaiman:'20261219vc1',CannonScarab:'20261219cs1',SickleDrake:'20261218sd1',ChordBat:'20261218cb1',ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
@@ -83,7 +83,7 @@ export function buildMonsterActor(id,height){
     const tips = w.breaks.parts[part]?.tips;
     if (tips && !tips.includes(o)) tips.push(o);
   });
-  const gale=id==='gale',scorp=id==='scorp',wyrm=id==='wyrm';
+  const crab=id==='crab',gale=id==='gale',scorp=id==='scorp',wyrm=id==='wyrm';
   // In the pincer trap the legs keep bracing on the smash track while
   // the five tail segments wind up independently for the second strike.
   const barbTracks=new Map(),drillTracks=new Map();
@@ -304,7 +304,7 @@ export function buildMonsterActor(id,height){
   const broad=['shrimp','gale','ray','basin','atlas','darter','jade','moth','crab','eel','caiman','loom','opal','lotus','scorp','dancer','sepia'].includes(id);
   const fold=['rhino','yak','camel','basin','chameleon','veil','forge','ram','walrus','mammoth','caiman'].includes(id);
   const tilt=broad?.18:fold?.5:.68;
-  if(!humanoid && !wyrm && !scorp && !gale && !stag && !spider && !mantis) model.traverse(o=>{
+  if(!humanoid && !crab && !wyrm && !scorp && !gale && !stag && !spider && !mantis) model.traverse(o=>{
     if(!o.isBone)return;
     const part=/^(Skull|Head|Neck)$/.test(o.name)?1:/^(Jaw|Mandible)$/.test(o.name)?2:
       /^(Fore|Arm|Wing|Thigh|Hind|Foot|Hand|Leg)[LR](Upper|[0-9])?$/.test(o.name)?3:/^(Caudal|Tail|Tail1|Tail01)$/.test(o.name)?4:0;
@@ -340,8 +340,8 @@ export function buildMonsterActor(id,height){
   }):[];
   // Eight rigid legs: keep the original tracks, then let opposing pairs
   // buckle and push independently. Restore BEFORE the next mixer sample.
-  if(wyrm || scorp || stag || gale)model.traverse(o=>{
-    if(o.isBone)joints.push({o,rest:scorp||wyrm?o.quaternion.clone():null,base:o.quaternion.clone(),side:o.name.endsWith('L')?1:-1});
+  if(crab || wyrm || scorp || stag || gale)model.traverse(o=>{
+    if(o.isBone)joints.push({o,rest:crab||scorp||wyrm?o.quaternion.clone():null,base:o.quaternion.clone(),side:o.name.endsWith('L')?1:-1});
   });
   if(spider)model.traverse(o=>{
     if(!o.isBone || !/^(Leg[1-4]A[LR]|Fang[LR]|Palp[LR]|Abdomen2|Head)$/.test(o.name))return;
@@ -379,7 +379,7 @@ export function buildMonsterActor(id,height){
    // reaches the ground. The nominal smash winds up behind the back.
    if(chop && m.ak==='stomp')want='spin';
    planted=pumpkin && !!(seeds || fall || m.state==='roar' || m.state==='flinch') || mutant && !!(freeze || shell || fall || m.state==='roar' || m.state==='flinch') || maw && !!(chop || feeding || fall || m.state==='roar' || m.state==='flinch') || mantis && !!(m.state==='atk' || fall || m.state==='roar' || m.state==='flinch');
-   if(wyrm || scorp || spider || stag || gale)planted=true;
+   if(crab || wyrm || scorp || spider || stag || gale)planted=true;
    const back=cut?.second && m.t>cut.wind+.37;
    if(cut){
      if(m.ak==='stomp')want='smash';
@@ -426,6 +426,19 @@ export function buildMonsterActor(id,height){
        beat+(end-beat)*t/grove.delay:end+(1-end)*(t-grove.delay)/grove.rest;
      a.time=cd*Math.min(.99999,Math.max(0,u));
    }
+   const keep=crab && m.state==='atk' && m.crabPlan;
+   if(keep){
+     const t=m.t-keep.wind,{delay,rest}=keep;
+     // Preserve the folding key at 0.4s. Open at the broadside, hold
+     // the flanks out, then snap both fingers across the front gate.
+     const beat={shell:.702,stomp:.506,mortar:.57,scuttle:.218,sweep:.398,bite:.449}[m.ak];
+     const end={shell:.87,scuttle:.652}[m.ak]??beat;
+     let u=t<0?beat*m.t/keep.wind:t<delay?beat+(end-beat)*t/delay:end+(1-end)*(t-delay)/rest;
+     if(m.ak==='shell' && t<-.2)u=.6486*m.t/(keep.wind-.2);
+     if(m.ak==='shell' && t>=-.2 && t<0)u=beat+t*(beat-.6486)/.2;
+     if(m.ak==='mortar' && t<0)u=m.t<keep.launch?.296*m.t/keep.launch:.296+.274*(m.t-keep.launch)/(keep.wind-keep.launch);
+     a.time=cd*Math.min(.99999,Math.max(0,u));
+   }
    const dune=wyrm && m.state==='atk' && m.wyrmPlan;
    if(dune){
      // Drive the jaw tips, straightened tail and first ground crest from
@@ -456,7 +469,7 @@ export function buildMonsterActor(id,height){
      const u=t<0?beat*m.t/wind.wind:t<delay?beat+(end-beat)*t/delay:end+(1-end)*(t-delay)/rest;
      a.time=cd*Math.min(.99999,Math.max(0,u));
    }
-   if((wyrm || scorp || spider || stag || gale) && fall){
+   if((crab || wyrm || scorp || spider || stag || gale) && fall){
      const rise=Math.min(.78,dur*.32),up=Math.max(0,(m.t-dur+rise)/rise);
      const u=m.t<fall.hit?.15*m.t/fall.hit:up>0?.79+.21*up:
        .15+.64*(m.t-fall.hit)/(dur-rise-fall.hit);
@@ -571,6 +584,65 @@ export function buildMonsterActor(id,height){
      mat.emissiveIntensity = base * (charge ? 1 + 3 * Math.sin(Math.PI * Math.min(1,m.t / m.atk.w)) : 1);
    }
    mixer.update(0);
+   if(crab && (keep || fall || m.state==='roar' || m.state==='flinch')){
+     adjusted=posed=true;
+     const cry=m.state==='roar',hurt=m.state==='flinch',k=keep && m.ak;
+     const clamp=x=>Math.min(1,Math.max(0,x));
+     const pulse=cry||hurt?Math.sin(Math.PI*clamp(m.t/dur))**2:0;
+     const t=keep?m.t-keep.wind:0;
+     const draw=keep?Math.sin(Math.PI*clamp(m.t/keep.wind)):0;
+     const snap=keep?clamp(1+t/.18)*clamp(1-t/.44):0;
+     const fire=k==='mortar'?clamp(1-Math.abs(m.t-keep.launch)/.26):0;
+     const gate=keep?.gate?clamp(1+(t-keep.delay)/.27)*clamp(1-(t-keep.delay-.22)/.85):0;
+     const run=k==='scuttle'?clamp(1+t/.36)*clamp(1-(t-keep.delay)/.36):0;
+     for(const {o,base,rest,side} of joints){
+       base.copy(o.quaternion);
+       const n=o.name,arm=n.startsWith('Arm'),finger=n.startsWith('Pinch');
+       if(fall){
+         // The keep lists onto the large left pincer. Loaded knees
+         // fold first; the free tripod scrabbles until the brace.
+         if(n==='Fort')o.rotateZ(.23*fall.kick-.14*fall.brace);
+         if(n.startsWith('Leg') && n[4]==='A'){
+           const pair=Number(n[3]);
+           o.rotateX(side*(.47*fall.load-.42*fall.brace)+.45*fall.kick*Math.cos(pair*2.1));
+         }
+         if(n==='ArmAL')o.rotateZ(.47*fall.load-.41*fall.brace);
+         if(n==='ArmBR')o.rotateX(.57*fall.kick+.26*fall.brace);
+         if(finger)o.rotateX(.33*fall.kick);
+         continue;
+       }
+       if(n==='Fort'){
+         o.rotateX(-.21*fire+.12*snap);
+         o.rotateZ(.11*pulse*Math.sin(14*m.t)-.13*(keep?.side||0)*run);
+       }
+       if(n.startsWith('Eye'))o.rotateZ(side*(.23*draw+(hurt?-.36:.18)*pulse));
+       if(k && k!=='mortar' && (arm||finger||n.startsWith('Claw'))){
+         // The baked outward keys cross the fingers in this rig. Pose
+         // the shoulder in chest space so the striking hand actually
+         // covers its own strip, then cross only on the gate beat.
+         const fold=k==='shell'?clamp(m.t/.4)*clamp(-t/.2):0;
+         const wide=k==='shell'||k==='sweep' && side===keep.side;
+         const spread=wide?clamp(1+t/.2)*clamp(1-(t-.38)/.58)*(1-gate):0;
+         const jab=k==='bite' && side===1?clamp(1+t/.14)*clamp(1-(t-.25)/.51):0;
+         const lift=k==='stomp'?clamp(m.t/(keep.wind-.15))*clamp(-t/.16):0;
+         const plant=k==='stomp'?clamp(1+t/.16)*clamp(1-(t-.42)/.5):0;
+         o.quaternion.copy(rest);
+         if(n.startsWith('ArmA')){
+           const yaw=side*(1.52*spread-.66*fold-.53*gate-.19*plant+1.23*run-1.09*jab);
+           const raise=.14+.88*lift-.205*plant+.21*fold+.15*draw-.12*jab;
+           o.quaternion.premultiply(lean.setFromEuler(axis.set(raise,0,yaw,'ZXY')));
+         }
+         if(n.startsWith('Claw'))o.rotateX(.16*fold+.15*gate-.11*plant);
+         if(finger)o.rotateX(-.32*draw+.19*snap+.15*gate);
+       }else{
+         if(n.startsWith('ArmA'))o.rotateZ(side*(.16*draw+.13*pulse));
+         if(finger)o.rotateX(.21*pulse*Math.sin(22*m.t));
+       }
+       // Only half-fold the tarsi: full curl drives the plated belly below the sand.
+       if(k==='shell' && n.startsWith('Leg'))o.quaternion.slerp(rest,.53*clamp(m.t/.4)*clamp(-t/.2));
+       if(n.startsWith('Leg') && n[4]==='B')o.rotateX(side*.13*run);
+     }
+   }
    if(wyrm && (dune || fall || m.state==='roar' || m.state==='flinch')){
      adjusted=posed=true;
      const cry=m.state==='roar',hurt=m.state==='flinch';
@@ -923,7 +995,7 @@ export function buildMonsterActor(id,height){
        }else o.rotateX(l*pulse*(cry?.23:.32)*Math.sin(m.t*23));
      }
    }
-   if(!humanoid && !wyrm && !scorp && !gale && !stag && !spider && !mantis && (fall || m.state==='roar')){
+   if(!humanoid && !crab && !wyrm && !scorp && !gale && !stag && !spider && !mantis && (fall || m.state==='roar')){
      posed=true;
      const cry=fall?0:Math.sin(Math.PI*Math.min(1,m.t/(m.dur||1.75)))**2;
      const side=m.broke?.arms?-1:1;

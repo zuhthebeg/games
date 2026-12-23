@@ -333,7 +333,7 @@ MONSTERS.wyrm = {
 
 // Bastion Crab (2026-12-13): a shore crab carrying a stone fortress on its back
 // (assets/monsters/BastionCrab.glb, tools/monster-kit/crab.py). It hunkers into the shell
-// (blows glance off until the battlements break), bursts out spinning, lobs mortar shells
+// (the battlements stay vulnerable), throws its pincers out to the sides, lobs shells
 // from its towers and rams sideways. Eye stalks (head), pincers (arms) and the battlements
 // (tail) break.
 MONSTERS.crab = {
