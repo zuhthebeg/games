@@ -24,8 +24,8 @@ test('the push goes away from the hunter and the back leans the same way', () =>
   const still = newRecoil(); recoilStep(still, 1 / 60); assert.deepEqual(recoilPose(still, 1), { x: 0, z: 0, y: -0, pitch: 0, roll: -0 });
 });
 
-test('game.js kicks on the local hunter hit and draws after the models are synced', () => {
+test('game.js kicks on the local hunter hit and draws after the interpolated body is placed', () => {
   const src = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   assert.match(src, /weaponHitFeel\(e\) \{\n\s+const p = this\.p; if \(!p \|\| !this\.parts\) return;\n\s+this\.recoilHit\?\.\(e, p\);/);
-  assert.match(src, /this\.syncModels\(dt\); this\.beastRecoil\?\.\(dt\);/);
+  assert.match(src, /this\.G\.root\.position\.set\(m\.x,m\.y,m\.z\);[\s\S]{0,1400}this\.beastRecoil\?\.\(dt\);\n\s+\/\/ Recovery is an explicit re-entry boundary/);
 });
