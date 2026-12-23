@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh257';
+import { voicePCM } from './monster-life.js?v=20261223bh258';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -461,6 +461,9 @@ export function monsterSfx(mon, kind, options = {}) {
   monVoices.add(v); source.onended = () => { monVoices.delete(v); source.disconnect(); g.disconnect(); };
   source.start(); return 'sample';
 }
+export function stopTuskWind() {
+  for(const voice of monVoices)if(voice.snow){voice.stop();monVoices.delete(voice)}
+}
 export function stopLanternRay() {
   for(const voice of monVoices)if(voice.ray){voice.stop();monVoices.delete(voice)}
 }
@@ -608,6 +611,43 @@ function mawPCM(key){
 // Abyssal angler: descending swim-bladder resonance, small air releases
 // and beating glass partials. Keep the high notes of the lure out of the wake.
 // duration, bladder Hz, crystal Hz, water, pitch sweep, output gain
+// Frost Tusk: two air columns for the trumpet, a padded footfall
+// under the snow and short inharmonic cracks from the ice armour.
+// Duration, root pitch, bell bend, air, ice resonance, level.
+const tuskCalls={
+  roar:[1.62,109,1.27,.17,.04,.41],land:[.81,49,-.46,.45,.26,.54],
+  breath:[.47,93,.28,.94,0,.19],step:[.26,77,-.59,.44,.11,.21],
+  flinch:[.36,178,-.62,.28,.14,.33],ftGore:[.38,115,.47,.36,.22,.36],
+  ftScythe:[.48,163,-.32,.75,.38,.31],ftCrush:[.65,57,-.55,.52,.24,.43],
+  ftThrow:[.51,198,-.64,.59,0,.35],ftPlant:[.53,68,-.47,.45,.3,.4],
+  ftSeam:[.43,346,.38,.13,.84,.26],ftWind:[1.59,83,.59,.96,.05,.25],
+  ftInhale:[.64,171,1.1,.73,.21,.29],ftBurst:[.89,61,-.52,.85,.67,.44],
+  ftIvory:[.58,277,-.08,.2,.95,.33],ftGreave:[.41,98,-.49,.48,.76,.37],
+  ftIcicle:[.54,496,.29,.12,1,.29]
+};
+const tuskGain=Object.fromEntries(Object.entries(tuskCalls).map(([k,v])=>[k,v[5]]));
+function tuskPCM(key){
+  const [len,hz,bend,air,ice]=tuskCalls[key];
+  const out=new Float32Array(Math.round(24000*len));
+  const horn=key==='roar'||key==='flinch',wind=key==='ftWind'||key==='breath'||key==='ftInhale';
+  let seed=hz,low=0,mid=0,phase=0;
+  for(let i=0;i<out.length;i++){
+    const t=i/24000,u=t/len,bell=Math.sin(Math.PI*u);
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    low+=.058*(noise-low);mid+=.32*(noise-mid);
+    phase+=Math.PI/12000*hz*(1+bend*(horn?bell:u)+.054*Math.sin(41*t));
+    const call=Math.sin(phase+1.12*Math.sin(2*phase))+.48*Math.sin(phase*1.011)+.28*Math.sin(phase*3.01);
+    const rush=(1.7*low+.65*(mid-low))*(1+.36*Math.cos(17*t));
+    const crunch=Math.exp(-t*12)*noise+.53*Math.sin(phase*5.31)+.24*Math.sin(phase*8.24);
+    const env=Math.min(1,t/(horn||wind?.038:.004),(1-u)*12)*
+      (horn?.39+.61*bell:wind?.37+.63*bell:Math.exp(-3.6*u));
+    out[i]=env*Math.tanh((horn?.71*call:wind?.14*Math.sin(phase):.83*Math.sin(phase)+.34*low)
+      +air*rush+ice*crunch);
+  }
+  return out;
+}
+
 // Pangolin: low throat under an accelerating train of scale clicks.
 // Duration, fundamental, pitch slope, plate rate, arc noise and gain.
 const pangoCalls={
@@ -1073,13 +1113,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);
@@ -1090,7 +1130,7 @@ export function beastCue(mon,impact=false,rage=false) {
   volume.gain.value=detail?gain[impact]:impact?.54:rage?.49:.41;
   source.connect(volume);volume.connect(master);
   if(monVoices.size>=2){const old=monVoices.values().next().value;old.stop();monVoices.delete(old);}
-  const v={ray,stop(){try{source.stop()}catch{} source.disconnect(); volume.disconnect()}};
+  const v={ray,snow:mon==='mammoth' && (impact==='ftWind'||impact==='ftInhale'),stop(){try{source.stop()}catch{} source.disconnect(); volume.disconnect()}};
   monVoices.add(v);source.onended=()=>{monVoices.delete(v);source.disconnect();volume.disconnect()};
   source.start();return true;
 }
