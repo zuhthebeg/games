@@ -2,7 +2,7 @@
 // ring under it, and the heal pet's field. Reads plain rows (the solo sim's pets, or the
 // world stream's decoded rows), never the sim itself.
 import * as THREE from 'three';
-import { PETS, PET } from './pets.js?v=20261223bh256';
+import { PETS, PET } from './pets.js?v=20261223bh257';
 
 // Pet move -> monster clip and its length.
 const CLIP = { bite: ['swipe', PET.atk.dur], combo: ['spin', PET.atk.combo.dur], burst: ['cast', 1.1], zap: ['swipe', PET.ctl.dur], skill: ['chain', PET.ctl.skill.dur], heal: ['nova', PET.heal.dur] };

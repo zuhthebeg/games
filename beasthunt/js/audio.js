@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh256';
+import { voicePCM } from './monster-life.js?v=20261223bh257';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -608,6 +608,45 @@ function mawPCM(key){
 // Abyssal angler: descending swim-bladder resonance, small air releases
 // and beating glass partials. Keep the high notes of the lure out of the wake.
 // duration, bladder Hz, crystal Hz, water, pitch sweep, output gain
+// Pangolin: low throat under an accelerating train of scale clicks.
+// Duration, fundamental, pitch slope, plate rate, arc noise and gain.
+const pangoCalls={
+  roar:[1.41,68,.47,19,.21,.41], land:[.73,48,-.61,13,.17,.54],
+  step:[.19,103,-.56,22,.07,.17], breath:[.42,159,.26,12,.36,.19],
+  flinch:[.33,126,-.53,23,.12,.31], pgPlate:[.57,61,-.49,19,.11,.43],
+  pgWhip:[.37,174,-.74,32,.38,.36], pgRake:[.32,221,-.63,16,.14,.33],
+  pgRoll:[.68,78,.47,21,.18,.33], pgRim:[.44,133,-.51,26,.27,.42],
+  pgBrake:[.55,84,-.68,15,.11,.36], pgSpark:[.24,409,1.31,29,.62,.25],
+  pgBolt:[.46,99,-.53,34,.74,.37], pgArc:[.39,273,-.71,38,.72,.35],
+  pgCrest:[.51,593,-.06,18,.18,.33], pgClaw:[.28,326,-.51,14,.09,.32],
+  pgSpine:[.49,354,-.74,23,.54,.33]
+};
+const pangoGain=Object.fromEntries(Object.entries(pangoCalls).map(([k,v])=>[k,v[5]]));
+function pangoPCM(key){
+  const [duration,hz,slope,rate,charge]=pangoCalls[key];
+  const out=new Float32Array(Math.round(24000*duration));
+  const voice=key==='roar',breath=key==='breath',wheel=key==='pgRoll';
+  let seed=hz,low=0,phase=0;
+  for(let i=0;i<out.length;i++){
+    const t=i/24000,u=t/duration;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    low+=.19*(noise-low);
+    const rise=Math.sin(Math.PI*u);
+    phase+=Math.PI/12000*hz*(1+slope*(voice?rise:u)+.045*Math.sin(t*137));
+    const cycle=(rate*t*(1+(wheel?.48:key==='pgBrake'?-.43:.04)*u))%1;
+    const tooth=Math.exp(-8*cycle);
+    const scale=tooth*(.69*Math.sin(phase*4.37)+.28*Math.sin(phase*7.62)+.61*noise);
+    const throat=Math.sin(phase+.9*Math.sin(phase*2.02))+.42*Math.sin(phase*1.51);
+    const arc=(noise-low)*charge*(.22+.94*Math.sin(phase*.65)**6);
+    const env=Math.min(1,t/(voice||breath?.043:.004),(1-u)*10)*
+      (voice?.32+.68*rise**2:wheel||breath?.46+.54*rise:Math.exp(-3*u));
+    out[i]=env*Math.tanh(breath?2.17*low+.14*scale:
+      throat*(voice?.81+.19*Math.sin(76*t):.69)+scale+arc+.66*low);
+  }
+  return out;
+}
+
 // A pair of throat pulses, rubbery suction and the short, pitched
 // splash of webbed feet. Frequency, pitch slide, wetness and gain.
 const toadCalls={
@@ -1034,13 +1073,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);
