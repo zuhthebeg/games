@@ -38,6 +38,6 @@ test('the weapon hand rises above the head on its own side, and clearing restore
 
 test('game.js clears it with the other overlays and poses after the wound', () => {
   const src = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
-  assert.match(src, /this\.victoryClear\?\.\(H\); clearWound\(H\); clearLook\(H\); clearEase\(H\);/);
-  assert.match(src, /settleWound\(H,p,dt,this\.reducedMotion,this\.clock\); this\.victoryPose\?\.\(H,p,dt\);/);
+  assert.match(src, /(this\.leanClear\?\.\(H\); )?this\.victoryClear\?\.\(H\); clearWound\(H\); clearLook\(H\); clearEase\(H\);/);
+  assert.match(src, /settleWound\(H,p,dt,this\.reducedMotion,this\.clock\); (this\.leanPose\?\.\(H,p,dt\); )?this\.victoryPose\?\.\(H,p,dt\);/);
 });
