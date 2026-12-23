@@ -340,22 +340,22 @@ Object.assign(D['zh-TW'], { t_tusk: '霜牙', look_13: '帶角頭環',
 // Chapter 5: Magma Hydra (q21).
 Object.assign(D.ko, { t_hydra: '삼두 용암뱀', look_14: '등 뒤 불꽃 고리',
   mon_hydra: '삼두 용암뱀', m_x: '삼두 용암뱀',
-  qs_q21: '잿불뿔이 쓰러진 화산 깊은 곳에서 머리 셋 달린 용암뱀이 기어 나왔다. 세 머리가 동시에 불을 뿜으며 몸을 천천히 돌리는데, 불줄기 사이 빈틈을 따라 함께 돌면 버틸 수 있다. 머리가 하나씩 멀리까지 물어뜯으러 오니 조준이 끝나는 순간 옆으로 비켜야 한다. 땅을 구르면 용암 기둥이 고리 모양으로 번지는데, 고리마다 기둥 자리가 엇갈린다.',
-  a_bite_heads: '가운데 머리 물기', a_stomp_rear2: '일어서 내리찍기', a_sweep_lash: '꼬리 후려치기', a_fan: '세 머리 화염 회전', a_lunge: '세 머리 연속 물기', a_geyser: '용암 기둥 고리',
+  qs_q21: '세 머리가 불을 뿜으면 불길 사이로 함께 돌거나 목 아래 빈 원으로 파고들어라. 긴 불길은 한 줄씩 옆으로 피하고 마지막에 늘어진 목을 노려라. 분노하면 처음 용암 기둥 사이에도 불이 솟는다.',
+  a_bite_heads: '머리 물기', a_stomp_rear2: '일어서 내리찍기', a_sweep_lash: '꼬리 후려치기', a_fan: '회전 화염', a_lunge: '연속 불길', a_geyser: '용암 기둥 고리',
   n_x_hide: '용암뱀 현무암비늘', n_x_fang: '용암뱀 독니', n_x_horn: '용암뱀 흑요석뿔', n_x_blade: '용암뱀 흑요석발톱', n_x_tail: '용암뱀 불꼬리가시',
-  part_head_hydra: '흑요석뿔', part_arms_hydra: '흑요석발톱', part_tail_hydra: '불꼬리가시', brk_head_hydra: '흑요석뿔 파괴', brk_arms_hydra: '흑요석발톱 파괴', brk_tail_hydra: '불꼬리가시 파괴' });
+  part_head_hydra: '흑요석뿔', part_arms_hydra: '흑요석발톱', part_tail_hydra: '불꼬리가시', brk_head_hydra: '흑요석뿔 파괴 · 중앙 불길 봉쇄', brk_arms_hydra: '발톱 파괴 · 용암 기둥 봉쇄', brk_tail_hydra: '꼬리 절단 · 후려치기 봉쇄' });
 Object.assign(D.en, { t_hydra: 'Magma Hydra', look_14: 'Flame halo',
   mon_hydra: 'Magma Hydra', m_x: 'Magma Hydra',
-  qs_q21: 'Deep in the volcano where the Ember Horn fell, a three-headed lava serpent has crawled out. Its three heads breathe fire together while its body slowly wheels round; move with the gaps between the jets to stay safe. Its heads strike one by one from far away, so step aside the moment one finishes taking aim. When it beats the ground, lava geysers spread outward in rings, and each ring puts its geysers where the last one had gaps.',
-  a_bite_heads: 'Centre head bite', a_stomp_rear2: 'Rearing slam', a_sweep_lash: 'Tail lash', a_fan: 'Wheeling triple breath', a_lunge: 'Triple strike', a_geyser: 'Geyser rings',
+  qs_q21: 'Turn with the gaps in its breath or slip beneath the necks. Sidestep each long shot, then punish the last low head. In a rage the tail vents lava between the first pillars.',
+  a_bite_heads: 'Fang strike', a_stomp_rear2: 'Rearing slam', a_sweep_lash: 'Tail lash', a_fan: 'Wheeling breath', a_lunge: 'Lava volley', a_geyser: 'Geyser rings',
   n_x_hide: 'Hydra Basalt Scale', n_x_fang: 'Hydra Fang', n_x_horn: 'Hydra Obsidian Horn', n_x_blade: 'Hydra Obsidian Claw', n_x_tail: 'Hydra Burning Tail Spike',
-  part_head_hydra: 'Obsidian horns', part_arms_hydra: 'Obsidian claws', part_tail_hydra: 'Tail spikes', brk_head_hydra: 'Obsidian Horns Broken', brk_arms_hydra: 'Obsidian Claws Broken', brk_tail_hydra: 'Tail Spikes Broken' });
+  part_head_hydra: 'Obsidian horns', part_arms_hydra: 'Obsidian claws', part_tail_hydra: 'Tail spikes', brk_head_hydra: 'Horns broken · No middle jet', brk_arms_hydra: 'Claws broken · No geysers', brk_tail_hydra: 'Tail severed · No lash' });
 Object.assign(D['zh-TW'], { t_hydra: '熔岩三頭', look_14: '背後火焰光環',
   mon_hydra: '熔岩三頭蛇', m_x: '熔岩三頭蛇',
-  qs_q21: '燼角倒下的火山深處，爬出了一條長著三顆頭的熔岩巨蛇。三顆頭會同時噴火，身體一邊慢慢旋轉，跟著火柱之間的空隙一起移動就能撐過去。牠的頭會一顆接一顆從遠處咬過來，瞄準結束的瞬間要往旁邊閃。牠拍打地面時，熔岩柱會一圈圈向外擴散，每一圈的位置都和上一圈錯開。',
-  a_bite_heads: '中央頭咬擊', a_stomp_rear2: '立起重壓', a_sweep_lash: '甩尾', a_fan: '三頭旋轉噴火', a_lunge: '三頭連咬', a_geyser: '熔岩柱環',
+  qs_q21: '跟著火焰間的空隙轉動，或鑽進脖子下的空圈。逐一側閃長火線，反擊最後垂下的頭。狂怒時，尾巴會讓第一圈熔岩柱之間也噴出火焰。',
+  a_bite_heads: '咬擊', a_stomp_rear2: '立起重壓', a_sweep_lash: '甩尾', a_fan: '旋轉噴火', a_lunge: '連續噴火', a_geyser: '熔岩柱環',
   n_x_hide: '三頭蛇玄武岩鱗', n_x_fang: '三頭蛇毒牙', n_x_horn: '三頭蛇黑曜石角', n_x_blade: '三頭蛇黑曜石爪', n_x_tail: '三頭蛇燃尾刺',
-  part_head_hydra: '黑曜石角', part_arms_hydra: '黑曜石爪', part_tail_hydra: '燃尾刺', brk_head_hydra: '黑曜石角破壞', brk_arms_hydra: '黑曜石爪破壞', brk_tail_hydra: '燃尾刺破壞' });
+  part_head_hydra: '黑曜石角', part_arms_hydra: '黑曜石爪', part_tail_hydra: '燃尾刺', brk_head_hydra: '黑曜石角破壞 · 封鎖中央火焰', brk_arms_hydra: '黑曜石爪破壞 · 封鎖熔岩柱', brk_tail_hydra: '燃尾刺破壞 · 封鎖甩尾' });
 // Prism Colossus (q22, 2026-12-13).
 Object.assign(D.ko, { t_golem: '수정 거상', look_15: '세 번째 등불과 가슴 수정',
   mon_golem: '수정 거상', m_o: '수정 거상',

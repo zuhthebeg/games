@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261223bh259';
+import { voicePCM } from './monster-life.js?v=20261223bh260';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -461,6 +461,9 @@ export function monsterSfx(mon, kind, options = {}) {
   monVoices.add(v); source.onended = () => { monVoices.delete(v); source.disconnect(); g.disconnect(); };
   source.start(); return 'sample';
 }
+export function stopHydraJets() {
+  for(const voice of monVoices)if(voice.magma){voice.stop();monVoices.delete(voice)}
+}
 export function stopTuskWind() {
   for(const voice of monVoices)if(voice.snow){voice.stop();monVoices.delete(voice)}
 }
@@ -611,6 +614,46 @@ function mawPCM(key){
 // Abyssal angler: descending swim-bladder resonance, small air releases
 // and beating glass partials. Keep the high notes of the lure out of the wake.
 // duration, bladder Hz, crystal Hz, water, pitch sweep, output gain
+// Magma Hydra: three staggered glottal pulses over a low furnace.
+// The same intervals identify the right, middle and left shots.
+// Seconds, pitch, bend, pressure, brittle transients, mix gain.
+const magmaCalls={
+  roar:[1.59,87,.38,.62,.06,.41],land:[.79,56,-.52,.55,.53,.54],
+  step:[.23,73,-.58,.36,.29,.22],breath:[.39,133,.36,1,.05,.22],
+  flinch:[.35,164,-.47,.66,.18,.34],mhSnap:[.32,169,-.73,.39,.63,.36],
+  mhClaw:[.51,64,-.53,.44,.61,.39],mhRattle:[.48,142,.37,.51,.72,.34],
+  mhDraw:[.41,195,.88,.73,.09,.24],mhRight:[.43,134,-.49,.66,.17,.35],
+  mhCore:[.46,93,-.42,.76,.23,.37],mhLeft:[.44,179,-.53,.62,.21,.35],
+  mhJet:[.84,81,.17,1,.11,.31],mhFault:[.34,61,-.49,.57,.27,.36],
+  mhVent:[.52,118,-.35,.89,.31,.29],mhReturn:[.58,168,.76,.46,.64,.35],
+  mhGlass:[.61,293,-.14,.17,.96,.31],mhShale:[.42,107,-.37,.38,.91,.33],
+  mhCoal:[.67,97,.32,.85,.62,.35]
+};
+const magmaGain=Object.fromEntries(Object.entries(magmaCalls).map(([k,v])=>[k,v[5]]));
+function magmaPCM(key){
+  const [len,hz,bend,air,glass]=magmaCalls[key],call=key==='roar'||key==='flinch';
+  const hiss=key==='mhJet'||key==='breath'||key==='mhDraw'||key==='mhVent';
+  const samples=new Float32Array(Math.round(24000*len));
+  let seed=hz,rumble=0,mid=0,p=0;
+  for(let i=0;i<samples.length;i++){
+    const u=i/samples.length,t=i/24000,bell=Math.sin(Math.PI*u);
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    rumble+=.047*(noise-rumble);mid+=.37*(noise-mid);
+    p+=Math.PI/12000*hz*(1+bend*(call?bell:u)+.073*Math.sin(48*t));
+    const furnace=(2.4*rumble+.71*(mid-rumble))*(1+.22*Math.sin(58*t))+.13*(noise-mid);
+    const throat=Math.sin(p+1.2*Math.sin(2*p))+.43*Math.sin(p*1.44)*Math.min(1,t*7)
+      +.34*Math.sin(p*1.92)*Math.max(0,Math.min(1,(t-.17)*9));
+    const crack=(.7*noise+.54*Math.sin(p*5.71)+.38*Math.sin(p*9.54))*Math.exp(-10*t)
+      +.48*noise*Math.exp(-37*Math.abs(t-.124));
+    const env=Math.min(1,t/(call||hiss?.041:.004),(1-u)*10)*
+      (call?.41+.59*bell:hiss?.36+.64*bell:Math.exp(-3.5*u));
+    samples[i]=env*Math.tanh((call?.71*throat:(hiss?.2:.79)*Math.sin(p))+
+      air*furnace+glass*crack);
+  }
+  return samples;
+}
+
 // Frost Tusk: two air columns for the trumpet, a padded footfall
 // under the snow and short inharmonic cracks from the ice armour.
 // Duration, root pitch, bell bend, air, ice resonance, level.
@@ -1113,13 +1156,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);
@@ -1130,7 +1173,7 @@ export function beastCue(mon,impact=false,rage=false) {
   volume.gain.value=detail?gain[impact]:impact?.54:rage?.49:.41;
   source.connect(volume);volume.connect(master);
   if(monVoices.size>=2){const old=monVoices.values().next().value;old.stop();monVoices.delete(old);}
-  const v={ray,snow:mon==='mammoth' && (impact==='ftWind'||impact==='ftInhale'),stop(){try{source.stop()}catch{} source.disconnect(); volume.disconnect()}};
+  const v={ray,magma:mon==='hydra' && impact==='mhJet',snow:mon==='mammoth' && (impact==='ftWind'||impact==='ftInhale'),stop(){try{source.stop()}catch{} source.disconnect(); volume.disconnect()}};
   monVoices.add(v);source.onended=()=>{monVoices.delete(v);source.disconnect();volume.disconnect()};
   source.start();return true;
 }
