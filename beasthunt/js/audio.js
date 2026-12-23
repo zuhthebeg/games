@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261224bh273';
+import { voicePCM } from './monster-life.js?v=20261224bh274';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -614,6 +614,40 @@ function mawPCM(key){
 // Abyssal angler: descending swim-bladder resonance, small air releases
 // and beating glass partials. Keep the high notes of the lure out of the wake.
 // duration, bladder Hz, crystal Hz, water, pitch sweep, output gain
+// Orchid: a rasp of wing teeth, a wet reed and a hollow chitin click.
+// Three winding clicks warn of the recut; the thrust whistles above it.
+const orchidCalls={
+  roar:[1.57,268,28],breath:[.61,467,15],step:[.19,131,2],land:[.77,79,4],flinch:[.37,341,6],
+  omSlice:[.43,564,2],omRatchet:[.55,817,3],omHook:[.46,392,1],omThorn:[.51,1162,1],
+  omJaw:[.27,182,2],omBud:[.64,104,3],omChop:[.49,247,1],omGlide:[.76,377,18],
+  omStone:[.72,92,4],omCrest:[.53,1493,5],omSteel:[.57,702,2],omSeed:[.59,216,4]
+};
+const orchidGain=Object.fromEntries(Object.keys(orchidCalls).map(k=>[k,k==='step'||k==='breath'?.17:k==='omHook'?.24:.32]));
+function orchidPCM(key){
+  const [length,hz,teeth]=orchidCalls[key],rate=24000;
+  const samples=new Float32Array(Math.round(length*rate));
+  const wing=teeth>=6,wet=hz<150||key==='omSeed',blade=teeth<=2 && hz>200;
+  let seed=hz,phase=0,low=0,mid=0;
+  for(let i=0;i<samples.length;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const u=i/samples.length,t=i/rate,noise=seed/2147483648-1;
+    low+=.058*(noise-low);mid+=.52*(noise-mid);
+    const scrape=mid-low+.28*(noise-mid);
+    const tooth=((.71*u+.29*u*u)*teeth)%1;
+    const tick=Math.exp(-tooth*(wing?5:13));
+    const swell=Math.sin(Math.PI*u);
+    const bend=wing?.81+.62*swell+.06*Math.sin(62*t):key==='omRatchet'?.67+.7*u:1.16-(blade?.67:.37)*u;
+    phase+=2*Math.PI*hz*bend/rate;
+    const shell=Math.sin(phase)+.39*Math.sin(2.38*phase)+.23*Math.sin(4.71*phase);
+    const buzz=(.37+.63*tick)*(.51*shell+1.42*scrape);
+    const bead=wet?2.4*low+.6*Math.sin(phase*.64):.51*shell;
+    const snap=tick*(1.27*scrape+bead)+.25*bead+(blade?.78*scrape:0);
+    const env=Math.min(1,t/.002,16*(1-u))*(wing?swell**.62:Math.exp(-(key==='omRatchet'?1:3)*u));
+    samples[i]=env*Math.tanh(wing?buzz:snap);
+  }
+  return samples;
+}
+
 // Bell Hare. Descending brass bowls over dry sand; the small tail
 // clapper answers an octave above the middle note.
 const hareCalls={
@@ -1402,13 +1436,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='orchid'?orchidGain:mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='bell'?harePCM:mon==='ray'?rayPCM:mon==='atlas'?buoyPCM:mon==='crane'?reedPCM:mon==='moth'?lunarPCM:mon==='golem'?quartzPCM:mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='orchid'?orchidPCM:mon==='bell'?harePCM:mon==='ray'?rayPCM:mon==='atlas'?buoyPCM:mon==='crane'?reedPCM:mon==='moth'?lunarPCM:mon==='golem'?quartzPCM:mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);

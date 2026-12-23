@@ -1485,24 +1485,24 @@ Object.assign(D['zh-TW'],{
 });
 
 Object.assign(D.ko,{
- mon_orchid:'홍련사마귀',m_n:'홍련사마귀',qs_q30:'해루귀의 빛을 따라 늪에 핀 붉은 연꽃이 사냥꾼을 노린다. 쌍낫이 떨어질 때는 가운데에, 꽃뿔이 빛나면 옆으로. 고개를 숙인 틈에 뿔을 잘라 찌르기를 막아라.',
+ mon_orchid:'홍련사마귀',m_n:'홍련사마귀',qs_q30:'늪의 연꽃 사이에 숨었다. 쌍낫은 가운데서 피하고 꽃뿔이 빛나면 옆으로. 분노하면 푸른 쪽 낫이 다시 벤다. 꽃봉오리나 낫을 부숴 끊어라.',
  a_shear:'쌍낫과 꽃침',a_orchid_jab:'턱니 찌르기',a_orchid_slam:'꽃잎 내려치기',a_orchid_dash:'갈대밭 질주',
  part_head_orchid:'꽃뿔',part_arms_orchid:'쌍낫',part_tail_orchid:'꽃봉오리',part_legs_orchid:'잎다리',
- brk_head_orchid:'가운데 찌르기 소멸',brk_arms_orchid:'쌍낫 폭 감소',brk_tail_orchid:'꽃침 사거리 감소',
+ brk_head_orchid:'가운데 찌르기 소멸',brk_arms_orchid:'낫 폭 감소 · 되베기 차단',brk_tail_orchid:'꽃침 단축 · 되베기 차단',
  n_n_hide:'홍련사마귀 날개막',n_n_fang:'홍련사마귀 턱니',n_n_horn:'홍련사마귀 꽃뿔',n_n_blade:'홍련사마귀 낫날',n_n_tail:'홍련사마귀 꽃봉오리',n_n_gem:'홍련사마귀 이슬석',tro_lotus:'홍련 비녀'
 });
 Object.assign(D.en,{
- mon_orchid:'Orchid Mantis',m_n:'Orchid Mantis',qs_q30:'A scarlet lotus stalks hunters in the marsh lit by the Atlas beacon. Stand between the falling sickles, then sidestep when the crest lights up. Cut it as the head bows to stop the thrust.',
+ mon_orchid:'Orchid Mantis',m_n:'Orchid Mantis',qs_q30:'It hides in the lotus beds. Stand between the sickles, then sidestep the glowing crest. In rage the blue lane is cut again. Break the bud or blades to stop it.',
  a_shear:'Twin cuts and thorn',a_orchid_jab:'Mandible jab',a_orchid_slam:'Petal slam',a_orchid_dash:'Reed rush',
  part_head_orchid:'Crest',part_arms_orchid:'Sickles',part_tail_orchid:'Flower bud',part_legs_orchid:'Leaf legs',
- brk_head_orchid:'No centre thrust',brk_arms_orchid:'Narrower cuts',brk_tail_orchid:'Shorter thrust',
+ brk_head_orchid:'No centre thrust',brk_arms_orchid:'Narrow cuts, no recut',brk_tail_orchid:'Short thrust, no recut',
  n_n_hide:'Orchid Mantis wing',n_n_fang:'Orchid Mantis jaw',n_n_horn:'Orchid Mantis crest',n_n_blade:'Orchid Mantis sickle',n_n_tail:'Orchid Mantis bud',n_n_gem:'Orchid Mantis dew stone',tro_lotus:'Lotus hairpin'
 });
 Object.assign(D['zh-TW'],{
- mon_orchid:'紅蓮螳螂',m_n:'紅蓮螳螂',qs_q30:'海樓龜的燈光照亮沼澤，紅蓮正等著獵人上門。雙鐮落下時站在中央，花角發光就往側面閃。趁牠低頭斬斷花角，阻止突刺。',
+ mon_orchid:'紅蓮螳螂',m_n:'紅蓮螳螂',qs_q30:'牠藏在蓮花間。雙鐮落下時站在中央，花角發光就側閃。狂怒時藍色一側會再斬，破壞花苞或雙鐮即可阻止。',
  a_shear:'雙鐮花刺',a_orchid_jab:'顎牙突刺',a_orchid_slam:'花瓣重擊',a_orchid_dash:'蘆葦疾奔',
  part_head_orchid:'花角',part_arms_orchid:'雙鐮',part_tail_orchid:'花苞',part_legs_orchid:'葉足',
- brk_head_orchid:'中央突刺消失',brk_arms_orchid:'雙鐮範圍縮窄',brk_tail_orchid:'花刺射程縮短',
+ brk_head_orchid:'中央突刺消失',brk_arms_orchid:'雙鐮縮窄、無回斬',brk_tail_orchid:'花刺縮短、無回斬',
  n_n_hide:'紅蓮螳螂翅膜',n_n_fang:'紅蓮螳螂顎牙',n_n_horn:'紅蓮螳螂花角',n_n_blade:'紅蓮螳螂鐮刃',n_n_tail:'紅蓮螳螂花苞',n_n_gem:'紅蓮螳螂露石',tro_lotus:'紅蓮髮簪'
 });
 
