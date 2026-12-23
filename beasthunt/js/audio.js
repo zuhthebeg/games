@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261224bh277';
+import { voicePCM } from './monster-life.js?v=20261224bh278';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -614,6 +614,49 @@ function mawPCM(key){
 // Abyssal angler: descending swim-bladder resonance, small air releases
 // and beating glass partials. Keep the high notes of the lure out of the wake.
 // duration, bladder Hz, crystal Hz, water, pitch sweep, output gain
+// Jade peacock: a paired nasal call, dry claw taps, a rattling train
+// and two whistles sweeping apart before the short snap of the spurs.
+const jadeCalls={
+  roar:[1.54,517,'cry'],breath:[.52,357,'air'],flinch:[.32,744,'cry'],
+  step:[.19,161,'toe'],land:[.83,78,'fall'],jpRock:[.74,103,'fall'],
+  jpPeck:[.27,433,'toe'],jpSpur:[.45,514,'blade'],jpFan:[.51,299,'train'],
+  jpDash:[.66,209,'air'],jpDraw:[.97,587,'draw'],jpFold:[.41,825,'blade'],
+  jpRain:[.72,683,'train'],jpCrest:[.47,1161,'glass'],jpBarb:[.39,692,'glass'],
+  jpPlume:[.64,187,'train']
+};
+const jadeGain=Object.fromEntries(Object.keys(jadeCalls).map(k=>[k,k==='step'||k==='breath'?.16:.31]));
+function jadePCM(key){
+  const [len,hz,kind]=jadeCalls[key],rate=24000;
+  const samples=new Float32Array(Math.round(len*rate));
+  let seed=hz,phase=0,low=0,mid=0;
+  for(let i=0;i<samples.length;i++){
+    const t=i/rate,u=t/len;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const n=seed/2147483648-1;
+    low+=.057*(n-low);mid+=.41*(n-mid);
+    const hiss=n-mid,air=mid-low,swell=Math.sin(Math.PI*u);
+    const call=key==='roar'?(u*2)%1:u;
+    phase+=2*Math.PI*hz*(.94+.43*Math.sin(Math.PI*call)-.29*call+.044*Math.sin(t*71))/rate;
+    const a=2*Math.PI*hz*t,ring=Math.sin(a)+.5*Math.sin(2.35*a)+.33*Math.sin(3.57*a);
+    const click=Math.exp(-9*((u*(key==='jpRain'?12:6)+4*u*u)%1));
+    let v;
+    if(kind==='cry'){
+      const throat=Math.sin(phase+1.33*Math.sin(phase*2))+.49*Math.sin(3.02*phase);
+      v=Math.sin(Math.PI*call)**.66*(.49*throat+.33*Math.sin(.5*phase)+.39*air);
+    }else if(kind==='draw')v=swell*(.29*Math.sin(a*(.77+.39*u))+.24*Math.sin(a*(1.52-.32*u))+.61*air);
+    else if(kind==='train')v=(1-u)**.63*(.87*air+click*(1.36*hiss+.44*ring)+.29*Math.sin(phase));
+    else if(kind==='blade')v=Math.exp(-3.1*u)*(.54*ring+1.52*air+.4*hiss);
+    else if(kind==='glass')v=Math.exp(-3.7*u)*(.67*ring+.51*hiss+click*air);
+    else if(kind==='air')v=swell*(.28*Math.sin(phase)+1.52*air+1.91*low)*(.66+.34*Math.cos(28*t));
+    else {
+      const tap=kind==='toe'&&t>.048?.43*Math.exp(-8*(t-.048)/len):0;
+      v=(Math.exp(-5*u)+tap)*(.65*Math.sin(phase)+3.1*low+air+click*hiss);
+    }
+    samples[i]=Math.min(1,t/.002,(len-t)/.024)*Math.tanh(v);
+  }
+  return samples;
+}
+
 // Forge boar: split hoof, nasal grunt, iron resonances and cooling slag.
 // Only the live trench whistles upward before the second impact.
 const forgeCalls={
@@ -1522,13 +1565,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='forge'?forgeGain:mon==='rime'?rimeGain:mon==='orchid'?orchidGain:mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='jade'?jadeGain:mon==='forge'?forgeGain:mon==='rime'?rimeGain:mon==='orchid'?orchidGain:mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='forge'?forgePCM:mon==='rime'?rimePCM:mon==='orchid'?orchidPCM:mon==='bell'?harePCM:mon==='ray'?rayPCM:mon==='atlas'?buoyPCM:mon==='crane'?reedPCM:mon==='moth'?lunarPCM:mon==='golem'?quartzPCM:mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='jade'?jadePCM:mon==='forge'?forgePCM:mon==='rime'?rimePCM:mon==='orchid'?orchidPCM:mon==='bell'?harePCM:mon==='ray'?rayPCM:mon==='atlas'?buoyPCM:mon==='crane'?reedPCM:mon==='moth'?lunarPCM:mon==='golem'?quartzPCM:mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);

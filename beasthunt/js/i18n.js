@@ -1419,24 +1419,24 @@ Object.assign(D['zh-TW'],{
 });
 
 Object.assign(D.ko,{
- mon_jade:'비취공작',m_jp:'비취공작',qs_q33:'이끼뿔 사슴이 다니던 숲길을 비취공작이 막아섰다. 꼬리의 눈이 번쩍이면 붉은 줄 사이로 비켜라. 깃촉이 지나가고 목을 숙일 때 뒤로 돌아 눈깃을 꺾으면 한가운데 길이 열린다.',
- a_plumage:'다섯 줄 깃비',a_jade_peck:'갈고리 쪼기',a_jade_hammer:'부리 내리찍기',a_jade_flight:'날갯날 돌진',
+ mon_jade:'비취공작',m_jp:'비취공작',qs_q33:'붉은 깃비는 줄 사이로 피하라. 분노 돌진 뒤엔 양쪽 청록색 줄이 닫힌다. 지나간 자리 한가운데로 돌아오거나 날갯가시를 꺾어라.',
+ a_plumage:'다섯 줄 깃비',a_jade_peck:'갈고리 쪼기',a_jade_hammer:'깃날 후려치기',a_jade_flight:'날갯날 돌진',
  part_head_jade:'금빛 볏',part_arms_jade:'날개 가시',part_tail_jade:'가운데 눈깃',part_legs_jade:'다리',
- brk_head_jade:'깃비 피해 감소',brk_arms_jade:'양 끝 두 줄 차단',brk_tail_jade:'가운데 깃비 차단',
+ brk_head_jade:'깃비 피해 감소',brk_arms_jade:'양 끝 깃비·날개 회수타 차단',brk_tail_jade:'중앙 깃비·뒤치기 차단',
  n_jp_hide:'비취 솜깃',n_jp_fang:'공작 갈고리부리',n_jp_horn:'금빛 볏',n_jp_blade:'비취 날개 가시',n_jp_tail:'공작 눈깃',n_jp_gem:'비취 눈동자석',tro_ocelli:'세눈깃 비녀'
 });
 Object.assign(D.en,{
- mon_jade:'Jade Peacock',m_jp:'Jade Peacock',qs_q33:'A Jade Peacock guards the old Moss Stag trail. When the eyes on its train flash, move between the red lanes. After the volley it bows. Circle behind and break the central plumes to open a path down the middle.',
- a_plumage:'Fivefold volley',a_jade_peck:'Hooked peck',a_jade_hammer:'Beak hammer',a_jade_flight:'Spur rush',
+ mon_jade:'Jade Peacock',m_jp:'Jade Peacock',qs_q33:'Slip between the red volleys. After a raging rush, step back into the middle of its trail before the turquoise lines snap shut. Breaking the wing spurs stops the snap.',
+ a_plumage:'Fivefold volley',a_jade_peck:'Hooked peck',a_jade_hammer:'Plume lash',a_jade_flight:'Spur rush',
  part_head_jade:'Gold crest',part_arms_jade:'Wing spurs',part_tail_jade:'Central plumes',part_legs_jade:'Legs',
- brk_head_jade:'Weaker quills',brk_arms_jade:'No outer lanes',brk_tail_jade:'No central lane',
+ brk_head_jade:'Weaker quills',brk_arms_jade:'No outer lanes or return strikes',brk_tail_jade:'No central lane or rear lash',
  n_jp_hide:'Jade down',n_jp_fang:'Peacock beak',n_jp_horn:'Gold crest',n_jp_blade:'Jade spur',n_jp_tail:'Peacock plume',n_jp_gem:'Jade eye stone',tro_ocelli:'Three-eye hairpin'
 });
 Object.assign(D['zh-TW'],{
- mon_jade:'翡翠孔雀',m_jp:'翡翠孔雀',qs_q33:'翡翠孔雀擋住了苔角鹿走過的林間小徑。尾羽的眼斑閃光時，躲到紅線之間。等飛羽掠過、牠低頭喘息時，繞到背後破壞中央眼羽，就能打通中路。',
- a_plumage:'五列箭羽',a_jade_peck:'鉤喙啄擊',a_jade_hammer:'重喙槌擊',a_jade_flight:'翼刺突進',
+ mon_jade:'翡翠孔雀',m_jp:'翡翠孔雀',qs_q33:'避開紅線上的箭羽。狂怒突進後，趁兩側青綠線收攏前回到正中，或先折斷翼刺。',
+ a_plumage:'五列箭羽',a_jade_peck:'鉤喙啄擊',a_jade_hammer:'翎羽橫擊',a_jade_flight:'翼刺突進',
  part_head_jade:'金冠',part_arms_jade:'翼刺',part_tail_jade:'中央眼羽',part_legs_jade:'腿',
- brk_head_jade:'箭羽傷害降低',brk_arms_jade:'封住最外兩列',brk_tail_jade:'封住中央箭羽',
+ brk_head_jade:'箭羽傷害降低',brk_arms_jade:'封住外側箭羽與收翼反擊',brk_tail_jade:'封住中央箭羽與甩尾',
  n_jp_hide:'翡翠絨羽',n_jp_fang:'孔雀鉤喙',n_jp_horn:'金冠',n_jp_blade:'翡翠翼刺',n_jp_tail:'孔雀眼羽',n_jp_gem:'翡翠眼石',tro_ocelli:'三眼羽簪'
 });
 
