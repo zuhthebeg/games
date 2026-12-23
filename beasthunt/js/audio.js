@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261224bh279';
+import { voicePCM } from './monster-life.js?v=20261224bh280';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -614,6 +614,49 @@ function mawPCM(key){
 // Abyssal angler: descending swim-bladder resonance, small air releases
 // and beating glass partials. Keep the high notes of the lure out of the wake.
 // duration, bladder Hz, crystal Hz, water, pitch sweep, output gain
+// Opal: air across a hollow shell, a wet pad releasing, two converging
+// glass resonances. The focusing tone lasts exactly the second warning.
+const opalCalls={
+  roar:[1.49,128,'conch'],breath:[.56,226,'pump'],flinch:[.33,293,'conch'],
+  step:[.21,117,'pad'],land:[.82,79,'shell'],onRock:[.73,113,'shell'],
+  onPinch:[.26,516,'snap'],onHook:[.46,341,'snap'],onRear:[.57,606,'ring'],
+  onJet:[.68,157,'pump'],onFork:[.48,427,'snap'],onGather:[1.06,534,'tune'],
+  onFocus:[.43,1068,'ring'],onSweep:[1.5,381,'sweep'],
+  onLens:[.51,1247,'chip'],onBarb:[.38,764,'chip'],onGlass:[.65,927,'chip']
+};
+const opalGain=Object.fromEntries(Object.keys(opalCalls).map(k=>[k,k==='step'||k==='breath'?.17:.31]));
+function opalPCM(key){
+  const [len,hz,kind]=opalCalls[key],rate=24000,tau=Math.PI*2;
+  const out=new Float32Array(Math.round(len*rate));
+  let seed=hz,phase=0,bass=0,mid=0;
+  for(let i=0;i<out.length;i++){
+    const t=i/rate,u=t/len,a=tau*hz*t;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    bass+=.042*(noise-bass);mid+=.38*(noise-mid);
+    const air=mid-bass,edge=noise-mid,swell=Math.sin(Math.PI*u);
+    phase+=tau*hz*(.83+.45*swell+.022*Math.sin(31*t)-.31*u)/rate;
+    const bell=Math.sin(a)+.42*Math.sin(1.61*a)+.26*Math.sin(2.73*a);
+    const tap=Math.exp(-8*u);
+    let v;
+    if(kind==='conch'){
+      const throat=Math.sin(phase+.82*Math.sin(phase*2))+.45*Math.sin(phase*3.03);
+      v=swell**.58*(.49*throat+.26*Math.sin(.5*phase)+.53*air+.74*bass);
+    }else if(kind==='pump')v=swell**.58*(2.2*bass+1.27*air+.19*Math.sin(phase))*(.68+.32*Math.sin(41*t));
+    else if(kind==='tune')v=(.14+.24*u)*(Math.sin(a*(.59+.2*u))+Math.sin(a*(1.41-.2*u)))+.43*air*swell;
+    else if(kind==='sweep')v=(.13+.21*swell)*(Math.sin(phase)+Math.sin(phase*1.51)+1.3*air);
+    else if(kind==='ring')v=.56*bell*Math.exp(-3*u)+tap*(air+edge);
+    else if(kind==='chip')v=.45*bell*Math.exp(-4*u)+Math.exp(-4*((u*7)%1))*(edge+.4*air)*(1-u);
+    else if(kind==='snap')v=tap*(1.3*air+.61*edge)+.4*bell*Math.exp(-5*u)+.32*Math.sin(phase*.25)*tap;
+    else {
+      const echo=Math.exp(-Math.abs(t-(kind==='pad'?.067:.119))*39);
+      v=tap*(.79*Math.sin(phase)+3.3*bass+air)+echo*(kind==='pad'?.8*air+.27*Math.sin(a*3.7):.46*bell+air);
+    }
+    out[i]=Math.min(1,t/.003,(len-t)/.034)*Math.tanh(v);
+  }
+  return out;
+}
+
 // Jade peacock: a paired nasal call, dry claw taps, a rattling train
 // and two whistles sweeping apart before the short snap of the spurs.
 const jadeCalls={
@@ -1565,13 +1608,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='jade'?jadeGain:mon==='forge'?forgeGain:mon==='rime'?rimeGain:mon==='orchid'?orchidGain:mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='opal'?opalGain:mon==='jade'?jadeGain:mon==='forge'?forgeGain:mon==='rime'?rimeGain:mon==='orchid'?orchidGain:mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='jade'?jadePCM:mon==='forge'?forgePCM:mon==='rime'?rimePCM:mon==='orchid'?orchidPCM:mon==='bell'?harePCM:mon==='ray'?rayPCM:mon==='atlas'?buoyPCM:mon==='crane'?reedPCM:mon==='moth'?lunarPCM:mon==='golem'?quartzPCM:mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='opal'?opalPCM:mon==='jade'?jadePCM:mon==='forge'?forgePCM:mon==='rime'?rimePCM:mon==='orchid'?orchidPCM:mon==='bell'?harePCM:mon==='ray'?rayPCM:mon==='atlas'?buoyPCM:mon==='crane'?reedPCM:mon==='moth'?lunarPCM:mon==='golem'?quartzPCM:mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);

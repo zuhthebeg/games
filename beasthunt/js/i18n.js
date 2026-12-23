@@ -1397,24 +1397,24 @@ Object.assign(D['zh-TW'],{
  n_grm_hide:'巨羊毛',n_grm_fang:'巨羊門牙',n_grm_horn:'螺旋角',n_grm_blade:'青碧棘刺',n_grm_tail:'風尾羽',n_grm_gem:'風穴石',tro_windcrest:'雙風角冠'
 });
 Object.assign(D.ko,{
- mon_opal:'나선패',m_on:'나선패',qs_q34:'수정 거상이 부서진 자리에 나선패가 둥지를 틀었다. 몸을 비틀면 앞뒤로 빛이 돈다. 붉은 부채꼴 안쪽으로 바짝 붙어라. 껍데기가 기울 때 뒷거울을 깨면 뒤쪽 빛이 꺼진다.',
+ mon_opal:'나선패',m_on:'나선패',qs_q34:'회전광은 바짝 붙어 피하라. 분노하면 양쪽 갈고리 사이에서 기다렸다가, 가운데가 파랗게 빛나면 옆으로 빠져라. 뒷거울을 깨면 푸른 빛이 끊긴다.',
  a_helix:'쌍거울 회전광',a_opal_pinch:'갈고리 집기',a_opal_slam:'촉수 내리찍기',a_opal_jet:'분사 돌진',
  part_head_opal:'이마 렌즈',part_arms_opal:'수정 갈고리',part_tail_opal:'뒷거울',part_legs_opal:'받침팔',
- brk_head_opal:'회전광 피해 감소',brk_arms_opal:'회전광 사거리 감소',brk_tail_opal:'뒤쪽 회전광 차단',
+ brk_head_opal:'회전광 약화·푸른 빛 사거리 감소',brk_arms_opal:'회전광 사거리 감소·양갈래 찍기 차단',brk_tail_opal:'뒤쪽 회전광·푸른 빛 차단',
  n_on_hide:'진주막',n_on_fang:'나선패 부리',n_on_horn:'호박빛 렌즈',n_on_blade:'수정 갈고리',n_on_tail:'뒷거울 조각',n_on_gem:'나선 진주',tro_whorl:'진주 나선장식'
 });
 Object.assign(D.en,{
- mon_opal:'Opal Nautilus',m_on:'Opal Nautilus',qs_q34:'An Opal Nautilus feeds on the shattered Prism Colossus. When it twists, twin beams sweep fore and aft. Step in close, inside the red arcs. Break the rear mirror as the shell dips to shut off the back beam.',
+ mon_opal:'Opal Nautilus',m_on:'Opal Nautilus',qs_q34:'Step inside the mirror sweep. In rage, wait between the hooks, then step aside when the middle turns blue. Break the rear mirror to stop the blue beam.',
  a_helix:'Mirror sweep',a_opal_pinch:'Hook pinch',a_opal_slam:'Tentacle slam',a_opal_jet:'Jet rush',
  part_head_opal:'Brow lens',part_arms_opal:'Crystal hooks',part_tail_opal:'Rear mirror',part_legs_opal:'Walking arms',
- brk_head_opal:'Weaker beams',brk_arms_opal:'Shorter beams',brk_tail_opal:'No rear beam',
+ brk_head_opal:'Weaker sweep, shorter blue beam',brk_arms_opal:'Shorter sweep, no twin slam',brk_tail_opal:'No rear sweep or blue beam',
  n_on_hide:'Pearl mantle',n_on_fang:'Nautilus beak',n_on_horn:'Amber lens',n_on_blade:'Crystal hook',n_on_tail:'Mirror shard',n_on_gem:'Spiral pearl',tro_whorl:'Pearl whorl'
 });
 Object.assign(D['zh-TW'],{
- mon_opal:'螺光鸚鵡螺',m_on:'螺光鸚鵡螺',qs_q34:'鸚鵡螺在水晶巨像的碎片間築巢。牠扭身時，前後會同時掃出光束。貼近牠，避開紅色扇形區。趁螺殼下沉時擊碎後鏡，就能熄滅後方的光束。',
+ mon_opal:'螺光鸚鵡螺',m_on:'螺光鸚鵡螺',qs_q34:'貼身避開旋光。狂怒時先站在雙鉤之間，中央亮起藍光再往旁閃。擊碎後鏡即可封住藍光。',
  a_helix:'雙鏡旋光',a_opal_pinch:'鉤爪夾擊',a_opal_slam:'觸手重擊',a_opal_jet:'噴射突進',
  part_head_opal:'額鏡',part_arms_opal:'水晶鉤',part_tail_opal:'後鏡',part_legs_opal:'步足',
- brk_head_opal:'光束傷害降低',brk_arms_opal:'光束射程縮短',brk_tail_opal:'關閉後方光束',
+ brk_head_opal:'旋光減弱、藍光射程縮短',brk_arms_opal:'旋光射程縮短、封住雙鉤重擊',brk_tail_opal:'封住後方旋光與藍光',
  n_on_hide:'珍珠外膜',n_on_fang:'鸚鵡螺喙',n_on_horn:'琥珀透鏡',n_on_blade:'水晶鉤',n_on_tail:'後鏡碎片',n_on_gem:'螺旋珍珠',tro_whorl:'珍珠螺旋髮飾'
 });
 
