@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261224bh274';
+import { voicePCM } from './monster-life.js?v=20261224bh275';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -614,6 +614,48 @@ function mawPCM(key){
 // Abyssal angler: descending swim-bladder resonance, small air releases
 // and beating glass partials. Keep the high notes of the lure out of the wake.
 // duration, bladder Hz, crystal Hz, water, pitch sweep, output gain
+// Lynx: a rasping two-register yowl and soft snow compression. The
+// short rising double chirp belongs only to the second landing warning.
+const rimeCalls={
+  roar:[1.64,136,'cry'],breath:[.59,213,'air'],flinch:[.31,318,'cry'],
+  step:[.18,94,'snow'],land:[.81,64,'snow'],rlPounce:[.51,87,'snow'],
+  rlChirp:[.56,592,'warn'],rlSnap:[.42,179,'crush'],rlWhip:[.49,430,'air'],
+  rlBite:[.29,253,'crush'],rlClaw:[.38,144,'crush'],rlRock:[.66,70,'crush'],
+  rlIce:[.43,1031,'ice'],rlCrack:[.47,812,'ice'],rlShatter:[.55,624,'ice'],
+  rlFang:[.58,1503,'ice'],rlSpur:[.32,546,'crush'],rlBrush:[.69,434,'ice']
+};
+const rimeGain=Object.fromEntries(Object.keys(rimeCalls).map(k=>[k,k==='step'||k==='breath'?.17:.31]));
+function rimePCM(key){
+  const [len,hz,type]=rimeCalls[key],rate=24000;
+  const samples=new Float32Array(Math.round(len*rate));
+  let seed=hz,phase=0,wool=0,crust=0;
+  for(let i=0;i<samples.length;i++){
+    const t=i/rate,u=t/len;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    wool+=.04*(noise-wool);crust+=.41*(noise-crust);
+    const hiss=crust-wool,grain=noise-crust;
+    const swell=Math.sin(Math.PI*u),call=(2*u)%1;
+    const bend=type==='cry'?1.26-.62*u+.45*swell+.05*Math.sin(48*t):
+      type==='warn'?.78+.56*call+.29*u:type==='ice'?1-.08*u:1.21-.75*u;
+    phase+=2*Math.PI*hz*bend/rate;
+    const tone=Math.sin(phase);
+    const crack=Math.exp(-13*((u*4.6)%1));
+    const chink=.48*tone+.35*Math.sin(1.76*phase)+.19*Math.sin(3.16*phase);
+    const paw=.61*tone+3*wool+.62*hiss;
+    let v;
+    if(type==='cry'){
+      const throat=Math.sin(phase*2+.65*Math.sin(phase*.5))+.47*Math.sin(phase*4);
+      v=swell**.62*(.44*tone+.55*throat+.75*hiss)*(.84+.16*Math.cos(phase/6));
+    }else if(type==='warn')v=Math.sin(Math.PI*call)**2*(.72*tone+.24*Math.sin(2*phase)+.53*hiss);
+    else if(type==='air')v=swell*(2.76*wool+1.18*hiss+.18*grain+.09*tone);
+    else if(type==='ice')v=Math.exp(-2.6*u)*(chink+crack*(grain+1.4*hiss));
+    else v=Math.exp(-3.55*u)*(paw+(type==='crush'?crack*(1.4*grain+chink):.6*hiss));
+    samples[i]=Math.min(1,t/.003,(len-t)/.035)*Math.tanh(v);
+  }
+  return samples;
+}
+
 // Orchid: a rasp of wing teeth, a wet reed and a hollow chitin click.
 // Three winding clicks warn of the recut; the thrust whistles above it.
 const orchidCalls={
@@ -1436,13 +1478,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='orchid'?orchidGain:mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='rime'?rimeGain:mon==='orchid'?orchidGain:mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='orchid'?orchidPCM:mon==='bell'?harePCM:mon==='ray'?rayPCM:mon==='atlas'?buoyPCM:mon==='crane'?reedPCM:mon==='moth'?lunarPCM:mon==='golem'?quartzPCM:mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='rime'?rimePCM:mon==='orchid'?orchidPCM:mon==='bell'?harePCM:mon==='ray'?rayPCM:mon==='atlas'?buoyPCM:mon==='crane'?reedPCM:mon==='moth'?lunarPCM:mon==='golem'?quartzPCM:mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);

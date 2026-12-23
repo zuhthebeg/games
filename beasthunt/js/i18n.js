@@ -1463,24 +1463,24 @@ Object.assign(D['zh-TW'],{
 });
 
 Object.assign(D.ko,{
- mon_rime:'설흔표',m_rl:'설흔표',qs_q31:'서리상아를 쫓던 설흔표가 네 발자국을 잡았다. 방금 밟은 자리부터 거꾸로 얼음이 솟는다. 옆으로 빠져라. 숨을 고를 때 꼬리를 자르면 첫 발자국만 남는다.',
+ mon_rime:'설흔표',m_rl:'설흔표',qs_q31:'발자국은 최근 것부터 언다. 분노한 설흔표는 달리던 길 앞까지 다시 뛴다. 첫 착지 뒤 푸른 발자국을 벗어나 옆구리를 노려라.',
  a_trace:'발자국 사냥',a_rime_fang:'빙아 물기',a_rime_paw:'눈발 내려치기',a_rime_chase:'설원 추격',
  part_head_rime:'얼음 송곳니',part_arms_rime:'앞발 가시',part_tail_rime:'서리꼬리',part_legs_rime:'뒷다리',
- brk_head_rime:'발자국 피해 감소',brk_arms_rime:'발자국 반경 감소',brk_tail_rime:'첫 발자국만 폭발',
+ brk_head_rime:'발자국 피해 감소 · 물기 축소',brk_arms_rime:'발자국·착지 범위 감소',brk_tail_rime:'첫 발자국만 폭발 · 재도약 차단',
  n_rl_hide:'설흔표 반점모피',n_rl_fang:'설흔표 이빨',n_rl_horn:'설흔표 빙아',n_rl_blade:'설흔표 발가시',n_rl_tail:'설흔표 꼬리결정',n_rl_gem:'설흔표 설심석',tro_earfrost:'서리 귀관'
 });
 Object.assign(D.en,{
- mon_rime:'Rime Lynx',m_rl:'Rime Lynx',qs_q31:'A Rime Lynx tracking Frost Tusk has picked up your trail. Ice erupts along your tracks, newest first. Step sideways. Sever the tail while it pants and only the first mark will burst.',
+ mon_rime:'Rime Lynx',m_rl:'Rime Lynx',qs_q31:'Your newest tracks freeze first. An enraged lynx will leap ahead of a running hunter. After it lands, step off the blue print and strike its flank.',
  a_trace:'Backtrail',a_rime_fang:'Sabre bite',a_rime_paw:'Snowfall slam',a_rime_chase:'Snowfield pursuit',
  part_head_rime:'Sabres',part_arms_rime:'Forepaw spurs',part_tail_rime:'Frost brush',part_legs_rime:'Hind legs',
- brk_head_rime:'Weaker eruptions',brk_arms_rime:'Smaller marks',brk_tail_rime:'Only first mark erupts',
+ brk_head_rime:'Weaker eruptions, shorter bite',brk_arms_rime:'Smaller marks and landings',brk_tail_rime:'One eruption, no second leap',
  n_rl_hide:'Rime Lynx spotted pelt',n_rl_fang:'Rime Lynx tooth',n_rl_horn:'Rime Lynx sabre',n_rl_blade:'Rime Lynx spur',n_rl_tail:'Rime Lynx tail crystal',n_rl_gem:'Rime Lynx snowheart',tro_earfrost:'Frost ear crown'
 });
 Object.assign(D['zh-TW'],{
- mon_rime:'雪痕豹',m_rl:'雪痕豹',qs_q31:'追獵霜牙猛獁的雪痕豹發現了你的足跡。寒冰會從最新的腳印開始逆向爆發。往側面閃，趁牠喘息時斬斷尾巴，就只剩第一個腳印會爆發。',
+ mon_rime:'雪痕豹',m_rl:'雪痕豹',qs_q31:'最新的腳印會先結冰。狂怒的雪痕豹會再跳向奔跑者前方。第一次落地後，閃開藍色腳印，攻擊側腹。',
  a_trace:'足跡狩獵',a_rime_fang:'冰牙咬擊',a_rime_paw:'雪掌重擊',a_rime_chase:'雪原追獵',
  part_head_rime:'冰牙',part_arms_rime:'前爪棘刺',part_tail_rime:'霜尾',part_legs_rime:'後腿',
- brk_head_rime:'足跡傷害降低',brk_arms_rime:'足跡範圍縮小',brk_tail_rime:'僅第一個腳印爆發',
+ brk_head_rime:'足跡傷害降低、咬擊縮小',brk_arms_rime:'足跡與落地範圍縮小',brk_tail_rime:'僅第一個腳印爆發、無再跳',
  n_rl_hide:'雪痕豹斑皮',n_rl_fang:'雪痕豹牙',n_rl_horn:'雪痕豹冰牙',n_rl_blade:'雪痕豹爪刺',n_rl_tail:'雪痕豹尾晶',n_rl_gem:'雪痕豹雪心石',tro_earfrost:'霜耳冠'
 });
 

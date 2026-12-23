@@ -1,17 +1,17 @@
-import { fistAway, FIST } from './golem.js?v=20261224bh274';
-import { throatPose, tailArc, GEYSER } from './hydra.js?v=20261224bh274';
-import { LANDING } from './monster-landing.js?v=20261224bh274';
-import { fallPose } from './monster-life.js?v=20261224bh274';
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261224bh274';
-import {attachHeadCrest} from './monster-break.js?v=20261224bh274';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261224bh274';
+import { fistAway, FIST } from './golem.js?v=20261224bh275';
+import { throatPose, tailArc, GEYSER } from './hydra.js?v=20261224bh275';
+import { LANDING } from './monster-landing.js?v=20261224bh275';
+import { fallPose } from './monster-life.js?v=20261224bh275';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261224bh275';
+import {attachHeadCrest} from './monster-break.js?v=20261224bh275';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261224bh275';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {assetUrl} from './asset-opt.js?v=20261224bh274';
+import {assetUrl} from './asset-opt.js?v=20261224bh275';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261224bh274';
-import {deathPace} from './death-pace.js?v=20261224bh274';
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261224bh275';
+import {deathPace} from './death-pace.js?v=20261224bh275';
 export const MONSTER_ACTORS=Object.freeze({scarab:'CannonScarab',rhino:'LodestoneRhino',glider:'AuroraGlider',basin:'BasinHippo',frill:'AshFrill',eel:'LanternEel',yak:'CloudYak',darter:'ReedDarter',looper:'FrostLooper',pelican:'KilnPelican',lacquer:'LacquerStag',dancer:'CoralDancer',camel:'HourglassCamel',chameleon:'PrismChameleon',sepia:'InkSepia',quill:'GaleQuill',newt:'BellowsNewt',weevil:'ScrollWeevil',shrimp:'SurgeShrimp',penguin:'RimePenguin',fennec:'MirageFox',loom:'HarpSteed',slag:'CinderSpine',veil:'PrismVeil',mole:'StarMole',goby:'SailGoby',eater:'AmberEater',owl:'DriftOwl',cobra:'SunCobra',shark:'KilnHammer',mandrill:'SporeMandrill',caiman:'VoltCaiman',sickle:'SickleDrake',chord:'ChordBat',walrus:'ReefWalrus',lotus:'MireLotus',ram:'GaleRam',opal:'OpalNautilus',jade:'JadePeacock',forge:'ForgeBoar',rime:'RimeLynx',boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',orchid:'OrchidMantis',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
 const GLB_V={LodestoneRhino:'20261222lr1',AuroraGlider:'20261222ag1',BasinHippo:'20261222bp1',AshFrill:'20261222af1',LanternEel:'20261222ge1',CloudYak:'20261222yk1',ReedDarter:'20261222rd1',FrostLooper:'20261221fl1',KilnPelican:'20261221kp1',LacquerStag:'20261221ls1',CoralDancer:'20261221cd1',HourglassCamel:'20261221hc1',PrismChameleon:'20261221pc1',InkSepia:'20261221is1',GaleQuill:'20261221gq1',BellowsNewt:'20261220bn1',ScrollWeevil:'20261220lw1',SurgeShrimp:'20261220ps1',RimePenguin:'20261220rp1',MirageFox:'20261220mf1',HarpSteed:'20261220hs1',CinderSpine:'20261220sl1',PrismVeil:'20261220pv1',StarMole:'20261219st1',SailGoby:'20261219sg1',AmberEater:'20261219ae1',DriftOwl:'20261219do1',SunCobra:'20261219su1',KilnHammer:'20261219kh1',SporeMandrill:'20261219sm1',VoltCaiman:'20261219vc1',CannonScarab:'20261219cs1',SickleDrake:'20261218sd1',ChordBat:'20261218cb1',ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261216ds1',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261213cr1',SwampWeaver:'20261213sw1',GaleWing:'20261216gw3',DuneWyrm:'20261213dw1',BastionCrab:'20261213bc2',SourceLantern:'20261216sl3',MireToad:'20261213mtd1',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261214pc1',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
@@ -85,7 +85,7 @@ export function buildMonsterActor(id,height){
     const tips = w.breaks.parts[part]?.tips;
     if (tips && !tips.includes(o)) tips.push(o);
   });
-  const orchid=id==='orchid',hare=id==='bell',glass=id==='ray',atlas=id==='atlas',crane=id==='crane',moth=id==='moth',golem=id==='golem',hydra=id==='hydra',tusk=id==='mammoth',pango=id==='pangolin',toad=id==='toad',lantern=id==='lantern',crab=id==='crab',gale=id==='gale',scorp=id==='scorp',wyrm=id==='wyrm';
+  const lynx=id==='rime',orchid=id==='orchid',hare=id==='bell',glass=id==='ray',atlas=id==='atlas',crane=id==='crane',moth=id==='moth',golem=id==='golem',hydra=id==='hydra',tusk=id==='mammoth',pango=id==='pangolin',toad=id==='toad',lantern=id==='lantern',crab=id==='crab',gale=id==='gale',scorp=id==='scorp',wyrm=id==='wyrm';
   // In the pincer trap the legs keep bracing on the smash track while
   // the five tail segments wind up independently for the second strike.
   const barbTracks=new Map(),drillTracks=new Map();
@@ -282,6 +282,12 @@ export function buildMonsterActor(id,height){
     landing.push([meshes[0],5644]);
     for(let i=174;i<=182;i++)landing.push([model.getObjectByName('Mantle_HeadC'),i]);
   }
+  // Paw edges used only by a single paw strike / between sampled
+  // shoulder poses. Leave the generated landing cloud reproducible.
+  if(lynx){
+    landing.push([meshes[0],3794],[meshes[0],3798]);
+    for(const i of [16,17,34,53,106,160,161,179,196])landing.push([meshes[1],i]);
+  }
   // Snowshoe edges between landing samples; include the far tusk
   // and cuff on the mirrored fall without scanning the whole coat.
   if(tusk){
@@ -361,7 +367,7 @@ export function buildMonsterActor(id,height){
   const broad=['shrimp','gale','ray','basin','atlas','darter','jade','moth','crab','eel','caiman','loom','opal','lotus','scorp','dancer','sepia'].includes(id);
   const fold=['rhino','yak','camel','basin','chameleon','veil','forge','ram','walrus','mammoth','caiman'].includes(id);
   const tilt=broad?.18:fold?.5:.68;
-  if(!humanoid && !orchid && !hare && !glass && !atlas && !crane && !moth && !golem && !hydra && !tusk && !pango && !toad && !lantern && !crab && !wyrm && !scorp && !gale && !stag && !spider && !mantis) model.traverse(o=>{
+  if(!humanoid && !lynx && !orchid && !hare && !glass && !atlas && !crane && !moth && !golem && !hydra && !tusk && !pango && !toad && !lantern && !crab && !wyrm && !scorp && !gale && !stag && !spider && !mantis) model.traverse(o=>{
     if(!o.isBone)return;
     const part=/^(Skull|Head|Neck)$/.test(o.name)?1:/^(Jaw|Mandible)$/.test(o.name)?2:
       /^(Fore|Arm|Wing|Thigh|Hind|Foot|Hand|Leg)[LR](Upper|[0-9])?$/.test(o.name)?3:/^(Caudal|Tail|Tail1|Tail01)$/.test(o.name)?4:0;
@@ -397,8 +403,8 @@ export function buildMonsterActor(id,height){
   }):[];
   // Eight rigid legs: keep the original tracks, then let opposing pairs
   // buckle and push independently. Restore BEFORE the next mixer sample.
-  if(orchid || hare || glass || atlas || crane || moth || golem || hydra || tusk || pango || toad || lantern || crab || wyrm || scorp || stag || gale)model.traverse(o=>{
-    if(o.isBone)joints.push({o,rest:orchid||hare||glass||atlas||crane||moth||golem||hydra||tusk||pango||toad||lantern||crab||scorp||wyrm?o.quaternion.clone():null,base:o.quaternion.clone(),side:o.name.endsWith('L')?1:-1});
+  if(lynx || orchid || hare || glass || atlas || crane || moth || golem || hydra || tusk || pango || toad || lantern || crab || wyrm || scorp || stag || gale)model.traverse(o=>{
+    if(o.isBone)joints.push({o,rest:lynx||orchid||hare||glass||atlas||crane||moth||golem||hydra||tusk||pango||toad||lantern||crab||scorp||wyrm?o.quaternion.clone():null,base:o.quaternion.clone(),side:o.name.endsWith('L')?1:-1});
   });
   if(spider)model.traverse(o=>{
     if(!o.isBone || !/^(Leg[1-4]A[LR]|Fang[LR]|Palp[LR]|Abdomen2|Head)$/.test(o.name))return;
@@ -436,7 +442,9 @@ export function buildMonsterActor(id,height){
    // reaches the ground. The nominal smash winds up behind the back.
    if(chop && m.ak==='stomp')want='spin';
    planted=pumpkin && !!(seeds || fall || m.state==='roar' || m.state==='flinch') || mutant && !!(freeze || shell || fall || m.state==='roar' || m.state==='flinch') || maw && !!(chop || feeding || fall || m.state==='roar' || m.state==='flinch') || mantis && !!(m.state==='atk' || fall || m.state==='roar' || m.state==='flinch');
-   if(orchid || hare || glass || atlas || crane || moth || golem || hydra || tusk || pango || toad || crab || wyrm || scorp || spider || stag || gale)planted=true;
+   if(lynx || orchid || hare || glass || atlas || crane || moth || golem || hydra || tusk || pango || toad || crab || wyrm || scorp || spider || stag || gale)planted=true;
+   const stalk=lynx && m.state==='atk' && m.rimePlan;
+   if(stalk?.rear)want='idle';
    const bloom=orchid && m.state==='atk' && m.orchidPlan;
    if(bloom?.rear)want='idle'; // bud lashes back; no false double chop
    const back=cut?.second && m.t>cut.wind+.37;
@@ -728,6 +736,22 @@ export function buildMonsterActor(id,height){
      const start=want==='nectar'?tongueStart:0;
      a.time=Math.min(cd-.00001,start+(cd-start)*pose/(wind+active+rest));
    }
+   if(stalk && want!=='trace'){
+     // The bound uses a single compressed crouch, hang and landing,
+     // rather than paddling through a complete running cycle in the air.
+     const {wind,delay,rest,flight,next}=stalk,t=m.t-wind;
+     const at=want==='smash'?.459:.376;
+     let u=t<0?at*m.t/wind:at+(1-at)*t/(delay+rest);
+     if(want==='rush'){
+       const second=next && t>=.16,span=second?.46:flight;
+       const d=second?t-1.21:t;
+       const crouch=second?.59:.83;
+       u=d<-span?.2*(1+(d+span)/crouch):d<0?.2+.06*(1+d/span):
+          d<.16?.26+.03*d/.16:.29+.71*(d-.16)/rest;
+       if(next && !second && d>=0)u=.26*(1-d/.16);
+     }
+     a.time=cd*Math.max(0,Math.min(.99999,u));
+   }
    if(bloom){
      const {wind,delay,rest}=bloom,t=m.t-wind;
      if(want==='shear'){
@@ -805,6 +829,75 @@ export function buildMonsterActor(id,height){
      a.time=cd*Math.min(.99999,Math.max(0,u));
    }
    mixer.update(0);
+   if(lynx)posed=true;
+   if(lynx && (stalk || fall || m.state==='roar' || m.state==='flinch')){
+     adjusted=true;
+     const pulse=(x,r)=>Math.cos(Math.PI*.5*Math.min(1,Math.abs(x)/r))**2;
+     const t=stalk?m.t-stalk.wind:0,side=stalk?.side;
+     const coil=stalk?pulse(t+.39,.39):0;
+     const turn=(o,x,y,z)=>{
+       o.parent.getWorldQuaternion(inv).invert().multiply(root.quaternion);
+       lean.setFromEuler(axis.set(x,y,z,'YXZ'));
+       o.quaternion.premultiply(lean.premultiply(inv).multiply(inv.invert()));
+     };
+     for(const {o,base,rest} of joints){
+       base.copy(o.quaternion);
+       const n=o.name,i=n.endsWith('L')?-1:n.endsWith('R')?1:0;
+       const ear=n.startsWith('Ear'),arm=n.startsWith('Arm'),paw=n.startsWith('Wrist');
+       const thigh=n.startsWith('Thigh'),shin=n.startsWith('Shin');
+       const tuft=n.startsWith('Plume')?Number(n.at(-1)):-1;
+       if(fall){
+         // Fold the near shoulder, kick with the free hind paw, dig
+         // both wrists into the snow to lever the chest back up.
+         const {load,down,kick,brace}=fall;
+         if(n==='Hips')turn(o,.18*load-.1*brace,0,1.16*fall.roll);
+         if(arm)turn(o,.29*load+.2*down-.32*brace,0,-i*.24*down);
+         if(paw)turn(o,-.42*load-.44*down+.35*brace,0,i*.38*down);
+         if(thigh)turn(o,-.33*load-.26*down+(i>0?.54*kick:0),0,i*.32*down);
+         if(shin)turn(o,.47*load+.38*down-(i>0?.7*kick:0),0,0);
+         if(tuft>=0)turn(o,.16*kick,.12*down-.14*brace,0);
+         if(ear)turn(o,-.63*down,0,0);
+       }else if(!stalk){
+         const cry=m.state==='roar',w=pulse(m.t-dur*(cry?.45:.22),dur*(cry?.44:.22));
+         if(ear)turn(o,-w*(cry?.35:.85),0,-i*.32*w);
+         if(n==='Jaw')turn(o,w*(cry?.22+.06*Math.sin(45*m.t):.13),0,0);
+         if(n==='Skull')turn(o,-.09*w,cry?0:-.23*w,.12*w);
+         if(tuft>=0)turn(o,.11*w,.13*w*Math.sin(tuft*.68-6*m.t),0);
+       }else if(m.ak==='trace'){
+         // Keep the four authored foot plants; twitch from root to tip
+         // in advance of each call. The severed fan never signals repeats.
+         for(let j=0;j<(m.broke.tail?1:3);j++){
+           const u=t-.7*j;
+           if(ear)turn(o,-.57*pulse(u+.19,.19),0,i*.26*pulse(u,.22));
+           if(tuft>=0)turn(o,0,.125*side*pulse(u+.32-.05*tuft,.19),0);
+         }
+       }else if(stalk.rear){
+         if(n==='Skull'||n==='Neck')turn(o,0,.54*side*coil,0);
+         if(tuft>=0)turn(o,-.21*pulse(t-.034*tuft,.39),
+           side*(.25*coil-.19*pulse(t-.034*tuft,.29)),0);
+       }else if(m.ak==='charge'){
+         const second=stalk.next && t>=.16,d=second?t-1.21:t,span=second?.46:stalk.flight;
+         const air=pulse(d+span*.5,span*.5),hit=pulse(d,.28),load=pulse(d+span+.17,.27);
+         if(n==='Spine')turn(o,.19*hit-.17*air+.14*load,0,0);
+         if(arm)turn(o,-.76*air+.27*load,0,0);
+         if(paw)turn(o,-.32*air-.37*hit,0,i*.13*hit);
+         if(thigh)turn(o,.67*air-.41*load,0,0);
+         if(shin)turn(o,.37*load-.23*air,0,0);
+         if(ear)turn(o,-.45*air+.32*load,0,0);
+         if(tuft>=0)turn(o,-.16*air,.08*hit,0);
+       }else if(m.ak==='stomp'){
+         const strike=pulse(t,.48);
+         if(i!==side && (paw||arm))o.quaternion.slerp(rest,Math.min(1,coil+strike));
+         if(arm && i===side)turn(o,-.19*coil,0,i*(.56*coil+.39*strike));
+         if(paw && i===side)turn(o,-.18*coil+.36*strike,0,-i*.17*strike);
+         if(n==='Skull')turn(o,0,side*.43*coil,0);
+       }else{
+         if(ear)turn(o,-.83*coil,0,0);
+         if(n==='Jaw')turn(o,.29*coil-.07*pulse(t,.16),0,0);
+         if(n==='Neck')turn(o,.18*pulse(t,.24),.23*side*coil,0);
+       }
+     }
+   }
    if(orchid)posed=true;
    if(orchid && (bloom || fall || m.state==='roar' || m.state==='flinch')){
      adjusted=true;
@@ -1969,7 +2062,7 @@ export function buildMonsterActor(id,height){
        }else o.rotateX(l*pulse*(cry?.23:.32)*Math.sin(m.t*23));
      }
    }
-   if(!humanoid && !orchid && !hare && !glass && !atlas && !crane && !moth && !golem && !hydra && !tusk && !pango && !toad && !lantern && !crab && !wyrm && !scorp && !gale && !stag && !spider && !mantis && (fall || m.state==='roar')){
+   if(!humanoid && !lynx && !orchid && !hare && !glass && !atlas && !crane && !moth && !golem && !hydra && !tusk && !pango && !toad && !lantern && !crab && !wyrm && !scorp && !gale && !stag && !spider && !mantis && (fall || m.state==='roar')){
      posed=true;
      const cry=fall?0:Math.sin(Math.PI*Math.min(1,m.t/(m.dur||1.75)))**2;
      const side=m.broke?.arms?-1:1;
@@ -2232,7 +2325,9 @@ export function buildMonsterActor(id,height){
    for(const [mat,base] of ice){
      const t=want==='trace'?a.time-1.4:-4;
      const delta=m.broke?.tail?Math.abs(t):Math.min(Math.abs(t),Math.abs(t-.7),Math.abs(t-1.4));
-     mat.emissiveIntensity=base*(m.state==='dead'?.1:.63+4*Math.max(0,1-delta/.33));
+     // Before the blue mark closes, carry the warning up the brush.
+     const signal=stalk?.next && !m.broke.tail?Math.max(0,1-Math.abs(m.t-stalk.wind-.59)/.43):0;
+     mat.emissiveIntensity=base*(m.state==='dead'?.1:.63+4*Math.max(0,1-delta/.33)+1.7*signal);
    }
    for(const [mat,base] of petals){
      const center=mat.name==='Nectar';
