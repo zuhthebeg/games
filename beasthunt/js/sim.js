@@ -1,42 +1,43 @@
-import { lanternChoice, lanternPlan, runLantern } from './lantern.js?v=20261223bh253';
-import { crabChoice, crabPlan, runCrab } from './crab.js?v=20261223bh253';
-import { wyrmChoice, wyrmPlan, runWyrm } from './wyrm.js?v=20261223bh253';
-import { scorpChoice, scorpPlan, runScorp } from './scorp.js?v=20261223bh253';
-import { galeChoice, wingPlan, runWing } from './gale.js?v=20261223bh253';
-import { stagChoice, stagPlan, runStag } from './stag.js?v=20261223bh253';
-import { weaverChoice, snarePlan, runSnare } from './weaver.js?v=20261223bh253';
-import { warrokChoice, cleavePlan, runCleave } from './warrok.js?v=20261223bh253';
-import { pumpkinChoice, seedPlan, runSeeds } from './pumpkin.js?v=20261223bh253';
-import { mutantChoice, freezePlan, runFreeze } from './mutant.js?v=20261223bh253';
-import { mawChoice, mawChop, runChop } from './maw.js?v=20261223bh253';
-import { reaperChoice, makeCut, runCut } from './reaper.js?v=20261223bh253';
-import { EMBER_MOVES, emberChoice, emberPlan, runEmber } from './emberhorn.js?v=20261223bh253';
-import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20261223bh253';
-import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261223bh253';
+import { toadChoice, toadPlan, runToad, foldBubble, TONGUE } from './toad.js?v=20261223bh254';
+import { lanternChoice, lanternPlan, runLantern } from './lantern.js?v=20261223bh254';
+import { crabChoice, crabPlan, runCrab } from './crab.js?v=20261223bh254';
+import { wyrmChoice, wyrmPlan, runWyrm } from './wyrm.js?v=20261223bh254';
+import { scorpChoice, scorpPlan, runScorp } from './scorp.js?v=20261223bh254';
+import { galeChoice, wingPlan, runWing } from './gale.js?v=20261223bh254';
+import { stagChoice, stagPlan, runStag } from './stag.js?v=20261223bh254';
+import { weaverChoice, snarePlan, runSnare } from './weaver.js?v=20261223bh254';
+import { warrokChoice, cleavePlan, runCleave } from './warrok.js?v=20261223bh254';
+import { pumpkinChoice, seedPlan, runSeeds } from './pumpkin.js?v=20261223bh254';
+import { mutantChoice, freezePlan, runFreeze } from './mutant.js?v=20261223bh254';
+import { mawChoice, mawChop, runChop } from './maw.js?v=20261223bh254';
+import { reaperChoice, makeCut, runCut } from './reaper.js?v=20261223bh254';
+import { EMBER_MOVES, emberChoice, emberPlan, runEmber } from './emberhorn.js?v=20261223bh254';
+import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20261223bh254';
+import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261223bh254';
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261223bh253';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261223bh253';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261223bh253';
-import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261223bh253';
-import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261223bh253';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261223bh253';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261223bh253';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261223bh253';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261223bh253';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261223bh253';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261223bh253';
-import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh253';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261223bh253';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261223bh253';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261223bh253';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261223bh253';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261223bh253';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261223bh253';
-import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261223bh253';
-import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261223bh253';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261223bh253';
-import { DIVE, diveSpeed } from './dive.js?v=20261223bh253';
-import { MONSTERS, PREFIX, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261223bh253';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261223bh254';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261223bh254';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261223bh254';
+import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261223bh254';
+import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261223bh254';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261223bh254';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261223bh254';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261223bh254';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261223bh254';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait } from './meals.js?v=20261223bh254';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261223bh254';
+import { PETS, PET, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261223bh254';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261223bh254';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261223bh254';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261223bh254';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261223bh254';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261223bh254';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261223bh254';
+import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261223bh254';
+import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261223bh254';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261223bh254';
+import { DIVE, diveSpeed } from './dive.js?v=20261223bh254';
+import { MONSTERS, PREFIX, WTYPES, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261223bh254';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -136,7 +137,7 @@ export const MA = {
   rain: { w: .9, a: 1.2, r: .9, min: 0, max: 40, ang: 9, dmg: 22, heavy: 1 },
   nova: { w: .9, a: 1.2, r: 1.0, min: 0, max: 22, ang: 9, dmg: 24, heavy: 1 },
   // Chapter 5 (2026-12-13). Mire Toad: a tongue that drags a hit hunter to its mouth, a high
-  // belly flop with a venom shock ring, and venom bubbles that drift after their own target.
+  // belly flop with a venom shock ring and paired bubbles that fold in at the marked prey.
   tongue: { w: .8, a: .5, r: 1.0, min: 4, max: 23, ang: 9, dmg: 18, heavy: 1 },
   flop: { w: .7, a: 1.0, r: 1.1, min: 5, max: 26, ang: 9, dmg: 34, heavy: 1 },
   bubbles: { w: .9, a: 1.0, r: .8, min: 0, max: 34, ang: 9, dmg: 16 },
@@ -241,7 +242,7 @@ const NEW_ATK = new Set(['forage', 'stance', 'brood', 'icecoat', 'thorn', 'reap'
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
 // a dragged hunter ends up, and the bubbles' drift (speed m/s, turn rad/s, life s).
-export const TONGUE = { reach: 20, reach2: 24, w: 1.1, stop: 3.2 };
+export { TONGUE };
 export const BUBBLE = { v: 6.5, turn: 1.3, life: 4.5, rad: .9 };
 // Storm Pangolin: roll speed (m/s), legs per roll (phase 1/2) and the hop between legs; a
 // hunter farther than BOLT.far gets the extra strikes; the chain jumps to a hunter within
@@ -699,6 +700,10 @@ export class Sim {
       const lift=(c,a,b)=>ease(clamp(1-(t<c?(c-t)/a:(t-c)/b),0,1));
       add('head',0,d.headZ-.71*lift(1.624,1.477,.321)-(m.broke.tail?0:.55*lift(2.85,.663,.322)),1.15);
     } else add('head', 0, d.headZ, this.q.mon==='dancer'?1.24:1.15);
+    // Striking the adhered tongue pulls on the brow. It is a soft
+    // target, never a wall or a second hit during the same swing.
+    const pad=this.m.toadPlan;
+    if(pad?.stuck && this.m.t-pad.wind<1.13)add('head',0,pad.lane.end/s,.81);
     // The lowered bulb is a punishable target, not a new body wall.
     if(this.m.lanternPlan?.dir && !this.m.broke.head && this.m.flag===1)
       add('head',0,this.m.lanternPlan.inner/s,.73);
@@ -815,6 +820,8 @@ export class Sim {
       // Only the large claw has a piston. The smaller feeding limb
       // still takes body damage, but can't disable the crosswave.
       add('arms',d.armX,d.armZ,.9);add('body',-d.armX,d.armZ,.71);
+    } else if(this.q.mon==='toad'){
+      for(const side of [-1,1])add('arms',side*1.42,2.46,.91);
     } else if (this.q.mon==='lantern') {
       const m=this.m,f=m.lanternPlan;
       const fold=f && m.ak==='charge'?clamp(m.t/f.wind,0,1)*clamp((f.wind+f.delay+f.rest-m.t)/f.rest,0,1):0;
@@ -937,6 +944,8 @@ export class Sim {
       const dig=clamp(1+t/.33,0,1)*clamp((f.rest-t)/.83,0,1);
       add('tail',0,-1.725,.85);
       add('tail',0,-2.375-.79*dig,.85);
+    } else if(this.q.mon==='toad' && !this.m.broke.tail){
+      for(const side of [-1,1])add('tail',side*.67,-.89,.86);
     } else if (this.q.mon==='lantern' && !this.m.broke.tail) {
       const m=this.m,f=m.lanternPlan,t=f?m.t-f.wind:0;
       const swing=f && m.ak==='sweep'?f.hook*.48*clamp(1+t/.21,0,1)*clamp(1-t/.43,0,1):0;
@@ -1281,6 +1290,7 @@ export class Sim {
       // Let hunters step between the spades and under the raised jaw
       // to get back inside the rim, without walking through the trunk.
       if ((this.q.mon==='lantern'||this.q.mon==='crab') && c.n==='arms') continue; // duck beneath the gate
+      if (this.q.mon==='toad' && (c.n==='arms'||c.n==='head' && c.r<this.def.scale))continue;
       if (m.lanternPlan?.dir && c.n==='head' && c.r<.8*this.def.scale)continue;
       if (this.q.mon==='wyrm' && (c.n==='arms' || c.n==='head' && m.wyrmPlan?.ring)) continue;
       // Exposed fingers are targets, not walls trapping the hunter in the jab.
@@ -1618,7 +1628,7 @@ export class Sim {
     if (this.network?.role !== 'owner') throw new Error('Owner role required');
     // Vents are woken on each screen from the monster it sees: keep this screen's own and drop the host's.
     const own = this.m?.zones?.filter(z => z.k === 'vent'), vr = this.m?.vr;
-    if(this.m?.lanternPlan||this.m?.crabPlan||this.m?.wyrmPlan||this.m?.scorpPlan||this.m?.wingPlan||this.m?.grovePlan||this.m?.snarePlan||this.m?.cleave||this.m?.seeds||this.m?.freeze||this.m?.chop||this.m?.cut||this.m?.emberPlan)this.hideTele(); // a host interrupt cancels all locked tells
+    if(this.m?.toadPlan||this.m?.lanternPlan||this.m?.crabPlan||this.m?.wyrmPlan||this.m?.scorpPlan||this.m?.wingPlan||this.m?.grovePlan||this.m?.snarePlan||this.m?.cleave||this.m?.seeds||this.m?.freeze||this.m?.chop||this.m?.cut||this.m?.emberPlan)this.hideTele(); // a host interrupt cancels all locked tells
     const lostShell=this.isMutant() && this.m?.coat && !event.monster.coat && event.monster.state==='topple' && event.monster.dur===COAT.down;
     this.m = JSON.parse(JSON.stringify(event.monster)); this.keepVents(own, vr);
     // Coat HP is spent on the authority, so the owners only see its shatter here.
@@ -1654,7 +1664,10 @@ export class Sim {
       if(f.gate && m.flag===1)m.t=Math.min(m.t,f.wind+f.delay-.62);
       return {late,compressed:m.t,active:m.atk.a};
     }
-    const locked=this.m.lanternPlan||this.m.crabPlan||this.m.wyrmPlan||this.m.scorpPlan||this.m.wingPlan||this.m.grovePlan||this.m.snarePlan||this.m.cleave||this.m.seeds||this.m.freeze||this.m.chop||this.m.cut||this.m.emberPlan||this.m.rooting||this.m.frostMark;
+    // Keep an in-flight leap and any spent puffs on the authority clock.
+    if(this.m.state==='atk' && this.m.toadPlan && this.m.flag)
+      return {late,compressed:this.m.t,active:this.m.atk.a};
+    const locked=this.m.toadPlan||this.m.lanternPlan||this.m.crabPlan||this.m.wyrmPlan||this.m.scorpPlan||this.m.wingPlan||this.m.grovePlan||this.m.snarePlan||this.m.cleave||this.m.seeds||this.m.freeze||this.m.chop||this.m.cut||this.m.emberPlan||this.m.rooting||this.m.frostMark;
     if(this.m.state==='atk' && locked) {
       // Never compress the short, directional warning into a last-frame hit.
       this.m.t=Math.min(late,Math.max(0,locked.wind-.62));
@@ -1995,7 +2008,7 @@ export class Sim {
     const st = [.7, .35][m.enrStage]; if (st && m.hp / m.maxHp < st) { m.enrStage++; m.rageQ = true; }
   }
   breakPart(part) {
-    this.m.broke[part] = true; if(this.q.mon!=='lantern' && this.q.mon!=='crab' && this.q.mon!=='wyrm' && this.q.mon!=='scorp' && this.q.mon!=='gale' && this.q.mon!=='stag' && this.q.mon!=='weaver' && this.q.mon!=='reaper' && !this.isMaw() && !this.isMutant() && !this.isWarrok() && !this.isPumpkin())this.sound('break'); this.emit('shake', { amount: .6 }); this.stop = .14;
+    this.m.broke[part] = true; if(this.q.mon!=='toad' && this.q.mon!=='lantern' && this.q.mon!=='crab' && this.q.mon!=='wyrm' && this.q.mon!=='scorp' && this.q.mon!=='gale' && this.q.mon!=='stag' && this.q.mon!=='weaver' && this.q.mon!=='reaper' && !this.isMaw() && !this.isMutant() && !this.isWarrok() && !this.isPumpkin())this.sound('break'); this.emit('shake', { amount: .6 }); this.stop = .14;
     this.emit('break', { part });
     this.toast('brk_' + part, 'good'); if (!(this.m.hold && this.m.dur - this.m.t > 1.5)) this.setMon('flinch', 1.5);
     if (!this.network) this.dropPart(part);
@@ -2042,6 +2055,7 @@ export class Sim {
       delete m.grovePlan;
       if(m.zones)m.zones=m.zones.filter(z=>!z.garden);
     }
+    if(m.toadPlan){delete m.tl;delete m.toadPlan}
     delete m.lanternPlan; delete m.crabPlan; delete m.wyrmPlan; delete m.scorpPlan; delete m.wingPlan; delete m.snarePlan; delete m.cleave; delete m.seeds; delete m.freeze; delete m.chop; delete m.cut; delete m.emberPlan; delete m.frostMark; delete m.rooting; delete m.petAt; delete m.petFocus; delete m.petFocusT;
     if(state==='topple' && this.q.mon==='legacy_frost')m.limpUntil=this.clock+dur+4;
     if(m.ak==='forage') delete m.fg;
@@ -2087,7 +2101,7 @@ export class Sim {
     if(m.ak==='smelting') delete m.kilnEnr;
     if(m.ak==='trace'){delete m.prints;delete m.traceEnr;}
     if(m.ak==='roll'){delete m.leg;delete m.ryaw;delete m.aims;}
-    m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); if(this.q.mon!=='lantern' && this.q.mon!=='crab' && this.q.mon!=='wyrm' && this.q.mon!=='scorp' && this.q.mon!=='gale' && this.q.mon!=='stag' && this.q.mon!=='weaver' && (toast!=='coat_brk' || !this.isMutant()))this.sound('stomp'); } this.emitMonsterState(); }
+    m.state = state; m.t = 0; m.dur = dur || 0; m.spin = 0; m.y = 0; m.atk = null; delete m.air; delete m.under; delete m.guard; if (hold) m.hold = hold; else delete m.hold; this.hideTele(); if (toast) { this.toast(toast, 'good'); if(this.q.mon!=='toad' && this.q.mon!=='lantern' && this.q.mon!=='crab' && this.q.mon!=='wyrm' && this.q.mon!=='scorp' && this.q.mon!=='gale' && this.q.mon!=='stag' && this.q.mon!=='weaver' && (toast!=='coat_brk' || !this.isMutant()))this.sound('stomp'); } this.emitMonsterState(); }
   // EXHAUST: a spent rage leaves the beast tired on a live hunting ground.
   monTire() {
     const m = this.m; if (!Number.isFinite(this.q.arena) || this.over || m.state === 'dead' || m.hp <= 0) return;
@@ -2106,6 +2120,11 @@ export class Sim {
   isMutant(){return this.q.mon==='frost' && Number.isFinite(this.q.arena)}
   pickAttack(dist, ad) {
     const m = this.m, d = this.def, s = d.scale, c = []; let tot = 0;
+    if(this.q.mon==='toad'){
+      const k=toadChoice(m,dist,ad,s,this.clock);
+      if(!k || !d.atks[k])return false;
+      this.startMonAtk(k);return true;
+    }
     if(this.q.mon==='lantern'){
       const k=lanternChoice(m,dist,ad,s,this.clock);
       if(!k || !d.atks[k])return false;
@@ -2353,6 +2372,16 @@ export class Sim {
       if (this.pets) m.hunterBeats = Math.min(3,(m.hunterBeats || 0)+1);
     }
     if (this.network?.role === 'world') m.netTarget = pf ? { x: pf.x, z: pf.z } : { x: this.p.x, z: this.p.z };
+    if(this.q.mon==='toad' && ['tongue','bubbles','flop','bite','sweep','stomp'].includes(k)){
+      const f=m.toadPlan=toadPlan(this,pf||this.p);
+      m.atk={...m.atk,w:f.wind,a:f.delay+1/60,r:f.rest-1/60};
+      if(k==='tongue')m.lashUntil=this.clock+7;
+      if(k==='bubbles')m.puffUntil=this.clock+9;
+      if(k==='flop'){
+        pushOut(f.marks[0],pillarSpots(this.q),this.pd,this.def.dims.bw*this.def.scale*.55);
+        m.flopUntil=this.clock+8;
+      }
+    }else delete m.toadPlan;
     if(this.q.mon==='lantern' && this.def.atks[k]){
       const f=m.lanternPlan=lanternPlan(this,pf||this.p,pillarSpots(this.q),PILLAR.rad);
       m.atk={...m.atk,w:f.wind,a:f.delay+1/60,r:f.rest-1/60};
@@ -2679,6 +2708,7 @@ export class Sim {
   updMonAtk(dt, dist, toP, ad, spd) {
     const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'polarity' ? m.orePose?.rage : k === 'skyrail' ? m.glidePose?.rage : k === 'floodjaw' ? m.pondPose?.rage : k === 'sunshade' ? m.ashPose?.rage : k === 'undertow' ? m.mawPose?.rage : k === 'cloudgate' ? m.gatePose?.rage : k === 'skimmer' ? m.skipPose?.rage : k === 'diamond' ? m.silkPose?.rage : k === 'kilnwind' ? m.kilnPose?.rage : k === 'vise' ? m.clampPose?.rage : k === 'petalturn' ? m.coral?.rage : k === 'hourglass' ? m.sandDial?.rage : k === 'nectar' ? m.nectar?.rage : k === 'inkwash' ? m.ink?.rage : k === 'harrow' ? m.scoreLine?.rage : k === 'bellows' ? m.ventPose?.rage : k === 'leafroll' ? m.scroll?.rage : k === 'pistol' ? m.jet?.rage : k === 'calving' ? m.shelf?.rage : k === 'spoor' ? m.paw?.rage : k === 'arpeggio' ? m.strings?.rage : k === 'caldera' ? m.cinder?.rage : k === 'prism' ? m.sunspot?.rage : k === 'furrow' ? m.seam?.rage : k === 'spawnfoam' ? m.roe?.rage : k === 'resin' ? m.sap?.rage : k === 'eaves' ? m.drift?.rage : k === 'sundial' ? m.sun?.rage : k === 'press' ? m.furnace?.rage : k === 'drum' ? m.grove?.rage : k === 'fork' ? m.drainage?.rage : k === 'floe' ? m.iceGrid?.rage : k === 'sonar' ? m.note?.rage : k === 'breaker' ? m.surf?.rage : k === 'germinate' ? m.budEnr : k === 'crosswind' ? m.galeEnr : k === 'helix' ? m.coilEnr : k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = m.wyrmPlan?.wind ?? m.scorpPlan?.wind ?? m.wingPlan?.wind ?? m.grovePlan?.wind ?? A.w * er;
     const run=m.wyrmPlan?.speed?m.wyrmPlan:m.scorpPlan?.speed?m.scorpPlan:m.wingPlan?.speed?m.wingPlan:m.grovePlan?.speed?m.grovePlan:null;
+    if(m.toadPlan)return runToad(this);
     if(m.lanternPlan)return runLantern(this,dt);
     if(m.crabPlan)return runCrab(this,dt);
     if(m.wyrmPlan && !run)return runWyrm(this,dt);
@@ -3599,8 +3629,6 @@ export class Sim {
     else if (k === 'scuttle') { if (m.sd === undefined || wk < .1) m.sd = Math.sin(angDiff(Math.atan2(p.x - m.x, p.z - m.z), m.yaw)) >= 0 ? 1 : -1; this.showTele('rect', m.x, m.z, m.yaw + m.sd * PI / 2, dm.bw * 2.2 * s, 16, wk); }
     else if (k === 'beam') { if (wk < .1 || m.bd === undefined) m.bd = this.arand(0) < .5 ? 1 : -1; m.b0 = m.yaw; this.showTele('rect', m.x, m.z, m.yaw - BEAM_ARC * m.bd, 1.6, 26, wk); }
     else if (k === 'nova') this.showTele('circle', m.x, m.z, 0, 3.4 * s, 3.4 * s, wk);
-    else if (k === 'tongue') this.showTele('rect', hx, hz, m.yaw, TONGUE.w * 2, m.phase ? TONGUE.reach2 : TONGUE.reach, wk);
-    else if (k === 'flop') { m.tx = p.x; m.tz = p.z; this.showTele('circle', m.tx, m.tz, 0, 5 * s, 5 * s, wk); }
     else if (k === 'roll') this.showTele('rect', m.x, m.z, m.yaw, dm.bw * 2.4 * s, ROLL.v * MA.roll.a / (m.phase ? ROLL.legs2 : ROLL.legs), wk);
     else if (k === 'chain') { if (wk < CHAIN.lock || !m.chain) m.chain = this.chainPath(p); }
     else if (k === 'trunk') this.showTele('rect', hx, hz, m.yaw, TRUNK.w * 2, TRUNK.reach * s, wk);
@@ -4395,8 +4423,6 @@ export class Sim {
           this.zone({ k: 'rain', x: cx + Math.sin(a) * r, z: cz + Math.cos(a) * r, r: 2.4 * s, d: .55 + i * .11, dmg: A.dmg, heavy: true, fx: 'prism' }); } }
       else if (k === 'nova') { this.sound('ice'); this.emit('shake', { amount: .5 }); this.hideTele();
         for (let i = 0; i < (m.phase ? 2 : 1); i++) this.zone({ k: 'ring', x: m.x, z: m.z, r: 1.5, v: 17, rmax: 24, d: i * .65, dmg: A.dmg, heavy: true, hit: {}, fx: 'prism' }); }
-      else if (k === 'tongue') { m.tl = 0; this.sound('swing'); this.hideTele(); }
-      else if (k === 'flop') { const t = { x: m.tx, z: m.tz }; this.clampArena(t, this.R - 3); m.tx = t.x; m.tz = t.z; m.yaw = Math.atan2(m.tx - m.x, m.tz - m.z); this.sound('swingH'); }
       else if (k === 'roll') { m.leg = -1; m.ryaw = m.yaw; this.hideTele();
         // Later legs aim where the hunters stood as the roll began, so host and owners (who may
         // have been knocked back on their own screens) steer the ball the same way.
@@ -4461,27 +4487,6 @@ export class Sim {
       this.hurtPlayers(q => this.mParts().some(c => c.n !== 'tail' && c.n !== 'legs' && Math.hypot(q.x - c.x, q.z - c.z) < c.r + .7), A.dmg, m.x, m.z, true, true);
       this.emit('chanceBurst', { chance: .5, args: ['water', m.x, .2, m.z, 1, 3, .5, 0] });
     }
-    else if (k === 'tongue') {
-      // Out fast, a beat at full reach, then reeled in; only the way out catches a hunter.
-      const R = m.phase ? TONGUE.reach2 : TONGUE.reach, out = ak < .4, L = R * (out ? ease(ak / .4) : ak < .55 ? 1 : 1 - ease((ak - .55) / .45));
-      m.tl = L;
-      if (ak < .55) {
-        const c = Math.cos(m.yaw), n = Math.sin(m.yaw), hits = m.hitPlayers || (m.hitPlayers = {}), active = this.activeId;
-        for (const q of this.players) {
-          if (hits[q.id]) continue; const dx = q.x - hx, dz = q.z - hz, along = dx * n + dz * c;
-          if (along < -1 || along > L || Math.abs(dx * c - dz * n) > TONGUE.w) continue;
-          this.activeId = q.id;
-          if (this.hurt(A.dmg, hx, hz, true)) {
-            hits[q.id] = true; m.hitP = true;
-            // Knocked down and dragged: slide back to just in front of the mouth ('down' slides
-            // kb/60/(1-.92) metres, so set the speed for that distance).
-            if (q.state === 'down') { const d = Math.max(0, along - TONGUE.stop * s), v = d * .08 * 60; q.kbx = -n * v; q.kbz = -c * v; this.burst('poison', q.x, 1.2, q.z, 8, 3, .5); }
-          }
-        }
-        this.activeId = active;
-      }
-    }
-    else if (k === 'flop') { m.x = lerp(m.fx, m.tx, ease(ak)); m.z = lerp(m.fz, m.tz, ease(ak)); m.y = Math.pow(Math.sin(ak * PI), .6) * 9; this.showTele('circle', m.tx, m.tz, 0, 5 * s, 5 * s, .6 + ak * .4); }
     else if (k === 'roll') {
       // Each leg re-aims (the first at the target, then where each hunter stood at the start); the arena edge
       // bounces the ball back in. A hunter can be hit once per leg.
@@ -4602,15 +4607,6 @@ export class Sim {
         m.fired++; this.sound('ice');
       }
     }
-    else if (k === 'bubbles') {
-      // Three puffs; each bubble picks a hunter in turn, so one hiding at the back gets some too.
-      const per = m.phase ? 3 : 2;
-      if (m.fired < 3 && tA >= m.fired * .4) {
-        m.fired++; this.sound('ice');
-        for (let i = 0; i < per; i++) { const q = this.players[((m.fired - 1) * per + i) % this.players.length], a = Math.atan2(q.x - hx, q.z - hz) + (i - (per - 1) / 2) * .5;
-          this.spawnProj(hx, hz, a, BUBBLE.v, BUBBLE.rad, A.dmg, false, 'bubble', { home: q.id, life: BUBBLE.life }); }
-      }
-    }
     else if (k === 'beam') {
       m.yaw = m.b0 + (-BEAM_ARC + 2 * BEAM_ARC * ease(ak)) * m.bd;
       m.tick -= dt;
@@ -4625,7 +4621,6 @@ export class Sim {
     else if (k === 'skydive') { delete m.air; m.y = 0; m.x = m.tx; m.z = m.tz; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < (m.broke.arms ? 3 : 4.5) * s, A.dmg, m.x, m.z, true); this.burst('dust', m.x, .3, m.z, 34, 11, .8); this.burst('feather', m.x, 1.5, m.z, 14, 6, 1.1, 2); this.sound('stomp'); this.emit('shake', { amount: 1 }); }
     else if (k === 'burrow') { delete m.under; m.y = 0; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 4.2 * s, A.dmg, m.x, m.z, true); this.burst('sand', m.x, .4, m.z, 44, 12, .9); this.sound('stomp'); this.emit('shake', { amount: 1 }); }
     else if (k === 'shell') { delete m.guard; m.spin = 0; }
-    else if (k === 'tongue') delete m.tl;
     else if (k === 'roll') { m.y = 0; delete m.leg; delete m.ryaw; delete m.aims; }
     else if (k === 'chain') delete m.chain;
     else if (k === 'fan') { delete m.b0; delete m.bd; }
@@ -4636,8 +4631,6 @@ export class Sim {
     else if (k === 'blizzard') { const R = BLIZZARD.burst * s; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < R, A.dmg, m.x, m.z, true);
       this.burst('ice', m.x, .8, m.z, 44, 12, .9); this.sound('stomp'); this.emit('shake', { amount: 1 });
       this.zone({ k: 'ring', x: m.x, z: m.z, r: R, v: 12, rmax: R + 8, d: 0, dmg: A.dmg * .4, heavy: false, hit: {}, fx: 'ice', c: 0x9fe8ff }); }
-    else if (k === 'flop') { m.y = 0; m.x = m.tx; m.z = m.tz; this.hurtPlayers(q => Math.hypot(q.x - m.x, q.z - m.z) < 5 * s, A.dmg, m.x, m.z, true); this.burst('poison', m.x, .3, m.z, 40, 11, .9); this.sound('stomp'); this.emit('shake', { amount: 1.1 });
-      this.zone({ k: 'ring', x: m.x, z: m.z, r: 5 * s, v: 13, rmax: 17, d: 0, dmg: A.dmg * .5, heavy: false, hit: {}, fx: 'poison', c: 0x8cff4a }); }
   }
   // Arena vents (vents.js): the monster standing on a ready one wakes it; it bursts VENT.warn s later.
   // Mud pools (mud.js): the beast wades at MUD.mon of its speed; running into a ready pool at
@@ -4857,12 +4850,23 @@ export class Sim {
     const y = (this.def.dims.projectileY ?? this.def.dims.h * .75) * this.def.scale;
     for (let i = this.projs.length - 1; i >= 0; i--) {
       const q = this.projs[i];
+      if(q.fold && dt>0)foldBubble(q,dt);
       // A homing bubble bends toward its hunter while that hunter is alive.
       if (q.home !== undefined) { const h = this.players.find((p) => p.id === q.home); if (h && h.state !== 'dead') { const sp = Math.hypot(q.vx, q.vz), a = Math.atan2(q.vx, q.vz), want = Math.atan2(h.x - q.x, h.z - q.z), na = a + Math.max(-BUBBLE.turn * dt, Math.min(BUBBLE.turn * dt, angDiff(want, a))); q.vx = Math.sin(na) * sp; q.vz = Math.cos(na) * sp; } }
       q.x += q.vx * dt; q.z += q.vz * dt; q.life -= dt; q.y = Math.max(1.1, y * Math.min(1, q.life));
       this.emit('chanceBurst', { chance: .7, args: [q.kind, q.x, q.y, q.z, 1, 1.5, .35, 0] });
       let dead = q.life <= 0 || Math.hypot(q.x, q.z) > this.R + 4;
-      for (const player of this.players) if (!dead && Math.hypot(player.x - q.x, player.z - q.z) < q.rad + .55) { this.activeId = player.id; if (this.hurt(q.dmg, q.x - q.vx, q.z - q.vz, q.heavy)) { dead = true; if (q.kind === 'web') player.snare = 2.4; } }
+      for (const player of this.players) {
+        if(dead || q.spent?.[player.id] || Math.hypot(player.x-q.x,player.z-q.z)>=q.rad+.55)continue;
+        this.activeId=player.id;
+        if(!this.hurt(q.dmg,q.x-q.vx,q.z-q.vz,q.heavy))continue;
+        dead=true;
+        // Paired bubbles from one breath can only hurt a hunter once.
+        if(q.fold && this.m.toadPlan?.mouth && this.m.seed===q.fold.cast)this.m.hitPlayers[player.id]=true;
+        if(q.fold)for(const other of this.projs)if(other.fold?.cast===q.fold.cast)
+          (other.spent ||= {})[player.id]=true;
+        if (q.kind === 'web') player.snare = 2.4;
+      }
       if (dead) { this.burst(q.kind, q.x, 1, q.z, 10, 5, .5); this.projs.splice(i, 1); }
     }
     for (let i = this.arrows.length - 1; i >= 0; i--) {
