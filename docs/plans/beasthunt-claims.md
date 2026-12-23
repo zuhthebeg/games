@@ -4,3 +4,4 @@ One line per running job. Add a line before you start, delete it when your chang
 
 | Since (KST) | Tool | Area | Files | Quest no. |
 |---|---|---|---|---|
+| 2026-12-23 18:51 | Astra | #35704 서리상아 전투·모션·음향 | beasthunt/js (sim, monster, combat, audio, fx, coop 및 캐시), index.html, sfx-test.html, test | 기존 q20 |
