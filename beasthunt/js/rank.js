@@ -3,7 +3,7 @@
 // beast's breakable parts were broken. S pays a fifth more of the quest's reward, A a tenth, every
 // time; the best letter per quest stays on the save (clears[q].r) and shows on the quest board.
 // A quicker hunt scores higher, so it never asks for a longer one. Pure rules, no sim data.
-import { TIME_LIMIT } from './data.js?v=20261225bh309';
+import { TIME_LIMIT } from './data.js?v=20261225bh310';
 export const RANK = Object.freeze({ grades: Object.freeze(['C', 'B', 'A', 'S']), cut: Object.freeze([50, 70, 90]),
   time: Object.freeze([[.35, 40], [.55, 30], [.75, 20]]), slow: 10, faint: Object.freeze([30, 15, 0]), parts: 30,
   bonus: Object.freeze({ S: .2, A: .1 }) });

@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261225bh309",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261225bh310",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261225bh309",
- "bh/data":"./js/data.js?v=20261225bh309",
- "bh/models":"./js/models.js?v=20261225bh309",
- "bh/audio":"./js/audio.js?v=20261225bh309",
- "bh/input":"./js/input.js?v=20261225bh309",
- "bh/i18n":"./js/i18n.js?v=20261225bh309",
- "bh/game":"./js/game.js?v=20261225bh309"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261225bh310",
+ "bh/data":"./js/data.js?v=20261225bh310",
+ "bh/models":"./js/models.js?v=20261225bh310",
+ "bh/audio":"./js/audio.js?v=20261225bh310",
+ "bh/input":"./js/input.js?v=20261225bh310",
+ "bh/i18n":"./js/i18n.js?v=20261225bh310",
+ "bh/game":"./js/game.js?v=20261225bh310"
 }}
 </script>
 <style>
@@ -511,7 +511,7 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 #forge .recipes button[aria-pressed=true]{background:#44351e;border-color:#d4aa62;color:#ffe2a4}
 .fc .swp,.pnote.swp{color:#ffc56b}
 .fr.res{border:1px solid #35506b;border-radius:9px;background:linear-gradient(160deg,rgba(90,160,230,.1),rgba(0,0,0,.12));padding:9px 8px;margin-top:6px}
-.rsg{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:4px 0}
+.fr.res{grid-template-columns:minmax(0,1fr)}.rsg{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:5px;margin:4px 0}
 .rs{display:grid;grid-template-columns:1fr auto;gap:2px 4px;align-items:center;padding:7px 8px;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#e8dcc4;text-align:left;cursor:pointer}
 .rs b{font-size:12px;font-weight:600;white-space:nowrap}.rs span{font-size:12px;color:#9fd0ff}.rs i{grid-column:1/-1;display:flex;gap:3px}.rs u{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.18);text-decoration:none}.rs u.on{background:#7cc0ff}.rs u.far{background:rgba(255,255,255,.06)}
 .fr.res .up,.slv .up{grid-column:1/-1;grid-row:auto;font-size:14px;padding:10px}.up:disabled{filter:grayscale(.6)}
@@ -613,6 +613,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261225bh309&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261225bh310&ui=20261117roster1"></script>
 </body>
 </html>
