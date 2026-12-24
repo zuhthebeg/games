@@ -8,6 +8,7 @@ export const MEALS = Object.freeze({
   stew: Object.freeze({ hp: 30 }),               // hearty stew: max health +30
   dango: Object.freeze({ regen: 1.3 }),          // honey dango: stamina refills 30% faster
   broth: Object.freeze({ red: 2, wait: 1.2 }),   // herb broth: red health flows back twice as fast, after 1.2 s
+  jerky: Object.freeze({ cut: .88 }),            // ironbark jerky (2026-12-24): damage taken 12% lower
 });
 export const MEAL_IDS = Object.freeze(Object.keys(MEALS));
 export const MEAL_COST = 100;
@@ -15,6 +16,9 @@ export const mealOfSave = (save) => (typeof save?.meal === 'string' && MEALS[sav
 export const mealHp = (id) => MEALS[id]?.hp || 0;
 export const mealRegen = (p) => (p?.meal === 'dango' ? MEALS.dango.regen : 1);
 export const mealRed = (p) => (p?.meal === 'broth' ? MEALS.broth.red : 1);
+// Ironbark jerky (item round #80): a defensive meal for hard hunts. Like the spirit stand's cut it
+// only touches the hunter's own damage taken, never damage dealt, so co-op hit claims are unchanged.
+export const mealCut = (p) => (p?.meal === 'jerky' ? MEALS.jerky.cut : 1);
 export const mealWait = (p) => (p?.meal === 'broth' ? MEALS.broth.wait : undefined);
 // Hub: buy, swap or cancel. Returns false (and changes nothing) when Luma is short.
 export function pickMeal(save, id) {
