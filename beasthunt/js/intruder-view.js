@@ -2,7 +2,7 @@
 // The second beast loads quietly a few seconds into the hunt (one ~1 MB model, no textures) and is
 // thrown away as soon as it has left, so a phone never carries it longer than the visit needs.
 import * as THREE from 'three';
-import { INTRUDE, BEATS, BLOWS, intruderPose, quarryPose, clashAt, clashSpot, brawling, actMark } from './intruder.js?v=20261225bh317';
+import { INTRUDE, BEATS, BLOWS, intruderPose, quarryPose, clashAt, clashSpot, brawling, actMark } from './intruder.js?v=20261225bh318';
 import { MONSTERS } from 'bh/data';
 import { buildMonster } from 'bh/models';
 const angle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;

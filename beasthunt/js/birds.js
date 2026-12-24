@@ -7,9 +7,9 @@
 import * as THREE from 'three';
 const TAU = Math.PI * 2, D = Math.PI / 180;
 export const BIRDS = Object.freeze({
-  n: 6, spread: 1.7, ang: Object.freeze([90, 200, 345]), ring: Object.freeze([24, 21, 24]),
+  n: 8, spread: 2, ang: Object.freeze([90, 200, 345]), ring: Object.freeze([24, 21, 24]),
   hunt: 4.5, near: 2.2, beast: 8, far: 12, fast: 4.5, roar: 22,
-  fly: 5, back: 40, land: 3, speed: 7, climb: 3, size: .24,
+  fly: 5.5, back: 40, land: 3, speed: 5, climb: 2.2, size: .45,
 });
 export const BIRD_LOOK = Object.freeze({
   forest: 0x2a2420, swamp: 0x30331f, snow: 0xe8edf2, volcano: 0x1c1a1a, crystal: 0x6a5aa0,

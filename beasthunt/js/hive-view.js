@@ -3,7 +3,7 @@
 // drops; after that a buzzing cloud of gold specks flies to the beast and circles its head while
 // the bees last. The hive grows back on the branch as its regrowth runs out.
 import * as THREE from 'three';
-import { HIVE } from './hive.js?v=20261225bh317';
+import { HIVE } from './hive.js?v=20261225bh318';
 const TAU = Math.PI * 2, N = 36;
 export class HiveView {
   constructor(scene, spot, low = false) {
