@@ -1,94 +1,94 @@
-import { bellDisc } from './bell.js?v=20261224bh298';
-import { rayRibbon, unlit } from './ray.js?v=20261224bh298';
-import { CHANNEL, TIDE_RADIUS } from './atlas.js?v=20261224bh298';
-import { CAGE, FIST, ORBIT, BAR, fistPoint, sweepYaw } from './golem.js?v=20261224bh298';
-import { LIGHT_ARC, LIGHT_HALF, LIGHT_INNER, LIGHT_OUTER, PULSE_INNER, PULSE_OUTER } from './lantern.js?v=20261224bh298';
-import { warrokPose } from './warrok-pose.js?v=20261224bh298';
-import { HALO_RATIO } from './mutant.js?v=20261224bh298';
-import { forSpikes } from './reaper.js?v=20261224bh298';
-import { emberPose } from './emberhorn-motion.js?v=20261224bh298';
-import { frostPose } from './frostmane-motion.js?v=20261224bh298';
-import { bramblePose } from './bramble-motion.js?v=20261224bh298';
-import { fallPose } from './monster-life.js?v=20261224bh298';
-import { clearEase, settleHunter } from './hunter-ease.js?v=20261224bh298';
-import { clearLook, settleLook } from './hunter-look.js?v=20261224bh298';
-import { clearWound, settleWound, woundLevel } from './hunter-wound.js?v=20261224bh298';
-import { clearVictory, settleVictory } from './hunter-victory.js?v=20261224bh298';
-import { clearLean, settleLean } from './hunter-lean.js?v=20261224bh298';
-import { stepLandings, STEPS } from './hunter-steps.js?v=20261224bh298';
-import { ComboHUD } from './combo-hud.js?v=20261224bh298';
+import { bellDisc } from './bell.js?v=20261224bh299';
+import { rayRibbon, unlit } from './ray.js?v=20261224bh299';
+import { CHANNEL, TIDE_RADIUS } from './atlas.js?v=20261224bh299';
+import { CAGE, FIST, ORBIT, BAR, fistPoint, sweepYaw } from './golem.js?v=20261224bh299';
+import { LIGHT_ARC, LIGHT_HALF, LIGHT_INNER, LIGHT_OUTER, PULSE_INNER, PULSE_OUTER } from './lantern.js?v=20261224bh299';
+import { warrokPose } from './warrok-pose.js?v=20261224bh299';
+import { HALO_RATIO } from './mutant.js?v=20261224bh299';
+import { forSpikes } from './reaper.js?v=20261224bh299';
+import { emberPose } from './emberhorn-motion.js?v=20261224bh299';
+import { frostPose } from './frostmane-motion.js?v=20261224bh299';
+import { bramblePose } from './bramble-motion.js?v=20261224bh299';
+import { fallPose } from './monster-life.js?v=20261224bh299';
+import { clearEase, settleHunter } from './hunter-ease.js?v=20261224bh299';
+import { clearLook, settleLook } from './hunter-look.js?v=20261224bh299';
+import { clearWound, settleWound, woundLevel } from './hunter-wound.js?v=20261224bh299';
+import { clearVictory, settleVictory } from './hunter-victory.js?v=20261224bh299';
+import { clearLean, settleLean } from './hunter-lean.js?v=20261224bh299';
+import { stepLandings, STEPS } from './hunter-steps.js?v=20261224bh299';
+import { ComboHUD } from './combo-hud.js?v=20261224bh299';
 import {ContactShadows} from './contact-shadows.js?v=20261117sh';
-import {buildMonsterActor} from './monster-actor.js?v=20261224bh298';
+import {buildMonsterActor} from './monster-actor.js?v=20261224bh299';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
 // Beast Hunt — presentation and browser adapter. Combat lives in sim.js.
 import * as THREE from 'three';
-import { VERSION } from './net/protocol.js?v=20261224bh298';
+import { VERSION } from './net/protocol.js?v=20261224bh299';
 import { WTYPES, TIME_LIMIT, MAX_CARTS, COOP_FAINTS, sizeRules, weaponLook, ELEM_EFFECT, elemThreshold, ELEM_COL, plusGrade, ELITE } from 'bh/data';
 const EL_GLYPH = { poison: '☠️', ice: '❄️', thunder: '⚡', fire: '🔥', crystal: '💎' };
-import { Sim, REAP, R_ARENA, BLIZZARD, STAMPEDE, FAN, LUNGE, FORGE_ARC, coralRim, GLIDE, POND, pondFront, ASH, MAW_INNER } from './sim.js?v=20261224bh298';
+import { Sim, REAP, R_ARENA, BLIZZARD, STAMPEDE, FAN, LUNGE, FORGE_ARC, coralRim, GLIDE, POND, pondFront, ASH, MAW_INNER } from './sim.js?v=20261224bh299';
 import { FixedClock, interpolatePose } from './fixed.js?v=20261117mt1';
 import { buildHunter, buildMonster, buildArena, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, disposeHunterActors } from 'bh/models';
-import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin, hammerMove, hammerTier } from './hammer-motion.js?v=20261224bh298';
-import { hammerSwingAt } from './hammer-timing.js?v=20261224bh298';
-import { lanceTipPair } from './lance-motion.js?v=20261224bh298';
+import { hammerHead, hammerTrailPair, crossedSlam, hammerSpin, hammerMove, hammerTier } from './hammer-motion.js?v=20261224bh299';
+import { hammerSwingAt } from './hammer-timing.js?v=20261224bh299';
+import { lanceTipPair } from './lance-motion.js?v=20261224bh299';
 import { sfx, stopSfx, stopAllGS, preloadGS, preloadWeapon, preloadMonster, preloadSkills, preloadActions, preloadPet, stopLanternRay, stopTuskWind, stopHydraJets, beastCue, monsterSfx, stopMonsterSfx, setBgm, setBgmDuck, preloadBgm, bgmFor } from 'bh/audio';
-import { GSSoundView } from './gs-sound.js?v=20261224bh298';
-import { GSTrail, trailStage } from './gs-trail.js?v=20261224bh298';
+import { GSSoundView } from './gs-sound.js?v=20261224bh299';
+import { GSTrail, trailStage } from './gs-trail.js?v=20261224bh299';
 import { WeaponSoundView } from './weapon-sound.js?v=20261117mt1';
-import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261224bh298';
-import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261224bh298';
-import { redTop } from './recover.js?v=20261224bh298';
+import { RibbonTrail, SlashMarks, ShockRings, ensureFxStyle, screenTint, FX_COL } from './weapon-fx.js?v=20261224bh299';
+import { SPIRIT, spiritOn, spiritFull } from './spirit.js?v=20261224bh299';
+import { redTop } from './recover.js?v=20261224bh299';
 import { t as tr } from 'bh/i18n';
-import { ElemFx } from './elem-fx.js?v=20261224bh298';
-import { pickWeather, applyWeather } from './weather.js?v=20261224bh298';
-import { wornDye } from './dye.js?v=20261224bh298';
-import { wornTrophy } from './trophy.js?v=20261224bh298';
-import { PetSoundView } from './pet-sound.js?v=20261224bh298';
-import { PetView } from './pet-view.js?v=20261224bh298';
-import { PillarView } from './pillar-view.js?v=20261224bh298';
-import { pillarSpots } from './pillars.js?v=20261224bh298';
-import { GatherView } from './gather-view.js?v=20261224bh298';
-import { gatherSpots, gatherWait } from './gather.js?v=20261224bh298';
-import { swarmCentres, swarmPos } from './swarm.js?v=20261224bh298';
-import { SwarmView } from './swarm-view.js?v=20261224bh298';
-import { VentView } from './vent-view.js?v=20261224bh298';
-import { BoulderView } from './boulder-view.js?v=20261224bh298';
-import { CoatView } from './coat-view.js?v=20261224bh298';
-import { FinishView } from './finish-view.js?v=20261224bh298';
-import { finishPart } from './finish.js?v=20261224bh298';
-import { TrapView } from './trap-view.js?v=20261224bh298';
-import { FlashView } from './flash-view.js?v=20261224bh298';
-import { BOULDER, boulderSpot, boulderPos, boulderReady } from './boulder.js?v=20261224bh298';
-import { ventSpots, ventRest } from './vents.js?v=20261224bh298';
-import { mudSpots, mudUnder } from './mud.js?v=20261224bh298';
-import { podSpots, podRest } from './pod.js?v=20261224bh298';
-import { PodView } from './pod-view.js?v=20261224bh298';
-import { HiveView } from './hive-view.js?v=20261224bh298';
-import { IntruderView, quarryView } from './intruder-view.js?v=20261224bh298';
-import { DropsView } from './drops-view.js?v=20261224bh298';
-import { StuckArrows } from './arrow-stick.js?v=20261224bh298';
-import { recoilWeight, newRecoil, recoilKick, recoilStep, recoilPose } from './beast-recoil.js?v=20261224bh298';
-import { MonFlash, flashKind } from './mon-flash.js?v=20261224bh298';
-import { SPIRIT_FEEL, spiritGlow, spiritHitFeel } from './spirit-feel.js?v=20261224bh298';
-import { settleBrace, clearBrace } from './hunter-brace.js?v=20261224bh298';
-import { settleFlinch, clearFlinch } from './hunter-flinch.js?v=20261224bh298';
-import { BOUNCE, bounceWeight, isDull, bounceEnv, bouncePush, settleBounce, clearBounce } from './dull-bounce.js?v=20261224bh298';
-import { BladeTrail, bladeTrailLook } from './blade-trail.js?v=20261224bh298';
-import { FieldGoal, FIELD } from './field-goal.js?v=20261224bh298';
-import { hiveSpot } from './hive.js?v=20261224bh298';
-import { DIVE, diveView, diveLift } from './dive.js?v=20261224bh298';
-import { ktChainFeel } from './kt-feel.js?v=20261224bh298';
-import { parryClash } from './kt-parry.js?v=20261224bh298';
-import { isDbRush } from './db-dance.js?v=20261224bh298';
-import { recHit, recHurt } from './records.js?v=20261224bh298';
-import { hmLightFeel, hmJetYaws } from './hm-feel.js?v=20261224bh298';
-import { bowHitFeel, arrowYaw } from './bow-hit.js?v=20261224bh298';
-import { BeastTracks } from './tracks.js?v=20261224bh298';
-import { dbChainFeel } from './db-feel.js?v=20261224bh298';
-import { looseFeel } from './bow-feel.js?v=20261224bh298';
-import { DAZE, dazeStars, dazeSpin, dazeAlpha, dazeHitFeel } from './hm-daze.js?v=20261224bh298';
-import { MudView } from './mud-view.js?v=20261224bh298';
-import { MiniMap, mapMarks } from './minimap.js?v=20261224bh298';
+import { ElemFx } from './elem-fx.js?v=20261224bh299';
+import { pickWeather, applyWeather } from './weather.js?v=20261224bh299';
+import { wornDye } from './dye.js?v=20261224bh299';
+import { wornTrophy } from './trophy.js?v=20261224bh299';
+import { PetSoundView } from './pet-sound.js?v=20261224bh299';
+import { PetView } from './pet-view.js?v=20261224bh299';
+import { PillarView } from './pillar-view.js?v=20261224bh299';
+import { pillarSpots } from './pillars.js?v=20261224bh299';
+import { GatherView } from './gather-view.js?v=20261224bh299';
+import { gatherSpots, gatherWait } from './gather.js?v=20261224bh299';
+import { swarmCentres, swarmPos } from './swarm.js?v=20261224bh299';
+import { SwarmView } from './swarm-view.js?v=20261224bh299';
+import { VentView } from './vent-view.js?v=20261224bh299';
+import { BoulderView } from './boulder-view.js?v=20261224bh299';
+import { CoatView } from './coat-view.js?v=20261224bh299';
+import { FinishView } from './finish-view.js?v=20261224bh299';
+import { finishPart } from './finish.js?v=20261224bh299';
+import { TrapView } from './trap-view.js?v=20261224bh299';
+import { FlashView } from './flash-view.js?v=20261224bh299';
+import { BOULDER, boulderSpot, boulderPos, boulderReady } from './boulder.js?v=20261224bh299';
+import { ventSpots, ventRest } from './vents.js?v=20261224bh299';
+import { mudSpots, mudUnder } from './mud.js?v=20261224bh299';
+import { podSpots, podRest } from './pod.js?v=20261224bh299';
+import { PodView } from './pod-view.js?v=20261224bh299';
+import { HiveView } from './hive-view.js?v=20261224bh299';
+import { IntruderView, quarryView } from './intruder-view.js?v=20261224bh299';
+import { DropsView } from './drops-view.js?v=20261224bh299';
+import { StuckArrows } from './arrow-stick.js?v=20261224bh299';
+import { recoilWeight, newRecoil, recoilKick, recoilStep, recoilPose } from './beast-recoil.js?v=20261224bh299';
+import { MonFlash, flashKind } from './mon-flash.js?v=20261224bh299';
+import { SPIRIT_FEEL, spiritGlow, spiritHitFeel } from './spirit-feel.js?v=20261224bh299';
+import { settleBrace, clearBrace } from './hunter-brace.js?v=20261224bh299';
+import { settleFlinch, clearFlinch } from './hunter-flinch.js?v=20261224bh299';
+import { BOUNCE, bounceWeight, isDull, bounceEnv, bouncePush, settleBounce, clearBounce } from './dull-bounce.js?v=20261224bh299';
+import { BladeTrail, bladeTrailLook } from './blade-trail.js?v=20261224bh299';
+import { FieldGoal, FIELD } from './field-goal.js?v=20261224bh299';
+import { hiveSpot } from './hive.js?v=20261224bh299';
+import { DIVE, diveView, diveLift } from './dive.js?v=20261224bh299';
+import { ktChainFeel } from './kt-feel.js?v=20261224bh299';
+import { parryClash } from './kt-parry.js?v=20261224bh299';
+import { isDbRush } from './db-dance.js?v=20261224bh299';
+import { recHit, recHurt } from './records.js?v=20261224bh299';
+import { hmLightFeel, hmJetYaws } from './hm-feel.js?v=20261224bh299';
+import { bowHitFeel, arrowYaw } from './bow-hit.js?v=20261224bh299';
+import { BeastTracks } from './tracks.js?v=20261224bh299';
+import { dbChainFeel } from './db-feel.js?v=20261224bh299';
+import { looseFeel } from './bow-feel.js?v=20261224bh299';
+import { DAZE, dazeStars, dazeSpin, dazeAlpha, dazeHitFeel } from './hm-daze.js?v=20261224bh299';
+import { MudView } from './mud-view.js?v=20261224bh299';
+import { MiniMap, mapMarks } from './minimap.js?v=20261224bh299';
 
 import { GSImpacts, crossedImpact, isHeavy, chargeTier } from 'bh/gs-impact';
 // Monster death (view): freeze, shove distance (body widths), lift (m), time in the air.
@@ -1457,11 +1457,11 @@ export class Hunt {
           // Bow loose: the newest arrow of the local hunter that has not had its feel yet.
           if (e.name === 'shot' && this.p?.weapon === 'bow' && typeof this.looseFx === 'function') { const a = this.sim.arrows?.findLast?.(a => a.owner === this.localId && !a.shell); if (a && a.id !== this.looseId) { this.looseId = a.id; this.looseFx({ mv: a.mv, counter: !!a.counter, x: this.p.x, z: this.p.z, yaw: a.yaw }); } }
           // Monsters with recorded voices roar with the file; the rest keep the synthesized roar.
-          if((this.q?.mon==='cobra' && /^sc[A-Z]/.test(e.name)) || (this.q?.mon==='shark' && /^kh[A-Z]/.test(e.name)) || (this.q?.mon==='mandrill' && /^sm[A-Z]/.test(e.name)) || (this.q?.mon==='caiman' && /^vc[A-Z]/.test(e.name)) || (this.q?.mon==='scarab' && /^cs[A-Z]/.test(e.name)) || (this.q?.mon==='sickle' && /^sd[A-Z]/.test(e.name)) || (this.q?.mon==='chord' && /^cb[A-Z]/.test(e.name)) || (this.q?.mon==='walrus' && /^rw[A-Z]/.test(e.name)) || (this.q?.mon==='lotus' && /^ml[A-Z]/.test(e.name)) || (this.q?.mon==='ram' && /^gr[A-Z]/.test(e.name)) || (this.q?.mon==='opal' && /^on[A-Z]/.test(e.name)) || (this.q?.mon==='jade' && /^jp[A-Z]/.test(e.name)) || (this.q?.mon==='forge' && /^fb[A-Z]/.test(e.name)) || (this.q?.mon==='rime' && /^rl[A-Z]/.test(e.name)) || (this.q?.mon==='orchid' && /^om[A-Z]/.test(e.name)) || (this.q?.mon==='bell' && /^bh[A-Z]/.test(e.name)) || (this.q?.mon==='ray' && /^gr[A-Z]/.test(e.name)) || (this.q?.mon==='atlas' && /^ta[A-Z]/.test(e.name)) || (this.q?.mon==='crane' && /^ec[A-Z]/.test(e.name)) || (this.q?.mon==='moth' && /^em[A-Z]/.test(e.name)) || (this.q?.mon==='golem' && /^gc[A-Z]/.test(e.name)) || (this.q?.mon==='hydra' && /^mh[A-Z]/.test(e.name)) || (this.q?.mon==='mammoth' && /^ft[A-Z]/.test(e.name)) || (this.q?.mon==='pangolin' && /^pg[A-Z]/.test(e.name)) || (this.q?.mon==='toad' && /^mt[A-Z]/.test(e.name)) || (this.q?.mon==='lantern' && /^sl[A-Z]/.test(e.name)) || (this.q?.mon==='crab' && /^bc[A-Z]/.test(e.name)) || (this.q?.mon==='wyrm' && /^dw[A-Z]/.test(e.name)) || (this.q?.mon==='scorp' && /^sc[A-Z]/.test(e.name)) || (this.q?.mon==='gale' && e.name?.startsWith('gw')) || (this.q?.mon==='stag' && e.name?.startsWith('stag')) || (this.q?.mon==='weaver' && e.name?.startsWith('wv')) || (this.q?.mon==='warrok' && e.name?.startsWith('wr')) || (this.q?.mon==='ember' && e.name?.startsWith('gourd')) || (this.q?.mon==='frost' && e.name?.startsWith('mut')) || (this.q?.mon==='boar' && e.name?.startsWith('maw')) || e.name==='glassCut'||e.name==='glassReturn'||e.name==='glassPlant'||e.name==='glassClub'||e.name==='glassBloom'||e.name==='ashFan'||e.name==='hornDrive'||e.name==='fireTongs'||e.name==='iceFang'||e.name==='iceCrack'||e.name==='iceBreak'||e.name==='boarKick'||e.name==='boarRoot'){
+          if((this.q?.mon==='owl' && /^ow[A-Z]/.test(e.name)) || (this.q?.mon==='cobra' && /^sc[A-Z]/.test(e.name)) || (this.q?.mon==='shark' && /^kh[A-Z]/.test(e.name)) || (this.q?.mon==='mandrill' && /^sm[A-Z]/.test(e.name)) || (this.q?.mon==='caiman' && /^vc[A-Z]/.test(e.name)) || (this.q?.mon==='scarab' && /^cs[A-Z]/.test(e.name)) || (this.q?.mon==='sickle' && /^sd[A-Z]/.test(e.name)) || (this.q?.mon==='chord' && /^cb[A-Z]/.test(e.name)) || (this.q?.mon==='walrus' && /^rw[A-Z]/.test(e.name)) || (this.q?.mon==='lotus' && /^ml[A-Z]/.test(e.name)) || (this.q?.mon==='ram' && /^gr[A-Z]/.test(e.name)) || (this.q?.mon==='opal' && /^on[A-Z]/.test(e.name)) || (this.q?.mon==='jade' && /^jp[A-Z]/.test(e.name)) || (this.q?.mon==='forge' && /^fb[A-Z]/.test(e.name)) || (this.q?.mon==='rime' && /^rl[A-Z]/.test(e.name)) || (this.q?.mon==='orchid' && /^om[A-Z]/.test(e.name)) || (this.q?.mon==='bell' && /^bh[A-Z]/.test(e.name)) || (this.q?.mon==='ray' && /^gr[A-Z]/.test(e.name)) || (this.q?.mon==='atlas' && /^ta[A-Z]/.test(e.name)) || (this.q?.mon==='crane' && /^ec[A-Z]/.test(e.name)) || (this.q?.mon==='moth' && /^em[A-Z]/.test(e.name)) || (this.q?.mon==='golem' && /^gc[A-Z]/.test(e.name)) || (this.q?.mon==='hydra' && /^mh[A-Z]/.test(e.name)) || (this.q?.mon==='mammoth' && /^ft[A-Z]/.test(e.name)) || (this.q?.mon==='pangolin' && /^pg[A-Z]/.test(e.name)) || (this.q?.mon==='toad' && /^mt[A-Z]/.test(e.name)) || (this.q?.mon==='lantern' && /^sl[A-Z]/.test(e.name)) || (this.q?.mon==='crab' && /^bc[A-Z]/.test(e.name)) || (this.q?.mon==='wyrm' && /^dw[A-Z]/.test(e.name)) || (this.q?.mon==='scorp' && /^sc[A-Z]/.test(e.name)) || (this.q?.mon==='gale' && e.name?.startsWith('gw')) || (this.q?.mon==='stag' && e.name?.startsWith('stag')) || (this.q?.mon==='weaver' && e.name?.startsWith('wv')) || (this.q?.mon==='warrok' && e.name?.startsWith('wr')) || (this.q?.mon==='ember' && e.name?.startsWith('gourd')) || (this.q?.mon==='frost' && e.name?.startsWith('mut')) || (this.q?.mon==='boar' && e.name?.startsWith('maw')) || e.name==='glassCut'||e.name==='glassReturn'||e.name==='glassPlant'||e.name==='glassClub'||e.name==='glassBloom'||e.name==='ashFan'||e.name==='hornDrive'||e.name==='fireTongs'||e.name==='iceFang'||e.name==='iceCrack'||e.name==='iceBreak'||e.name==='boarKick'||e.name==='boarRoot'){
             if(!this.paused && !this.over && !document.hidden)beastCue(this.q.mon,e.name,!!this.m.enr);
             break;
           }
-          if(e.name==='roar') { if (this.paused || this.over || document.hidden) break; if((this.q?.mon==='cobra'||this.q?.mon==='shark'||this.q?.mon==='mandrill'||this.q?.mon==='caiman'||this.q?.mon==='scarab'||this.q?.mon==='sickle'||this.q?.mon==='chord'||this.q?.mon==='walrus'||this.q?.mon==='lotus'||this.q?.mon==='ram'||this.q?.mon==='opal'||this.q?.mon==='jade'||this.q?.mon==='forge'||this.q?.mon==='rime'||this.q?.mon==='orchid'||this.q?.mon==='bell'||this.q?.mon==='ray'||this.q?.mon==='atlas'||this.q?.mon==='crane'||this.q?.mon==='moth'||this.q?.mon==='golem'||this.q?.mon==='hydra'||this.q?.mon==='mammoth'||this.q?.mon==='pangolin'||this.q?.mon==='toad'||this.q?.mon==='lantern'||this.q?.mon==='crab'||this.q?.mon==='wyrm') && beastCue(this.q.mon,false,!!this.m?.enr))break; if (monsterSfx(this.q?.mon,'roar')==='sample' || beastCue(this.q?.mon,false,!!this.m?.enr)) break; }
+          if(e.name==='roar') { if (this.paused || this.over || document.hidden) break; if((this.q?.mon==='owl'||this.q?.mon==='cobra'||this.q?.mon==='shark'||this.q?.mon==='mandrill'||this.q?.mon==='caiman'||this.q?.mon==='scarab'||this.q?.mon==='sickle'||this.q?.mon==='chord'||this.q?.mon==='walrus'||this.q?.mon==='lotus'||this.q?.mon==='ram'||this.q?.mon==='opal'||this.q?.mon==='jade'||this.q?.mon==='forge'||this.q?.mon==='rime'||this.q?.mon==='orchid'||this.q?.mon==='bell'||this.q?.mon==='ray'||this.q?.mon==='atlas'||this.q?.mon==='crane'||this.q?.mon==='moth'||this.q?.mon==='golem'||this.q?.mon==='hydra'||this.q?.mon==='mammoth'||this.q?.mon==='pangolin'||this.q?.mon==='toad'||this.q?.mon==='lantern'||this.q?.mon==='crab'||this.q?.mon==='wyrm') && beastCue(this.q.mon,false,!!this.m?.enr))break; if (monsterSfx(this.q?.mon,'roar')==='sample' || beastCue(this.q?.mon,false,!!this.m?.enr)) break; }
           if(this.weaponSound?.event(e,this.sim.players,this.p,this.sim.tick,this.sim.arrows,!this.paused&&!this.over&&!document.hidden))break;
           // Monster swings have no hunter identity; only remap while hunter is attacking.
           const source=this.sim.players.find(p=>p.id===e.playerId)||this.p;
@@ -1495,7 +1495,7 @@ export class Hunt {
         case 'petHeal': this.petView?.field(e); break;
         case 'petRevive': this.burst('heal', e.x, 1.2, e.z, 18, 4, .8, -2); break;
         case 'proc': this.elemFx?.proc(e); if (e.playerId === this.localId) this.stats.procs++; break;
-        case 'break': this.breakVisual(e.part); this.fieldNote?.('break'); if(this.session && this.q?.mon!=='lantern' && this.q?.mon!=='crab' && this.q?.mon!=='wyrm' && this.q?.mon!=='scorp' && this.q?.mon!=='gale' && this.q?.mon!=='stag' && this.q?.mon!=='warrok' && this.q?.mon!=='weaver')this.gsSound.event({type:'sound',name:'break'},this.p,this.p); break;
+        case 'break': this.breakVisual(e.part); this.fieldNote?.('break'); if(this.session && this.q?.mon!=='owl' && this.q?.mon!=='lantern' && this.q?.mon!=='crab' && this.q?.mon!=='wyrm' && this.q?.mon!=='scorp' && this.q?.mon!=='gale' && this.q?.mon!=='stag' && this.q?.mon!=='warrok' && this.q?.mon!=='weaver')this.gsSound.event({type:'sound',name:'break'},this.p,this.p); break;
         case 'result': setBgm(null); sfx(e.result.win ? 'win' : 'fail'); this.onEnd(e.result); break;
       }
     }
@@ -1996,7 +1996,14 @@ export class Hunt {
         beastCue('boar',part==='head'?'mawFang':'mawSteel');
       const [x, z] = this.sim?.q?.mon==='ray' && part!=='tail' ? this.mPt((part==='head'?-1:1)*d.armX,d.armZ) : part === 'head' ? this.mPt(0, d.headZ + .8) : part === 'tail' ? this.mPt(0, -d.hz - d.tailLen * .8) : this.mPt(0, d.armZ);
       const y = d.h * this.def.scale * (part === 'head' ? .95 : part === 'tail' ? .35 : .6);
-      if(this.q?.mon==='cobra'){
+      if(this.q?.mon==='owl'){
+        if(!this.paused && !this.over && !document.hidden)
+          beastCue('owl',part==='head'?'owTuft':part==='arms'?'owShelf':'owPlume');
+        for(const o of w?.breaks.parts[part]?.tips||[]){
+          const pt=new THREE.Box3().setFromObject(o,true).getCenter(new THREE.Vector3());
+          this.burst(part==='head'?'crystal':part==='arms'?'ice':'feather',pt.x,pt.y,pt.z,this.reducedMotion?1:3,4,.34);
+        }
+      }else if(this.q?.mon==='cobra'){
         if(!this.paused && !this.over && !document.hidden)
           beastCue('cobra',part==='head'?'scDiadem':part==='arms'?'scScale':'scBell');
         for(const o of w?.breaks.parts[part]?.tips||[]){
@@ -2268,9 +2275,9 @@ export class Hunt {
         if(['lotus','ram','opal','jade','forge','rime','orchid','bell','ray','atlas','crane','moth','golem','hydra','mammoth','pangolin','toad','lantern','crab','wyrm','scorp','gale','stag','weaver','reaper','lotus','walrus','chord','sickle','scarab','caiman','mandrill','shark','cobra','owl','eater','goby','mole','veil','slag','loom','fennec','penguin','shrimp','weevil','newt','quill','sepia','chameleon','camel','dancer','lacquer','pelican','looper','darter','yak','eel','frill','basin','glider','rhino'].includes(this.sim?.q?.mon))piece.userData.wilt=new THREE.Box3().setFromObject(piece,true).getSize(new THREE.Vector3()).length()*.5;
         this.scene.add(piece); const a = Math.random() * TAU, s = 2 + Math.random() * 2.5;
         (this.debris ||= []).push({ m: piece, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 4 + Math.random() * 3, rx: (Math.random() - .5) * 14, rz: (Math.random() - .5) * 14, rest: false });
-        this.burst(this.q?.mon==='cobra'?(part==='head'?'crystal':part==='arms'?'spark':'sand'):this.q?.mon==='shark'?(part==='head'?'fire':part==='arms'?'spark':'dust'):this.q?.mon==='mandrill'?(part==='head'?'spark':part==='arms'?'poison':'leaf'):this.q?.mon==='caiman'?(part==='head'?'spark':part==='arms'?'thunder':'water'):this.q?.mon==='scarab'?(part==='head'?'spark':part==='arms'?'dust':'fire'):this.q?.mon==='sickle'?(part==='head'?'spark':part==='arms'?'ice':'feather'):this.q?.mon==='chord'?(part==='head'?'spark':part==='arms'?'feather':'crystal'):this.q?.mon==='walrus'?(part==='head'?'spark':part==='arms'?'crystal':'water'):this.q?.mon==='lotus'?(part==='head'?'feather':part==='arms'?'spark':'poison'):this.q?.mon==='ram'?(part==='tail'?'feather':'spark'):this.q?.mon==='opal'?'crystal':this.q?.mon==='jade'?(part==='tail'?'feather':'spark'):this.q?.mon==='forge'?(part==='tail'?'fire':'spark'):this.q?.mon==='rime'?(part==='tail'?'feather':'ice'):this.q?.mon==='orchid'?(part==='arms'?'spark':'feather'):this.q?.mon==='bell'?(part==='tail'?'feather':'spark'):this.q?.mon==='ray'?(part==='tail'?'water':'prism'):this.q?.mon==='atlas'?(part==='tail'?'water':'crystal'):this.q?.mon==='crane'?(part==='head'?'spark':'feather'):this.q?.mon==='moth'?(part==='head'?'spark':part==='arms'?'crystal':'feather'):this.q?.mon==='golem'?(part==='head'?'crystal':part==='arms'?'dust':'spark'):this.q?.mon==='hydra'?(part==='head'?'crystal':part==='arms'?'dust':'fire'):this.q?.mon==='mammoth'?(part==='head'?'crystal':part==='arms'?'dust':'ice'):this.q?.mon==='pangolin'?(part==='head'?'crystal':part==='arms'?'sand':'thunder'):this.q?.mon==='toad'?(part==='arms'?'water':part==='tail'?'poison':'sand'):this.q?.mon==='lantern'?(part==='arms'?'water':part==='tail'?'crystal':'prism'):this.q?.mon==='crab'?(part==='arms'?'spark':part==='tail'?'dust':'water'):fx || (crystal ? 'ice' : part === 'head' ? 'dust' : 'spark'), piece.position.x, piece.position.y, piece.position.z, (this.q?.mon==='cobra'||this.q?.mon==='shark'||this.q?.mon==='mandrill'||this.q?.mon==='caiman'||this.q?.mon==='scarab'||this.q?.mon==='sickle'||this.q?.mon==='chord'||this.q?.mon==='walrus'||this.q?.mon==='lotus'||this.q?.mon==='ram'||this.q?.mon==='opal'||this.q?.mon==='jade'||this.q?.mon==='forge'||this.q?.mon==='rime'||this.q?.mon==='orchid'||this.q?.mon==='bell'||this.q?.mon==='ray'||this.q?.mon==='atlas'||this.q?.mon==='crane'||this.q?.mon==='moth'||this.q?.mon==='golem'||this.q?.mon==='hydra'||this.q?.mon==='mammoth'||this.q?.mon==='pangolin'||this.q?.mon==='toad'||this.q?.mon==='lantern'||this.q?.mon==='crab'||this.q?.mon==='wyrm'||this.q?.mon==='scorp'||this.q?.mon==='gale'||pumpkin||maw||mutant||mantis)?(this.reducedMotion?1:3):10, 5, .5);
+        this.burst(this.q?.mon==='owl'?(part==='head'?'crystal':part==='arms'?'ice':'feather'):this.q?.mon==='cobra'?(part==='head'?'crystal':part==='arms'?'spark':'sand'):this.q?.mon==='shark'?(part==='head'?'fire':part==='arms'?'spark':'dust'):this.q?.mon==='mandrill'?(part==='head'?'spark':part==='arms'?'poison':'leaf'):this.q?.mon==='caiman'?(part==='head'?'spark':part==='arms'?'thunder':'water'):this.q?.mon==='scarab'?(part==='head'?'spark':part==='arms'?'dust':'fire'):this.q?.mon==='sickle'?(part==='head'?'spark':part==='arms'?'ice':'feather'):this.q?.mon==='chord'?(part==='head'?'spark':part==='arms'?'feather':'crystal'):this.q?.mon==='walrus'?(part==='head'?'spark':part==='arms'?'crystal':'water'):this.q?.mon==='lotus'?(part==='head'?'feather':part==='arms'?'spark':'poison'):this.q?.mon==='ram'?(part==='tail'?'feather':'spark'):this.q?.mon==='opal'?'crystal':this.q?.mon==='jade'?(part==='tail'?'feather':'spark'):this.q?.mon==='forge'?(part==='tail'?'fire':'spark'):this.q?.mon==='rime'?(part==='tail'?'feather':'ice'):this.q?.mon==='orchid'?(part==='arms'?'spark':'feather'):this.q?.mon==='bell'?(part==='tail'?'feather':'spark'):this.q?.mon==='ray'?(part==='tail'?'water':'prism'):this.q?.mon==='atlas'?(part==='tail'?'water':'crystal'):this.q?.mon==='crane'?(part==='head'?'spark':'feather'):this.q?.mon==='moth'?(part==='head'?'spark':part==='arms'?'crystal':'feather'):this.q?.mon==='golem'?(part==='head'?'crystal':part==='arms'?'dust':'spark'):this.q?.mon==='hydra'?(part==='head'?'crystal':part==='arms'?'dust':'fire'):this.q?.mon==='mammoth'?(part==='head'?'crystal':part==='arms'?'dust':'ice'):this.q?.mon==='pangolin'?(part==='head'?'crystal':part==='arms'?'sand':'thunder'):this.q?.mon==='toad'?(part==='arms'?'water':part==='tail'?'poison':'sand'):this.q?.mon==='lantern'?(part==='arms'?'water':part==='tail'?'crystal':'prism'):this.q?.mon==='crab'?(part==='arms'?'spark':part==='tail'?'dust':'water'):fx || (crystal ? 'ice' : part === 'head' ? 'dust' : 'spark'), piece.position.x, piece.position.y, piece.position.z, (this.q?.mon==='owl'||this.q?.mon==='cobra'||this.q?.mon==='shark'||this.q?.mon==='mandrill'||this.q?.mon==='caiman'||this.q?.mon==='scarab'||this.q?.mon==='sickle'||this.q?.mon==='chord'||this.q?.mon==='walrus'||this.q?.mon==='lotus'||this.q?.mon==='ram'||this.q?.mon==='opal'||this.q?.mon==='jade'||this.q?.mon==='forge'||this.q?.mon==='rime'||this.q?.mon==='orchid'||this.q?.mon==='bell'||this.q?.mon==='ray'||this.q?.mon==='atlas'||this.q?.mon==='crane'||this.q?.mon==='moth'||this.q?.mon==='golem'||this.q?.mon==='hydra'||this.q?.mon==='mammoth'||this.q?.mon==='pangolin'||this.q?.mon==='toad'||this.q?.mon==='lantern'||this.q?.mon==='crab'||this.q?.mon==='wyrm'||this.q?.mon==='scorp'||this.q?.mon==='gale'||pumpkin||maw||mutant||mantis)?(this.reducedMotion?1:3):10, 5, .5);
       }
-      if (pieces.length && !((this.q?.mon==='cobra'||this.q?.mon==='shark'||this.q?.mon==='mandrill'||this.q?.mon==='caiman'||this.q?.mon==='scarab'||this.q?.mon==='sickle'||this.q?.mon==='chord'||this.q?.mon==='walrus'||this.q?.mon==='lotus'||this.q?.mon==='ram'||this.q?.mon==='opal'||this.q?.mon==='jade'||this.q?.mon==='forge'||this.q?.mon==='rime'||this.q?.mon==='orchid'||this.q?.mon==='bell'||this.q?.mon==='ray'||this.q?.mon==='atlas'||this.q?.mon==='crane'||this.q?.mon==='moth'||this.q?.mon==='golem'||this.q?.mon==='hydra'||this.q?.mon==='mammoth'||this.q?.mon==='pangolin'||this.q?.mon==='toad'||this.q?.mon==='lantern'||this.q?.mon==='crab'||this.q?.mon==='wyrm'||pumpkin||mantis||mutant) && this.reducedMotion)) { this.shake = Math.max(this.shake, .5); this.impactStop = Math.max(this.impactStop || 0, .08); }
+      if (pieces.length && !((this.q?.mon==='owl'||this.q?.mon==='cobra'||this.q?.mon==='shark'||this.q?.mon==='mandrill'||this.q?.mon==='caiman'||this.q?.mon==='scarab'||this.q?.mon==='sickle'||this.q?.mon==='chord'||this.q?.mon==='walrus'||this.q?.mon==='lotus'||this.q?.mon==='ram'||this.q?.mon==='opal'||this.q?.mon==='jade'||this.q?.mon==='forge'||this.q?.mon==='rime'||this.q?.mon==='orchid'||this.q?.mon==='bell'||this.q?.mon==='ray'||this.q?.mon==='atlas'||this.q?.mon==='crane'||this.q?.mon==='moth'||this.q?.mon==='golem'||this.q?.mon==='hydra'||this.q?.mon==='mammoth'||this.q?.mon==='pangolin'||this.q?.mon==='toad'||this.q?.mon==='lantern'||this.q?.mon==='crab'||this.q?.mon==='wyrm'||pumpkin||mantis||mutant) && this.reducedMotion)) { this.shake = Math.max(this.shake, .5); this.impactStop = Math.max(this.impactStop || 0, .08); }
       return;
     }
     if(this.q.mon==='legacy_ember'){
@@ -3352,7 +3359,9 @@ export class Hunt {
         o.visible=!!f && (j!==1||!!f.shelter.length);
         if(!o.visible)return;
         o.position.set(f.x,.092,f.z);o.rotation.y=f.yaw;o.scale.setScalar(f.scale);
-        o.material.color.setHex((f.hot?[0xff480c,0x008ac3,0xffffdc,0xafffff]:[0xb00036,0x007ed6,0xff492b,0xfff3c0])[j]);
+        if(!j)o.material.opacity=f.hot?.44:.23+.1*f.charge;
+        if(f.close)o.material.color.setHex([f.hot?0xf65a12:0xb63a06,0,0xffac14,0xfff5bf][j]);
+        else o.material.color.setHex((f.hot?[0xff480c,0x008ac3,0xffffdc,0xafffff]:[0xb00036,0x007ed6,0xff492b,0xfff3c0])[j]);
         const pos=o.geometry.attributes.position;
         let n=0;
         function quad(l,r,a,b,d=0){
@@ -3368,11 +3377,28 @@ export class Hunt {
             quad(l,r,a,a+.115);quad(l,r,b-.115,b);
           }else{
             const m=(l+r)/2;
+            if(f.local){
+              if(f.close){
+                // Blunt edge facing the spent snow, arrows into the closing gap.
+                const dir=-Math.sign(m),tip=m+dir*(f.hot?.39:.4+1.24*f.charge);
+                for(let z=.14;z<b;z+=1.65){
+                  for(const side of [-1,1])quad(tip,tip-dir*.41,z-.066,z+.066,side*.34);
+                  if(f.hot && !this.reducedMotion){
+                    pos.setXYZ(n++,m-.16,.07,z);pos.setXYZ(n++,m+.16,.07,z);
+                    pos.setXYZ(n++,m+dir*.16,.61,z+.11);pos.setXYZ(n++,m+dir*.2,.68,z+.11);
+                  }
+                }
+              }else{
+                const w=(r-l)*.48*(1-f.charge);
+                for(const dir of [-1,1])quad(m+dir*w-.055,m+dir*w+.055,a,b);
+              }
+              continue;
+            }
             // Close the timing bars and point out of the gust. When the
             // cornice falls the chevrons reverse, towards the exposed head.
             // The first hit sends wind across the ground. The second
             // drops icicles only over the marked wing shadows.
-            if(f.hot || (f.beat && f.charge>.58)){
+            if(!this.reducedMotion && (f.hot || (f.beat && f.charge>.58))){
               const height=f.beat?5.5*(1-f.charge):.07;
               for(let i=0;i<9;i++){
                 const x=m+(i%2?-.27:.27)*(r-l),z=a+1.1+1.47*i;
@@ -4056,7 +4082,7 @@ export class Hunt {
       o.scale.setScalar(s*(.35+f*2.55));o.material.opacity=.51*(1-f)**2;
     }
     if(!(dt>0)||this.paused||this.over||document.hidden)return fall;
-    if(id==='cobra'||id==='shark'||id==='mandrill'||id==='caiman'||id==='scarab'||id==='sickle'||id==='chord'||id==='walrus'||id==='lotus'||id==='ram'||id==='opal'||id==='jade'||id==='forge'||id==='rime'||id==='orchid'||id==='bell'||id==='ray'||id==='atlas'||id==='crane'||id==='moth'||id==='golem'||id==='hydra'||id==='mammoth'||id==='pangolin'||id==='toad'||id==='lantern'||id==='crab'||id==='wyrm'||id==='scorp'||id==='gale'||id==='stag'||id==='weaver'||id==='warrok'||id==='ember'||id==='frost'||id==='boar'||id==='reaper'||id==='bramble'||id==='legacy_frost'||id==='legacy_ember'){
+    if(id==='owl'||id==='cobra'||id==='shark'||id==='mandrill'||id==='caiman'||id==='scarab'||id==='sickle'||id==='chord'||id==='walrus'||id==='lotus'||id==='ram'||id==='opal'||id==='jade'||id==='forge'||id==='rime'||id==='orchid'||id==='bell'||id==='ray'||id==='atlas'||id==='crane'||id==='moth'||id==='golem'||id==='hydra'||id==='mammoth'||id==='pangolin'||id==='toad'||id==='lantern'||id==='crab'||id==='wyrm'||id==='scorp'||id==='gale'||id==='stag'||id==='weaver'||id==='warrok'||id==='ember'||id==='frost'||id==='boar'||id==='reaper'||id==='bramble'||id==='legacy_frost'||id==='legacy_ember'){
       const step=Math.floor(m.walk*(id==='legacy_frost'?1.95:m.moving===2?.86:1.7)/Math.PI);
       if(m.moving && step!==this.hoofBeat && this.clock>=(this.nextHoof||0)){
         beastCue(id,'step',m.enr);
@@ -4064,14 +4090,14 @@ export class Hunt {
       }
       this.hoofBeat=step;
       if(m.state==='flinch' && last<0)beastCue(id,'flinch');
-      const field=m.state==='atk' && (m.sun||m.furnace||m.grove||m.drainage);
-      const wind=field?m.atk.w*(field.rage?.85:1)*(this.q.elite?ELITE.pace:1):(m.cobraPlan||m.sharkPlan||m.mandrillPlan||m.caimanPlan||m.scarabPlan||m.sicklePlan||m.chordPlan||m.walrusPlan||m.lotusPlan||m.ramPlan||m.opalPlan||m.jadePlan||m.forgePlan||m.rimePlan||m.orchidPlan||m.bellPlan||m.rayPlan||m.atlasPlan||m.cranePlan||m.mothPlan||m.golemPlan||m.hydraPlan||m.tuskPlan||m.pangoPlan||m.toadPlan||m.lanternPlan||m.crabPlan||m.wyrmPlan||m.scorpPlan||m.wingPlan||m.grovePlan||m.snarePlan||m.cleave||m.seeds||m.freeze||m.chop||m.cut||m.emberPlan||m.frostMark||m.rooting)?.wind;
+      const field=m.state==='atk' && (m.drift||m.sun||m.furnace||m.grove||m.drainage);
+      const wind=field?m.atk.w*(field.rage?.85:1)*(this.q.elite?ELITE.pace:1):(m.owlPlan||m.cobraPlan||m.sharkPlan||m.mandrillPlan||m.caimanPlan||m.scarabPlan||m.sicklePlan||m.chordPlan||m.walrusPlan||m.lotusPlan||m.ramPlan||m.opalPlan||m.jadePlan||m.forgePlan||m.rimePlan||m.orchidPlan||m.bellPlan||m.rayPlan||m.atlasPlan||m.cranePlan||m.mothPlan||m.golemPlan||m.hydraPlan||m.tuskPlan||m.pangoPlan||m.toadPlan||m.lanternPlan||m.crabPlan||m.wyrmPlan||m.scorpPlan||m.wingPlan||m.grovePlan||m.snarePlan||m.cleave||m.seeds||m.freeze||m.chop||m.cut||m.emberPlan||m.frostMark||m.rooting)?.wind;
       const draw=roar?.12:wind?(id==='wyrm'?Math.min(wind*.32,.31):wind*.32):id==='legacy_ember'&&m.state==='atk'?m.atk.w*.27:0;
       if(draw && last<draw && m.t>=draw && m.t<draw+.16){
         beastCue(id,'breath');
         if(!this.reducedMotion){
           const [bx,bz]=this.mPt((m.rooting?.side||0)*.45,d.headZ+.68);
-          for(let i=0;i<4;i++)this.jet(id==='lantern'?'prism':id==='warrok'||id==='ember'||id==='legacy_ember'?'fire':'breath',bx,(id==='cobra'?3.95:id==='shark'?1.48:id==='mandrill'?2.59:id==='caiman'?1.61:id==='scarab'?2.34:id==='sickle'?3.32:id==='chord'?2.3:id==='walrus'?2.93:id==='lotus'?3.34:id==='ram'?3.08:id==='opal'?1.65:id==='jade'?3.37:id==='forge'?2.22:id==='rime'?2.56:id==='orchid'?2.93:id==='bell'?1.75:id==='atlas'?1.43:id==='crane'?3.17:id==='moth'?1.84:id==='golem'?3.4:id==='lantern'?1.95:id==='warrok'?4.18:id==='ember'?3.7:id==='frost'?3.05:id==='boar'?2.47:id==='gale'?3.42:id==='stag'?2.46:id==='weaver'?1.57:id==='reaper'?2.4:id==='legacy_ember'?4.27:id==='legacy_frost'?2.76:.96)*s,bz,m.yaw,2.6*s,.22,.52);
+          for(let i=0;i<4;i++)this.jet(id==='lantern'?'prism':id==='warrok'||id==='ember'||id==='legacy_ember'?'fire':'breath',bx,(id==='owl'?3.57:id==='cobra'?3.95:id==='shark'?1.48:id==='mandrill'?2.59:id==='caiman'?1.61:id==='scarab'?2.34:id==='sickle'?3.32:id==='chord'?2.3:id==='walrus'?2.93:id==='lotus'?3.34:id==='ram'?3.08:id==='opal'?1.65:id==='jade'?3.37:id==='forge'?2.22:id==='rime'?2.56:id==='orchid'?2.93:id==='bell'?1.75:id==='atlas'?1.43:id==='crane'?3.17:id==='moth'?1.84:id==='golem'?3.4:id==='lantern'?1.95:id==='warrok'?4.18:id==='ember'?3.7:id==='frost'?3.05:id==='boar'?2.47:id==='gale'?3.42:id==='stag'?2.46:id==='weaver'?1.57:id==='reaper'?2.4:id==='legacy_ember'?4.27:id==='legacy_frost'?2.76:.96)*s,bz,m.yaw,2.6*s,.22,.52);
         }
       }
     }
@@ -4080,7 +4106,7 @@ export class Hunt {
     }
     if(fall && last<fall.hit && m.t>=fall.hit && m.t<fall.hit+.36) {
       const side=(id==='lantern'||id==='crab'||m.broke?.arms?1:-1)*d.bw*s*.7;
-      this.burst(id==='cobra'?'sand':id==='shark'?'dust':id==='mandrill'?'poison':id==='caiman'?'water':id==='scarab'?'spark':id==='sickle'?'ice':id==='chord'?'crystal':id==='walrus'||id==='lotus'?'water':id==='ram'?'dust':id==='opal'?'crystal':id==='jade'||id==='crane'||id==='moth'?'feather':id==='golem'?'crystal':id==='pangolin'?'spark':id==='toad'||id==='lantern'?'water':id==='gale'?'feather':id==='reaper'?'crystal':id==='stag'||id==='bramble'||id==='boar'?'loam':['water','sand','ice'].includes(fx)?fx:'dust',m.x+z*side,.19,m.z-x*side,this.reducedMotion?5:23,5.4*s,.57);
+      this.burst(id==='owl'?'feather':id==='cobra'?'sand':id==='shark'?'dust':id==='mandrill'?'poison':id==='caiman'?'water':id==='scarab'?'spark':id==='sickle'?'ice':id==='chord'?'crystal':id==='walrus'||id==='lotus'?'water':id==='ram'?'dust':id==='opal'?'crystal':id==='jade'||id==='crane'||id==='moth'?'feather':id==='golem'?'crystal':id==='pangolin'?'spark':id==='toad'||id==='lantern'?'water':id==='gale'?'feather':id==='reaper'?'crystal':id==='stag'||id==='bramble'||id==='boar'?'loam':['water','sand','ice'].includes(fx)?fx:'dust',m.x+z*side,.19,m.z-x*side,this.reducedMotion?5:23,5.4*s,.57);
       if(!this.reducedMotion)this.shake=Math.max(this.shake,.38);
       beastCue(id,true);
     }

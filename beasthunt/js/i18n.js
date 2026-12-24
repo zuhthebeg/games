@@ -1163,24 +1163,24 @@ Object.assign(D['zh-TW'],{
  n_ae_hide:'琥珀食蟻獸鬃毛',n_ae_fang:'琥珀食蟻獸鼻骨',n_ae_horn:'琥珀鼻刃',n_ae_blade:'松脂鉤爪',n_ae_tail:'樹液刷尾',n_ae_gem:'琥珀中的蟻后',tro_copal:'松脂絲頭帶'
 });
 Object.assign(D.ko,{
- mon_owl:'눈처마부엉이',m_do:'눈처마부엉이',qs_q45:'설흔표도 피하는 절벽의 사냥꾼. 날개에 쌓인 눈이 처마처럼 얼어붙었다. 눈보라가 치면 양 날개 아래 푸른 그늘로 피하고, 그늘이 붉어지면 가운데로 파고들어라.',
- a_eaves:'무너지는 눈처마',a_owl_peck:'부리 쪼기',a_owl_slam:'가슴 찍기',a_owl_glide:'설원 활공',
+ mon_owl:'눈처마부엉이',m_do:'눈처마부엉이',qs_q45:'눈보라는 푸른 날개 그늘에서 피하고, 붉어지면 중앙으로 돌아와라. 눈처마 뒤나 분노 중 양쪽 눈벽이 좁혀 오면 한쪽을 뚫고 굴러라.',
+ a_eaves:'무너지는 눈처마',a_owl_peck:'부리 쪼기',a_owl_slam:'눈깃 치기',a_owl_glide:'설원 활공',
  part_head_owl:'얼음 눈썹',part_arms_owl:'처마깃',part_tail_owl:'눈부채꼬리',part_legs_owl:'갈고리발',
- brk_head_owl:'정면 눈보라 폭 감소',brk_arms_owl:'바깥 눈보라 차단',brk_tail_owl:'그늘의 낙설 차단',
+ brk_head_owl:'정면 눈보라 폭 감소',brk_arms_owl:'바깥 눈보라·옆날개 치기·눈벽 차단',brk_tail_owl:'그늘의 낙설·뒤꼬리 치기 차단',
  n_do_hide:'눈처마부엉이 솜깃',n_do_fang:'눈처마부엉이 부리',n_do_horn:'얼음 눈썹',n_do_blade:'처마깃',n_do_tail:'눈부채꼬리',n_do_gem:'설야의 동공',tro_snowtuft:'설야 귀깃관'
 });
 Object.assign(D.en,{
- mon_owl:'Drift Owl',m_do:'Drift Owl',qs_q45:'Even the Rime Lynx avoids the cliff where this owl nests. Snow freezes in shelves on its wings. Shelter in either blue shadow during the blizzard, then cut to the middle when it turns red.',
- a_eaves:'Falling cornice',a_owl_peck:'Hooked peck',a_owl_slam:'Keel slam',a_owl_glide:'Snow glide',
+ mon_owl:'Drift Owl',m_do:'Drift Owl',qs_q45:'Shelter in blue, then return to the middle when it turns red. After the cornice falls or in a rage, roll through either closing wall of snow.',
+ a_eaves:'Falling cornice',a_owl_peck:'Hooked peck',a_owl_slam:'Snowplume strike',a_owl_glide:'Snow glide',
  part_head_owl:'Ice brow',part_arms_owl:'Cornice quills',part_tail_owl:'Snow fan',part_legs_owl:'Talons',
- brk_head_owl:'Narrows the middle squall',brk_arms_owl:'Stops the outer squalls',brk_tail_owl:'Prevents snow falling in the shadows',
+ brk_head_owl:'Narrows the middle squall',brk_arms_owl:'Stops outer squalls, wing strikes and closing walls',brk_tail_owl:'Stops falling snow in the shadows and tail strikes',
  n_do_hide:'Drift Owl down',n_do_fang:'Drift Owl beak',n_do_horn:'Ice brow',n_do_blade:'Cornice quill',n_do_tail:'Snow fan',n_do_gem:'Winter night eye',tro_snowtuft:'Night Tuft Crown'
 });
 Object.assign(D['zh-TW'],{
- mon_owl:'雪簷鴞',m_do:'雪簷鴞',qs_q45:'連雪痕豹也避開的峭壁獵手。積雪在雙翼上凍成屋簷。暴風雪來時躲進任一側的藍色翼影，影子轉紅時切回中央。',
- a_eaves:'雪簷崩落',a_owl_peck:'鉤喙啄擊',a_owl_slam:'胸骨重擊',a_owl_glide:'雪原滑翔',
+ mon_owl:'雪簷鴞',m_do:'雪簷鴞',qs_q45:'躲進藍色翼影，轉紅時切回中央。雪簷崩落後或暴怒時，往任一側翻滾穿過夾擊的雪牆。',
+ a_eaves:'雪簷崩落',a_owl_peck:'鉤喙啄擊',a_owl_slam:'雪羽拍擊',a_owl_glide:'雪原滑翔',
  part_head_owl:'冰眉',part_arms_owl:'雪簷羽',part_tail_owl:'雪扇尾',part_legs_owl:'鉤爪',
- brk_head_owl:'縮窄正面風雪',brk_arms_owl:'阻止外側風雪',brk_tail_owl:'阻止翼影落雪',
+ brk_head_owl:'縮窄正面風雪',brk_arms_owl:'阻止外側風雪、側翼拍擊與雪牆',brk_tail_owl:'阻止翼影落雪與尾擊',
  n_do_hide:'雪簷鴞絨羽',n_do_fang:'雪簷鴞喙',n_do_horn:'冰眉',n_do_blade:'雪簷羽',n_do_tail:'雪扇尾',n_do_gem:'雪夜之瞳',tro_snowtuft:'雪夜耳羽冠'
 });
 Object.assign(D.ko,{
