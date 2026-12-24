@@ -1334,24 +1334,24 @@ Object.assign(D['zh-TW'],{
  n_cb_hide:'鐘乳蝠翼膜',n_cb_fang:'鐘乳蝠獠牙',n_cb_horn:'共鳴耳碎片',n_cb_blade:'翼鉤',n_cb_tail:'尾水晶',n_cb_gem:'洞窟之音',tro_echowing:'迴音翼冠'
 });
 Object.assign(D.ko,{
- mon_walrus:'암초수염',m_rw:'암초수염',qs_q37:'성채게가 허문 방파제에 산호초를 등에 진 거수가 나타났다. 상아가 땅을 치면 밀려오는 파도를 향해 굴러라. 상아를 부수면 파도 한가운데 길이 열린다.',
+ mon_walrus:'암초수염',m_rw:'암초수염',qs_q37:'쌍상아를 부수면 파도 가운데 길이 열린다. 분노해 한쪽 산호날을 들면 옆으로 물살이 밀려온다. 물살을 향해 굴러 산호날을 노려라.',
  a_breaker:'방파제 붕괴',a_walrus_hook:'상아 후리기',a_walrus_slam:'지느러미 찍기',a_walrus_slide:'뱃살 미끄럼',
  part_head_walrus:'쌍상아',part_arms_walrus:'산호날',part_tail_walrus:'부채꼬리',part_legs_walrus:'앞지느러미',
- brk_head_walrus:'파도 중앙 통로 개방',brk_arms_walrus:'파도 폭 감소',brk_tail_walrus:'파도 사거리 감소',
+ brk_head_walrus:'파도 중앙 통로 개방',brk_arms_walrus:'횡파·옆치기 차단, 정면 파도 폭 감소',brk_tail_walrus:'꼬리치기·짧은 미끄럼 차단, 파도 사거리 감소',
  n_rw_hide:'암초수염 가죽',n_rw_fang:'암초수염 어금니',n_rw_horn:'물결 상아',n_rw_blade:'붉은 산호날',n_rw_tail:'부채꼬리 막',n_rw_gem:'해류 진주',tro_reefcrown:'물결 산호관'
 });
 Object.assign(D.en,{
- mon_walrus:'Reef Walrus',m_rw:'Reef Walrus',qs_q37:'A beast bearing a living reef has claimed the breakwater the Bastion Crab tore down. When its tusks strike, roll into the wave. Break the tusks to open a path down the middle.',
+ mon_walrus:'Reef Walrus',m_rw:'Reef Walrus',qs_q37:'Break the tusks to open a path through the surf. When it raises one coral blade in rage, roll into the sideways wave and strike that blade.',
  a_breaker:'Breakwater',a_walrus_hook:'Tusk hook',a_walrus_slam:'Flipper smash',a_walrus_slide:'Belly slide',
  part_head_walrus:'Twin tusks',part_arms_walrus:'Coral blades',part_tail_walrus:'Tail fan',part_legs_walrus:'Foreflippers',
- brk_head_walrus:'Wave splits in two',brk_arms_walrus:'Narrower wave',brk_tail_walrus:'Shorter wave travel',
+ brk_head_walrus:'Wave splits in two',brk_arms_walrus:'Stops crosswaves and side hooks, narrows surf',brk_tail_walrus:'Stops tail slaps and short slides, shortens surf',
  n_rw_hide:'Reef Walrus hide',n_rw_fang:'Reef Walrus molar',n_rw_horn:'Tide tusk',n_rw_blade:'Red coral blade',n_rw_tail:'Tail web',n_rw_gem:'Current pearl',tro_reefcrown:'Tide coral crown'
 });
 Object.assign(D['zh-TW'],{
- mon_walrus:'礁鬚海象',m_rw:'礁鬚海象',qs_q37:'身披珊瑚礁的巨獸佔據了堡壘蟹摧毀的防波堤。長牙擊地時迎著浪翻滾。擊碎長牙就能在巨浪中央開出通道。',
+ mon_walrus:'礁鬚海象',m_rw:'礁鬚海象',qs_q37:'擊碎雙牙能讓浪潮中央露出通路。狂怒時若舉起單側珊瑚刃，迎著橫浪翻滾，再反擊珊瑚刃。',
  a_breaker:'潰堤巨浪',a_walrus_hook:'長牙橫掃',a_walrus_slam:'鰭足重擊',a_walrus_slide:'滑腹衝撞',
  part_head_walrus:'長牙',part_arms_walrus:'珊瑚刃',part_tail_walrus:'扇尾',part_legs_walrus:'前鰭',
- brk_head_walrus:'巨浪中央開路',brk_arms_walrus:'縮小浪寬',brk_tail_walrus:'縮短浪程',
+ brk_head_walrus:'巨浪中央開路',brk_arms_walrus:'阻止橫浪與側擊，縮小正面浪寬',brk_tail_walrus:'阻止甩尾與短滑，縮短浪程',
  n_rw_hide:'礁鬚海象皮',n_rw_fang:'礁鬚臼齒',n_rw_horn:'潮汐長牙',n_rw_blade:'紅珊瑚刃',n_rw_tail:'扇尾膜',n_rw_gem:'洋流珍珠',tro_reefcrown:'潮汐珊瑚冠'
 });
 Object.assign(D.ko,{
