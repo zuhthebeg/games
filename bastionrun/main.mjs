@@ -1,6 +1,7 @@
-import { draw } from './art.mjs?v=2'
-import { deploy, power, encounter, escort } from './river.mjs?v=2'
-import { mapView, profile, nextSite, win as claim } from './atlas.mjs?v=2'
+import { column, detach, reunite, pursuit, ambush } from './prairie.mjs?v=3'
+import { draw } from './art.mjs?v=3'
+import { deploy, power, encounter, escort } from './river.mjs?v=3'
+import { mapView, profile, nextSite, win as claim } from './atlas.mjs?v=3'
 import {
   stages,
   army,
@@ -182,10 +183,16 @@ const tips = {
 function gate() {
   s.row = stage()[5][s.round]
   const b = s.battle
+  if (b?.prairie && !s.practice) {
+    const result = reunite(s.a, s.column, s.round)
+    s.a = result.army
+    s.column = result.column
+    if (result.joined) pop('분견대 ' + result.joined + '명 합류!', '#a7ffe1')
+  }
   s.boarded = false
   s.task = b?.task?.[0] === s.round ? b.task : null
   s.channel = b?.raft === s.round
-  if (b) s.checkpoint = { round: s.round, a: [...s.a], guard: s.guard }
+  if (b) s.checkpoint = { round: s.round, a: [...s.a], guard: s.guard, column: structuredClone(s.column) }
   s.zone = '-'
   if (!s.row) {
     show(
@@ -216,7 +223,7 @@ function gate() {
     'gate',
     s.stage === 0 && s.round === 0 ? 5 : 3.85 - s.stage * 0.18,
     '전방 ' + enemies[type] + ' ' + n,
-    s.channel ? '문 통과 후 오른쪽 뗏목으로 우회' : event || tips[type],
+    b?.prairie && s.round === 2 ? '기병 추격 · 본대 64명 초과 시 추가 손실' : ambush(s.column, s.round) ? '분견대 협공 · 적 방어선 약화' : s.channel ? '문 통과 후 오른쪽 뗏목으로 우회' : event || tips[type],
     s.task
       ? s.task[2] + ' 구조 시 호위 8명 이탈 · 승리 시 군표 +1'
       : s.round === 0
@@ -240,6 +247,7 @@ function start(i, battle = null, practice = null) {
     battle,
     practice,
     rescue: false,
+    column: practice?.column ? structuredClone(practice.column) : column(),
     guard: practice?.guard ?? battle?.captain,
     stage: i,
     round: practice?.round ?? 0,
@@ -321,6 +329,14 @@ function boss() {
 function advance() {
   const b = s.battle
   switch (s.phase) {
+    case 'split': {
+      const result = detach(s.a, s.x)
+      s.a = result.army
+      s.column = result.column
+      pop(s.column.side ? '분견대 ' + total(s.column.reserve) + '명 출발' : '본대 유지', '#a7ffe1')
+      gate()
+      break
+    }
     case 'gate': {
       const pick = s.row[s.x > 0 ? 4 : 3],
         n = total(s.a)
@@ -369,8 +385,9 @@ function advance() {
     }
     case 'clash': {
       const type = s.row[0],
-        result = b ? encounter(b, s.round, s.a, s.boarded) : { lost: loss(s.a, s.row), saved: 0 },
+        result = b ? encounter(b, s.round, s.a, s.boarded, ambush(s.column, s.round)) : { lost: loss(s.a, s.row), saved: 0 },
         n = damage(result.lost, enemies[type])
+      const chased = b?.prairie ? damage(pursuit(s.a, s.round), '기병 추격') : 0
       if (result.saved) {
         s.a[0] += result.saved
         notes(523, 784)
@@ -386,7 +403,7 @@ function advance() {
         'report',
         1.04,
         '방어선 돌파',
-        enemies[type] + ' · ' + n + '명 손실' + (result.saved ? ' · ' + result.saved + '명 복귀' : ''),
+        enemies[type] + ' · ' + n + '명 손실' + (chased ? ' · 추격 −' + chased : '') + (result.saved ? ' · ' + result.saved + '명 복귀' : ''),
         '생존 ' + total(s.a) + '명',
       )
       break
@@ -394,7 +411,10 @@ function advance() {
     case 'report':
       if (s.practice) return end(true)
       s.round++
-      gate()
+      if (b?.prairie && s.round === 1) {
+        s.zone = '-'
+        show('split', 5.5, '갈림길 · 부대를 나눌까?', '좌우로 보내면 ⅓이 옆길로 진군', '왼쪽 4구간 합류 · 오른쪽 5구간 · 중앙 유지')
+      } else gate()
       break
     case 'plan':
       s.flank = s.x > 0
@@ -484,7 +504,7 @@ function end(win) {
         ? newly && k === 6
           ? '철문항 해방!'
           : k === 7
-            ? '원정 성공!'
+            ? '초원 교두보 확보!'
             : '점령 성공!'
         : n
           ? '성문 돌파 실패'

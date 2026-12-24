@@ -569,6 +569,33 @@ function assaults(s, u) {
     })
 }
 
+function prairie(s, u) {
+  if (!s.battle?.prairie) return
+  const col = s.column
+  if (s.phase === 'split') {
+    for (const side of [-1, 1]) {
+      const x = 200 + side * 109
+      gate(x, 450, '#9a493c', side * s.x > 0.34, side < 0 ? '왼 언덕' : '오른 능선', side < 0 ? '4구간 합류' : '5구간 협공', 119)
+    }
+    rect(Math.abs(s.x) <= 0.34 ? '#ffe08b' : '#192d45', 145, 478, 110, 31, 12)
+    text('중앙 · 본대 유지', 200, 494, 13, Math.abs(s.x) <= 0.34 ? '#332b36' : '#fff')
+  }
+  if (col?.side && !col.joined) {
+    const n = total(col.reserve), x = col.side < 0 ? 25 : 375
+    for (let j = 0; j < Math.min(12, n); j++) soldier(x + (j % 3 - 1) * 9, 340 + Math.floor(j / 3) * 14, 0.45, 0, j)
+    text('분견 ' + n, col.side < 0 ? 43 : 357, 304, 13, '#b2ffdf', 3)
+  }
+  if (s.round === 2 && ['gate', 'evade', 'clash'].includes(s.phase)) {
+    for (let j = 0; j < 5; j++) {
+      const x = 95 + j * 52, y = 735 - (s.phase === 'clash' ? u * 45 : 0)
+      oval('#713b31', x, y, 15, 8)
+      for (const dx of [-9, 9]) rect('#50302e', x + dx, y, 3, 11 + Math.sin(t * 9 + j) * 3)
+      oval('#a46b47', x + 12, y - 9, 5, 9)
+      soldier(x, y - 1, 0.5, 3, j)
+    }
+    text('추격대', 200, 768, 14, '#ffd2a3', 3)
+  }
+}
 export function draw(s, clock, fx, reduce) {
   t = clock
   c.setTransform(canvas.width / 400, 0, 0, canvas.height / 800, 0, 0)
@@ -579,6 +606,7 @@ export function draw(s, clock, fx, reduce) {
     phase = s.phase
   if (['gate', 'evade', 'clash'].includes(phase)) enemy(s, u)
   river(s, u)
+  prairie(s, u)
   if (['clash', 'boss', 'strike'].includes(phase) && !(phase === 'clash' && s.boarded)) assaults(s, u)
   if (phase === 'evade' || phase === 'boss') hazards(s, u)
   if (phase === 'gate' || phase === 'plan') {

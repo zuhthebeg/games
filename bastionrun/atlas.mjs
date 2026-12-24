@@ -1,4 +1,4 @@
-import { sites, rescues, skills, allowed, medals, restore, conquer } from './river.mjs?v=2'
+import { sites, rescues, skills, allowed, medals, restore, conquer } from './river.mjs?v=3'
 const $ = (id) => document.getElementById(id)
 let stored = true,
   p = restore(null),
@@ -18,11 +18,11 @@ function save() {
   }
 }
 export function win(k, flank, n, rescue) {
-  const first = !p.best[k]
+  const first = k === 7 ? !p.prairie : !p.best[k]
   p = conquer(p, k, flank, n, rescue)
   save()
   return (
-    (first ? sites[k].gift + (k === 7 ? '' : '  ·  군표 +3') : '최고 생존 ' + p.best[k] + '명') +
+    (first ? sites[k].gift + '  ·  군표 +3' : '최고 생존 ' + p.best[k] + '명') +
     (rescue ? '\n' + rescues[k][2] + ' 구조 · 군표 +1' : '') +
     '\n다음 출정  ·  ' +
     (flank ? '망루 지원 사격' : '방패병 +7') +
@@ -152,12 +152,12 @@ export function mapView(k, launch, justWon = -1) {
       : dock
         ? '수도 부두 · ' + info
         : info + (all.length ? '  ｜  작전 ' + p.slots.length + '/2' : '')
-    $('site').textContent = sites[k].name + (p.best[k] ? '  ·  최고 ' + p.best[k] + '명' : '')
+    $('site').textContent = sites[k].name + (dock && p.prairie ? ' · 교두보 확보' : p.best[k] ? '  ·  최고 ' + p.best[k] + '명' : '')
     $('reward').textContent = dock
       ? [
-          '뗏목 · 오른쪽 수로로 목책 우회',
-          '구조선 · 우회 성공 시 검병 15명 합류',
-          '쾌속선 · 측면 돌파 공격 +38',
+          '분견·합류로 기병 추격 돌파 · 뗏목',
+          '분견·합류 · 구조선은 목책 우회 +15명',
+          '분견·합류 · 쾌속선은 측면 공격 +38',
         ][p.ship]
       : p.best[k]
         ? p.rescued.includes(k)
@@ -202,7 +202,7 @@ export function mapView(k, launch, justWon = -1) {
           },
         )
     $('launch').textContent = dock
-      ? '강 너머 출정  ▶'
+      ? '붉은 초원으로  ▶'
       : p.best[k]
         ? '다시 출정  ▶'
         : k === 0

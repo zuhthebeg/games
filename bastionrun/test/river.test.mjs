@@ -12,6 +12,7 @@ import {
   power,
   encounter,
 } from '../river.mjs'
+import { pursuit } from '../prairie.mjs'
 import { gain, total, attrition } from '../rules.mjs'
 test('branches, permanent port, no duplicate flags or rewards', () => {
   for (const first of [1, 2])
@@ -53,6 +54,7 @@ export function simulate(k, p, slip = false, rescueOnly = false) {
       if (!total(a)) break
       const res = encounter(b, i, a, true)
       a = attrition(a, res.lost)
+      if (b.prairie) a = attrition(a, pursuit(a, i))
       if (!total(a)) break
       a[0] += res.saved
     }
