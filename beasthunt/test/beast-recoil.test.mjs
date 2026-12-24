@@ -27,5 +27,5 @@ test('the push goes away from the hunter and the back leans the same way', () =>
 test('game.js kicks on the local hunter hit and draws after the interpolated body is placed', () => {
   const src = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   assert.match(src, /weaponHitFeel\(e\) \{\n\s+const p = this\.p; if \(!p \|\| !this\.parts\) return;\n\s+this\.recoilHit\?\.\(e, p\);/);
-  assert.match(src, /this\.G\.root\.position\.set\(m\.x,m\.y,m\.z\);[\s\S]{0,1400}this\.beastRecoil\?\.\(dt\);\n(\s+this\.monFlashPrep\?\.\(\); this\.monFlashV\?\.update\(dt\);\n)?\s+\/\/ Recovery is an explicit re-entry boundary/);
+  assert.match(src, /this\.G\.root\.position\.set\(m\.x,m\.y,m\.z\);[\s\S]{0,1400}this\.beastRecoil\?\.\(dt\);\n(\s+this\.monFlashPrep\?\.\(\); this\.monFlashV\?\.update\(dt\);\n)?(\s+this\.spiritGlowTick\?\.\(\);\n)?\s+\/\/ Recovery is an explicit re-entry boundary/);
 });
