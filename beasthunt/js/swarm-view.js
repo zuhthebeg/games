@@ -2,7 +2,7 @@
 // local hunter caught one. Each swarm is a dozen small glowing wings fluttering round a soft halo;
 // a caught swarm is gone until it comes back.
 import * as THREE from 'three';
-import { SWARM, swarmPos } from './swarm.js?v=20261224bh293';
+import { SWARM, swarmPos } from './swarm.js?v=20261224bh294';
 const KIND = { heal: 0xffc35a, swift: 0x7ff4ff, vigor: 0x9dff6a };
 const N = 12;
 export class SwarmView {
