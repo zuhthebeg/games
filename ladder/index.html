@@ -298,7 +298,7 @@ canvas {
   <div class="ai-bar">
     <input id="aiInput" class="ai-input" type="text" placeholder="✨ 예: 5명 / 철수 영희 민수" />
     <button id="aiSetupBtn" class="btn btn-primary" onclick="applyAiText()">✨ AI 설정</button>
-    <button id="aiImageBtn" class="btn btn-secondary btn-icon" onclick="pickAiImage()" title="이미지에서 이름 추출">📷</button>
+    <button id="aiImageBtn" class="btn btn-secondary btn-icon" onclick="pickAiImage()" title="이미지에서 이름 추출 (사진은 이 기기 안에서만 읽어요)">📷</button>
     <input id="aiImageInput" type="file" accept="image/*" style="display:none" onchange="applyAiImage(event)" />
   </div>
   <div class="scroll-container" id="scrollWrap">
@@ -322,8 +322,6 @@ canvas {
 <div class="toast" id="toast"></div>
 
 <script>
-const LLM_ENDPOINT = 'https://llm.cocy.io/v2/chat/completions';
-const LLM_AUTH = 'Bearer choon150622';
 const NAMES_STORAGE_KEY = 'ladder_names';
 const COLORS = [
   '#ff4444','#44aaff','#44ff88','#ffaa00','#ff44cc','#44ffff','#aa88ff',
@@ -391,7 +389,7 @@ function genericNames(count = 4) {
 function sanitizeNames(list) {
   if (!Array.isArray(list)) return [];
   const clean = list
-    .map((v) => String(v ?? '').trim())
+    .map((v) => String(v ?? '').replace(/[<>"&]/g, '').trim())
     .filter(Boolean)
     .slice(0, 20);
   return clean.length >= 2 ? clean : [];
@@ -644,72 +642,21 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
 }
 
-function setAiLoading(isLoading) {
+function setAiLoading(isLoading, step = '') {
   const aiBtn = document.getElementById('aiSetupBtn');
   const imgBtn = document.getElementById('aiImageBtn');
   aiBtn.classList.toggle('loading', isLoading);
   imgBtn.classList.toggle('loading', isLoading);
   aiBtn.disabled = isLoading;
   imgBtn.disabled = isLoading;
-  aiBtn.innerHTML = isLoading ? '<span class="spinner"></span>분석중' : '✨ AI 설정';
+  aiBtn.innerHTML = isLoading ? `<span class="spinner"></span>${step ? step + ' 찾는 중' : '분석중'}` : '✨ AI 설정';
 }
 
-function tryExtractJson(content) {
-  if (!content) return null;
-  const trimmed = String(content).trim();
-  try { return JSON.parse(trimmed); } catch {}
-  const blockMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (blockMatch) {
-    try { return JSON.parse(blockMatch[1]); } catch {}
-  }
-  const objMatch = trimmed.match(/\{[\s\S]*\}/);
-  if (objMatch) {
-    try { return JSON.parse(objMatch[0]); } catch {}
-  }
-  const arrMatch = trimmed.match(/\[[\s\S]*\]/);
-  if (arrMatch) {
-    try { return JSON.parse(arrMatch[0]); } catch {}
-  }
-  return null;
-}
-
-function parseNamePayload(payload) {
-  if (Array.isArray(payload)) return sanitizeNames(payload);
-  if (!payload || typeof payload !== 'object') return [];
-  const fromNames = sanitizeNames(payload.names);
-  if (fromNames.length) return fromNames;
-  const c = Number(payload.count);
-  if (Number.isFinite(c) && c >= 2) return genericNames(c);
-  return [];
-}
-
-function extractCountFromText(text) {
-  const match = String(text).match(/(\d+)\s*명/);
-  if (!match) return null;
-  const count = Number(match[1]);
-  return Number.isFinite(count) ? count : null;
-}
-
-async function callLlm(messages, maxTokens = 220) {
-  const res = await fetch(LLM_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': LLM_AUTH
-    },
-    body: JSON.stringify({ model: 'gpt-6.2-sol', messages, max_tokens: maxTokens, response_format: { type: 'json_object' } })
-  });
-  if (!res.ok) {
-    throw new Error(`API 오류(${res.status})`);
-  }
-  const data = await res.json();
-  if (data.model !== 'gpt-6.2-sol') throw new Error('AI 모델 응답 불일치');
-  return data?.choices?.[0]?.message?.content ?? '';
-}
+// 이름 인식은 모두 브라우저 안에서 한다(names.mjs). 문장과 사진을 서버로 보내지 않는다.
+const loadReader = () => import('./names.mjs?v=1');
 
 async function applyAiText() {
-  const input = document.getElementById('aiInput');
-  const userText = input.value.trim();
+  const userText = document.getElementById('aiInput').value.trim();
   if (!userText) {
     showToast('먼저 문장을 입력해줘');
     return;
@@ -717,29 +664,13 @@ async function applyAiText() {
 
   setAiLoading(true);
   try {
-    const content = await callLlm([
-      {
-        role: 'system',
-        content: '사다리 게임 참가자 추출기다. 사용자 문장에서 이름 목록 또는 인원수를 추출하라. 반드시 JSON만 반환: {"names": string[], "count": number|null}. 이름이 있으면 names 우선, 없고 인원수만 있으면 count 사용.'
-      },
-      { role: 'user', content: userText }
-    ]);
-
-    const parsed = tryExtractJson(content);
-    let nextNames = parseNamePayload(parsed);
-
-    if (!nextNames.length) {
-      const fallbackCount = extractCountFromText(userText);
-      if (fallbackCount && fallbackCount >= 2) nextNames = genericNames(fallbackCount);
-    }
-
-    if (!nextNames.length) {
-      showToast('이름/인원수를 이해하지 못했어');
+    const { names: found, count, sure } = await (await loadReader()).namesFromText(userText);
+    if (!found && !count) {
+      showToast(sure ? '이름/인원수를 이해하지 못했어' : '이름만 쉼표로 나눠 적어줘');
       return;
     }
-
-    setNames(nextNames);
-    showToast('✨ AI 설정 완료');
+    setNames(found || genericNames(count));
+    showToast(sure ? '✨ AI 설정 완료' : '이름이 맞는지 확인하고 틀리면 고쳐줘');
   } catch (err) {
     console.error(err);
     showToast('AI 설정 실패. 잠시 후 다시 시도해줘');
@@ -752,46 +683,25 @@ function pickAiImage() {
   document.getElementById('aiImageInput').click();
 }
 
-function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
 async function applyAiImage(event) {
   const file = event?.target?.files?.[0];
-  event.target.value = '';
   if (!file) return;
 
   setAiLoading(true);
   try {
-    const dataUrl = await fileToDataUrl(file);
-    const content = await callLlm([{
-      role: 'user',
-      content: [
-        { type: 'text', text: '이미지를 분석해라.\n1. 이름표, 명찰, 텍스트로 된 이름이 보이면 이름을 추출: {"names": ["이름1", "이름2"]}\n2. 이름은 안 보이지만 사람들이 보이면, 각 사람을 간단히 묘사해서 구분 가능한 별명으로: {"names": ["안경 쓴 남자", "빨간 모자 여자", "긴머리 여자"]}\n3. 사람도 이름도 없으면: {"names": []}\n반드시 JSON만 반환.' },
-        { type: 'image_url', image_url: { url: dataUrl } }
-      ]
-    }], 300);
-
-    const parsed = tryExtractJson(content);
-    const nextNames = parseNamePayload(parsed);
-
-    if (!nextNames.length) {
+    const { names: found, count } = await (await loadReader()).namesFromImage(file, (step) => setAiLoading(true, step));
+    if (!found && !count) {
       showToast('이미지에서 이름을 찾지 못했어');
       return;
     }
-
-    setNames(nextNames);
-    showToast('✨ 이미지에서 이름 추출 완료');
+    setNames(found || genericNames(count));
+    showToast(found ? `✨ 이름 ${found.length}개를 읽었어. 틀리면 고쳐줘` : `이름은 안 보여서 얼굴 ${count}명으로 맞췄어`);
   } catch (err) {
     console.error(err);
     showToast('이미지 분석 실패. 다른 사진으로 시도해줘');
   } finally {
     setAiLoading(false);
+    event.target.value = '';
   }
 }
 
