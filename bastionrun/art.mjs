@@ -137,7 +137,8 @@ function terrain(i) {
       [138, 60],
       [214, 181],
     ]) {
-      for (let j = 0; j < 5; j++) oval('#fff8dfb0', x + j * 19, y, 22, 5 + 9 * Math.sin((Math.PI * j) / 5))
+      for (let j = 0; j < 5; j++)
+        oval('#fff8dfb0', x + j * 19, y, 22, 5 + 9 * Math.sin((Math.PI * j) / 5))
     }
     for (let n = 0; n < 2; n++)
       for (let j = -1; j < 7; j++) {
@@ -357,7 +358,8 @@ function river(s, u) {
       rect(b.ship === 2 ? '#f79540' : '#edbe71', x - 55, y - 46 + 14 * j, 110, 10, 4)
     }
     flag(x + 30, y - 50, '#0e63bf', 1.2)
-    if (b.ship) poly(b.ship === 1 ? '#fff6cf' : '#ffac38', x + 30, y - 106, x - 12, y - 58, x + 30, y - 58)
+    if (b.ship)
+      poly(b.ship === 1 ? '#fff6cf' : '#ffac38', x + 30, y - 106, x - 12, y - 58, x + 30, y - 58)
   }
   if (s.phase === 'gate') {
     if (!s.round && b.supply === 'tower') {
@@ -426,7 +428,11 @@ function hazards(s, u) {
     const a = 200 + l * 163,
       b = 200 + r * 163
     poly(
-      ok ? '#1bbfad95' : bridge ? '#19566ed6' : 'rgba(221,39,45,' + (0.47 + 0.15 * Math.sin(27 * u)) + ')',
+      ok
+        ? '#1bbfad95'
+        : bridge
+          ? '#19566ed6'
+          : 'rgba(221,39,45,' + (0.47 + 0.15 * Math.sin(27 * u)) + ')',
       a,
       696,
       b,
@@ -575,19 +581,30 @@ function prairie(s, u) {
   if (s.phase === 'split') {
     for (const side of [-1, 1]) {
       const x = 200 + side * 109
-      gate(x, 450, '#9a493c', side * s.x > 0.34, side < 0 ? '왼 언덕' : '오른 능선', side < 0 ? '4구간 합류' : '5구간 협공', 119)
+      gate(
+        x,
+        450,
+        '#9a493c',
+        side * s.x > 0.34,
+        side < 0 ? '왼 언덕' : '오른 능선',
+        s.battle.meet[side < 0 ? 0 : 1] + 1 + '구간 합류',
+        119,
+      )
     }
     rect(Math.abs(s.x) <= 0.34 ? '#ffe08b' : '#192d45', 145, 478, 110, 31, 12)
     text('중앙 · 본대 유지', 200, 494, 13, Math.abs(s.x) <= 0.34 ? '#332b36' : '#fff')
   }
   if (col?.side && !col.joined) {
-    const n = total(col.reserve), x = col.side < 0 ? 25 : 375
-    for (let j = 0; j < Math.min(12, n); j++) soldier(x + (j % 3 - 1) * 9, 340 + Math.floor(j / 3) * 14, 0.45, 0, j)
+    const n = total(col.reserve),
+      x = col.side < 0 ? 25 : 375
+    for (let j = 0; j < Math.min(12, n); j++)
+      soldier(x + ((j % 3) - 1) * 9, 340 + Math.floor(j / 3) * 14, 0.45, 0, j)
     text('분견 ' + n, col.side < 0 ? 43 : 357, 304, 13, '#b2ffdf', 3)
   }
   if (s.round === 2 && ['gate', 'evade', 'clash'].includes(s.phase)) {
     for (let j = 0; j < 5; j++) {
-      const x = 95 + j * 52, y = 735 - (s.phase === 'clash' ? u * 45 : 0)
+      const x = 95 + j * 52,
+        y = 735 - (s.phase === 'clash' ? u * 45 : 0)
       oval('#713b31', x, y, 15, 8)
       for (const dx of [-9, 9]) rect('#50302e', x + dx, y, 3, 11 + Math.sin(t * 9 + j) * 3)
       oval('#a46b47', x + 12, y - 9, 5, 9)
@@ -607,7 +624,8 @@ export function draw(s, clock, fx, reduce) {
   if (['gate', 'evade', 'clash'].includes(phase)) enemy(s, u)
   river(s, u)
   prairie(s, u)
-  if (['clash', 'boss', 'strike'].includes(phase) && !(phase === 'clash' && s.boarded)) assaults(s, u)
+  if (['clash', 'boss', 'strike'].includes(phase) && !(phase === 'clash' && s.boarded))
+    assaults(s, u)
   if (phase === 'evade' || phase === 'boss') hazards(s, u)
   if (phase === 'gate' || phase === 'plan') {
     const plan = phase === 'plan',
@@ -625,7 +643,15 @@ export function draw(s, clock, fx, reduce) {
         j ? '#167a78' : '#1c65bf',
         s.x > 0 === !!j,
         plan ? (j ? '측면 돌파' : '공성추') : label(p),
-        plan ? (s.battle ? (j ? '승리 · 망루' : '승리 · 방패병') : j ? '검병 우세' : '공병 우세') : kind(p),
+        plan
+          ? s.battle
+            ? j
+              ? '승리 · 망루'
+              : '승리 · 방패병'
+            : j
+              ? '검병 우세'
+              : '공병 우세'
+          : kind(p),
         plan ? 142 : 128,
       )
     }
@@ -633,7 +659,14 @@ export function draw(s, clock, fx, reduce) {
   if (phase === 'boss' || phase === 'strike') {
     rect('#16213e', 64, 199, 272, 26, 12)
     rect('#d64443', 68, 203, Math.max(0, 264 * s.hp), 18, 9)
-    text('성문  ' + Math.ceil(s.hp * (s.battle?.stage ?? stages[s.stage])[4]), 200, 212, 15, '#ffefd2', 3)
+    text(
+      '성문  ' + Math.ceil(s.hp * (s.battle?.stage ?? stages[s.stage])[4]),
+      200,
+      212,
+      15,
+      '#ffefd2',
+      3,
+    )
   }
   troop(s)
   for (const v of fx.bits) {

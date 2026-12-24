@@ -1,6 +1,13 @@
 import { stages, total, loss } from './rules.mjs?v=1'
 export const sites = [
-  { name: '솔바람 성', skin: 0, n: 36, hp: 144, gift: '강 건너 두 길 개방', rows: stages[0][5] },
+  {
+    name: '솔바람 성',
+    skin: 0,
+    n: 36,
+    hp: 144,
+    gift: '강 건너 두 길 개방',
+    rows: stages[0][5],
+  },
   {
     name: '조선소',
     skin: 0,
@@ -90,15 +97,67 @@ export const sites = [
       ['P', 49, 'X', 62, 'x2'],
     ],
   },
-  { name: '노을 요새', skin: 1, n: 32, hp: 267, gift: '붉은 초원 · 교두보 확보', rows: stages[1][5] },
+  {
+    name: '노을 요새',
+    skin: 1,
+    n: 32,
+    hp: 267,
+    gift: '붉은 초원 · 교두보 확보',
+    rows: stages[1][5],
+  },
 ]
+sites.push(
+  {
+    name: '말목장',
+    skin: 1,
+    n: 34,
+    hp: 245,
+    gift: '귀환 나팔 · 분견대 조기 합류',
+    meet: [2, 4],
+    rows: [
+      ['P', 20, 'X', 24, 's14'],
+      ['A', 32, 'F', 'x2', 's18'],
+      ['W', 48, 'B', 'e22', 36],
+      ['P', 34, 'X', 48, 'x2'],
+      ['A', 50, 'F', 's25', 42],
+      ['W', 62, 'B', 'e28', 58],
+    ],
+  },
+  {
+    name: '바람탑',
+    skin: 1,
+    n: 36,
+    hp: 265,
+    gift: '봉화 협공 · 합류 지점 방어선 약화',
+    meet: [3, 5],
+    rows: [
+      ['W', 25, 'B', 'e14', 26],
+      ['P', 24, 'X', 36, 'x2'],
+      ['A', 48, 'F', 's20', 42],
+      ['W', 55, 'B', 'e24', 46],
+      ['P', 38, 'X', 'x2', 54],
+      ['A', 74, 'F', 's30', 60],
+    ],
+  },
+)
 export const skills = ['', '뗏목', '봉화 차단', '구호대', '투석기']
 export function allowed(p, k) {
   const b = p.best
+  if (k === 8 || k === 9) return !!p.prairie
   return !![true, b[0], b[0], b[1] || b[2], b[1] || b[2], b[3] || b[4], b[5], b[6]][k]
 }
 export function restore(raw) {
-  const p = { v: 1, rescued: [], best: Array(8).fill(0), slots: [], supply: '', captain: false, ship: 0, prairie: false }
+  const p = {
+    v: 1,
+    rescued: [],
+    best: Array(10).fill(0),
+    slots: [],
+    supply: '',
+    captain: false,
+    ship: 0,
+    prairie: false,
+    prairieSlot: 0,
+  }
   try {
     const q = JSON.parse(raw)
     if (q?.v !== 1 || !Array.isArray(q.best)) return p
@@ -108,11 +167,18 @@ export function restore(raw) {
     if (Array.isArray(q.rescued))
       p.rescued = rescues.map((_, i) => i).filter((i) => p.best[i] && q.rescued.includes(i))
     if (Array.isArray(q.slots))
-      p.slots = [...new Set(q.slots.filter((i) => [1, 2, 3, 4].includes(i) && p.best[i]))].slice(0, 2)
+      p.slots = [...new Set(q.slots.filter((i) => [1, 2, 3, 4].includes(i) && p.best[i]))].slice(
+        0,
+        2,
+      )
     if (p.best[0] && ['shield', 'tower'].includes(q.supply)) p.supply = q.supply
     p.captain = !!p.best[6] && q.captain === true
     if (p.best[6] && [1, 2].includes(q.ship)) p.ship = q.ship
     p.prairie = !!p.best[7] && q.prairie === true
+    for (const i of [8, 9])
+      if (p.prairie && Number.isSafeInteger(q.best[i]) && q.best[i] > 0 && q.best[i] <= 10000)
+        p.best[i] = q.best[i]
+    if ([8, 9].includes(q.prairieSlot) && p.best[q.prairieSlot]) p.prairieSlot = q.prairieSlot
   } catch {}
   return p
 }
@@ -122,6 +188,7 @@ export function conquer(prev, k, flank, n, rescue = false) {
   if (!p.best[k]) {
     if (k >= 1 && k <= 4 && p.slots.length < 2) p.slots.push(k)
     if (k === 6) p.captain = true
+    if (k >= 8 && !p.prairieSlot) p.prairieSlot = k
   }
   p.best[k] = Math.max(p.best[k], n)
   if (k === 7) p.prairie = true
@@ -131,15 +198,19 @@ export function conquer(prev, k, flank, n, rescue = false) {
   return p
 }
 export const medals = (p) =>
-  p.best.slice(0, 7).filter(Boolean).length * 3 + p.rescued.length + (p.prairie ? 3 : 0) - (p.ship ? 6 : 0)
+  p.best.slice(0, 7).filter(Boolean).length * 3 +
+  p.rescued.length +
+  (p.prairie ? 3 : 0) +
+  p.best.slice(8).filter(Boolean).length * 3 -
+  (p.ship ? 6 : 0)
 export function deploy(p, k) {
   const { name, n, hp, rows, skin } = sites[k]
-  const perks = k === 7 ? [1] : p.slots
+  const perks = k >= 7 ? [1, ...([8, 9].includes(p.prairieSlot) ? [p.prairieSlot] : [])] : p.slots
   const wave = k >= 3 ? rows.length - 2 : -1
   const army = [n, p.supply === 'shield' ? 7 : 0, 0]
   const stage = [
     name,
-    k === 7 ? '붉은 초원' : '강변 개척지',
+    k >= 7 ? '붉은 초원' : '강변 개척지',
     '',
     n,
     perks.includes(4) ? Math.floor(hp * 0.8) : hp,
@@ -152,13 +223,15 @@ export function deploy(p, k) {
   ]
   return {
     stage,
-    prairie: k === 7,
+    prairie: k >= 7,
+    meet: (sites[k].meet ?? [3, 4]).map((i) => (perks.includes(8) ? Math.max(2, i - 1) : i)),
+    ambushCap: perks.includes(9) ? 48 : 28,
     army,
     k,
     task: p.rescued.includes(k) ? null : rescues[k],
     skin,
     perks,
-    ship: k === 7 ? p.ship : 0,
+    ship: k >= 7 ? p.ship : 0,
     supply: p.supply,
     captain: p.captain,
     wave,
@@ -166,7 +239,10 @@ export function deploy(p, k) {
   }
 }
 export function encounter(b, i, a, boarded, ambush = 0) {
-  const lost = b.raft === i && boarded ? 0 : Math.min(total(a), loss(a, [b.stage[5][i][0], Math.max(0, b.stage[5][i][1] - ambush)]))
+  const lost =
+    b.raft === i && boarded
+      ? 0
+      : Math.min(total(a), loss(a, [b.stage[5][i][0], Math.max(0, b.stage[5][i][1] - ambush)]))
   const saved =
     b.ship === 1 && b.raft === i && boarded
       ? 15

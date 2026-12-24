@@ -1,7 +1,7 @@
-import { column, detach, reunite, pursuit, ambush } from './prairie.mjs?v=3'
-import { draw } from './art.mjs?v=3'
-import { deploy, power, encounter, escort } from './river.mjs?v=3'
-import { mapView, profile, nextSite, win as claim } from './atlas.mjs?v=3'
+import { column, detach, reunite, pursuit, ambush } from './prairie.mjs?v=4'
+import { draw } from './art.mjs?v=4'
+import { deploy, power, encounter, escort } from './river.mjs?v=4'
+import { mapView, profile, nextSite, win as claim } from './atlas.mjs?v=4'
 import {
   stages,
   army,
@@ -138,7 +138,9 @@ function select(i) {
   $('overlay').hidden = $('hud').hidden = true
   $('number').textContent = '0' + (s.stage + 1) + ' / 05  ·  ' + stage()[1]
   $('title').textContent = stage()[0]
-  $('intro').textContent = best[s.stage] ? '★ 점령 완료  ·  최고 생존 ' + best[s.stage] + '명' : stage()[2]
+  $('intro').textContent = best[s.stage]
+    ? '★ 점령 완료  ·  최고 생존 ' + best[s.stage] + '명'
+    : stage()[2]
 }
 function roster() {
   $('roster').innerHTML = s.a
@@ -184,7 +186,7 @@ function gate() {
   s.row = stage()[5][s.round]
   const b = s.battle
   if (b?.prairie && !s.practice) {
-    const result = reunite(s.a, s.column, s.round)
+    const result = reunite(s.a, s.column, s.round, b)
     s.a = result.army
     s.column = result.column
     if (result.joined) pop('분견대 ' + result.joined + '명 합류!', '#a7ffe1')
@@ -192,7 +194,13 @@ function gate() {
   s.boarded = false
   s.task = b?.task?.[0] === s.round ? b.task : null
   s.channel = b?.raft === s.round
-  if (b) s.checkpoint = { round: s.round, a: [...s.a], guard: s.guard, column: structuredClone(s.column) }
+  if (b)
+    s.checkpoint = {
+      round: s.round,
+      a: [...s.a],
+      guard: s.guard,
+      column: structuredClone(s.column),
+    }
   s.zone = '-'
   if (!s.row) {
     show(
@@ -223,7 +231,13 @@ function gate() {
     'gate',
     s.stage === 0 && s.round === 0 ? 5 : 3.85 - s.stage * 0.18,
     '전방 ' + enemies[type] + ' ' + n,
-    b?.prairie && s.round === 2 ? '기병 추격 · 본대 64명 초과 시 추가 손실' : ambush(s.column, s.round) ? '분견대 협공 · 적 방어선 약화' : s.channel ? '문 통과 후 오른쪽 뗏목으로 우회' : event || tips[type],
+    b?.prairie && s.round === 2
+      ? '기병 추격 · 본대 64명 초과 시 추가 손실'
+      : ambush(s.column, s.round, b)
+        ? '분견대 협공 · 적 방어선 약화'
+        : s.channel
+          ? '문 통과 후 오른쪽 뗏목으로 우회'
+          : event || tips[type],
     s.task
       ? s.task[2] + ' 구조 시 호위 8명 이탈 · 승리 시 군표 +1'
       : s.round === 0
@@ -312,7 +326,8 @@ function boss() {
   s.zone = s.boss === 1 ? 'F' : x > 0 ? 'L' : 'R'
   if (s.battle) {
     const seq = s.flank ? ['F', 'B', 'L', 'R'] : ['R', 'L', 'F', 'B']
-    if (s.battle.k === 6) seq.splice(0, 4, ...(s.flank ? ['B', 'R', 'B', 'L'] : ['L', 'F', 'R', 'B']))
+    if (s.battle.k === 6)
+      seq.splice(0, 4, ...(s.flank ? ['B', 'R', 'B', 'L'] : ['L', 'F', 'R', 'B']))
     s.zone = seq[s.boss]
   }
   show(
@@ -385,7 +400,9 @@ function advance() {
     }
     case 'clash': {
       const type = s.row[0],
-        result = b ? encounter(b, s.round, s.a, s.boarded, ambush(s.column, s.round)) : { lost: loss(s.a, s.row), saved: 0 },
+        result = b
+          ? encounter(b, s.round, s.a, s.boarded, ambush(s.column, s.round, b))
+          : { lost: loss(s.a, s.row), saved: 0 },
         n = damage(result.lost, enemies[type])
       const chased = b?.prairie ? damage(pursuit(s.a, s.round), '기병 추격') : 0
       if (result.saved) {
@@ -397,13 +414,21 @@ function advance() {
       else boom()
       if (!total(s.a)) return end(false)
       if (s.boarded || result.saved)
-        pop(result.saved ? (s.boarded ? '구조선' : '구호대') + ' +' + result.saved : '목책 우회!', '#a7ffe1')
+        pop(
+          result.saved ? (s.boarded ? '구조선' : '구호대') + ' +' + result.saved : '목책 우회!',
+          '#a7ffe1',
+        )
       else pop('−' + n + '명', '#ffb496', 4)
       show(
         'report',
         1.04,
         '방어선 돌파',
-        enemies[type] + ' · ' + n + '명 손실' + (chased ? ' · 추격 −' + chased : '') + (result.saved ? ' · ' + result.saved + '명 복귀' : ''),
+        enemies[type] +
+          ' · ' +
+          n +
+          '명 손실' +
+          (chased ? ' · 추격 −' + chased : '') +
+          (result.saved ? ' · ' + result.saved + '명 복귀' : ''),
         '생존 ' + total(s.a) + '명',
       )
       break
@@ -413,7 +438,13 @@ function advance() {
       s.round++
       if (b?.prairie && s.round === 1) {
         s.zone = '-'
-        show('split', 5.5, '갈림길 · 부대를 나눌까?', '좌우로 보내면 ⅓이 옆길로 진군', '왼쪽 4구간 합류 · 오른쪽 5구간 · 중앙 유지')
+        show(
+          'split',
+          5.5,
+          '갈림길 · 부대를 나눌까?',
+          '좌우로 보내면 ⅓이 옆길로 진군',
+          `왼쪽 ${b.meet[0] + 1}구간 합류 · 오른쪽 ${b.meet[1] + 1}구간 · 중앙 유지`,
+        )
       } else gate()
       break
     case 'plan':
@@ -584,7 +615,8 @@ function move(x) {
   if (paused || ['home', 'map', 'finish'].includes(s.phase)) return
   const old = s.target > 0
   s.target = Math.max(-1, Math.min(1, x))
-  if (s.target > 0 !== old && ['gate', 'plan'].includes(s.phase)) tone(620, 960, 0.09, 'sine', 0.045)
+  if (s.target > 0 !== old && ['gate', 'plan'].includes(s.phase))
+    tone(620, 960, 0.09, 'sine', 0.045)
 }
 function drag(e) {
   if (e.pointerId !== pointer) return
@@ -611,7 +643,15 @@ window.addEventListener('keydown', (e) => {
     else pause()
     return
   }
-  const d = { ArrowLeft: -0.76, ArrowRight: 0.76, ArrowDown: 0, ArrowUp: 0, a: -0.76, d: 0.76, s: 0 }[e.key]
+  const d = {
+    ArrowLeft: -0.76,
+    ArrowRight: 0.76,
+    ArrowDown: 0,
+    ArrowUp: 0,
+    a: -0.76,
+    d: 0.76,
+    s: 0,
+  }[e.key]
   if (d != null) {
     e.preventDefault()
     if (s.phase === 'home') select(s.stage + Math.sign(d))
@@ -635,7 +675,11 @@ function frame(now) {
         s.stride = stride
         tone(stride % 2 ? 92 : 108, 40, 0.082, 'triangle', 0.033)
       }
-      if (!s.warned && s.duration - s.elapsed < 0.65 && ['evade', 'boss', 'plan', 'gate'].includes(s.phase)) {
+      if (
+        !s.warned &&
+        s.duration - s.elapsed < 0.65 &&
+        ['evade', 'boss', 'plan', 'gate'].includes(s.phase)
+      ) {
         s.warned = true
         tone(730, 630, 0.115, 'sine', 0.07)
       }

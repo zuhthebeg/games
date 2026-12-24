@@ -1,4 +1,4 @@
-import { sites, rescues, skills, allowed, medals, restore, conquer } from './river.mjs?v=3'
+import { sites, rescues, skills, allowed, medals, restore, conquer } from './river.mjs?v=4'
 const $ = (id) => document.getElementById(id)
 let stored = true,
   p = restore(null),
@@ -11,6 +11,13 @@ try {
 export const profile = () => p
 function save() {
   try {
+    const raw = localStorage.brRiver1
+    let old
+    try {
+      old = JSON.parse(raw)
+    } catch {}
+    if (raw && !localStorage.brRiver1BeforePrairie && old?.best?.length === 8)
+      localStorage.brRiver1BeforePrairie = raw
     localStorage.brRiver1 = JSON.stringify(p)
     stored = true
   } catch {
@@ -56,10 +63,19 @@ function landscape() {
   for (let i = 0; i < 117; i++) {
     const x = (i * 163 + 27) % 400,
       y = (i * 67 + 12) % 500
-    if (Math.abs(x - 200) < 49 || xy.some(([a, b]) => Math.abs(x - 4 * a) < 48 && Math.abs(y - 5 * b) < 38))
+    if (
+      Math.abs(x - 200) < 49 ||
+      xy.some(([a, b]) => Math.abs(x - 4 * a) < 48 && Math.abs(y - 5 * b) < 38)
+    )
       continue
     trees +=
-      '<use href="#fir" transform="translate(' + x + ' ' + y + ') scale(' + (0.5 + (i % 5) * 0.14) + ')"/>'
+      '<use href="#fir" transform="translate(' +
+      x +
+      ' ' +
+      y +
+      ') scale(' +
+      (0.5 + (i % 5) * 0.14) +
+      ')"/>'
   }
   let paths = ''
   for (const [a, b] of roads) {
@@ -108,11 +124,112 @@ function icon(i) {
  <g stroke-linejoin="round" stroke="#283342" stroke-width="2.6"><path fill="#ffdc97" d="${motifs[i]}"/>
  <path d="M54 36V-4" fill="none"/><path fill="${color}" d="M54 -5L74 -1 68 4 74 9 54 8Z"/></g></svg>`
 }
+function prairieView(k, launch, justWon = -1) {
+  $('atlas').hidden = false
+  $('area').textContent = '붉은 초원'
+  $('progress').textContent =
+    '점령 ' +
+    (Number(p.prairie) + p.best.slice(8).filter(Boolean).length) +
+    '/3 · 군표 ' +
+    medals(p)
+  const points = [
+    [7, 50, 78],
+    [8, 23, 34],
+    [9, 77, 34],
+  ]
+  $('chart').innerHTML =
+    '<svg viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="redfield" x2="0" y2="1"><stop stop-color="#4c3145"/><stop offset="1" stop-color="#bc7042"/></linearGradient></defs><rect width="400" height="500" fill="url(#redfield)"/><path d="M0 170Q100 60 210 150T400 110V280Q270 180 140 290T0 260Z" fill="#ce9960"/><path d="M0 350Q130 200 250 340T400 320V500H0Z" fill="#854a38"/><path d="M200 390L92 170M200 390L308 170" fill="none" stroke="#f5cc8e" stroke-width="7" stroke-dasharray="12 7"/>' +
+    Array.from(
+      { length: 30 },
+      (_, i) =>
+        '<path d="M' +
+        ((i * 137) % 400) +
+        ' ' +
+        ((i * 97) % 500) +
+        'l-4 -13m4 13l7 -10" stroke="#f4bd74" opacity=".4"/>',
+    ).join('') +
+    '</svg>' +
+    points
+      .map(([i, x, y]) => {
+        const taken = i === 7 ? p.prairie : p.best[i],
+          open = allowed(p, i)
+        const motif =
+          i === 8
+            ? 'M10 35H66M14 20V44M30 20V44M46 20V44M62 20V44M12 27H64'
+            : motifs[i === 9 ? 2 : 0]
+        return (
+          '<button id="fort' +
+          i +
+          '" class="' +
+          (taken ? 'taken ' : '') +
+          (justWon === i ? 'new' : '') +
+          '" style="left:' +
+          x +
+          '%;top:' +
+          y +
+          '%" aria-pressed="' +
+          (i === k) +
+          '" ' +
+          (open ? '' : 'disabled') +
+          '><svg viewBox="0 -9 76 62" aria-hidden="true"><ellipse cx="38" cy="43" rx="35" ry="9" fill="#59372f"/><path d="' +
+          motif +
+          '" fill="#ffd797" stroke="#352f38" stroke-width="3"/><path d="M54 33V-4" stroke="#352f38" stroke-width="3"/><path d="M54 -4L74 0 66 6 54 7Z" fill="' +
+          (taken ? '#52ceff' : '#ff7155') +
+          '"/></svg><b>' +
+          (taken ? '⚑ ' : '') +
+          sites[i].name +
+          '</b></button>'
+        )
+      })
+      .join('')
+  points.forEach(([i]) => ($('fort' + i).onclick = () => prairieView(i, launch)))
+  $('site').textContent = sites[k].name + (p.best[k] ? ' · 최고 ' + p.best[k] + '명' : '')
+  $('boon').textContent = !stored
+    ? '저장 불가 · 현재 창에서만 유지'
+    : (p.supply === 'tower' ? '망루 지원' : p.supply ? '방패병 +7' : '검병 출정') +
+      ' · ' +
+      ['뗏목', '구조선', '쾌속선'][p.ship]
+  $('reward').textContent =
+    p.best[k] && (k !== 7 || p.prairie)
+      ? k === 7
+        ? '교두보 확보'
+        : sites[k].gift
+      : sites[k].gift + ' · 군표 +3'
+  $('kit').replaceChildren()
+  const dock = document.createElement('button')
+  dock.id = 'dock'
+  dock.textContent = '⚓ 수도 부두'
+  dock.onclick = () => mapView(7, launch)
+  $('kit').append(dock)
+  for (const i of [8, 9].filter((i) => p.best[i])) {
+    const el = document.createElement('button')
+    el.id = 'prairieSkill' + i
+    el.textContent = i === 8 ? '귀환 나팔' : '봉화 협공'
+    el.setAttribute('aria-pressed', p.prairieSlot === i)
+    el.onclick = () => {
+      p.prairieSlot = p.prairieSlot === i ? 0 : i
+      save()
+      prairieView(k, launch)
+    }
+    $('kit').append(el)
+  }
+  $('launch').textContent = (p.best[k] ? '다시 출정' : '출정하기') + '  ▶'
+  $('launch').disabled = !allowed(p, k)
+  $('launch').onclick = () => {
+    if (allowed(p, k)) launch(k)
+  }
+}
 export function nextSite() {
-  return [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => allowed(p, i) && !p.best[i]).sort((a, b) => b - a)[0] ?? 7
+  if (p.prairie) return [8, 9].find((i) => !p.best[i]) ?? 8
+  return (
+    [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => allowed(p, i) && !p.best[i]).sort((a, b) => b - a)[0] ??
+    7
+  )
 }
 export function mapView(k, launch, justWon = -1) {
+  if (k >= 8) return prairieView(k, launch, justWon)
   selected = k
+  $('launch').disabled = false
   $('atlas').hidden = false
   $('area').textContent = '강변 개척지'
   $('progress').textContent =
@@ -125,6 +242,7 @@ export function mapView(k, launch, justWon = -1) {
   $('chart').innerHTML =
     landscape() +
     sites
+      .slice(0, 8)
       .map(({ name }, i) => {
         if (i === 7 && !p.best[6]) return ''
         const taken = p.best[i],
@@ -146,13 +264,16 @@ export function mapView(k, launch, justWon = -1) {
       medals(p)
     const dock = k === 7,
       all = [1, 2, 3, 4].filter((i) => p.best[i])
-    const info = p.supply === 'tower' ? '망루 · 첫 적 −16' : p.supply ? '방패병 +7' : '첫 출정 · 검병 36'
+    const info =
+      p.supply === 'tower' ? '망루 · 첫 적 −16' : p.supply ? '방패병 +7' : '첫 출정 · 검병 36'
     $('boon').textContent = !stored
       ? '저장 불가 · 현재 창에서만 유지'
       : dock
         ? '수도 부두 · ' + info
         : info + (all.length ? '  ｜  작전 ' + p.slots.length + '/2' : '')
-    $('site').textContent = sites[k].name + (dock && p.prairie ? ' · 교두보 확보' : p.best[k] ? '  ·  최고 ' + p.best[k] + '명' : '')
+    $('site').textContent =
+      sites[k].name +
+      (dock && p.prairie ? ' · 교두보 확보' : p.best[k] ? '  ·  최고 ' + p.best[k] + '명' : '')
     $('reward').textContent = dock
       ? [
           '분견·합류로 기병 추격 돌파 · 뗏목',
@@ -183,7 +304,15 @@ export function mapView(k, launch, justWon = -1) {
         chip(
           'ship' + i,
           label,
-          i === 0 ? (p.ship ? '6 환급' : '기본') : p.ship === i ? '장착' : p.ship ? '교체' : '군표 6',
+          i === 0
+            ? p.ship
+              ? '6 환급'
+              : '기본'
+            : p.ship === i
+              ? '장착'
+              : p.ship
+                ? '교체'
+                : '군표 6',
           p.ship === i,
           () => (p.ship = i),
         ),
@@ -208,7 +337,7 @@ export function mapView(k, launch, justWon = -1) {
         : k === 0
           ? '백명돌파  ·  출정하기  ▶'
           : '출정하기  ▶'
-    $('launch').onclick = () => launch(selected)
+    $('launch').onclick = () => (dock ? prairieView(7, launch) : launch(selected))
   }
   details()
 }
