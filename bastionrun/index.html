@@ -2,14 +2,22 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
     <meta name="theme-color" content="#0d192e" />
     <title>백명돌파 · 정복전</title>
-    <link rel="stylesheet" href="./style.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=4" />
   </head>
   <body>
     <main id="game">
-      <canvas id="world" width="800" height="1600" aria-label="성문을 향해 진군하는 부대"></canvas>
+      <canvas
+        id="world"
+        width="800"
+        height="1600"
+        aria-label="성문을 향해 진군하는 부대"
+      ></canvas>
       <div id="hud" hidden>
         <div class="route">
           <strong id="where"></strong>
@@ -28,7 +36,8 @@
       <button id="sound" aria-label="소리"></button>
       <div id="atlas" hidden>
         <header>
-          <button id="classic">빠른 전투</button><strong id="area"></strong><small id="progress"></small>
+          <button id="classic">빠른 전투</button><strong id="area"></strong
+          ><small id="progress"></small>
         </header>
         <div id="chart"></div>
         <div id="dispatch" class="glass">
@@ -36,8 +45,23 @@
           <h2 id="site"></h2>
           <p id="reward"></p>
           <div id="kit"></div>
+          <button id="armyKit" hidden></button>
           <button id="launch" class="gold"></button>
         </div>
+      </div>
+      <div id="formation" hidden>
+        <section
+          class="glass"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="formationTitle"
+        >
+          <h2 id="formationTitle">출전 편성</h2>
+          <p>검병 + 지원 2종 · 무료 교체</p>
+          <div id="formations"></div>
+          <p>기병 · 궁수 후열 급습, 측면 돌파<br />장창대는 피하세요</p>
+          <button id="closeFormation">돌아가기</button>
+        </section>
       </div>
       <div id="home" hidden>
         <button id="return">정복전 지도</button>
@@ -59,16 +83,24 @@
         </div>
       </div>
       <div id="overlay" hidden>
-        <section class="glass" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <section
+          class="glass"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="resultTitle"
+        >
           <small id="tag"></small>
           <h2 id="resultTitle"></h2>
           <p id="detail"></p>
           <button class="gold" id="primary"></button>
           <button id="practice" hidden>구간 연습</button>
-          <div class="buttons"><button id="retry">다시 도전</button><button id="menu">전장 선택</button></div>
+          <div class="buttons">
+            <button id="retry">다시 도전</button
+            ><button id="menu">전장 선택</button>
+          </div>
         </section>
       </div>
     </main>
-    <script type="module" src="./main.mjs?v=4"></script>
+    <script type="module" src="./main.mjs?v=5"></script>
   </body>
 </html>

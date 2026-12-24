@@ -19,8 +19,8 @@ body {
   font-family:
     system-ui,
     -apple-system,
-    'Apple SD Gothic Neo',
-    'Malgun Gothic',
+    "Apple SD Gothic Neo",
+    "Malgun Gothic",
     sans-serif;
   overscroll-behavior: none;
 }
@@ -49,7 +49,12 @@ canvas,
   pointer-events: none;
 }
 #hud {
-  background: linear-gradient(#0a204593, transparent 14%, transparent 78%, #061b37ca 100%);
+  background: linear-gradient(
+    #0a204593,
+    transparent 14%,
+    transparent 78%,
+    #061b37ca 100%
+  );
 }
 button {
   pointer-events: auto;
@@ -373,7 +378,7 @@ p {
   inset: 0;
 }
 #chart:after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -420,7 +425,7 @@ p {
   filter: grayscale(0.72) brightness(0.8);
   cursor: default;
 }
-#chart button[aria-pressed='true'] b {
+#chart button[aria-pressed="true"] b {
   background: #ffdb73;
   color: #37220a;
   border-color: #fff5ae;
@@ -428,11 +433,11 @@ p {
     0 0 0 2px #402215,
     0 0 14px #ffdf84;
 }
-#chart button[aria-pressed='true'] svg {
+#chart button[aria-pressed="true"] svg {
   filter: drop-shadow(0 0 5px #fff6a2);
 }
-#chart button[aria-pressed='true']:before {
-  content: '▼';
+#chart button[aria-pressed="true"]:before {
+  content: "▼";
   color: #ffdb73;
   text-shadow: 0 1px 3px #292019;
   position: absolute;
@@ -476,7 +481,7 @@ p {
   line-height: 1.25;
   border-radius: 10px;
 }
-#kit button[aria-pressed='true'] {
+#kit button[aria-pressed="true"] {
   border-color: #71e4d0;
   color: #a5fff1;
   background: #10515c;
@@ -485,6 +490,32 @@ p {
   font-size: 2.85cqw;
   display: block;
   font-weight: 600;
+}
+#armyKit {
+  width: 100%;
+  height: 5.4cqh;
+  margin-bottom: 1.4cqh;
+  font-size: 3.4cqw;
+}
+#formation {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #061629d9;
+  display: grid;
+  place-items: center;
+}
+#formation section {
+  width: 90%;
+}
+#formations {
+  display: grid;
+  gap: 1.5cqh;
+}
+#formations button[aria-pressed="true"] {
+  border-color: #71e4d0;
+  color: #a5fff1;
+  background: #10515c;
 }
 #practice {
   margin-top: 2cqh;
