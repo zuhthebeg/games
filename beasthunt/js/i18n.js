@@ -1247,24 +1247,24 @@ Object.assign(D['zh-TW'],{
  n_sm_hide:'鼓魈毛皮',n_sm_fang:'鼓魈獠牙',n_sm_horn:'紅冠碎片',n_sm_blade:'鼓靈芝',n_sm_tail:'蕨尾',n_sm_gem:'森林脈搏',tro_bracket:'靈芝扇冠'
 });
 Object.assign(D.ko,{
- mon_caiman:'뇌전악어',m_vc:'뇌전악어',qs_q41:'늪아귀꽃 사이에 돛 하나가 솟았다. 빗물을 타고 번개가 갈라진다. 붉은 물길 사이에서 기다리다 턱 앞의 번개가 사라지면 파고들어라. 꼬리돛을 깨면 등 뒤가 안전하다.',
+ mon_caiman:'뇌전악어',m_vc:'뇌전악어',qs_q41:'붉은 물길 사이로 비켜라. 번개 직후나 분노 중에는 턱을 닫고 돛이 기운 쪽으로 전류를 흘린다. 반대쪽으로 피하거나 턱 앞으로 되돌아가라.',
  a_fork:'갈래 번개',a_caiman_fang:'악어턱',a_caiman_slam:'수렁 내리찍기',a_caiman_crawl:'급류 돌진',
  part_head_caiman:'쌍뿔',part_arms_caiman:'전극 발톱',part_tail_caiman:'꼬리돛',part_legs_caiman:'뒷발',
- brk_head_caiman:'정면 먼 물길 차단',brk_arms_caiman:'양옆 방전 차단',brk_tail_caiman:'후방 방전 차단',
+ brk_head_caiman:'정면 먼 물길 차단',brk_arms_caiman:'측면 발톱과 물기 후 방전 차단',brk_tail_caiman:'꼬리 찍기와 후방 방전 차단',
  n_vc_hide:'뇌전악어 가죽',n_vc_fang:'뇌전악어 이빨',n_vc_horn:'쌍뿔 조각',n_vc_blade:'전극 발톱',n_vc_tail:'꼬리돛',n_vc_gem:'늪의 섬광',tro_stormfin:'뇌광 지느러미관'
 });
 Object.assign(D.en,{
- mon_caiman:'Volt Caiman',m_vc:'Volt Caiman',qs_q41:'A sail rises among the Mire Lotuses. Lightning forks along the rain channels. Stand between red branches, then rush in when the spark in front of its jaws fades. Break the tail sail to make the rear safe.',
+ mon_caiman:'Volt Caiman',m_vc:'Volt Caiman',qs_q41:'Stand between red channels. After lightning or in a rage, its bite sends a current toward the tilted sail. Dodge the other way or step back in after the snap.',
  a_fork:'Forked lightning',a_caiman_fang:'Jaw snap',a_caiman_slam:'Mire slam',a_caiman_crawl:'Torrent rush',
  part_head_caiman:'Twin horns',part_arms_caiman:'Arc claws',part_tail_caiman:'Tail sail',part_legs_caiman:'Hind feet',
- brk_head_caiman:'Far centre channel cut',brk_arms_caiman:'Side channels cut',brk_tail_caiman:'Rear channels cut',
+ brk_head_caiman:'Far centre channel cut',brk_arms_caiman:'Stops side rakes and lateral currents',brk_tail_caiman:'Stops tail slams and rear discharges',
  n_vc_hide:'Caiman hide',n_vc_fang:'Caiman tooth',n_vc_horn:'Twin horn shard',n_vc_blade:'Arc claw',n_vc_tail:'Tail sail',n_vc_gem:'Marsh flash',tro_stormfin:'Stormfin crown'
 });
 Object.assign(D['zh-TW'],{
- mon_caiman:'雷帆鱷',m_vc:'雷帆鱷',qs_q41:'沼澤花叢間升起一面背帆，雷電沿著雨水分流。站在紅色水道之間，等巨顎前的閃電消失後再衝上前。擊破尾帆就能在背後安全反擊。',
+ mon_caiman:'雷帆鱷',m_vc:'雷帆鱷',qs_q41:'避開紅色水道。放電後或暴怒時，牠咬合後會向背帆傾斜的一側傳電。往反方向閃，或等巨顎合上再切回去。',
  a_fork:'岔流閃電',a_caiman_fang:'巨顎咬擊',a_caiman_slam:'泥沼重擊',a_caiman_crawl:'激流突進',
  part_head_caiman:'雙角',part_arms_caiman:'電極爪',part_tail_caiman:'尾帆',part_legs_caiman:'後足',
- brk_head_caiman:'阻斷正前方遠處水道',brk_arms_caiman:'阻斷兩側放電',brk_tail_caiman:'阻斷後方放電',
+ brk_head_caiman:'阻斷正前方遠處水道',brk_arms_caiman:'阻止側爪與側向放電',brk_tail_caiman:'阻止尾擊與後方放電',
  n_vc_hide:'雷帆鱷皮',n_vc_fang:'雷帆鱷牙',n_vc_horn:'雙角碎片',n_vc_blade:'電極爪',n_vc_tail:'尾帆',n_vc_gem:'澤中閃光',tro_stormfin:'雷光鰭冠'
 });
 Object.assign(D.ko,{
