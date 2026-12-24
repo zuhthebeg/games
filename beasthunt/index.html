@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261225bh306",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261225bh307",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261225bh306",
- "bh/data":"./js/data.js?v=20261225bh306",
- "bh/models":"./js/models.js?v=20261225bh306",
- "bh/audio":"./js/audio.js?v=20261225bh306",
- "bh/input":"./js/input.js?v=20261225bh306",
- "bh/i18n":"./js/i18n.js?v=20261225bh306",
- "bh/game":"./js/game.js?v=20261225bh306"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261225bh307",
+ "bh/data":"./js/data.js?v=20261225bh307",
+ "bh/models":"./js/models.js?v=20261225bh307",
+ "bh/audio":"./js/audio.js?v=20261225bh307",
+ "bh/input":"./js/input.js?v=20261225bh307",
+ "bh/i18n":"./js/i18n.js?v=20261225bh307",
+ "bh/game":"./js/game.js?v=20261225bh307"
 }}
 </script>
 <style>
@@ -102,11 +102,12 @@ h1 .claw{position:absolute;left:-.12em;top:-.18em;width:1.9em;height:1em;z-index
 .q::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--b)}
 .b-forest{--b:#6f9a45}.b-snow{--b:#9fd3ee}.b-volcano{--b:#e2623c}.b-crystal{--b:#8a6cff}.b-swamp{--b:#7fa43a}.b-cliff{--b:#b9c9da}.b-dune{--b:#d9a55a}.b-shore{--b:#4fb6cf}.b-abyss{--b:#5a7cff}
 .q.sel{border-color:var(--gold);background:linear-gradient(160deg,rgba(233,196,106,.28),rgba(233,196,106,.04));box-shadow:0 0 0 1px var(--gold) inset,0 0 18px rgba(233,196,106,.18)}
-.q.lock{opacity:.42;cursor:default}
+.q.lock{opacity:.72;cursor:default}.q.lock .qr,.q.lock .qn{opacity:.6}
 .qr{display:flex;justify-content:space-between;gap:6px;font-size:10px;color:#a89880;letter-spacing:.04em;white-space:nowrap}
 .qr i{font-style:normal;color:var(--gold);letter-spacing:.05em}
 .qn{font-size:17px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qm{font-size:11px;color:#b9ab94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qlk{font-size:11px;line-height:1.25;color:#e3cf9f;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .q .qok{position:absolute;right:7px;bottom:7px;font-size:11px;color:var(--green)}
 
 /* hunt panel: briefing, gear, depart */
@@ -603,6 +604,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261225bh306&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261225bh307&ui=20261117roster1"></script>
 </body>
 </html>

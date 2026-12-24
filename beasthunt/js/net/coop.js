@@ -1,16 +1,16 @@
 import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
-import {PAIR,pairOpen,FORGE,QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
+import {PAIR,pairOpen,FORGE,QUESTS,ELITE_QUESTS,questById,eliteOpen,WTYPES,questOpen,topWeaponRank,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261225bh306';
-import {profileTrophy} from '../trophy.js?v=20261225bh306';
-import {petOf} from '../pets.js?v=20261225bh306';
+import {wornDye} from '../dye.js?v=20261225bh307';
+import {profileTrophy} from '../trophy.js?v=20261225bh307';
+import {petOf} from '../pets.js?v=20261225bh307';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261225bh306';
-import {SpectatorSession} from './spectator.js?v=20261225bh306';
-import {WorkerHost} from './worker-host.js?v=20261225bh306';
+import {GuestSession} from './guest.js?v=20261225bh307';
+import {SpectatorSession} from './spectator.js?v=20261225bh307';
+import {WorkerHost} from './worker-host.js?v=20261225bh307';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261225bh306';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261225bh307';
 
 // The dialog belongs to this lobby instance so a departure removes it too.
 function mountInvite(overlay, url, code) {
@@ -212,7 +212,7 @@ export class Coop {
     // Quest selection is visible only to the host; guests may join any quest.
     let pick=card.querySelector('#bh-quest');
     if(!pick){pick=document.createElement('select');pick.id='bh-quest';pick.setAttribute('aria-label',t('tab_quest'));
-      for(const q of [...QUESTS,...ELITE_QUESTS]){if(q.elite?!eliteOpen(q,this.save.clears):!questOpen(q,this.save.clears))continue;const o=document.createElement('option');o.value=q.id;o.textContent=this.targetName(q)+' · '+this.weakness(q)+' · '+t('ch'+q.ch);pick.append(o);}
+      for(const q of [...QUESTS,...ELITE_QUESTS]){if(q.elite?!eliteOpen(q,this.save.clears):!questOpen(q,this.save.clears,this.save.open||[],topWeaponRank(this.save)))continue;const o=document.createElement('option');o.value=q.id;o.textContent=this.targetName(q)+' · '+this.weakness(q)+' · '+t('ch'+q.ch);pick.append(o);}
       if(pairOpen(this.save.clears)){
         const route=document.createElement('option');route.value='pair';
         route.textContent=t('pair')+' · '+PAIR.map(id=>t('mon_'+questById(id).mon)).join(' → ');pick.prepend(route);

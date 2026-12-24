@@ -1,39 +1,39 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261225bh306';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261225bh306';
+import {storyRows, dailyRows} from './quest-board.js?v=20261225bh307';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261225bh307';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261225bh306';
+import { Coop } from './net/coop.js?v=20261225bh307';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, QUEST_REC, questStars, lootTable, migrateClears, questOpen, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX , plusCap, plusCapNext, carryPlus } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261225bh306';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261225bh306';
+import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, questStars, lootTable, migrateClears, questOpen, questGate, questRec, topWeaponRank, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, ELITE_OPEN, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX , plusCap, plusCapNext, carryPlus } from 'bh/data';
+import { CloudSave } from './cloud-save.js?v=20261225bh307';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261225bh307';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261225bh306';
-import { huntRank, recordRank, rankLetter } from './rank.js?v=20261225bh306';
-import { noteRecords } from './records.js?v=20261225bh306';
-import { tradeQuote, buyQuote } from './trade.js?v=20261225bh306';
-import { coreDrop, forgeDrops, chooseCost } from './forge-materials.js?v=20261225bh306';
-import { matSources } from './mat-source.js?v=20261225bh306';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261225bh306';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261225bh306';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261225bh306';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261225bh306';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261225bh306';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261225bh306';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261225bh306';
-import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261225bh306';
-import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261225bh306';
-import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261225bh306';
-import { fieldPay } from './field-goal.js?v=20261225bh306';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261225bh306';
-import { attachHuntDebug } from './hunt-debug.js?v=20261225bh306';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261225bh306';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261225bh306';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261225bh307';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261225bh307';
+import { noteRecords } from './records.js?v=20261225bh307';
+import { tradeQuote, buyQuote } from './trade.js?v=20261225bh307';
+import { coreDrop, forgeDrops, chooseCost } from './forge-materials.js?v=20261225bh307';
+import { matSources } from './mat-source.js?v=20261225bh307';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261225bh307';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261225bh307';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261225bh307';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261225bh307';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261225bh307';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261225bh307';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261225bh307';
+import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261225bh307';
+import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261225bh307';
+import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261225bh307';
+import { fieldPay } from './field-goal.js?v=20261225bh307';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261225bh307';
+import { attachHuntDebug } from './hunt-debug.js?v=20261225bh307';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261225bh307';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261225bh307';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
-import { attachKtChargePresentation } from './kt-charge.js?v=20261225bh306';
-import { attachHmChargePresentation } from './hm-charge.js?v=20261225bh306';
+import { attachKtChargePresentation } from './kt-charge.js?v=20261225bh307';
+import { attachHmChargePresentation } from './hm-charge.js?v=20261225bh307';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
 import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setAudioHidden, preloadPet } from 'bh/audio';
@@ -92,7 +92,7 @@ function load() {
   return migrateForge(fresh(), Object.keys(WTYPES));
 }
 // Quests stay open once opened, so a monster added mid-story never locks a save out.
-function recordOpen(sv) { for (const q of QUESTS) if (!sv.open.includes(q.id) && questOpen(q, sv.clears, sv.open)) sv.open.push(q.id); }
+function recordOpen(sv) { const top = topWeaponRank(sv); for (const q of QUESTS) if (!sv.open.includes(q.id) && questOpen(q, sv.clears, sv.open, top)) sv.open.push(q.id); }
 const save = load();
 let cloud = null, pendingAdopt = null;
 const persist = () => { recordOpen(save); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) { /* ignore */ } cloud?.queue(); };
@@ -114,7 +114,16 @@ let hunt = null, sel = QUESTS[0].id, tab = 'quest', preview = null;
 // Hub tabs (2026-12-15): pets and the material bag moved out of the forge into their own tabs.
 const HUB_TABS = [['quest', 'Quest'], ['prep', 'Prep'], ['forge', 'Forge'], ['pet', 'Pet'], ['bag', 'Bag']];
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
-const unlocked = (q) => DEBUG || (q.elite ? eliteOpen(q, save.clears) : questOpen(q, save.clears, save.open));
+const unlocked = (q) => DEBUG || (q.elite ? eliteOpen(q, save.clears) : questOpen(q, save.clears, save.open, topWeaponRank(save)));
+// Why a locked card is locked: what to beat, or the weapon rank that opens it.
+function lockHint(q) {
+  if (q.elite) return [
+    !eliteUnlocked(save.clears) && q.base !== ELITE_OPEN && t('lock_beat').replace('{m}', t('mon_' + questById(ELITE_OPEN).mon)),
+    !(save.clears[q.base]?.n > 0) && t('lock_elite'),
+  ].filter(Boolean).join(' · ');
+  const g = questGate(q), rank = t('lock_rank').replace('{n}', g.rank);
+  return g.quest ? t('lock_beat').replace('{m}', t('mon_' + g.quest.mon)) + ' ' + rank : rank;
+}
 const ALLQ = [...QUESTS, ...ELITE_QUESTS];
 let boardMode = 'recent', dailySlot = -1;
 const storyView = mode => storyRows(mode, QUESTS.filter(unlocked), save.clears, questStars);
@@ -301,7 +310,7 @@ function heroGoals(q) {
 // Daily bounties: three story hunts a day, each with a twist, for a bonus.
 function bounties(day) {
   const prev = save.bty;
-  const list = bountyBoard(save, day, QUESTS.filter((q) => questOpen(q, save.clears, save.open)));
+  const list = bountyBoard(save, day, QUESTS.filter((q) => questOpen(q, save.clears, save.open, topWeaponRank(save))));
   if (prev !== save.bty) persist();
   return list;
 }
@@ -354,7 +363,7 @@ function eliteList() {
     return `<button class="q elite ${q.id === sel ? 'sel' : ''} ${open ? '' : 'lock'} b-${MONSTERS[q.mon].biome}" data-q="${q.id}" ${open ? '' : 'disabled'}>
       <span class="qr"><i>${'★'.repeat(5)}</i><span class="qch">${t('elite_tag')}</span></span>
       <span class="qn">${open ? '' : '🔒 '}${t('elite_pre')}${t('mon_' + q.mon)}</span>
-      <span class="qm">✦ ${t('n_' + STONE)} · ${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}</span>${open ? goalPips(q) : ''}</button>`;
+      ${open ? `<span class="qm">✦ ${t('n_' + STONE)} · ${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}</span>` : `<span class="qlk">${lockHint(q)}</span>`}${open ? goalPips(q) : ''}</button>`;
   }).join('');
 }
 // ---------- plus upgrades (2026-12-14) ----------
@@ -406,7 +415,7 @@ function plusNext(kind, id, name) {
 }
 function questInfo(q) {
   if (!q) return '';
-  const d = MONSTERS[q.mon], rec = QUEST_REC[q.id] || (q.elite ? ATK.length : 1);
+  const d = MONSTERS[q.mon], rec = questRec(q);
   const weak = Object.entries(d.parts).filter(([, v]) => v >= 1.2).sort((a, b) => b[1] - a[1]).map(([k]) => partName(q.mon, k));
   const brk = ['head', 'arms', 'tail'].filter((k) => d.brk[k] != null).map((k) => partName(q.mon, k));
   const keys = d.briefAttacks || Object.keys(d.atks).sort((a,b)=>d.atks[b]-d.atks[a]).slice(0,3);
@@ -579,7 +588,7 @@ function renderBoard({rows, rowsFor, daily, mask}) {
     return `${head}<button class="q ${q.id === sel ? 'sel' : ''} ${open ? '' : 'lock'} b-${MONSTERS[q.mon].biome}" data-q="${q.id}" ${open ? '' : 'disabled'}>
       <span class="qr"><i>${'★'.repeat(questStars(q))}</i><span class="qch">${t('ch' + q.ch)}</span></span>
       <span class="qn">${open ? '' : '🔒 '}${t('mon_' + q.mon)}</span>
-      <span class="qm">${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}${typeof rankLetter === 'function' && rankLetter(c) ? ` <b class="rk g-${rankLetter(c)}">${rankLetter(c)}</b>` : ''}</span>${open ? goalPips(q) : ''}</button>`;
+      ${open ? `<span class="qm">${q.shards} ${t('currency')}${c ? ' · ' + t('best') + ' ' + fmtT(c.best) : ''}${typeof rankLetter === 'function' && rankLetter(c) ? ` <b class="rk g-${rankLetter(c)}">${rankLetter(c)}</b>` : ''}</span>` : `<span class="qlk">${lockHint(q)}</span>`}${open ? goalPips(q) : ''}</button>`;
   }).join('');
 }
 // Material sources (2026-12-17): a short material in any cost opens where it drops.
@@ -598,7 +607,7 @@ function showSources(k) {
     const core = coreDrop(q);
     const how = core?.k === k ? t('src_sure') + ' ×' + core.n :
       cond ? t(cond) : /_(hide|fang)$/.test(k) && !(k.endsWith('_fang') && MONSTERS[q.mon].actor && MONSTERS[q.mon].loot !== 'parts') ? t('src_random') : t('src_sure');
-    return `<button class="ms-q ${open ? '' : 'lock'}" ${open ? `data-srcq="${q.id}"` : 'disabled'}><b>${q.elite ? t('elite_pre') : '★'+questStars(q)+' '}${t('mon_' + q.mon)}</b><small>${how}${open ? ' ›' : '<br>🔒 '+t('src_locked')}</small></button>`;
+    return `<button class="ms-q ${open ? '' : 'lock'}" ${open ? `data-srcq="${q.id}"` : 'disabled'}><b>${q.elite ? t('elite_pre') : '★'+questStars(q)+' '}${t('mon_' + q.mon)}</b><small>${how}${open ? ' ›' : '<br>🔒 '+lockHint(q)}</small></button>`;
   }).join('');
   box.innerHTML = `<div class="ms-card"><div class="ms-h" id="ms-title">${t('src_title').replace('{m}', matName(k))}</div><div class="ms-list">${rows || `<p>${t('src_none')}</p>`}</div><button class="ms-x" data-srcx="1">${t('back')}</button></div>`;
   box.hidden = false; box.querySelector('button:enabled')?.focus({preventScroll:true}); sfx('ui');

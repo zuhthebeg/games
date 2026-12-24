@@ -1,6 +1,6 @@
 // Rigid chapter-one rig. The front paw and gaze mark the crack; the
 // delayed whip passes down the five tail links before the outer eruption.
-import {plant} from './bramble-motion.js?v=20261225bh306';
+import {plant} from './bramble-motion.js?v=20261225bh307';
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const pulse=(t,a,b,c)=>ease((t-a)/(b-a))*(1-ease((t-b)/(c-b)));
 export function frostPose(g,m,d,time,fall,pace=1){

@@ -1658,3 +1658,7 @@ Object.assign(D['zh-TW'], { iv_warn: '{i}闖入！', iv_clash: '互鬥中！現�
 Object.assign(D.ko, { rec_hit: '최대 한 방', rec_chain: '연속 타격', rec_new: '새 기록!', rec_best: '최고 {n}' });
 Object.assign(D.en, { rec_hit: 'Biggest blow', rec_chain: 'Hit chain', rec_new: 'New best!', rec_best: 'best {n}' });
 Object.assign(D['zh-TW'], { rec_hit: '最大一擊', rec_chain: '連續命中', rec_new: '新紀錄！', rec_best: '最佳 {n}' });
+// Why a quest card is locked (user 2026-12-25); lock_beat and lock_rank are shown together.
+Object.assign(D.ko, { lock_beat: '{m} 토벌', lock_rank: '또는 {n}단계 무기', lock_elite: '본편에서 먼저 토벌' });
+Object.assign(D.en, { lock_beat: 'Beat {m}', lock_rank: 'or own a rank {n} weapon', lock_elite: 'Beat it in the story first' });
+Object.assign(D['zh-TW'], { lock_beat: '討伐{m}', lock_rank: '或持有{n}階武器', lock_elite: '先在主線討伐' });

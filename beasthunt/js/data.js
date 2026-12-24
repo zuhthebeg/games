@@ -1101,7 +1101,27 @@ function openIn(list, id, clears) {
   let far = -1; list.forEach((x, j) => { if (clears[x.id] || Object.entries(RETIRED).some(([o, to]) => to === x.id && clears[o])) far = j; });
   return i <= far + 1;
 }
-export function questOpen(q, clears = {}, keep = []) { return keep.includes(q.id) || ((q.id === 'q29' || q.id === 'q30' || q.id === 'q31' || q.id === 'q32' || q.id === 'q33' || q.id === 'q34' || q.id === 'q35' || q.id === 'q36' || q.id === 'q37' || q.id === 'q38' || q.id === 'q39' || q.id === 'q40' || q.id === 'q41' || q.id === 'q42' || q.id === 'q43' || q.id === 'q44' || q.id === 'q45' || q.id === 'q46' || q.id === 'q47' || q.id === 'q48' || q.id === 'q49' || q.id === 'q50' || q.id === 'q51' || q.id === 'q52' || q.id === 'q53' || q.id === 'q54' || q.id === 'q55' || q.id === 'q56' || q.id === 'q57' || q.id === 'q58' || q.id === 'q59' || q.id === 'q60' || q.id === 'q61' || q.id === 'q62' || q.id === 'q63' || q.id === 'q64' || q.id === 'q65' || q.id === 'q66' || q.id === 'q67' || q.id === 'q68' || q.id === 'q69' || q.id === 'q70' || q.id === 'q71') && clears.q26?.n > 0) || openIn(QUESTS, q.id, clears); }
+// Every story quest listed after SIDE_GATE is a side hunt: beating the gate opens them all, so a
+// new one needs no edit here. A weapon at a quest's recommended rank (questRec) opens it too
+// (user 2026-12-25): owning a rank-15 weapon opens the whole story list. Pass topWeaponRank(save).
+export const SIDE_GATE = 'q26';
+const storyAt = (id) => QUESTS.findIndex((x) => x.id === id);
+export const questRec = (q) => QUEST_REC[q.id] || ATK.length;
+export function topWeaponRank(save) {
+  let top = 1;
+  for (const own of Object.values(save?.wo || {})) if (Array.isArray(own)) for (const id of own) top = Math.max(top, FORGE[id]?.rank || 0);
+  return top;
+}
+export function questOpen(q, clears = {}, keep = [], rank = 0) {
+  if (keep.includes(q.id)) return true;
+  const i = storyAt(q.id); if (i < 0) return false;
+  return rank >= questRec(q) || (i > storyAt(SIDE_GATE) && clears[SIDE_GATE]?.n > 0) || openIn(QUESTS, q.id, clears);
+}
+// The two ways to open a locked story quest: the hunt to win, or the weapon rank to own.
+export function questGate(q) {
+  const i = storyAt(q.id), g = storyAt(SIDE_GATE);
+  return { quest: i > g ? QUESTS[g] : QUESTS[i - 1] || null, rank: questRec(q) };
+}
 // The story list as it stood before the 2026-12-13 monster additions.
 export const LEGACY_ORDER = Object.freeze(['q9', 'q10', 'q11', 'q12', 'q1', 'q2', 'q3', 'q7']);
 export function keptOpen(clears = {}) { const list = LEGACY_ORDER.map((id) => QUESTS.find((q) => q.id === id)); return LEGACY_ORDER.filter((id) => openIn(list, id, clears)); }
