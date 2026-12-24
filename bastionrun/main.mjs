@@ -1,7 +1,14 @@
-import { column, detach, reunite, pursuit, ambush } from "./prairie.mjs?v=5";
-import { draw } from "./art.mjs?v=5";
-import { deploy, power, encounter, escort } from "./river.mjs?v=5";
-import { mapView, profile, nextSite, win as claim } from "./atlas.mjs?v=5";
+import {
+  column,
+  detach,
+  reunite,
+  pursuit,
+  ambush,
+  rally,
+} from "./prairie.mjs?v=6";
+import { draw } from "./art.mjs?v=6";
+import { deploy, power, encounter, escort } from "./river.mjs?v=6";
+import { mapView, profile, nextSite, win as claim } from "./atlas.mjs?v=6";
 import {
   stages,
   army,
@@ -206,7 +213,13 @@ function gate() {
     const result = reunite(s.a, s.column, s.round, b);
     s.a = result.army;
     s.column = result.column;
-    if (result.joined) pop("분견대 " + result.joined + "명 합류!", "#a7ffe1");
+    if (result.joined)
+      pop(
+        (s.column.rescued ? "주민 지원 +12 · " : "분견대 ") +
+          result.joined +
+          "명 합류!",
+        "#a7ffe1",
+      );
   }
   s.boarded = false;
   s.task = b?.task?.[0] === s.round ? b.task : null;
@@ -257,7 +270,9 @@ function gate() {
     s.stage === 0 && s.round === 0 ? 5 : 3.85 - s.stage * 0.18,
     "전방 " + enemies[type] + " " + n,
     b?.prairie && s.round === 2
-      ? "기병 추격 · 본대 64명 초과 시 추가 손실"
+      ? s.column.lured
+        ? "추격대 유인 성공 · 본대 무사 통과"
+        : "기병 추격 · 본대 64명 초과 시 추가 손실"
       : ambush(s.column, s.round, b)
         ? "분견대 협공 · 적 방어선 약화"
         : s.channel
@@ -387,6 +402,19 @@ function boss() {
 function advance() {
   const b = s.battle;
   switch (s.phase) {
+    case "rally": {
+      s.column = rally(s.column, s.x, b);
+      pop(
+        s.column.rescued
+          ? "주민 호위 성공 · 합류 때 지원"
+          : s.column.lured
+            ? "추격대 유인 성공!"
+            : "본대 진군 · 작전 미달성",
+        "#a7ffe1",
+      );
+      gate();
+      break;
+    }
     case "split": {
       const result = detach(s.a, s.x);
       s.a = result.army;
@@ -463,7 +491,7 @@ function advance() {
           : { lost: loss(s.a, s.row), saved: 0 },
         n = damage(result.lost, enemies[type]);
       const chased = b?.prairie
-        ? damage(pursuit(s.a, s.round), "기병 추격")
+        ? damage(pursuit(s.a, s.round, s.column), "기병 추격")
         : 0;
       if (result.saved) {
         s.a[0] += result.saved;
@@ -506,6 +534,27 @@ function advance() {
           "갈림길 · 부대를 나눌까?",
           "좌우로 보내면 ⅓이 옆길로 진군",
           `왼쪽 ${b.meet[0] + 1}구간 합류 · 오른쪽 ${b.meet[1] + 1}구간 · 중앙 유지`,
+        );
+      } else if (
+        b?.route &&
+        s.round === 2 &&
+        s.column.side &&
+        !s.column.joined &&
+        total(s.column.reserve)
+      ) {
+        s.zone = "-";
+        const direction = s.column.side * (b.route === "rescue" ? 1 : -1);
+        show(
+          "rally",
+          4.5,
+          b.route === "rescue"
+            ? "주민을 분견대 쪽으로!"
+            : "추격대와 반대편으로!",
+          (direction < 0 ? "왼쪽" : "오른쪽") +
+            (b.route === "rescue" ? " 호위 길로 이동" : " 빈 길로 이동"),
+          b.route === "rescue"
+            ? "주민 지원 · 합류 시 검병 +12"
+            : "분견대가 추격대를 유인해요",
         );
       } else gate();
       break;

@@ -7,7 +7,9 @@ import {
   restore,
   conquer,
   formation,
-} from "./river.mjs?v=5";
+  prairieSkills,
+  prairieTactic,
+} from "./river.mjs?v=6";
 const $ = (id) => document.getElementById(id);
 let stored = true,
   p = restore(null),
@@ -27,6 +29,13 @@ function save() {
     } catch {}
     if (raw && !localStorage.brRiver1BeforePrairie && old?.best?.length === 8)
       localStorage.brRiver1BeforePrairie = raw;
+    if (
+      raw &&
+      old?.v === 1 &&
+      old?.best?.length === 10 &&
+      !localStorage.brRiver1BeforeForks
+    )
+      localStorage.brRiver1BeforeForks = raw;
     if (
       raw &&
       old?.v === 1 &&
@@ -195,21 +204,24 @@ function armyKit(refresh) {
   };
 }
 function prairieView(k, launch, justWon = -1) {
+  $("kit").classList.add("prairie-kit");
   armyKit(() => prairieView(k, launch));
   $("atlas").hidden = false;
   $("area").textContent = "붉은 초원";
   $("progress").textContent =
     "점령 " +
     (Number(p.prairie) + p.best.slice(8).filter(Boolean).length) +
-    "/3 · 군표 " +
+    "/5 · 군표 " +
     medals(p);
   const points = [
-    [7, 50, 78],
-    [8, 23, 34],
-    [9, 77, 34],
+    [7, 50, 84],
+    [8, 23, 54],
+    [9, 77, 54],
+    [10, 23, 20],
+    [11, 77, 20],
   ];
   $("chart").innerHTML =
-    '<svg viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="redfield" x2="0" y2="1"><stop stop-color="#4c3145"/><stop offset="1" stop-color="#bc7042"/></linearGradient></defs><rect width="400" height="500" fill="url(#redfield)"/><path d="M0 170Q100 60 210 150T400 110V280Q270 180 140 290T0 260Z" fill="#ce9960"/><path d="M0 350Q130 200 250 340T400 320V500H0Z" fill="#854a38"/><path d="M200 390L92 170M200 390L308 170" fill="none" stroke="#f5cc8e" stroke-width="7" stroke-dasharray="12 7"/>' +
+    '<svg viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="redfield" x2="0" y2="1"><stop stop-color="#4c3145"/><stop offset="1" stop-color="#bc7042"/></linearGradient></defs><rect width="400" height="500" fill="url(#redfield)"/><path d="M0 170Q100 60 210 150T400 110V280Q270 180 140 290T0 260Z" fill="#ce9960"/><path d="M0 350Q130 200 250 340T400 320V500H0Z" fill="#854a38"/>' +
     Array.from(
       { length: 30 },
       (_, i) =>
@@ -219,15 +231,15 @@ function prairieView(k, launch, justWon = -1) {
         ((i * 97) % 500) +
         'l-4 -13m4 13l7 -10" stroke="#f4bd74" opacity=".4"/>',
     ).join("") +
-    "</svg>" +
+    '<path d="M200 420L92 270M200 420L308 270M92 270L92 100M92 270L308 100M308 270L92 100M308 270L308 100" fill="none" stroke="#f5cc8e" stroke-width="5" stroke-dasharray="10 7"/></svg>' +
     points
       .map(([i, x, y]) => {
         const taken = i === 7 ? p.prairie : p.best[i],
           open = allowed(p, i);
         const motif =
-          i === 8
+          i === 8 || i === 11
             ? "M10 35H66M14 20V44M30 20V44M46 20V44M62 20V44M12 27H64"
-            : motifs[i === 9 ? 2 : 0];
+            : motifs[i === 9 ? 2 : i === 10 ? 3 : 0];
         return (
           '<button id="fort' +
           i +
@@ -283,11 +295,15 @@ function prairieView(k, launch, justWon = -1) {
   dock.textContent = "⚓ 수도 부두";
   dock.onclick = () => mapView(7, launch);
   $("kit").append(dock);
-  for (const i of [8, 9].filter((i) => p.best[i])) {
+  for (const i of [8, 9, 10, 11].filter((i) => p.best[i])) {
     const el = document.createElement("button");
     el.id = "prairieSkill" + i;
-    el.textContent = i === 8 ? "귀환 나팔" : "봉화 협공";
-    el.setAttribute("aria-pressed", p.prairieSlot === i);
+    el.textContent = prairieSkills[i];
+    el.disabled = !prairieTactic(k, i);
+    if (el.disabled)
+      el.title =
+        k === 10 ? "피난촌은 주민 호위 작전" : "군마장은 추격대 유인 작전";
+    el.setAttribute("aria-pressed", !el.disabled && p.prairieSlot === i);
     el.onclick = () => {
       p.prairieSlot = p.prairieSlot === i ? 0 : i;
       save();
@@ -302,7 +318,8 @@ function prairieView(k, launch, justWon = -1) {
   };
 }
 export function nextSite() {
-  if (p.prairie) return [8, 9].find((i) => !p.best[i]) ?? 8;
+  if (p.prairie)
+    return [10, 11, 8, 9].find((i) => allowed(p, i) && !p.best[i]) ?? 10;
   return (
     [0, 1, 2, 3, 4, 5, 6, 7]
       .filter((i) => allowed(p, i) && !p.best[i])
@@ -311,6 +328,7 @@ export function nextSite() {
 }
 export function mapView(k, launch, justWon = -1) {
   if (k >= 8) return prairieView(k, launch, justWon);
+  $("kit").classList.remove("prairie-kit");
   selected = k;
   $("launch").disabled = false;
   $("atlas").hidden = false;

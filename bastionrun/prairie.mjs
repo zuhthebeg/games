@@ -14,13 +14,26 @@ export function reunite(a, c, round, b) {
   if (!c.side || c.joined || round !== due)
     return { army: a, column: c, joined: 0 };
   return {
-    army: a.map((n, i) => n + c.reserve[i]),
+    army: a.map((n, i) => n + c.reserve[i] + (i === 0 && c.rescued ? 12 : 0)),
     column: { ...c, joined: true },
-    joined: total(c.reserve),
+    joined: total(c.reserve) + (c.rescued ? 12 : 0),
   };
 }
-export function pursuit(a, round) {
-  return round === 2
+// Decisions belong to this battle, not the persistent profile.
+export function rally(c, x, b) {
+  if (!b?.route || !c.side || c.joined || c.signalled || !total(c.reserve))
+    return c;
+  const side = x < -0.34 ? -1 : x > 0.34 ? 1 : 0;
+  const success = side === c.side * (b.route === "rescue" ? 1 : -1);
+  return {
+    ...c,
+    signalled: true,
+    rescued: success && b.route === "rescue",
+    lured: success && b.route === "lure",
+  };
+}
+export function pursuit(a, round, c) {
+  return round === 2 && !c?.lured
     ? Math.min(total(a), Math.ceil(Math.max(0, total(a) - 64) * 0.55))
     : 0;
 }

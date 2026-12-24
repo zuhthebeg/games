@@ -736,6 +736,38 @@ function assaults(s, u) {
 function prairie(s, u) {
   if (!s.battle?.prairie) return;
   const col = s.column;
+  if (s.phase === "rally") {
+    const rescue = s.battle.route === "rescue",
+      direction = col.side * (rescue ? 1 : -1);
+    const x = 200 + direction * 109;
+    gate(
+      x,
+      450,
+      "#267f72",
+      direction * s.x > 0.34,
+      rescue ? "주민 호위" : "빈 길",
+      "✓ 이쪽으로",
+      137,
+    );
+    const camp = 200 + col.side * 133;
+    if (rescue) {
+      poly("#f3d99b", camp - 37, 368, camp, 320, camp + 37, 368);
+      poly("#99654d", camp - 13, 368, camp, 340, camp + 13, 368);
+      for (let i = 0; i < 5; i++)
+        soldier(camp + (i - 2) * 12, 397 + (i % 2) * 12, 0.65, 4, i);
+      text("주민 12", camp, 302, 15, "#ffe9b5", 3);
+    } else {
+      for (let i = 0; i < 4; i++)
+        soldier(
+          camp + (i % 2) * 15 - 8,
+          355 + Math.floor(i / 2) * 24,
+          0.65,
+          5,
+          i,
+        );
+      text("추격대 유인", camp, 313, 14, "#ffe9b5", 3);
+    }
+  }
   if (s.phase === "split") {
     for (const side of [-1, 1]) {
       const x = 200 + side * 109;
@@ -771,7 +803,16 @@ function prairie(s, u) {
       );
     text("분견 " + n, col.side < 0 ? 43 : 357, 304, 13, "#b2ffdf", 3);
   }
-  if (s.round === 2 && ["gate", "evade", "clash"].includes(s.phase)) {
+  if (col?.rescued && !col.joined && s.phase !== "rally") {
+    text("주민 호위 중", col.side < 0 ? 65 : 335, 283, 13, "#ffe9b5", 3);
+  }
+  if (col?.lured && s.round === 2)
+    text("추격대 이탈", 200, 758, 14, "#b2ffdf", 3);
+  if (
+    !col?.lured &&
+    s.round === 2 &&
+    ["gate", "evade", "clash"].includes(s.phase)
+  ) {
     for (let j = 0; j < 5; j++) {
       const x = 95 + j * 52,
         y = 735 - (s.phase === "clash" ? u * 45 : 0);

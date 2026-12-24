@@ -1,7 +1,21 @@
 import { deploy, encounter, power, escort } from "../river.mjs";
 import { gain, attrition, total } from "../rules.mjs";
-import { column, detach, reunite, pursuit, ambush } from "../prairie.mjs";
-export function paths(p, k, side = 0, slip = false, rescueOnly = false) {
+import {
+  column,
+  detach,
+  reunite,
+  pursuit,
+  ambush,
+  rally,
+} from "../prairie.mjs";
+export function paths(
+  p,
+  k,
+  side = 0,
+  slip = false,
+  rescueOnly = false,
+  signal = true,
+) {
   const b = deploy(p, k),
     count = [0, 0, 0, 0];
   let best = null;
@@ -17,6 +31,8 @@ export function paths(p, k, side = 0, slip = false, rescueOnly = false) {
         c = d.column;
       }
       if (b.prairie) {
+        if (i === 2)
+          c = rally(c, signal ? side * (b.route === "rescue" ? 1 : -1) : 0, b);
         const re = reunite(a, c, i, b);
         a = re.army;
         c = re.column;
@@ -33,7 +49,7 @@ export function paths(p, k, side = 0, slip = false, rescueOnly = false) {
       if (!total(a)) break;
       const e = encounter(b, i, a, true, b.prairie ? ambush(c, i, b) : 0);
       a = attrition(a, e.lost);
-      if (b.prairie) a = attrition(a, pursuit(a, i));
+      if (b.prairie) a = attrition(a, pursuit(a, i, c));
       if (!total(a)) break;
       a[0] += e.saved;
     }
@@ -50,6 +66,7 @@ export function paths(p, k, side = 0, slip = false, rescueOnly = false) {
         power: Math.max(...values),
         army: a,
         rescued,
+        column: c,
       };
   }
   return { count, best };

@@ -486,6 +486,16 @@ p {
   color: #a5fff1;
   background: #10515c;
 }
+#kit.prairie-kit:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+#kit.prairie-kit button {
+  min-height: 44px;
+}
+#kit.prairie-kit button:disabled {
+  opacity: 0.45;
+}
 #kit button span {
   font-size: 2.85cqw;
   display: block;
