@@ -32,6 +32,6 @@ test('front blows lean the body back, side blows lean it with the push, only whi
 test('game.js clears the flinch with the other overlays and poses it last', () => {
   const src = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   assert.match(src, /this\.flinchClear\?\.\(H\); this\.braceClear\?\.\(H\);/);
-  assert.match(src, /this\.bracePose\?\.\(H,p,dt\); this\.flinchPose\?\.\(H,p\); \} \}/);
+  assert.match(src, /this\.bracePose\?\.\(H,p,dt\); this\.flinchPose\?\.\(H,p\); (this\.bouncePose\?\.\(H\); )?\} \}/);
   assert.match(src, /flinchPose\(H, p\) \{ if \(typeof settleFlinch === 'function'/);
 });

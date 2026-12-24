@@ -22,6 +22,6 @@ test('landings only come from a freely running hunter, at the foot', () => {
 
 test('game.js puffs dust after the hunter pose is settled', () => {
   const src = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
-  assert.match(src, /this\.victoryPose\?\.\(H,p,dt\); this\.stepDust\?\.\(H,p,dt\); (this\.bracePose\?\.\(H,p,dt\); )?(this\.flinchPose\?\.\(H,p\); )?\} \}/);
+  assert.match(src, /this\.victoryPose\?\.\(H,p,dt\); this\.stepDust\?\.\(H,p,dt\); (this\.bracePose\?\.\(H,p,dt\); )?(this\.flinchPose\?\.\(H,p\); )?(this\.bouncePose\?\.\(H\); )?\} \}/);
   assert.match(src, /this\.burst\('dust', f\.x, \.05, f\.z/);
 });

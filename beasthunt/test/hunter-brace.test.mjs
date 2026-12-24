@@ -47,6 +47,6 @@ test('the free hand comes up in front of the face, and clearing restores the pos
 test('game.js clears the brace first and poses it last in syncHunter', () => {
   const src = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   assert.match(src, /this\.braceClear\?\.\(H\); this\.leanClear\?\.\(H\);/);
-  assert.match(src, /this\.stepDust\?\.\(H,p,dt\); this\.bracePose\?\.\(H,p,dt\); (this\.flinchPose\?\.\(H,p\); )?\} \}/);
+  assert.match(src, /this\.stepDust\?\.\(H,p,dt\); this\.bracePose\?\.\(H,p,dt\); (this\.flinchPose\?\.\(H,p\); )?(this\.bouncePose\?\.\(H\); )?\} \}/);
   assert.match(src, /bracePose\(H, p, dt\) \{ if \(typeof settleBrace === 'function'/);
 });
