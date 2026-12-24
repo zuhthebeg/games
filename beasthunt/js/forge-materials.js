@@ -3,7 +3,7 @@
 // crystals and half the Luma only. Every hunt pays crystals of the monster's element
 // as a settlement reward, independent of the RNG and part loot peers use.
 import { QUEST_REC, FORGE, ELEMS, UPG } from 'bh/data';
-import { monElem } from './mon-elem.js?v=20261225bh310';
+import { monElem } from './mon-elem.js?v=20261225bh311';
 
 export const coreKey = (el, grade) => 'core_' + el + grade;
 export const isCore = (k) => k.startsWith('core_');

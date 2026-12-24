@@ -53,9 +53,10 @@ export const intrudeReady = (m) => !!m.ivk && !m.iv && !m.ivd && m.state === 'ch
 // small share of the quarry's health, no parts and no rage, and it never winds up while the
 // quarry is attacking (up to .yield s), so there is one tell to read at a time.
 //   prov: share of its health a hunter must take to turn it    bored: s without a hit before it leaves
+//   side: radians it keeps between itself and the quarry round their hunter
 //   down: s the quarry is floored when the intruder falls      gap: s between two of its moves
 export const HUNTED = Object.freeze({
-  hp: .07, prov: .03, roar: 1.25, v: 7, leg: .55, gap: 1.1, yield: 2, bored: 12, die: 5.2, down: 4.2, stag: .34, flinch: .95,
+  hp: .07, prov: .03, roar: 1.25, v: 7, leg: .55, gap: 1.1, yield: 2, bored: 12, side: 1.5, die: 5.2, down: 4.2, stag: .34, flinch: .95,
   bite: Object.freeze({ w: .75, d: 1.55, r: 1.9, dmg: 13 }),
   slam: Object.freeze({ w: .95, d: 1.9, r: 2.3, dmg: 15 }),
   charge: Object.freeze({ w: .95, v: 16, far: 7.5, max: 17, over: 3, rest: .55, dmg: 16 }),
@@ -160,10 +161,13 @@ export function flinchIntruder(iv, m, from) {
 }
 export function fellIntruder(iv, m) { const at = intruderPose(iv, m); delete iv.e; delete iv.f; delete iv.o; iv.pvd = 1; iv.hp = 0; iv.dead = 1; return act(iv, 'die', HUNTED.die, at); }
 // The next move against hunter h. d: its MONSTERS entry; busy: the quarry is attacking;
-// free(x, z, r): the same spot kept on the ground and out of the quarry and the pillars.
-export function nextAct(iv, m, h, d, busy, free) {
+// free(x, z): the same spot kept on the ground and out of the quarry and the pillars; gap: metres
+// between the two beasts' middles when they stand flank to flank.
+export function nextAct(iv, m, h, d, busy, free, gap = 0) {
   const H = HUNTED, at = intruderPose(iv, m), dx = h.x - at.x, dz = h.z - at.z, dist = len(dx, dz), face = Math.atan2(dx, dz), ad = wrap(face - at.yaw), R = reach(d), b = r3(at.yaw + ad);
-  if (iv.t >= iv.na && (!busy || iv.t >= iv.na + H.yield)) {
+  // The quarry comes for the same hunter: take the other side instead of standing in its body.
+  const qx = m.x - h.x, qz = m.z - h.z, qa = Math.atan2(qx, qz), ia = Math.atan2(-dx, -dz), off = wrap(ia - qa), near = gap > 0 && m.state !== 'dead' && Math.hypot(qx, qz) < R + gap, crowd = near && Math.hypot(m.x - at.x, m.z - at.z) < gap;
+  if (iv.t >= iv.na && (!busy && !crowd || iv.t >= iv.na + H.yield)) {
     const done = (dur) => { iv.na = r3(iv.t + dur + H.gap); };
     if (Math.abs(ad) > 1.25 && dist < d.dims.bw * d.scale + H.slam.r) { done(H.slam.d); return act(iv, 'slam', H.slam.d, at, { w: H.slam.w }); }
     if (dist < R + 1 && Math.abs(ad) < 1.25) { done(H.bite.d); const f = r3(Math.min(1.4, Math.max(0, dist - R * .8))); return act(iv, 'bite', H.bite.d, at, { w: H.bite.w, b, x1: r3(at.x + Math.sin(b) * f), z1: r3(at.z + Math.cos(b) * f) }); }
@@ -172,9 +176,9 @@ export function nextAct(iv, m, h, d, busy, free) {
       done(H.charge.w + run + H.charge.rest); return act(iv, 'charge', H.charge.w + run + H.charge.rest, at, { w: H.charge.w, run: r3(run), b: r3(at.yaw + wrap(Math.atan2(e.x - at.x, e.z - at.z) - at.yaw)), x1: r3(e.x), z1: r3(e.z) });
     }
   }
-  if (dist > R * .95) {
+  if (dist > R * .95 || crowd) {
     if (dist < H.charge.far) iv.lk = '';
-    const n = Math.min(H.v * H.leg, dist - R * .8), e = free(at.x + dx / dist * n, at.z + dz / dist * n), go = Math.hypot(e.x - at.x, e.z - at.z);
+    const a = near && Math.abs(off) < H.side ? qa + (Math.sign(off) || 1) * H.side : ia, gx = h.x + Math.sin(a) * R * .8 - at.x, gz = h.z + Math.cos(a) * R * .8 - at.z, g = len(gx, gz), n = Math.min(H.v * H.leg, g), e = free(at.x + gx / g * n, at.z + gz / g * n), go = Math.hypot(e.x - at.x, e.z - at.z);
     if (go > .4) return act(iv, 'run', Math.max(.2, go / H.v), at, { b: r3(at.yaw + wrap(Math.atan2(e.x - at.x, e.z - at.z) - at.yaw)), x1: r3(e.x), z1: r3(e.z) });
   }
   return act(iv, 'turn', .35, at, { b: r3(at.yaw + Math.max(-.9, Math.min(.9, ad))) });
