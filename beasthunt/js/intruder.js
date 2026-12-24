@@ -150,7 +150,10 @@ export const ivMult = (n, d) => (n === 'iv_head' ? d.parts.head : 1);
 // One move of a provoked intruder: a plan every screen plays from its own clock. a -> b is the turn,
 // (x,z) -> (x1,z1) the ground covered.
 function act(iv, k, d, at, o) { iv.act = { k, n: (iv.act?.n || 0) + 1, t0: r3(iv.t), d: r3(d), x: r3(at.x), z: r3(at.z), a: r3(at.yaw), b: r3(at.yaw), ...o }; return iv.act; }
-const reach = (d) => (d.dims.headZ + .9) * d.scale;
+// How far from its middle it likes its hunter: just past the head.
+const reach = (d) => (d.dims.headZ + 1.2) * d.scale;
+// Its share of the room two beasts keep between them (their drawn bodies are wider than the hit circles).
+export const girth = (d) => (d.dims.bw + d.dims.hz) * .6 * d.scale;
 export function provoke(iv, m, h) {
   const at = intruderPose(iv, m); delete iv.e; delete iv.f; delete iv.o; iv.pvd = 1; iv.tg = h.id; iv.na = r3(iv.t + HUNTED.roar + .35);
   return act(iv, 'roar', HUNTED.roar, at, { b: r3(at.yaw + wrap(Math.atan2(h.x - at.x, h.z - at.z) - at.yaw)) });
@@ -170,15 +173,15 @@ export function nextAct(iv, m, h, d, busy, free, gap = 0) {
   if (iv.t >= iv.na && (!busy && !crowd || iv.t >= iv.na + H.yield)) {
     const done = (dur) => { iv.na = r3(iv.t + dur + H.gap); };
     if (Math.abs(ad) > 1.25 && dist < d.dims.bw * d.scale + H.slam.r) { done(H.slam.d); return act(iv, 'slam', H.slam.d, at, { w: H.slam.w }); }
-    if (dist < R + 1 && Math.abs(ad) < 1.25) { done(H.bite.d); const f = r3(Math.min(1.4, Math.max(0, dist - R * .8))); return act(iv, 'bite', H.bite.d, at, { w: H.bite.w, b, x1: r3(at.x + Math.sin(b) * f), z1: r3(at.z + Math.cos(b) * f) }); }
+    if (dist < R + 1 && Math.abs(ad) < 1.25) { done(H.bite.d); const f = r3(Math.min(1.4, Math.max(0, dist - R * .95))); return act(iv, 'bite', H.bite.d, at, { w: H.bite.w, b, x1: r3(at.x + Math.sin(b) * f), z1: r3(at.z + Math.cos(b) * f) }); }
     if (dist > H.charge.far && Math.abs(ad) < .9 && iv.lk !== 'charge') {
       const n = Math.min(H.charge.max, dist + H.charge.over), e = free(at.x + Math.sin(b) * n, at.z + Math.cos(b) * n), go = Math.hypot(e.x - at.x, e.z - at.z), run = go / H.charge.v; iv.lk = 'charge';
       done(H.charge.w + run + H.charge.rest); return act(iv, 'charge', H.charge.w + run + H.charge.rest, at, { w: H.charge.w, run: r3(run), b: r3(at.yaw + wrap(Math.atan2(e.x - at.x, e.z - at.z) - at.yaw)), x1: r3(e.x), z1: r3(e.z) });
     }
   }
-  if (dist > R * .95 || crowd) {
+  if (dist > R * 1.05 || crowd) {
     if (dist < H.charge.far) iv.lk = '';
-    const a = near && Math.abs(off) < H.side ? qa + (Math.sign(off) || 1) * H.side : ia, gx = h.x + Math.sin(a) * R * .8 - at.x, gz = h.z + Math.cos(a) * R * .8 - at.z, g = len(gx, gz), n = Math.min(H.v * H.leg, g), e = free(at.x + gx / g * n, at.z + gz / g * n), go = Math.hypot(e.x - at.x, e.z - at.z);
+    const a = near && Math.abs(off) < H.side ? qa + (Math.sign(off) || 1) * H.side : ia, gx = h.x + Math.sin(a) * R * .92 - at.x, gz = h.z + Math.cos(a) * R * .92 - at.z, g = len(gx, gz), n = Math.min(H.v * H.leg, g), e = free(at.x + gx / g * n, at.z + gz / g * n), go = Math.hypot(e.x - at.x, e.z - at.z);
     if (go > .4) return act(iv, 'run', Math.max(.2, go / H.v), at, { b: r3(at.yaw + wrap(Math.atan2(e.x - at.x, e.z - at.z) - at.yaw)), x1: r3(e.x), z1: r3(e.z) });
   }
   return act(iv, 'turn', .35, at, { b: r3(at.yaw + Math.max(-.9, Math.min(.9, ad))) });
@@ -207,7 +210,7 @@ export function actMark(iv, d) {
   const u = Math.max(0, iv.t - A.t0), s = d.scale, sn = Math.sin(A.b), cs = Math.cos(A.b), k = Math.min(1, u / A.w), M = H[A.k];
   if (A.k === 'charge') { if (u >= A.w + A.run) return null; return { lane: true, x: A.x, z: A.z, x1: A.x1, z1: A.z1, yaw: A.b, r: d.dims.bw * s * .9 + .55, k, on: u >= A.w, dmg: M.dmg }; }
   if (u >= A.w + .13) return null;
-  const f = A.k === 'bite' ? reach(d) : 0; return { x: (A.x1 ?? A.x) + sn * f, z: (A.z1 ?? A.z) + cs * f, r: A.k === 'bite' ? M.r : d.dims.bw * s + M.r, k, on: u >= A.w, dmg: M.dmg };
+  const f = A.k === 'bite' ? (d.dims.headZ + .7) * s : 0; return { x: (A.x1 ?? A.x) + sn * f, z: (A.z1 ?? A.z) + cs * f, r: A.k === 'bite' ? M.r : d.dims.bw * s + M.r, k, on: u >= A.w, dmg: M.dmg };
 }
 export function actHits(iv, d, q) {
   const M = actMark(iv, d); if (!M?.on) return null;
