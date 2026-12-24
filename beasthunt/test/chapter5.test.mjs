@@ -25,7 +25,7 @@ test('Mire Toad opens chapter 5 after the lantern and forges the eleventh tier',
  const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q18')>hp('q17'));assert.ok(Q('q18').shards>Q('q17').shards);
  const d=MONSTERS.toad;assert.equal(d.actor,'MireToad');assert.equal(d.biome,'swamp');assert.equal(PREFIX.toad,'a');assert.equal(QUEST_REC.q18,10);
  assert.ok(MONSTER_SUPPORTS.MireToad.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^a_/);
- assert.deepEqual(Object.keys(FORGE.poison11.mats).filter((k)=>/_(horn|blade)$/.test(k)),['a_horn','a_blade']);assert.equal(FORGE.poison11.src,'a');
+ assert.deepEqual(Object.keys(FORGE.poison11.mats).filter((k)=>/_(horn|blade)$/.test(k)),['a_horn']);assert.equal(FORGE.poison11.src,'a');
  assert.ok(ELEM_WEAK.toad.thunder>1&&ELEM_WEAK.toad.poison<1);for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
 });
 
@@ -86,7 +86,7 @@ test('Storm Pangolin follows the toad and forges the twelfth tier with thunder',
  const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q19')>hp('q18'));assert.ok(Q('q19').shards>Q('q18').shards);
  const d=MONSTERS.pangolin;assert.equal(d.actor,'StormPangolin');assert.equal(d.biome,'cliff');assert.equal(PREFIX.pangolin,'p');assert.equal(QUEST_REC.q19,11);
  assert.ok(MONSTER_SUPPORTS.StormPangolin.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^p_/);
- assert.equal(FORGE.thunder12.src,'p');assert.equal(nodesAt(12).length,6);for(const n of nodesAt(12))assert.ok(n.mats.p_hide>=3&&n.mats.p_fang>=2,n.id);
+ assert.equal(FORGE.thunder12.src,'p');assert.equal(nodesAt(12).length,6);for(const n of nodesAt(12))assert.ok(n.mats.p_hide>=2&&n.mats.p_fang>=1&&n.mats.p_horn>=1,n.id);
  assert.ok(ELEM_WEAK.pangolin.ice>1&&ELEM_WEAK.pangolin.thunder<1);for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
 });
 
@@ -140,7 +140,7 @@ test('Frost Tusk follows the pangolin and forges the thirteenth tier with ice',(
  const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q20')>hp('q19'));assert.ok(Q('q20').shards>Q('q19').shards);
  const d=MONSTERS.mammoth;assert.equal(d.actor,'FrostTusk');assert.equal(d.biome,'snow');assert.equal(PREFIX.mammoth,'z');assert.equal(QUEST_REC.q20,12);
  assert.ok(MONSTER_SUPPORTS.FrostTusk.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^z_/);
- assert.equal(FORGE.ice13.src,'z');assert.equal(nodesAt(13).length,6);for(const n of nodesAt(13))assert.ok(n.mats.z_hide>=3&&n.mats.z_fang>=2,n.id);
+ assert.equal(FORGE.ice13.src,'z');assert.equal(nodesAt(13).length,6);for(const n of nodesAt(13))assert.ok(n.mats.z_hide>=2&&n.mats.z_fang>=1&&n.mats.z_horn>=1,n.id);
  assert.ok(ELEM_WEAK.mammoth.fire>1&&ELEM_WEAK.mammoth.ice<1);for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
 });
 
@@ -186,7 +186,7 @@ test('Magma Hydra follows the mammoth and forges the fourteenth tier with fire',
  const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q21')>hp('q20'));assert.ok(Q('q21').shards>Q('q20').shards);
  const d=MONSTERS.hydra;assert.equal(d.actor,'MagmaHydra');assert.equal(d.biome,'volcano');assert.equal(PREFIX.hydra,'x');assert.equal(QUEST_REC.q21,13);
  assert.ok(MONSTER_SUPPORTS.MagmaHydra.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^x_/);
- assert.equal(FORGE.fire14.src,'x');assert.equal(nodesAt(14).length,6);for(const n of nodesAt(14))assert.ok(n.mats.x_hide>=3&&n.mats.x_fang>=2,n.id);
+ assert.equal(FORGE.fire14.src,'x');assert.equal(nodesAt(14).length,6);for(const n of nodesAt(14))assert.ok(n.mats.x_hide>=2&&n.mats.x_fang>=1&&n.mats.x_horn>=1,n.id);
  assert.ok(ELEM_WEAK.hydra.ice>1&&ELEM_WEAK.hydra.fire<1);for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
 });
 
@@ -241,8 +241,8 @@ test('Prism Colossus closes chapter 5 after the hydra and forges the fifteenth t
  const hp=(id)=>Q(id).scale.hp*MONSTERS[Q(id).mon].hp;assert.ok(hp('q22')>hp('q21'));assert.ok(Q('q22').shards>Q('q21').shards);
  const d=MONSTERS.golem;assert.equal(d.actor,'PrismColossus');assert.equal(d.biome,'crystal');assert.equal(PREFIX.golem,'o');assert.equal(QUEST_REC.q22,14);
  assert.ok(MONSTER_SUPPORTS.PrismColossus.length>4);for(const k of lootTable(q).map((r)=>r.k))assert.match(k,/^o_/);
- assert.equal(FORGE.crystal15.src,'o');assert.deepEqual(Object.keys(FORGE.crystal15.mats).filter((k)=>/_(horn|blade)$/.test(k)),['o_horn','o_blade']);
- assert.equal(nodesAt(15).length,6);for(const n of nodesAt(15))assert.ok(n.mats.o_hide>=3&&n.mats.o_fang>=2,n.id);
+ assert.equal(FORGE.crystal15.src,'o');assert.deepEqual(Object.keys(FORGE.crystal15.mats).filter((k)=>/_(horn|blade)$/.test(k)),['o_horn']);
+ assert.equal(nodesAt(15).length,6);for(const n of nodesAt(15))assert.ok(n.mats.o_hide>=2&&n.mats.o_fang>=1&&n.mats.o_horn>=1,n.id);
  assert.ok(ELEM_WEAK.golem.thunder>1&&ELEM_WEAK.golem.crystal<1);for(const k of [...Object.keys(d.atks),...Object.keys(d.atks2)])assert.ok(MA[k],k);
 });
 

@@ -50,7 +50,7 @@ test('buying needs Luma for the trade and the forge cost; it changes nothing oth
 
 test('the forge offers the trade on weapons and armour', () => {
   const src = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
-  assert.match(src, /data-tradenode/); assert.match(src, /data-tradeup/); assert.match(src, /buyQuote\(save, tradeQuote\(n\.mats/);
+  assert.match(src, /data-tradenode/); assert.match(src, /data-tradeup/); assert.match(src, /buyQuote\(save, tradeQuote\(partsOf\(c\.mats\)/);
   const i18n = fs.readFileSync(new URL('../js/i18n.js', import.meta.url), 'utf8');
   for (const k of ['tr_btn', 'tr_btn_up', 'tr_short', 'tr_lock', 'tr_ready']) assert.equal(i18n.match(new RegExp(k + ':', 'g')).length, 3, k);
 });

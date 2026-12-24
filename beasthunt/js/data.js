@@ -17,7 +17,8 @@ export const DMG_SCALE = 0.3;
 export const ROLL_HIT_MULT = .5;
 
 // UPG[i] = cost to go from tier i to tier i+1: shards (shared with the weapon tree's ranks)
-// and armor materials. Weapons forge on the tree (FORGE below) since 2026-12-13.
+// and armor materials. Weapons forge on the tree (FORGE below) since 2026-12-13. From dune gear on
+// each tier asks for its own monster alone (2026-12-25; it used to want the one before it too).
 export const UPG = [null,
   { shards: 300, a: { b_hide: 3, b_fang: 1 } },
   // Swamp Weaver (q13): silk hide for the armor.
@@ -30,22 +31,22 @@ export const UPG = [null,
   { shards: 5500, a: { m_gem: 1, u_gem: 1, h_gem: 1, c_tail: 1 } },
   { shards: 7500, a: { w_hide: 4, w_horn: 2, w_claw: 1 } },
   // Chapter 4: each depth's monster forges the next tier.
-  { shards: 9500, a: { d_hide: 4, d_fang: 1, d_tail: 1, w_horn: 1 } },
+  { shards: 9500, a: { d_hide: 4, d_fang: 1, d_tail: 1 } },
   // Bastion Crab (q16): a battlement for the armor.
-  { shards: 11000, a: { k_hide: 4, k_fang: 1, k_tail: 1, d_tail: 1 } },
+  { shards: 11000, a: { k_hide: 4, k_fang: 1, k_tail: 1 } },
   // Source Lantern (q17): a tail-fan crystal for the armor.
-  { shards: 13000, a: { l_hide: 4, l_fang: 1, l_tail: 1, k_tail: 1 } },
+  { shards: 13000, a: { l_hide: 4, l_fang: 1, l_tail: 1 } },
   // Chapter 5, the echo: each old region's new apex forges the next tier.
   // Mire Toad (q18): a venom gland for the armor.
-  { shards: 15000, a: { a_hide: 4, a_fang: 1, a_tail: 1, l_tail: 1 } },
+  { shards: 15000, a: { a_hide: 4, a_fang: 1, a_tail: 1 } },
   // Storm Pangolin (q19): a charged tail spine for the armor.
-  { shards: 17000, a: { p_hide: 4, p_fang: 1, p_tail: 1, a_tail: 1 } },
+  { shards: 17000, a: { p_hide: 4, p_fang: 1, p_tail: 1 } },
   // Frost Tusk (q20): an icicle tail for the armor.
-  { shards: 19500, a: { z_hide: 4, z_fang: 1, z_tail: 1, p_tail: 1 } },
+  { shards: 19500, a: { z_hide: 4, z_fang: 1, z_tail: 1 } },
   // Magma Hydra (q21): a burning tail spike for the armor.
-  { shards: 22000, a: { x_hide: 4, x_fang: 1, x_tail: 1, z_tail: 1 } },
+  { shards: 22000, a: { x_hide: 4, x_fang: 1, x_tail: 1 } },
   // Prism Colossus (q22): a back crystal for the armor.
-  { shards: 25000, a: { o_hide: 4, o_fang: 1, o_tail: 1, x_tail: 1 } },
+  { shards: 25000, a: { o_hide: 4, o_fang: 1, o_tail: 1 } },
 ];
 
 // Greatsword normal blows that land bite in (2026-12-14): the hunter's swing runs at
@@ -1327,46 +1328,25 @@ export function monsterElems(mon) {
   const e = Object.entries(ELEM_WEAK[mon] || {});
   return { weak: e.filter(([, v]) => v > 1).sort((a, b) => b[1] - a[1]).map(([k]) => k), resist: e.filter(([, v]) => v < 1).map(([k]) => k) };
 }
-// Recipes per line. [rank, source monster prefix (names the weapon), materials].
-// Rare parts (horn, tail, blade, claw, gem) only ever appear in their own line, and every
-// rank from 2 up has at least two lines with no rare part in common (see test).
-const R = (rank, src, mats) => ({ rank, src, mats });
-const LINES = {
-  raw: [R(2, 'b', { b_hide: 2, b_fang: 2, b_horn: 1 }), R(3, 'b', { b_hide: 3, b_fang: 2, b_tail: 1 }), R(4, 'b', { b_hide: 4, b_fang: 3, b_horn: 2 }),
-    R(5, 'b', { b_hide: 3, b_fang: 3, c_hide: 2, c_fang: 1 }), R(6, 'm', { m_gem: 1, m_hide: 2, m_fang: 2, m_horn: 1 }), R(7, 'm', { m_gem: 1, m_horn: 1, m_blade: 1, w_hide: 3, w_fang: 2 }),
-    R(8, 'd', { d_hide: 3, d_fang: 2, d_horn: 1, d_blade: 1 }), R(9, 'd', { d_tail: 1, d_horn: 1, k_hide: 3, k_fang: 2 }), R(10, 'd', { d_blade: 1, d_tail: 1, l_hide: 3, l_fang: 2 }),
-    R(11, 'd', { d_horn: 2, d_tail: 1, a_hide: 3, a_fang: 2 }), R(12, 'd', { d_blade: 1, d_tail: 2, p_hide: 3, p_fang: 2 }),
-    R(13, 'd', { d_horn: 1, d_blade: 1, z_hide: 3, z_fang: 2 }), R(14, 'd', { d_tail: 1, d_blade: 1, x_hide: 3, x_fang: 2 }), R(15, 'd', { d_horn: 1, d_tail: 1, o_hide: 3, o_fang: 2 })],
-  poison: [R(2, 'v', { v_hide: 2, v_fang: 2, v_horn: 1 }), R(3, 'v', { v_hide: 3, v_fang: 2, v_blade: 1 }), R(4, 'v', { v_hide: 4, v_fang: 3, v_tail: 1 }),
-    R(5, 'v', { v_blade: 2, v_tail: 1, c_hide: 2, c_fang: 2 }), R(6, 'v', { v_hide: 4, v_horn: 2, c_tail: 1 }), R(7, 'v', { v_blade: 2, v_tail: 2, w_hide: 3, w_fang: 2 }),
-    R(8, 'v', { v_horn: 2, v_blade: 1, d_hide: 3, d_fang: 2 }), R(9, 'v', { v_tail: 2, k_hide: 3, k_fang: 2, k_horn: 1 }), R(10, 'v', { v_blade: 2, v_horn: 2, l_hide: 3, l_fang: 2 }),
-    R(11, 'a', { a_hide: 3, a_fang: 2, a_horn: 1, a_blade: 1 }), R(12, 'a', { a_horn: 1, a_tail: 1, p_hide: 3, p_fang: 2 }),
-    R(13, 'a', { a_blade: 1, a_tail: 1, z_hide: 3, z_fang: 2 }), R(14, 'a', { a_horn: 1, a_blade: 1, x_hide: 3, x_fang: 2 }), R(15, 'a', { a_blade: 1, a_tail: 1, o_hide: 3, o_fang: 2 })],
-  ice: [R(3, 'f', { f_hide: 2, f_fang: 2, f_horn: 1 }), R(4, 'f', { f_hide: 3, f_fang: 2, f_tail: 1 }), R(5, 'f', { f_horn: 2, f_tail: 1, c_hide: 2, c_fang: 2 }),
-    R(6, 'u', { u_gem: 1, u_hide: 3, u_fang: 2 }), R(7, 'u', { u_gem: 1, u_horn: 1, u_blade: 1, w_hide: 3, w_fang: 2 }), R(8, 'f', { f_horn: 2, f_tail: 1, d_hide: 3, d_fang: 2 }),
-    R(9, 'k', { k_hide: 3, k_fang: 2, k_horn: 1, k_tail: 1 }), R(10, 'k', { k_blade: 1, k_tail: 1, l_hide: 3, l_fang: 2 }), R(11, 'k', { k_horn: 1, k_blade: 1, a_hide: 3, a_fang: 2 }),
-    R(12, 'k', { k_horn: 1, k_tail: 1, p_hide: 3, p_fang: 2 }), R(13, 'z', { z_hide: 3, z_fang: 2, z_horn: 1, z_blade: 1 }), R(14, 'z', { z_tail: 1, z_horn: 1, x_hide: 3, x_fang: 2 }), R(15, 'z', { z_blade: 1, z_tail: 1, o_hide: 3, o_fang: 2 })],
-  thunder: [R(3, 'g', { g_hide: 2, g_fang: 2, g_horn: 1 }), R(4, 'g', { g_hide: 3, g_fang: 2, g_blade: 1 }), R(5, 'g', { g_blade: 1, g_tail: 1, c_hide: 2, c_fang: 2 }),
-    R(6, 'g', { g_hide: 4, g_horn: 2, g_tail: 1, c_horn: 1 }), R(7, 'g', { g_blade: 2, g_tail: 1, w_hide: 3, w_fang: 2 }), R(8, 'g', { g_horn: 2, g_blade: 1, d_hide: 3, d_fang: 2 }),
-    R(9, 'g', { g_tail: 2, g_blade: 1, k_hide: 3, k_fang: 2 }), R(10, 'g', { g_horn: 2, g_tail: 1, l_hide: 3, l_fang: 2 }), R(11, 'g', { g_blade: 2, g_tail: 1, a_hide: 3, a_fang: 2 }),
-    R(12, 'p', { p_hide: 3, p_fang: 2, p_horn: 1, p_blade: 1 }), R(13, 'p', { p_horn: 1, p_tail: 1, z_hide: 3, z_fang: 2 }), R(14, 'p', { p_blade: 1, p_tail: 1, x_hide: 3, x_fang: 2 }), R(15, 'p', { p_horn: 1, p_blade: 1, o_hide: 3, o_fang: 2 })],
-  fire: [R(4, 'e', { e_hide: 2, e_fang: 2, e_horn: 1 }), R(5, 'e', { e_hide: 3, e_fang: 2, e_tail: 1, c_fang: 1 }), R(6, 'h', { h_gem: 1, h_hide: 2, h_fang: 2, h_horn: 1 }),
-    R(7, 'w', { w_hide: 3, w_fang: 2, w_gem: 1, h_blade: 1 }), R(8, 'w', { w_hide: 2, w_claw: 1, d_hide: 3, d_fang: 2 }), R(9, 'w', { w_gem: 1, e_tail: 1, k_hide: 3, k_fang: 2 }),
-    R(10, 'w', { w_horn: 1, w_gem: 1, l_hide: 3, l_fang: 2 }), R(11, 'w', { w_claw: 1, w_gem: 1, a_hide: 3, a_fang: 2 }), R(12, 'w', { w_horn: 1, w_claw: 1, p_hide: 3, p_fang: 2 }),
-    R(13, 'w', { w_gem: 1, w_horn: 1, z_hide: 3, z_fang: 2 }), R(14, 'x', { x_hide: 3, x_fang: 2, x_horn: 1, x_blade: 1 }), R(15, 'x', { x_tail: 1, x_horn: 1, o_hide: 3, o_fang: 2 })],
-  crystal: [R(5, 'c', { c_hide: 3, c_fang: 2, c_blade: 1, c_horn: 1 }), R(6, 'c', { c_hide: 3, c_horn: 2, c_tail: 1 }), R(7, 'c', { c_blade: 2, c_tail: 1, w_hide: 3, w_fang: 2 }),
-    R(8, 'c', { c_horn: 2, c_blade: 1, d_hide: 3, d_fang: 2 }), R(9, 'c', { c_tail: 2, c_blade: 1, k_hide: 3, k_fang: 2 }), R(10, 'l', { l_hide: 3, l_fang: 2, l_horn: 1, l_blade: 1 }),
-    R(11, 'l', { l_horn: 1, l_tail: 1, a_hide: 3, a_fang: 2 }), R(12, 'l', { l_blade: 1, l_horn: 1, p_hide: 3, p_fang: 2 }),
-    R(13, 'l', { l_tail: 1, l_blade: 1, z_hide: 3, z_fang: 2 }), R(14, 'l', { l_horn: 1, l_tail: 1, x_hide: 3, x_fang: 2 }), R(15, 'o', { o_hide: 3, o_fang: 2, o_horn: 1, o_blade: 1 })],
-};
+// Recipes (redesigned 2026-12-25, user: "몬스터별 소재는 무기레벨에따라 배치하고 ... 속성 결정 하나만 봐도되잖아").
+// A rank asks for its own monster, the same for every element line: the one hunted right
+// before that rank, so no early monster lingers in late recipes. Where several monsters share
+// a rank, parts of any one of them do. The element itself is paid in that element's crystals
+// (forge-materials.js forgeCost), which also prices ranks the hunter has already reached.
+// A horn is only asked for where every win pays one, so no broken part ever stalls a rank.
+export const RANK_MONS = Object.freeze([null, null, ['b'], ['f', 'v', 'j'], ['e', 'g'], ['c'], ['m', 'u', 'h'], ['w'], ['d', 's'], ['k'], ['l'], ['a'], ['p'], ['z'], ['x'], ['o']]);
+const LINE_FROM = { raw: 2, poison: 2, ice: 3, thunder: 3, fire: 4, crystal: 5 };
+const SURE_HORN = new Set(Object.entries(PREFIX).filter(([mon]) => MONSTERS[mon]?.actor || MONSTERS[mon]?.loot === 'parts').map(([, p]) => p));
+const rankParts = (p) => Object.freeze(SURE_HORN.has(p) ? { [p + '_hide']: 2, [p + '_fang']: 1, [p + '_horn']: 1 } : { [p + '_hide']: 2, [p + '_fang']: 2 });
 export const IRON = 'iron1';
-// Node table: id → { id, line, elem, rank, src, mats, shards }. Shards per rank are the old
-// tier costs, so a rank costs what that tier used to.
+// Node table: id → { id, line, elem, rank, src, mats, alts, shards }. src names the weapon;
+// alts lists the monsters it can be made from (mats is the first one's parts). Shards per rank
+// are the old tier costs.
 export const FORGE = (() => {
-  const out = { [IRON]: Object.freeze({ id: IRON, line: 'raw', elem: 'none', rank: 1, src: null, mats: Object.freeze({}), shards: 0 }) };
-  for (const [line, list] of Object.entries(LINES)) for (const r of list) {
-    const id = line + r.rank;
-    out[id] = Object.freeze({ id, line, elem: line, rank: r.rank, src: r.src, mats: Object.freeze(r.mats), shards: UPG[r.rank - 1].shards });
+  const out = { [IRON]: Object.freeze({ id: IRON, line: 'raw', elem: 'none', rank: 1, src: null, mats: Object.freeze({}), alts: Object.freeze([]), shards: 0 }) };
+  for (const line of ELEMS) for (let rank = LINE_FROM[line]; rank <= ATK.length; rank++) {
+    const id = line + rank, alts = Object.freeze(RANK_MONS[rank].map((p) => Object.freeze({ p, mats: rankParts(p) })));
+    out[id] = Object.freeze({ id, line, elem: line, rank, src: alts[0].p, mats: alts[0].mats, alts, shards: UPG[rank - 1].shards });
   }
   return Object.freeze(out);
 })();
@@ -1428,9 +1408,9 @@ export function migrateMats(mats) {
 }
 
 // ---------- endgame (2026-12-14) ----------
-// Plus upgrades: every weapon node (per weapon type and node) and top-tier armor climb
-// +1..+10 with Luma and spare materials of the gear's own monster; rank-15 gear and armor
-// also take enhancement stones (only from elite hunts). Lower ranks cost far less, so an
+// Plus upgrades: every weapon node (per weapon type and node) and the armor climb
+// +1..+10 with Luma and element crystals; rank-15 gear and top-tier armor also take
+// enhancement stones (only from elite hunts). Lower ranks cost far less, so an
 // easy weapon can be tried many times. +1..+5 always succeed; from +6 a try can fail. A
 // failed try costs what it took but never the gear or its plus, and adds 5 points to the
 // next try's chance.
@@ -1452,14 +1432,16 @@ export const POISON_DOOM = Object.freeze({ max: 600, per: .15, top: 1.5, min: 90
 export const STONE = 'up_stone';
 export const PLUS_RATE = Object.freeze([1, 1, 1, 1, 1, .7, .55, .45, .35, .25]);
 export const PLUS_PITY = .05;
-// Cost of going from +n to +n+1. src: the material prefix the gear is made from (none for
-// iron), rank: the gear's rank (armor plus is top tier only). Luma scales with the rank:
-// a rank-1 step costs a tenth of a rank-15 one. Stones only at rank 15.
-export function plusCost(n, src, rank = ATK.length) {
+// Cost of going from +n to +n+1: Luma, crystals of one element (2026-12-25: no monster parts any
+// more) and, at rank 15, enhancement stones. elem: the weapon's element (iron has none and is
+// free of crystals; armor pays any one element), rank: the gear's rank. Luma scales with the
+// rank: a rank-1 step costs a tenth of a rank-15 one.
+export const plusCoreGrade = (rank) => (rank >= ATK.length ? 3 : rank >= 6 ? 2 : 1);
+export function plusCost(n, elem, rank = ATK.length) {
   if (!(n >= 0 && n < PLUS_MAX) || !(rank >= 1 && rank <= ATK.length)) return null;
-  const extra = Math.floor(n / 3), k = .1 + .9 * (rank - 1) / (ATK.length - 1);
+  const k = .1 + .9 * (rank - 1) / (ATK.length - 1);
   return { shards: Math.round((6000 + 2000 * n) * k / 100) * 100, stones: rank === ATK.length ? [1, 1, 2, 2, 3, 3, 4, 4, 5, 6][n] : 0,
-    mats: src ? { [src + '_hide']: 2 + extra, [src + '_fang']: 1 + extra } : rank===1 && n>0 ? {b_hide:1+extra} : {} };
+    mats: elem && elem !== 'none' ? { ['core_' + elem + plusCoreGrade(rank)]: Math.floor(n / 3) + 1 } : {} };
 }
 // Chance of the next try after `fails` failed tries at this step.
 export function plusChance(n, fails = 0) { const r = PLUS_RATE[n] ?? 0; return r >= 1 ? 1 : Math.min(1, Math.round((r + (fails | 0) * PLUS_PITY) * 100) / 100); }
@@ -1497,7 +1479,9 @@ export function carryPlus(save, k, id) {
   for (const o of save?.wo?.[k] || []) if (o !== id && FORGE[o]?.rank === n.rank - 1) best = Math.max(best, clampPlus(save?.wp?.[k]?.[o]));
   return Math.min(best, plusCap(n.rank), PLUS_CARRY);
 }
-export const armorPlus = (save) => (save?.armor === ARMOR.length ? clampPlus(save?.ap) : 0);
+// Armor is one piece that is upgraded in place, so its plus simply stays with it (2026-12-25: any
+// tier, capped like a weapon of that rank; before, only the top tier could be enhanced).
+export const armorPlus = (save) => clampPlus(save?.ap);
 export const plusAtk = (tier, plus) => (plus ? Math.round(ATK[tier - 1] * (1 + PLUS.atk * plus)) : ATK[tier - 1]);
 // A deliberate hub tap chooses within this weapon type only. Prefer actual
 // weaknesses, not raw's unconditional bonus. Compare direct hits, not proc RNG.
@@ -1515,8 +1499,6 @@ export function huntWeapon(save, kind, mon) {
   }
   return best || FORGE[IRON];
 }
-
-export const ARMOR_PLUS_SRC = 'o';
 
 // Elite hunts: every monster has an elite version that opens once the story's last quest
 // (ELITE_OPEN) and that monster's own quest are cleared. Elites are pitched at endgame gear,

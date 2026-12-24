@@ -1,39 +1,42 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261225bh308';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261225bh308';
+import {storyRows, dailyRows} from './quest-board.js?v=20261225bh309';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261225bh309';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261225bh308';
+import { Coop } from './net/coop.js?v=20261225bh309';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, questStars, lootTable, migrateClears, questOpen, questGate, questRec, topWeaponRank, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, canForgeFrom, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, ELITE_OPEN, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, ARMOR_PLUS_SRC, PREFIX , plusCap, plusCapNext, carryPlus } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261225bh308';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261225bh308';
+import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, questStars, lootTable, migrateClears, questOpen, questGate, questRec, topWeaponRank, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, ELITE_OPEN, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, PREFIX , plusCap, plusCapNext, carryPlus, plusCoreGrade } from 'bh/data';
+import { CloudSave } from './cloud-save.js?v=20261225bh309';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261225bh309';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261225bh308';
-import { huntRank, recordRank, rankLetter } from './rank.js?v=20261225bh308';
-import { noteRecords } from './records.js?v=20261225bh308';
-import { tradeQuote, buyQuote } from './trade.js?v=20261225bh308';
-import { coreDrop, forgeDrops, chooseCost } from './forge-materials.js?v=20261225bh308';
-import { matSources } from './mat-source.js?v=20261225bh308';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261225bh308';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261225bh308';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261225bh308';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261225bh308';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261225bh308';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261225bh308';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261225bh308';
-import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261225bh308';
-import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261225bh308';
-import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261225bh308';
-import { fieldPay } from './field-goal.js?v=20261225bh308';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261225bh308';
-import { attachHuntDebug } from './hunt-debug.js?v=20261225bh308';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261225bh308';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261225bh308';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261225bh309';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261225bh309';
+import { noteRecords } from './records.js?v=20261225bh309';
+import { tradeQuote, buyQuote } from './trade.js?v=20261225bh309';
+import { coreDrop, forgeDrops, forgeCost, coverCores, payCost, richElem, reachedRank, isCore, coreKey, forgeGrade, stepCores } from './forge-materials.js?v=20261225bh309';
+import { monElem } from './mon-elem.js?v=20261225bh309';
+import { RESIST, resistCap, resistOf, resistCost, resistPct, cleanResist } from './armor-res.js?v=20261225bh309';
+import { salvagePlan, salvage, addMats } from './salvage.js?v=20261225bh309';
+import { matSources } from './mat-source.js?v=20261225bh309';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261225bh309';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261225bh309';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261225bh309';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261225bh309';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261225bh309';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261225bh309';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261225bh309';
+import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261225bh309';
+import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261225bh309';
+import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261225bh309';
+import { fieldPay } from './field-goal.js?v=20261225bh309';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261225bh309';
+import { attachHuntDebug } from './hunt-debug.js?v=20261225bh309';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261225bh309';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261225bh309';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
-import { attachKtChargePresentation } from './kt-charge.js?v=20261225bh308';
-import { attachHmChargePresentation } from './hm-charge.js?v=20261225bh308';
+import { attachKtChargePresentation } from './kt-charge.js?v=20261225bh309';
+import { attachHmChargePresentation } from './hm-charge.js?v=20261225bh309';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
 import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setAudioHidden, preloadPet } from 'bh/audio';
@@ -69,6 +72,8 @@ function load() {
       // Added on first use only, so saves that never touch them keep their exact bytes.
       for (const k of ['wp', 'pf', 'recs']) if (k in migrated && (!migrated[k] || typeof migrated[k] !== 'object')) delete migrated[k];
       if ('ap' in migrated && !Number.isInteger(migrated.ap)) delete migrated.ap;
+      // Element resistance (2026-12-25): res = { element: level }, written once one is bought.
+      if ('res' in migrated && !(migrated.res = cleanResist(migrated.res))) delete migrated.res;
       // Pets (2026-12-15): pet is the one taken along, pets the experience per kind; both
       // only appear once a pet was first taken along.
       if ('pet' in migrated && !PETS[migrated.pet]) delete migrated.pet;
@@ -203,18 +208,32 @@ const rankN = (n) => t('rank_n').replace('{n}', n);
 const elName = (e) => t('el_' + e);
 const weaknessLabels = mon => monsterElems(mon).weak.map(e => EL_ICON[e] + ' ' + elName(e));
 const nodeName = (id, k) => { const n = FORGE[id]; return n ? (n.src ? t('m_' + n.src) : t('t_iron')) + ' ' + t('w_' + k) + plusTag(save.wp?.[k]?.[id] | 0) : ''; };
-const payable = (n) => save.shards >= n.shards && need(n.mats).every((x) => x.have >= x.n);
+const payable = (n) => save.shards >= n.shards && coverCores(n.mats, save.mats).ok;
+// Cost chips (weapon, plus, resistance): green = in the bag, amber = other crystals fill in, red = short.
+function costChips(cost, extra = '') {
+  const c = coverCores(cost.mats, save.mats);
+  return extra + need(cost.mats).map((x) => { const st = x.have >= x.n ? 'ok' : isCore(x.k) && !c.miss[x.k] ? 'swp' : 'no';
+    return `<span class="${st}"${srcAt(x.k, st !== 'no')}>${matName(x.k)}: ${x.have}/${x.n}</span>`; }).join('')
+    + `<span class="${save.shards >= cost.shards ? 'ok' : 'no'}">${cost.shards.toLocaleString()} ${t('currency')}</span>`;
+}
+// Which crystals would stand in, said before the button spends them.
+function swapLine(cost) {
+  const c = coverCores(cost.mats, save.mats), l = Object.entries(c.swaps);
+  if (!l.length) return Object.keys(cost.mats).some((k) => c.miss[k] && isCore(k)) ? `<small class="pnote">${t('core_hint')}</small>` : '';
+  return `<small class="pnote swp">${t('core_swap').replace('{n}', c.filled).replace('{m}', l.map(([k, n]) => `${matName(k)} ${n}`).join(', '))}</small>`;
+}
 const topRank = (k) => Math.max(...save.wo[k].map((id) => FORGE[id].rank));
 // Monsters, in story order, an element bites (weak > 1).
 function strongVs(e) { const seen = new Set(); return QUESTS.map((q) => q.mon).filter((m) => (ELEM_WEAK[m]?.[e] || 0) > 1 && !seen.has(m) && seen.add(m)); }
 function shortOf(n) {
-  const l = need(n.mats).filter((x) => x.have < x.n).map((x) => `${matName(x.k)} ${x.n - x.have}`);
+  const l = Object.entries(coverCores(n.mats, save.mats).miss).map(([k, c]) => `${matName(k)} ${c}`);
   if (save.shards < n.shards) l.push(`${t('currency')} ${(n.shards - save.shards).toLocaleString()}`);
   return l;
 }
 // Trade offer under a cost the hunter can't pay yet: buy the missing materials, then forge.
 function tradeOffer(mats, shards, attr, key = 'tr_btn') {
   if (shards == null) return '';
+  if (Object.keys(mats).some(isCore)) return '';
   const q = tradeQuote(mats, save.mats, save.clears, key==='tr_btn'?'weapon':'armor'); if (!q.items.length && !q.locked.length) return '';
   if (q.hunt) return `<div class="trd lk">${t('tr_hunt')}</div>`;
   if (!q.ok) return `<div class="trd lk">${t('tr_lock').replace('{m}', q.locked.map(matName).join(', '))}</div>`;
@@ -223,23 +242,20 @@ function tradeOffer(mats, shards, attr, key = 'tr_btn') {
     + `<small>${q.items.map((x) => `${matName(x.k)} ${x.n}`).join(', ')}${can ? '' : ' · ' + t('tr_short').replace('{n}', (all - save.shards).toLocaleString())}</small></div>`;
 }
 let forgeKind = null, forgeSel = null;
-let recipeRoute = null;
-const recipeFor = (node, cost = node) => chooseCost(node, cost, save.mats, recipeRoute?.id === node?.id ? recipeRoute?.route : null);
-function recipeTabs(node, cost) {
-  if (!node || !cost || node.rank < 2) return '';
-  const selected = Object.keys(cost.mats).some(k => k.startsWith('core_')) ? 'core' : 'parts';
-  return '<div class="recipes">' + ['core','parts'].map(r =>
-    `<button data-recipe="${r}" data-id="${node.id}" aria-pressed="${r === selected}">${t('recipe_'+r)}</button>`).join('') + '</div>';
-}
+let recipePick = null; // { id, p }: the monster whose parts a first-time rank is priced with
+const costOf = (k, id) => forgeCost(save, k, id, recipePick?.id === id ? recipePick.p : null);
+// Ranks several monsters share: pick whose parts to pay with.
+const recipeTabs = (id, c) => c?.alts.length > 1 ? '<div class="recipes">' + c.alts.map((p) =>
+  `<button data-recipe="${p}" data-id="${id}" aria-pressed="${p === c.alt}">${t('m_' + p)}</button>`).join('') + '</div>' : '';
 function forgeTree(k) {
   const own = save.wo[k], eq = save.we[k], sel = FORGE[forgeSel] ? forgeSel : eq;
   const head = `<div class="tr-r tr-h"><span class="rk"></span>${ELEMS.map((e) => `<span class="nd e-${e}" title="${elName(e)}">${EL_ICON[e]}<i>${elName(e)}</i></span>`).join('')}</div>`;
   let rows = '';
   for (let r = 1; r <= ATK.length; r++) {
     rows += `<div class="tr-r"><span class="rk">${r}</span>` + ELEMS.map((e) => {
-      const id = r === 1 && e === 'raw' ? 'iron1' : e + r, n = recipeFor(FORGE[id]);
+      const id = r === 1 && e === 'raw' ? 'iron1' : e + r, n = FORGE[id];
       if (!n) return '<span class="nd none"></span>';
-      const st = own.includes(id) ? 'own' : canForgeFrom(own, id) ? (payable(n) ? 'can' : 'next') : 'lock';
+      const c = costOf(k, id), st = own.includes(id) ? 'own' : c ? (payable(c) ? 'can' : 'next') : 'lock';
       const cn = FORGE[e === 'raw' && r === 2 ? 'iron1' : e + (r - 1)] ? ' cn' : '';
       return `<button class="nd e-${n.elem} ${st} g${elemGrade(r)}${id === eq ? ' eq' : ''}${id === sel ? ' sel' : ''}${cn}" data-node="${id}" title="${nodeName(id, k)} · ${rankN(r)}">${EL_ICON[n.elem]}</button>`;
     }).join('') + '</div>';
@@ -255,28 +271,32 @@ function fxLine(n, plus = 0) {
 }
 // Before forging: the plus the new weapon would carry over from the rank below.
 function carryLine(k, id) {
-  const r = FORGE[id]?.rank; if (!r || !canForgeFrom(save.wo[k], id)) return '';
+  const r = FORGE[id]?.rank, cost = costOf(k, id); if (!cost) return '';
+  if (cost.from) return `<p class="pcarry">${t('f_jump').replace('{a}', cost.from).replace('{b}', r)}</p>`;
   const c = carryPlus(save, k, id), cap = plusCap(r);
   return `<p class="pcarry">${c ? t('plus_carry').replace('{n}', c) : t('plus_carry_none')} · ${t('plus_capline').replace('{n}', cap)}</p>`;
 }
+const partsOf = (mats) => Object.fromEntries(Object.entries(mats).filter(([m]) => !isCore(m)));
 function nodeDetail(k, id) {
-  const n = recipeFor(FORGE[id]), own = save.wo[k], owned = own.includes(id), eq = save.we[k] === id;
+  const n = FORGE[id], c = costOf(k, id), own = save.wo[k], owned = own.includes(id), eq = save.we[k] === id;
   const vs = n.elem === 'none' ? t('f_iron') : n.elem === 'raw' ? t('f_raw_all').replace('{n}',Math.round((elemMult('', 'raw', n.rank)-1)*100)) : strongVs(n.elem).map((m) => t('mon_' + m)).join(', ') || t('none');
-  const cost = owned ? '' : need(n.mats).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}"${srcAt(x.k, x.have >= x.n)}>${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= n.shards ? 'ok' : 'no'}">${n.shards} ${t('currency')}</span>`;
+  // Not forgeable yet: still say what this rank will want.
+  const want = c || { shards: n.shards, mats: { [coreKey(n.elem, forgeGrade(n.rank))]: stepCores(n.rank, true), ...n.mats } }, cost = owned ? '' : costChips(want);
   const act = eq ? `<span class="mx">${t('equipped')}</span>` : owned ? `<button class="up" data-equip="${id}">${t('equip')}</button>`
-    : canForgeFrom(own, id) ? `<button class="up" data-forge="${id}" ${payable(n) ? '' : 'disabled'}>${t('f_forge')}</button>` : `<span class="mx lk">${t('f_need_prev').replace('{n}', n.rank - 1)}</span>`;
-  const trade = !owned && n === FORGE[id] && canForgeFrom(own, id) && !payable(n) ? tradeOffer(n.mats, n.shards, `data-tradenode="${id}"`) : '';
+    : c ? `<button class="up" data-forge="${id}" ${payable(c) ? '' : 'disabled'}>${t('f_forge')}</button>` : `<span class="mx lk">${t('f_need_prev').replace('{n}', n.rank - 1)}</span>`;
+  const trade = c?.first && !payable(c) ? tradeOffer(partsOf(c.mats), c.shards, `data-tradenode="${id}"`) : '';
   return `<div class="fr nd-d"><div class="fh"><b>${EL_ICON[n.elem]} ${nodeName(id, k)}</b><span class="tier">${rankN(n.rank)} · ${elName(n.elem)}</span></div>
-    <div class="fs">${t('atk')} ${plusAtk(n.rank, owned ? plusOf(k, id) : carryPlus(save, k, id))}${eq ? '' : ` (${t('f_now')} ${plusAtk(save.w[k], weaponPlus(save, k))})`}<br>${t('f_strong')}: ${vs}${fxLine(n, plusOf(k, id))}</div>${owned ? '' : recipeTabs(FORGE[id], n)}${owned ? '' : carryLine(k, id)}<div class="fc">${cost}</div>${trade}${act}</div>`
+    <div class="fs">${t('atk')} ${plusAtk(n.rank, owned ? plusOf(k, id) : carryPlus(save, k, id))}${eq ? '' : ` (${t('f_now')} ${plusAtk(save.w[k], weaponPlus(save, k))})`}<br>${t('f_strong')}: ${vs}${fxLine(n, plusOf(k, id))}</div>${recipeTabs(id, c)}${owned ? '' : carryLine(k, id)}${c && !c.first && !c.from ? `<p class="pcarry">${t('f_again')}</p>` : ''}<div class="fc">${cost}</div>${c ? swapLine(c) : ''}${trade}${act}</div>`
     + (owned ? plusPanel(k, id) : '');
 }
 function nextWeapon(k) {
   const own = save.wo[k], top = topRank(k), name = t('w_' + k);
   if (top >= ATK.length) return FORGE[save.we[k]].rank === ATK.length ? plusNext(k, save.we[k], name) : { name, ready: false, text: t('r_maxed') };
-  const opts = nodesAt(top + 1).filter((n) => canForgeFrom(own, n.id)).map(node => recipeFor(node)), ready = opts.filter(payable);
+  const opts = nodesAt(top + 1).map((n) => ({ id: n.id, elem: n.elem, ...costOf(k, n.id) })).filter((n) => n.mats), ready = opts.filter(payable);
   if (ready.length) return { name, ready: true, text: t('r_ready') + ' → ' + ready.map((n) => EL_ICON[n.elem] + ' ' + nodeName(n.id, k)).join(', ') };
-  const gap = (n) => need(n.mats).reduce((a, x) => a + Math.max(0, x.n - x.have), 0) + Math.max(0, n.shards - save.shards) / 1000;
-  const best = opts.sort((a, b) => gap(a) - gap(b))[0], tq = tradeQuote(best.mats, save.mats, save.clears, 'weapon');
+  const gap = (n) => Object.values(coverCores(n.mats, save.mats).miss).reduce((a, x) => a + x, 0) + Math.max(0, n.shards - save.shards) / 1000;
+  const best = opts.sort((a, b) => gap(a) - gap(b))[0], miss = Object.keys(coverCores(best.mats, save.mats).miss);
+  const tq = miss.some(isCore) ? { ok: false } : tradeQuote(partsOf(best.mats), save.mats, save.clears, 'weapon');
   if (tq.ok && save.shards >= tq.total + best.shards) return { name, ready: true, text: `${EL_ICON[best.elem]} ${nodeName(best.id, k)}: ${t('tr_ready').replace('{n}', tq.total.toLocaleString())}` };
   return { name, ready: false, text: `${EL_ICON[best.elem]} ${nodeName(best.id, k)}: ${shortOf(best).join(', ')} ${t('r_short')}` };
 }
@@ -370,18 +390,17 @@ function eliteList() {
 // kind: a weapon type with a rank-15 node id, or 'armor' at the top armor tier.
 const plusKey = (kind, id) => kind === 'armor' ? 'armor' : kind + ':' + id;
 const plusOf = (kind, id) => { const v = kind === 'armor' ? save.ap : save.wp?.[kind]?.[id]; return Number.isInteger(v) ? Math.max(0, Math.min(PLUS_MAX, v)) : 0; };
-const plusSrc = (kind, id) => kind === 'armor' ? ARMOR_PLUS_SRC : FORGE[id]?.src;
-const plusRank = (kind, id) => kind === 'armor' ? ATK.length : FORGE[id]?.rank;
+const plusRank = (kind, id) => kind === 'armor' ? save.armor : FORGE[id]?.rank;
 function plusCostOf(kind, id, n = plusOf(kind, id)) {
-  if (kind !== 'armor' && n >= plusCap(plusRank(kind, id))) return null; // weapon plus is capped below rank 15
-  const cost = plusCost(n, plusSrc(kind, id), plusRank(kind, id));
-  return kind === 'armor' ? cost : recipeFor(FORGE[id], cost);
+  const r = plusRank(kind, id);
+  if (n >= plusCap(r)) return null; // below rank 15 the gear's rank caps the plus
+  return plusCost(n, kind === 'armor' ? richElem(save.mats, plusCoreGrade(r)) : FORGE[id].elem, r);
 }
-const plusPayable = (c) => save.shards >= c.shards && (save.mats[STONE] || 0) >= c.stones && need(c.mats).every((x) => x.have >= x.n);
+const plusPayable = (c) => (save.mats[STONE] || 0) >= c.stones && payable(c);
 const plusTag = (n) => n ? ` +${n}` : '';
 let plusMsg = null;
 function plusStats(kind, id, n) {
-  if (kind === 'armor') { const a = ARMOR[ARMOR.length - 1]; return { def: a.def + PLUS.def * n, hp: 100 + a.hp + PLUS.hp * n }; }
+  if (kind === 'armor') { const a = ARMOR[save.armor - 1]; return { def: a.def + PLUS.def * n, hp: 100 + a.hp + PLUS.hp * n }; }
   const r = FORGE[id].rank; return { atk: plusAtk(r, n), el: Math.round(PLUS.elem * 100 * n), big: Math.round(bigChance(r, n) * 100) };
 }
 function plusPanel(kind, id) {
@@ -392,13 +411,13 @@ function plusPanel(kind, id) {
   const pips = `<span class="pps">${Array.from({ length: PLUS_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const msg = plusMsg?.key === key ? `<p class="pmsg ${plusMsg.ok ? 'ok' : 'no'}">${plusMsg.ok ? t('plus_ok').replace('{n}', plusMsg.n) : t('plus_fail').replace('{p}', plusMsg.p)}</p>` : '';
   let body;
-  if (!c) { const r = kind === 'armor' ? null : FORGE[id].rank, nx = r && n >= plusCap(r) ? plusCapNext(r) : null;
-    body = `<span class="mx">${t('max')}</span>` + (nx ? `<small class="pnote">${t('plus_cap').replace('{n}', plusCap(r)).replace('{r}', nx).replace('{m}', plusCap(nx))}</small>` : ''); }
+  if (!c) { const r = plusRank(kind, id), nx = n >= plusCap(r) ? plusCapNext(r) : null;
+    body = `<span class="mx">${t('max')}</span>` + (nx ? `<small class="pnote">${t(kind === 'armor' ? 'plus_cap_a' : 'plus_cap').replace('{n}', plusCap(r)).replace('{r}', nx).replace('{m}', plusCap(nx))}</small>` : ''); }
   else {
     const st = save.mats[STONE] || 0, fails = save.pf?.[key] | 0, ch = Math.round(plusChance(n, fails) * 100);
-    const cost = (c.stones ? `<span class="${st >= c.stones ? 'ok' : 'no'}"${srcAt(STONE, st >= c.stones)}>✦ ${matName(STONE)}: ${st}/${c.stones}</span>` : '') + need(c.mats).map((x) => `<span class="${x.have >= x.n ? 'ok' : 'no'}"${srcAt(x.k, x.have >= x.n)}>${matName(x.k)}: ${x.have}/${x.n}</span>`).join('') + `<span class="${save.shards >= c.shards ? 'ok' : 'no'}">${c.shards.toLocaleString()} ${t('currency')}</span>`;
+    const cost = costChips(c, c.stones ? `<span class="${st >= c.stones ? 'ok' : 'no'}"${srcAt(STONE, st >= c.stones)}>✦ ${matName(STONE)}: ${st}/${c.stones}</span>` : '');
     const where = !c.stones || st >= c.stones ? '' : !st && !eliteUnlocked(save.clears) ? `<small class="pwh">${t('plus_where_locked')}</small>` : !st ? `<small class="pwh">${t('plus_where')}</small>` : '';
-    body = `${recipeTabs(FORGE[id], c)}<div class="fc">${cost}</div><small class="pnote">${fails ? t('plus_pity').replace('{n}', fails) : t('plus_safe')}</small>${where}`
+    body = `<div class="fc">${cost}</div>${swapLine(c)}<small class="pnote">${fails ? t('plus_pity').replace('{n}', fails) : t('plus_safe')}</small>${where}`
       + `<button class="up pl" data-plus="${kind}" data-pid="${id || ''}" ${plusPayable(c) ? '' : 'disabled'}>${t('plus_try').replace('{n}', n + 1)}<small>${t('plus_rate').replace('{p}', ch)}</small></button>`;
   }
   return `<div class="fr plus"><div class="fh"><b>${t('plus_title')} <em>+${n}</em></b>${pips}</div><div class="fs">${stat}</div>${body}${msg}</div>`;
@@ -408,10 +427,37 @@ function plusNext(kind, id, name) {
   const n = plusOf(kind, id), c = plusCostOf(kind, id, n);
   if (!c) return { name, ready: false, text: t('plus_maxed') };
   if (plusPayable(c)) return { name, ready: true, text: t('plus_ready').replace('{n}', n + 1) };
-  const short = need(c.mats).filter((x) => x.have < x.n).map((x) => `${matName(x.k)} ${x.n - x.have}`);
+  const short = Object.entries(coverCores(c.mats, save.mats).miss).map(([k, x]) => `${matName(k)} ${x}`);
   const st = save.mats[STONE] || 0; if (st < c.stones) short.unshift(`${matName(STONE)} ${c.stones - st}`);
   if (save.shards < c.shards) short.push(`${t('currency')} ${(c.shards - save.shards).toLocaleString()}`);
   return { name, ready: false, text: `+${n + 1}: ${short.join(', ')} ${t('r_short')}` };
+}
+// Element resistance (2026-12-25): six small tiles, the picked one opens its price below.
+let resSel = null;
+function resistPanel() {
+  const cur = ELEMS.includes(resSel) ? resSel : monElem(questById(sel)?.mon) || 'raw', cap = resistCap(save.armor), pct = (x) => x ? '−' + resistPct(x) + '%' : '0%';
+  const tiles = ELEMS.map((e) => { const n = resistOf(save, e);
+    return `<button class="rs e-${e} ${e === cur ? 'on' : ''}" data-res="${e}" aria-pressed="${e === cur}"><b>${EL_ICON[e]} ${elName(e)}</b><span>${pct(n)}</span><i>${Array.from({ length: RESIST.max }, (_, i) => `<u class="${i < n ? 'on' : i < cap ? '' : 'far'}"></u>`).join('')}</i></button>`; }).join('');
+  const n = resistOf(save, cur), c = resistCost(save, cur), foes = [...new Set(QUESTS.filter((q) => unlocked(q)).map((q) => q.mon))].filter((m) => monElem(m) === cur).slice(-4).map((m) => t('mon_' + m)).join(', ');
+  const body = c ? `<div class="fc">${costChips(c)}</div>${swapLine(c)}<button class="up" data-resup="${cur}" ${payable(c) ? '' : 'disabled'}>${t('res_up').replace('{e}', elName(cur))}</button>`
+    : `<span class="mx">${t('max')}</span>${n < RESIST.max ? `<small class="pnote">${t('res_cap').replace('{r}', cap * 3 + 1).replace('{n}', cap)}</small>` : ''}`;
+  return `<div class="fr res"><div class="fh"><b>${t('res_title')}</b></div><small class="pnote">${t('res_note')}</small><div class="rsg">${tiles}</div>
+    <div class="fs">${EL_ICON[cur]} ${t('res_line').replace('{e}', elName(cur))} ${pct(n)}${c ? ` → <b>${pct(n + 1)}</b>` : ''}${foes ? `<br><small class="pnote">${foes}</small>` : ''}</div>${body}</div>`;
+}
+// Parts still wanted: armor tiers to come, weapon ranks no weapon has reached, and every
+// charm, trophy and the moon scarf not made yet. The rest may go into crystals.
+function reservedMats() {
+  const out = {};
+  for (const u of UPG.slice(save.armor)) if (u) addMats(out, u.a);
+  for (let r = reachedRank(save) + 1; r <= ATK.length; r++) for (const n of nodesAt(r).slice(0, 1)) for (const a of n.alts) addMats(out, a.mats);
+  for (const c of CHARMS) if (!ownedCharms(save).includes(c.id)) addMats(out, c.mats);
+  for (const x of TROPHIES) if (!ownedTrophies(save).includes(x.id)) addMats(out, x.mats);
+  if (!save.moonSilk) addMats(out, MOON_COST);
+  return out;
+}
+function salvagePanel() {
+  const p = salvagePlan(save.mats, reservedMats()); if (!p.cores) return '';
+  return `<div class="slv"><button class="up" data-salvage="1">${t('slv_btn').replace('{n}', p.parts).replace('{m}', p.cores)}</button><small class="pnote">${Object.entries(p.gain).map(([k, n]) => `${matName(k)} +${n}`).join(', ')}</small><small class="pnote">${t('slv_note')}</small></div>`;
 }
 function questInfo(q) {
   if (!q) return '';
@@ -428,6 +474,7 @@ function questInfo(q) {
   return `<details class="qmore" ${moreOpen ? 'open' : ''}><summary><span class="qtags"><span class="tg wk"><em>${t('qi_weak')}</em><b>${weak.join(', ') || t('none')}</b></span><span class="tg"><em>${t('qi_break')}</em>${brk.join(', ') || t('none')}</span>${elTag}${fit}${d.brk.legs != null ? `<span class="tg"><em>${t('qi_down')}</em>${t('part_legs')}</span>` : ''}${low ? `<span class="tg lo">${t('qi_rec_low')}</span>` : ''}<span class="tg more">${t('more_info')}</span></span></summary>
     <div class="row2"><em>${t('qi_atks')}</em><span>${atks.join(', ')}</span></div>
     ${el.resist.length ? `<div class="row2"><em>${t('qi_resist')}</em><span>${el.resist.map((e) => EL_ICON[e] + ' ' + elName(e)).join(', ')}</span></div>` : ''}
+    ${monElem(q.mon) ? `<div class="row2"><em>${t('qi_atk_el')}</em><span>${EL_ICON[monElem(q.mon)]} ${elName(monElem(q.mon))}${resistOf(save, monElem(q.mon)) ? ' · ' + t('qi_res').replace('{p}', resistPct(resistOf(save, monElem(q.mon)))) : ''}</span></div>` : ''}
     <div class="row2"><em>${t('qi_rec')}</em><span>${rankN(rec)} ${t('qi_rec_up')}</span></div>
     <div class="row2"><em>${t('qi_drops')}</em></div><div class="drops">${drops}</div></details>`;
 }
@@ -435,7 +482,7 @@ function questInfo(q) {
 function nextUpgrades() {
   return [nextWeapon(save.weapon), ...[['armor', t('armor'), save.armor, 'a']].map(([, name, tier, kind]) => {
     const u = UPG[tier];
-    if (!u) return plusNext('armor', null, name);
+    if (!u) return plusOf('armor') < plusCap(tier) ? plusNext('armor', null, name) : { name, ready: false, text: t('plus_maxed') };
     if (canPay(u, kind)) return { name, ready: true, text: t('r_ready') + ' → ' + t(TIERS[tier]) };
     const short = need(u[kind]).filter((x) => x.have < x.n).map((x) => `${matName(x.k)} ${x.n - x.have}`);
     if (save.shards < u.shards) short.push(`${t('currency')} ${(u.shards - save.shards).toLocaleString()}`);
@@ -531,7 +578,7 @@ function bagPanel() {
   const groups = mons.map((m) => `<div class="bg b-${MONSTERS[m].biome}"><h5>${t('mon_' + m)}</h5><div class="bis">${chips(byP[PREFIX[m]], m)}</div></div>`)
     .concat(Object.keys(byP).filter((p) => !known.has(p)).map((p) => `<div class="bg"><h5>${t(p === 'core' ? 'recipe_core' : 'bag_other')}</h5><div class="bis">${chips(byP[p], null)}</div></div>`));
   const st = save.mats[STONE] || 0;
-  return `<div class="bag"><div class="btop"><span class="bc"><em>${t('currency')}</em><b>${save.shards.toLocaleString()}</b></span><span class="bc stone"><em>✦ ${matName(STONE)}</em><b>${st}</b></span></div>` + charmPanel()
+  return `<div class="bag"><div class="btop"><span class="bc"><em>${t('currency')}</em><b>${save.shards.toLocaleString()}</b></span><span class="bc stone"><em>✦ ${matName(STONE)}</em><b>${st}</b></span></div>` + charmPanel() + salvagePanel()
     + (groups.length ? groups.join('') : `<p class="pnote">${t('bag_empty')}</p>`) + `<p class="pnote">${t('bag_note')}</p></div>`;
 }
 function readBoard() {
@@ -707,7 +754,7 @@ function renderHub() {
   };
   const fk = forgeKind && (forgeKind === 'armor' || WTYPES[forgeKind]) ? forgeKind : save.weapon;
   $('forge').innerHTML = `<div class="fk">${[...Object.keys(WTYPES), 'armor'].map((k) => `<button class="fkb ${fk === k ? 'on' : ''}" data-fk="${k}" title="${k === 'armor' ? t(k) : t('w_' + k)}">${ICON[k]}<b>${k === 'armor' ? t(k) : t('w_' + k)}</b>${k === 'armor' ? `<span>${save.armor}</span>` : `<span>${EL_ICON[FORGE[save.we[k]].elem]}${save.w[k]}</span>`}</button>`).join('')}</div>`
-    + (fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''} · ${t('potion_heal')}: ${potionHeal(100 + ARMOR[save.armor - 1].hp)}${save.armor < ARMOR.length && potionHeal(100 + ARMOR[save.armor].hp) !== potionHeal(100 + ARMOR[save.armor - 1].hp) ? ' → ' + potionHeal(100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + (save.armor === ARMOR.length ? plusPanel('armor', null) : '') + dyeRow() + trophyRow());
+    + (fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''} · ${t('potion_heal')}: ${potionHeal(100 + ARMOR[save.armor - 1].hp)}${save.armor < ARMOR.length && potionHeal(100 + ARMOR[save.armor].hp) !== potionHeal(100 + ARMOR[save.armor - 1].hp) ? ' → ' + potionHeal(100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + (fk === 'armor' ? plusPanel('armor', null) + resistPanel() : '') + dyeRow() + trophyRow());
   if (tab === 'pet') $('pets').innerHTML = petPanel();
   if (tab === 'bag') $('bag').innerHTML = bagPanel();
   // controls
@@ -722,7 +769,7 @@ $('hub').addEventListener('keydown', (e) => { const src = (e.key === 'Enter' || 
 $('hub').addEventListener('click', (e) => {
   const src = e.target.closest('[data-src]'); if (src) { initAudio(); return showSources(src.dataset.src); }
   const b = e.target.closest('button'); if (!b) return; initAudio();
-  if (b.dataset.recipe) { recipeRoute = { id: b.dataset.id, route: b.dataset.recipe }; sfx('ui'); renderHub(); return; }
+  if (b.dataset.recipe) { recipePick = { id: b.dataset.id, p: b.dataset.recipe }; sfx('ui'); renderHub(); return; }
   if (b.dataset.srcq) return goSource(b.dataset.srcq);
   if (b.dataset.srcx) { $('matSrc').hidden = true; sfx('ui'); return; }
   if (b.dataset.board) return chooseBoard(b.dataset.board);
@@ -734,7 +781,7 @@ $('hub').addEventListener('click', (e) => {
     forgeKind = k; forgeSel = n.id; plusMsg = null;
     if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'||save.weapon==='kt'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
   else if (b.dataset.pet) { const k = b.dataset.pet, greeting = ++petGreeting; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; void preloadPet(k).then(()=>{ if (greeting===petGreeting && save.pet===k && !hunt && !document.hidden) sfx('pet_'+k,{volume:.45}); }); } sfx('ui'); persist(); renderHub(); }
-  else if (b.dataset.fk) { recipeRoute = null; forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
+  else if (b.dataset.fk) { recipePick = null; forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
   else if (b.dataset.trap) { if (!pickTrap(save)) return; sfx(trapOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.flash) { if (!pickFlash(save)) return; sfx(flashOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.oil) { if (!pickOil(save)) return; sfx(oilOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
@@ -751,13 +798,19 @@ $('hub').addEventListener('click', (e) => {
     persist(); sfx('ui'); makePreview(); renderHub();
   }
   else if (b.dataset.dye) { const id = b.dataset.dye; if (id !== NO_SCARF && !(id === ECLIPSE.id && save.moonSilk) && !dyeOpen(dyeById(id), medals())) return; save.dye = id; sfx('ui'); persist(); makePreview(); renderHub(); }
-  else if (b.dataset.node) { recipeRoute = null; forgeSel = b.dataset.node; plusMsg = null; sfx('ui'); renderHub(); }
+  else if (b.dataset.node) { recipePick = null; forgeSel = b.dataset.node; plusMsg = null; sfx('ui'); renderHub(); }
+  else if (b.dataset.res) { resSel = b.dataset.res; sfx('ui'); renderHub(); }
+  else if (b.dataset.resup) {
+    const el = b.dataset.resup, c = resistCost(save, el); if (!c || !payCost(save, c)) return;
+    (save.res ||= {})[el] = resistOf(save, el) + 1; resSel = el; persist(); sfx('forge'); renderHub();
+  }
+  else if (b.dataset.salvage) { if (!salvage(save, reservedMats())) return; persist(); sfx('medal'); renderHub(); }
   else if (b.dataset.plus) {
     const kind = b.dataset.plus, isA = kind === 'armor', id = isA ? null : b.dataset.pid;
-    if (isA ? save.armor !== ARMOR.length : !(WTYPES[kind] && save.wo[kind].includes(id) && FORGE[id])) return;
+    if (!isA && !(WTYPES[kind] && save.wo[kind].includes(id) && FORGE[id])) return;
     const key = plusKey(kind, id), n = plusOf(kind, id), c = plusCostOf(kind, id, n);
     if (!c || !plusPayable(c)) return;
-    save.shards -= c.shards; if (c.stones) save.mats[STONE] -= c.stones; for (const [m, v] of Object.entries(c.mats)) save.mats[m] -= v;
+    if (!payCost(save, c)) return; if (c.stones) save.mats[STONE] -= c.stones;
     const ok = Math.random() < plusChance(n, (save.pf ||= {})[key] | 0);
     if (ok) { delete save.pf[key]; if (isA) save.ap = n + 1; else ((save.wp ||= {})[kind] ||= {})[id] = n + 1; plusMsg = { key, ok, n: n + 1 }; sfx('forge'); }
     else { save.pf[key] = (save.pf[key] | 0) + 1; plusMsg = { key, ok, p: Math.round(plusChance(n, save.pf[key]) * 100) }; sfx('ui'); }
@@ -765,12 +818,11 @@ $('hub').addEventListener('click', (e) => {
     try { document.querySelector('#forge .plus')?.classList.add(ok ? 'pop' : 'shake'); } catch (_) { /* view only */ }
   }
   else if (b.dataset.equip || b.dataset.forge || b.dataset.tradenode) {
-    const k = forgeKind && WTYPES[forgeKind] ? forgeKind : save.weapon, id = b.dataset.equip || b.dataset.forge || b.dataset.tradenode, n = recipeFor(FORGE[id]);
+    const k = forgeKind && WTYPES[forgeKind] ? forgeKind : save.weapon, id = b.dataset.equip || b.dataset.forge || b.dataset.tradenode, n = FORGE[id], c = n && WTYPES[k] ? costOf(k, id) : null;
     if (!n || !WTYPES[k]) return;
-    if (b.dataset.tradenode) { if (n !== FORGE[id] || !canForgeFrom(save.wo[k], id) || !buyQuote(save, tradeQuote(n.mats, save.mats, save.clears, 'weapon'), n.shards)) return; sfx('ui'); }
+    if (b.dataset.tradenode) { if (!c?.first || Object.keys(coverCores(c.mats, save.mats).miss).some(isCore) || !buyQuote(save, tradeQuote(partsOf(c.mats), save.mats, save.clears, 'weapon'), c.shards)) return; sfx('ui'); }
     if (b.dataset.forge || b.dataset.tradenode) {
-      if (!canForgeFrom(save.wo[k], id) || !payable(n)) return;
-      save.shards -= n.shards; for (const [m, c] of Object.entries(n.mats)) save.mats[m] -= c;
+      if (!c || !payCost(save, c)) return;
       const carry = carryPlus(save, k, id); save.wo[k].push(id); if (carry > plusOf(k, id)) ((save.wp ||= {})[k] ||= {})[id] = carry; sfx('forge');
     } else { if (!save.wo[k].includes(id)) return; sfx('ui'); }
     save.we[k] = id; save.w[k] = n.rank; forgeSel = id;

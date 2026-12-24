@@ -2,17 +2,22 @@
 // and the element changes damage in the sim (solo and co-op host).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FORGE,ELEMS,ELEM_WEAK,ATK,UPG,QUESTS,MONSTERS,PREFIX,nodesAt,canForgeFrom,migrateForge,elemOfSave,elemMult,weaponLook,lootTable,monsterElems,LEGACY_NODES} from '../js/data.js';
+import {FORGE,ELEMS,ELEM_WEAK,ATK,UPG,QUESTS,MONSTERS,PREFIX,nodesAt,canForgeFrom,migrateForge,elemOfSave,elemMult,weaponLook,lootTable,QUEST_REC,monsterElems,LEGACY_NODES} from '../js/data.js';
+import {register} from 'node:module';
 import {Sim} from '../js/sim.js';
+register('./offline-loader.mjs',import.meta.url);
+const {forgeCost}=await import('../js/forge-materials.js');
 
 const KINDS=['gs','db','bow','hm','ln'];
 const RARE=/_(horn|tail|blade|claw|gem)$/;
 
-test('every rank from 2 to 10 has a line around any single rare part',()=>{
+test('no rank waits on a part that a win may not pay',()=>{
  for(let r=2;r<=ATK.length;r++){
   const nodes=nodesAt(r);assert.ok(nodes.length>=2,'rank '+r);
-  const rares=new Set(nodes.flatMap(n=>Object.keys(n.mats).filter(k=>RARE.test(k))));
-  for(const m of rares)assert.ok(nodes.some(n=>!(m in n.mats)),'rank '+r+' is blocked by '+m);
+  // Every element line of a rank asks for the same monsters; a rare part only where it always drops.
+  for(const n of nodes){assert.deepEqual(n.alts,nodes[0].alts);
+   for(const a of n.alts){const q=QUESTS.find(q=>PREFIX[q.mon]===a.p);assert.ok(QUEST_REC[q.id]<r,n.id+' '+a.p);
+    for(const k of Object.keys(a.mats)){assert.ok(k.startsWith(a.p+'_'));if(RARE.test(k))assert.ok(lootTable(q).some(x=>x.k===k&&!x.cond),k);}}}
   for(const n of nodes)assert.equal(n.shards,UPG[r-1].shards);
  }
  // The reported stall: missing the ember heart crystal (e_gem) never blocks a rank.

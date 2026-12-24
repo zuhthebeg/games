@@ -1,5 +1,7 @@
 // Material audit (2026-12-13): every monster drops its own parts, named for what it has.
 import test from 'node:test'; import assert from 'node:assert/strict';
+import { register } from 'node:module'; register('./offline-loader.mjs', import.meta.url);
+const { salvagePlan } = await import('../js/salvage.js');
 const { MONSTERS, QUESTS, PREFIX, FORGE, UPG, rollLoot, lootTable, migrateMats } = await import('../js/data.js');
 const { matName } = await import('../js/i18n.js');
 
@@ -20,9 +22,10 @@ test('Maw, Mutant and Pumpkinhulk drop their own named parts, no tail, and a bla
 });
 test('every material a recipe needs drops somewhere, and every mutant part has a use', () => {
   const drop = new Set(QUESTS.flatMap((q) => lootTable(q).map((x) => x.k)));
-  const need = new Set([...Object.values(FORGE).flatMap((n) => Object.keys(n.mats)), ...UPG.slice(1).flatMap((u) => Object.keys(u.a))]);
+  const need = new Set([...Object.values(FORGE).flatMap((n) => n.alts.flatMap((a) => Object.keys(a.mats))), ...UPG.slice(1).flatMap((u) => Object.keys(u.a))]);
   for (const k of need) assert.ok(drop.has(k), k);
-  for (const k of drop) if (/^[muh]_/.test(k)) assert.ok(need.has(k), k);
+  // Blades have no recipe of their own any more: like every spare part they turn into crystals.
+  for (const k of drop) if (/^[muh]_/.test(k)) assert.ok(need.has(k) || salvagePlan({ [k]: 8 }).cores > 0, k);
 });
 test('old saves move the mutant heart crystals (and the parts paired with them) to the new names', () => {
   const m = migrateMats({ b_gem: 2, b_hide: 10, b_fang: 1, f_gem: 1, e_gem: 1, e_horn: 5, b_tail: 3 });

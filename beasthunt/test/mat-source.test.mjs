@@ -23,6 +23,8 @@ test('sure drops come first, locked hunts after open ones, stones only from elit
 });
 test('every short material in the hub costs can open its sources', () => {
   const src=fs.readFileSync(new URL('../js/main.js',import.meta.url),'utf8');
-  assert.equal((src.match(/'ok' : 'no'\}"\$\{srcAt\(/g)||[]).length+(src.match(/'ok':'no'\}"\$\{srcAt\(/g)||[]).length,7);
+  // Weapon, plus and resistance costs share costChips (2026-12-25); the rest keep their own rows.
+  assert.match(src,/<span class="\$\{st\}"\$\{srcAt\(x\.k, st !== 'no'\)\}>/);
+  assert.equal((src.match(/'ok' : 'no'\}"\$\{srcAt\(/g)||[]).length+(src.match(/'ok':'no'\}"\$\{srcAt\(/g)||[]).length,5);
   for(const k of ['src_title','src_sure','src_locked','src_none'])assert.match(fs.readFileSync(new URL('../js/i18n.js',import.meta.url),'utf8'),new RegExp(`D\\['zh-TW'\\], \\{ ${k}|${k}: '[^']+', src|, ${k}: '`));
 });

@@ -7,7 +7,7 @@ const { ATK, FORGE, PLUS_MAX, PLUS_CARRY, plusCap, plusCapNext, carryPlus, plusC
 test('the plus cap opens one step every three ranks, and only rank 15 reaches +10', () => {
   assert.deepEqual(Array.from({ length: ATK.length }, (_, i) => plusCap(i + 1)), [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, PLUS_MAX]);
   assert.equal(plusCapNext(1), 4); assert.equal(plusCapNext(4), 7); assert.equal(plusCapNext(12), 13); assert.equal(plusCapNext(13), 15); assert.equal(plusCapNext(15), null);
-  assert.ok(plusCost(9, 'x', 3), 'the price table itself is unchanged');
+  assert.ok(plusCost(9, 'ice', 3), 'the price table itself is unchanged');
 });
 
 const sv = (wp, wo = ['iron1', 'poison2', 'raw2']) => ({ wo: { gs: wo }, we: { gs: 'iron1' }, w: { gs: 1 }, wp: { gs: wp } });
@@ -31,7 +31,7 @@ test('a save above a cap keeps its plus; the cap only stops further tries', () =
 
 test('main.js caps weapon tries, carries the plus when forging (trade too), and shows it first', () => {
   const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
-  assert.match(src, /if \(kind !== 'armor' && n >= plusCap\(plusRank\(kind, id\)\)\) return null;/);
+  assert.match(src, /const r = plusRank\(kind, id\);\s+if \(n >= plusCap\(r\)\) return null;/);
   assert.match(src, /const carry = carryPlus\(save, k, id\); save\.wo\[k\]\.push\(id\); if \(carry > plusOf\(k, id\)\)/);
   assert.match(src, /if \(b\.dataset\.forge \|\| b\.dataset\.tradenode\) \{/, 'the trade path forges through the same code');
   assert.match(src, /carryLine\(k, id\)/);

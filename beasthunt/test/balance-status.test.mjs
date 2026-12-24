@@ -28,7 +28,7 @@ test('other elements cannot proc in one or two huge hits',()=>{
   assert.ok(s.events.some(e=>e.type==='proc'));
  }
 });
-test('iron first step is accessible; further steps cost hunted materials',()=>{
- assert.deepEqual(plusCost(0,null,1).mats,{});
- for(let n=1;n<10;n++)assert.ok(plusCost(n,null,1).mats.b_hide>0);
+test('iron needs no crystals to enhance; every element weapon pays in its own',()=>{
+ assert.deepEqual(plusCost(0,'none',1).mats,{});
+ for(let n=0;n<10;n++)assert.deepEqual(plusCost(n,'fire',3).mats,{core_fire1:Math.floor(n/3)+1});
 });

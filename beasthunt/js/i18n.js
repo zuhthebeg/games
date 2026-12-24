@@ -191,21 +191,21 @@ Object.assign(D['zh-TW'], { look_next: '下一階外觀', look_2: '肩甲', look
 // Weapon tree (2026-12-13): element lines, node names and the forge's words.
 Object.assign(D.ko, { el_none: '속성 없음', el_raw: '무속성', el_poison: '독', el_ice: '얼음', el_thunder: '번개', el_fire: '불', el_crystal: '수정',
   rank_n: '{n}단계', f_now: '지금', f_forge: '만들기', f_strong: '효과 좋은 상대', f_raw_all: '모든 몬스터에 피해 +{n}%', f_iron: '속성 없는 기본 무기', f_need_prev: '{n}단계 무기가 먼저 필요해요',
-  f_tree_hint: '한 단계 아래 무기만 있으면 어느 속성 갈래로든 만들 수 있어요. 만든 무기는 그대로 남아서 사냥감에 맞게 바꿔 낄 수 있어요. 약점 속성은 피해 +30%, 내성 속성은 −20%.',
+  f_tree_hint: '단계는 그 단계 몬스터의 소재로, 속성은 속성 결정으로 정해요. 아무 무기로든 한 번 도달한 단계는 결정과 휘석 절반만으로 만들 수 있어요. 약점 속성은 피해가 30% 늘고, 내성 속성은 20% 줄어요.',
   qi_elem: '약점 속성', qi_resist: '내성 속성', qi_el_good: '속성 유리', qi_el_bad: '속성 불리', qi_rec_up: '이상', r_elem: '속성 적중',
   st_thunder: '마비!', st_thunder3: '낙뢰! 하늘에서 벼락', st_poison: '독!', st_poison3: '맹독 구름!', st_fire: '폭발!', st_fire3: '메테오!', st_ice: '둔화!', st_ice3: '완전 빙결!', st_crystal: '수정 공명! 부위 파괴 쉬워짐', st_crystal3: '수정 가시 폭발!',
   g_1: '하급', g_2: '상급', g_3: '최고급', fx: '속성 효과', fx_top: '최고급(11단계~)', fx_big: '한 방 {p}% 확률', fx_bigp: '한 방 확률', doom_on: '맹독! 즉사 카운트다운 시작', doom_kill: '독이 온몸에 퍼졌다! 즉사', doom_hud: '즉사', r_doom: '독 즉사로 끝나 재료를 절반만 얻었어요', r_procs: '속성 발동',
   fx_thunder: '쌓이면 몬스터가 마비돼요', fx3_thunder: '마비 + 하늘에서 벼락이 떨어져요', fx_poison: '쌓이면 독으로 계속 피해를 줘요', fx3_poison: '맹독 구름 + 즉사 카운트다운', fx_fire: '쌓이면 폭발해요', fx3_fire: '폭발 + 하늘에서 메테오가 떨어져요', fx_ice: '쌓이면 몬스터가 느려져요', fx3_ice: '몬스터를 통째로 얼려 멈춰요', fx_crystal: '쌓이면 부위 파괴가 쉬워져요', fx3_crystal: '땅에서 수정 가시가 솟아 부위를 부숴요', fx_up: '상급은 효과가 더 강하고 더 빨리 쌓여요' });
 Object.assign(D.en, { el_none: 'No element', el_raw: 'Raw', el_poison: 'Poison', el_ice: 'Ice', el_thunder: 'Thunder', el_fire: 'Fire', el_crystal: 'Crystal',
   rank_n: 'Rank {n}', f_now: 'now', f_forge: 'Forge', f_strong: 'Strong against', f_raw_all: '+{n}% damage against every monster', f_iron: 'The plain starting weapon', f_need_prev: 'Needs a rank {n} weapon first',
-  f_tree_hint: 'Any weapon one rank lower can be forged into any element line. Forged weapons stay, so you can switch to suit the hunt. A weak element deals +30%, a resisted one -20%.',
+  f_tree_hint: 'A rank takes parts of that rank\'s monster; the element takes its crystals. A rank any of your weapons has reached costs only crystals and half the Luma. A weak element deals +30%, a resisted one -20%.',
   qi_elem: 'Weak to', qi_resist: 'Resists', qi_el_good: 'Element fits', qi_el_bad: 'Element resisted', qi_rec_up: 'or higher', r_elem: 'Element hits',
   st_thunder: 'Paralyzed!', st_thunder3: 'Skyfall bolt!', st_poison: 'Poisoned!', st_poison3: 'Venom cloud!', st_fire: 'Blast!', st_fire3: 'Meteor!', st_ice: 'Slowed!', st_ice3: 'Frozen solid!', st_crystal: 'Crystal resonance! Parts break easier', st_crystal3: 'Crystal spikes!',
   g_1: 'Low', g_2: 'High', g_3: 'Top', fx: 'Element effect', fx_top: 'Top grade (rank 11+)', fx_big: 'Big hit, {p}% chance', fx_bigp: 'Big-hit chance', doom_on: 'Venom! Death countdown started', doom_kill: 'The venom took it! Instant death', doom_hud: 'Doom', r_doom: 'The venom finished it, so only half the materials dropped', r_procs: 'Element procs',
   fx_thunder: 'Builds up to paralyze the monster', fx3_thunder: 'Paralysis + a bolt from the sky', fx_poison: 'Builds up to poison it over time', fx3_poison: 'A venom cloud + a death countdown', fx_fire: 'Builds up to explode', fx3_fire: 'Blast + a meteor from the sky', fx_ice: 'Builds up to slow the monster', fx3_ice: 'Freezes the monster solid', fx_crystal: 'Builds up to make parts break easier', fx3_crystal: 'Crystal spikes burst up and break parts', fx_up: 'High grade is stronger and builds up faster' });
 Object.assign(D['zh-TW'], { el_none: '無屬性', el_raw: '物理', el_poison: '毒', el_ice: '冰', el_thunder: '雷', el_fire: '火', el_crystal: '晶',
   rank_n: '{n}階', f_now: '目前', f_forge: '鍛造', f_strong: '有效對象', f_raw_all: '對所有魔物傷害 +{n}%', f_iron: '無屬性的基本武器', f_need_prev: '需要先有{n}階武器',
-  f_tree_hint: '只要有低一階的武器，就能鍛造任何屬性分支。打造過的武器會保留，可依獵物隨時更換。弱點屬性傷害 +30%，抗性屬性 -20%。',
+  f_tree_hint: '階級使用該階魔物的素材，屬性使用屬性結晶。任一武器到達過的階級，只需結晶與一半輝石即可打造。弱點屬性傷害 +30%，抗性屬性 -20%。',
   qi_elem: '弱點屬性', qi_resist: '抗性屬性', qi_el_good: '屬性有利', qi_el_bad: '屬性不利', qi_rec_up: '以上', r_elem: '屬性命中',
   st_thunder: '麻痺！', st_thunder3: '天降落雷！', st_poison: '中毒！', st_poison3: '劇毒雲！', st_fire: '爆炸！', st_fire3: '隕石！', st_ice: '減速！', st_ice3: '完全冰凍！', st_crystal: '水晶共鳴！部位更易破壞', st_crystal3: '水晶尖刺爆發！',
   g_1: '下級', g_2: '上級', g_3: '最上級', fx: '屬性效果', fx_top: '最上級（11階起）', fx_big: '大招 {p}% 機率', fx_bigp: '大招機率', doom_on: '劇毒！即死倒數開始', doom_kill: '毒素蔓延全身！即死', doom_hud: '即死', r_doom: '以毒即死結束，素材只得到一半', r_procs: '屬性發動',
@@ -436,9 +436,25 @@ Object.assign(D['zh-TW'], { chm: '狩獵護符', chm_none: '無', chm_make: '製
 Object.assign(D.ko, { tab_pet: '펫', tab_bag: '가방', bag_other: '기타', bag_empty: '아직 모은 소재가 없어요. 사냥에서 이기면 소재를 얻어요.', bag_note: '소재는 대장간에서 무기·방어구를 만들고 강화하는 데 써요.', pr_tab: '탭 전환' });
 Object.assign(D.en, { tab_pet: 'Pets', tab_bag: 'Bag', bag_other: 'Other', bag_empty: 'No materials yet. Win a hunt to collect some.', bag_note: 'Materials are spent at the forge to craft and upgrade gear.', pr_tab: 'Tabs' });
 Object.assign(D['zh-TW'], { tab_pet: '寵物', tab_bag: '背包', bag_other: '其他', bag_empty: '還沒有素材。贏得狩獵即可獲得。', bag_note: '素材在鍛造中用來打造與強化裝備。', pr_tab: '切換分頁' });
-Object.assign(D.ko, { recipe_core: '속성 결정', recipe_parts: '기존 소재', src_random: '확률 획득' });
-Object.assign(D.en, { recipe_core: 'Crystals', recipe_parts: 'Monster parts', src_random: 'Chance drop' });
-Object.assign(D['zh-TW'], { recipe_core: '屬性結晶', recipe_parts: '原有素材', src_random: '機率掉落' });
+// Forge redesign (2026-12-25): crystals standing in, reached ranks, element resistance, spare parts.
+Object.assign(D.ko, { f_again: '이미 도달한 단계라 결정과 휘석 절반만 들어요.', f_jump: '{a}단계부터 {b}단계까지 한 번에 만들어요. 한 단계씩 만들면 강화를 이어받을 수 있어요.',
+  core_swap: '모자란 결정 {n}개는 다른 결정으로 채워요: {m}', core_hint: '모자란 결정은 같은 등급의 다른 속성 결정 2개로 대신할 수 있어요.',
+  plus_cap_a: '이 단계 방어구는 +{n}까지예요. {r}단계부터 +{m}까지 열려요.',
+  res_title: '속성 저항', res_note: '저항을 올리면 그 속성 몬스터에게 받는 피해가 줄어요. 방어구를 바꿔도 그대로 남아요.', res_line: '{e} 몬스터에게 받는 피해', res_up: '{e} 저항 올리기', res_cap: '지금 방어구로는 {n}단계까지예요. 방어구 {r}단계부터 더 올릴 수 있어요.',
+  qi_atk_el: '공격 속성', qi_res: '내 저항 −{p}%', slv_btn: '남는 소재 {n}개를 결정 {m}개로 바꾸기', slv_note: '앞으로 만들 무기, 방어구, 부적, 장식에 쓸 소재는 남겨 둬요.' });
+Object.assign(D.en, { f_again: 'A rank you have reached: crystals and half the Luma only.', f_jump: 'Forges ranks {a} to {b} in one go. Forge one rank at a time to carry the plus over.',
+  core_swap: 'Other crystals fill in for {n} missing: {m}', core_hint: 'Two crystals of another element at the same grade can stand in for one.',
+  plus_cap_a: 'Armor of this tier goes up to +{n}. From tier {r}, up to +{m}.',
+  res_title: 'Element resistance', res_note: 'Each level cuts the damage you take from monsters of that element. It stays when you upgrade the armor.', res_line: 'Damage from {e} monsters', res_up: 'Raise {e} resistance', res_cap: 'This armor allows level {n}. The next level opens at armor tier {r}.',
+  qi_atk_el: 'Attack element', qi_res: 'your resistance −{p}%', slv_btn: 'Turn {n} spare parts into {m} crystals', slv_note: 'Parts your next weapons, armor, charms and trophies need are kept.' });
+Object.assign(D['zh-TW'], { f_again: '已到達過的階級，只需結晶與一半輝石。', f_jump: '一次打造 {a} 至 {b} 階。逐階打造可繼承強化。',
+  core_swap: '以其他結晶補足缺少的 {n} 個：{m}', core_hint: '缺少的結晶可用 2 個同級的其他屬性結晶代替。',
+  plus_cap_a: '此階防具最多 +{n}。{r} 階起可達 +{m}。',
+  res_title: '屬性抗性', res_note: '提升抗性可減少該屬性魔物造成的傷害，升級防具後仍會保留。', res_line: '{e}屬性魔物造成的傷害', res_up: '提升{e}抗性', res_cap: '目前防具最多 {n} 級，防具 {r} 階起可再提升。',
+  qi_atk_el: '攻擊屬性', qi_res: '我的抗性 −{p}%', slv_btn: '將 {n} 個多餘素材換成 {m} 個結晶', slv_note: '會保留之後打造武器、防具、護符與裝飾所需的素材。' });
+Object.assign(D.ko, { recipe_core: '속성 결정', src_random: '확률 획득' });
+Object.assign(D.en, { recipe_core: 'Crystals', src_random: 'Chance drop' });
+Object.assign(D['zh-TW'], { recipe_core: '屬性結晶', src_random: '機率掉落' });
 for (const [el, ko, en, tw] of [
   ['raw','강철','Steel','鋼鐵'], ['poison','맹독','Venom','劇毒'], ['ice','얼음','Frost','寒冰'],
   ['thunder','번개','Thunder','雷電'], ['fire','화염','Flame','火焰'], ['crystal','광휘','Radiant','輝光'],
