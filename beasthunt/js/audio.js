@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261224bh282';
+import { voicePCM } from './monster-life.js?v=20261224bh283';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -614,6 +614,30 @@ function mawPCM(key){
 // Abyssal angler: descending swim-bladder resonance, small air releases
 // and beating glass partials. Keep the high notes of the lure out of the wake.
 // duration, bladder Hz, crystal Hz, water, pitch sweep, output gain
+// Mire Lotus remixes the existing wet suction and forest impact banks.
+// Delay the dry layer so the twin thorn contact reads as a double clack.
+// [wet clip, dry clip, dry offset in ms, wet balance, cue gain]
+const lotusMix={
+  roar:['roar','stagFlower',312,.72,.41],land:['mtBelly','stagRoot',75,.66,.54],
+  step:['step','stagTuft',44,.55,.15],breath:['breath','stagBud',127,.77,.18],
+  flinch:['flinch','stagBark',25,.62,.27],
+  mlBite:['mtGulp','stagJab',58,.55,.34],mlHook:['mtClaw','stagRake',32,.38,.32],
+  mlPod:['mtSac','stagHoof',37,.56,.32],mlRun:['mtLeap','stagPaw',112,.48,.31],
+  mlFence:['mtClaw','stagRack',86,.48,.31],mlMaw:['mtPalm','stagRoot',69,.64,.38],
+  mlBloom:['mtPuff','stagFlower',45,.43,.29],mlRoot:['mtStick','stagRoot',46,.49,.32],
+  mlPetal:['mtHorn','stagTuft',38,.43,.3],mlThorn:['mtClaw','stagBark',18,.52,.32],
+  mlSeed:['mtSac','stagBud',153,.61,.31],mlRock:['land','stagRack',51,.42,.37]
+};
+const lotusGain=Object.fromEntries(Object.entries(lotusMix).map(([k,v])=>[k,v[4]]));
+function lotusPCM(key){
+  const [wet,dry,ms,balance]=lotusMix[key],offset=24*ms;
+  const a=toadPCM(wet),b=stagPCM(dry);
+  const mix=new Float32Array(Math.max(a.length,offset+b.length));
+  for(let i=0;i<a.length;i++)mix[i]=balance*a[i];
+  for(let i=0;i<b.length;i++)mix[i+offset]+=(1-balance)*b[i];
+  return mix;
+}
+
 // The ram bleats through a pinched throat. Its split hooves strike
 // stone twice, while wind through the hollow spur glides up in pitch.
 const ramCalls={
@@ -1655,13 +1679,13 @@ const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
   const detail=typeof impact==='string';
-  const gain=mon==='ram'?ramGain:mon==='opal'?opalGain:mon==='jade'?jadeGain:mon==='forge'?forgeGain:mon==='rime'?rimeGain:mon==='orchid'?orchidGain:mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
+  const gain=mon==='lotus'?lotusGain:mon==='ram'?ramGain:mon==='opal'?opalGain:mon==='jade'?jadeGain:mon==='forge'?forgeGain:mon==='rime'?rimeGain:mon==='orchid'?orchidGain:mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
   if(detail && monVoices.size>=2 && (impact==='step'||impact==='breath'))return false;
   if(mon!==cueSpecies){calls.clear();cueSpecies=mon}
   const key=mon+':'+impact;
   if (!calls.has(key)) {
-    const synth=mon==='ram'?ramPCM:mon==='opal'?opalPCM:mon==='jade'?jadePCM:mon==='forge'?forgePCM:mon==='rime'?rimePCM:mon==='orchid'?orchidPCM:mon==='bell'?harePCM:mon==='ray'?rayPCM:mon==='atlas'?buoyPCM:mon==='crane'?reedPCM:mon==='moth'?lunarPCM:mon==='golem'?quartzPCM:mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
+    const synth=mon==='lotus'?lotusPCM:mon==='ram'?ramPCM:mon==='opal'?opalPCM:mon==='jade'?jadePCM:mon==='forge'?forgePCM:mon==='rime'?rimePCM:mon==='orchid'?orchidPCM:mon==='bell'?harePCM:mon==='ray'?rayPCM:mon==='atlas'?buoyPCM:mon==='crane'?reedPCM:mon==='moth'?lunarPCM:mon==='golem'?quartzPCM:mon==='hydra'?magmaPCM:mon==='mammoth'?tuskPCM:mon==='pangolin'?pangoPCM:mon==='toad'?toadPCM:mon==='lantern'?lanternPCM:mon==='crab'?crabPCM:mon==='wyrm'?wyrmPCM:mon==='scorp'?scorpPCM:mon==='gale'?galePCM:mon==='stag'?stagPCM:mon==='weaver'?weaverPCM:mon==='warrok'?warrokPCM:mon==='ember'?gourdPCM:mon==='frost'?mutantPCM:mon==='boar'?mawPCM:null;
     const data=synth?synth(detail?impact:impact?'land':'roar'):voicePCM(mon,impact), buf=ctx.createBuffer(1,data.length,24000);
     buf.getChannelData(0).set(data);
     calls.set(key,buf);

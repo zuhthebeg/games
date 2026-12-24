@@ -1355,24 +1355,24 @@ Object.assign(D['zh-TW'],{
  n_rw_hide:'礁鬚海象皮',n_rw_fang:'礁鬚臼齒',n_rw_horn:'潮汐長牙',n_rw_blade:'紅珊瑚刃',n_rw_tail:'扇尾膜',n_rw_gem:'洋流珍珠',tro_reefcrown:'潮汐珊瑚冠'
 });
 Object.assign(D.ko,{
- mon_lotus:'늪아귀꽃',m_ml:'늪아귀꽃',qs_q36:'독그물이 버린 거미줄에 뿌리를 내린 꽃이 사냥꾼을 노린다. 발밑의 원을 벗어난 뒤 꽃과 원을 잇는 선에서 비켜라. 뒤쪽 씨방을 깨면 뿌리가 뻗지 않는다.',
+ mon_lotus:'늪아귀꽃',m_ml:'늪아귀꽃',qs_q36:'발밑의 꽃과 이어지는 뿌리를 피해라. 분노해 양쪽 가시를 들면 가운데서 기다렸다가 가시가 찍힌 자리로 빠져라. 꽃턱이 닫히면 반격할 기회다.',
  a_germinate:'발자국 개화',a_lotus_trap:'꽃잎 물기',a_lotus_slam:'꽃턱 내리찍기',a_lotus_dash:'뿌리 질주',
  part_head_lotus:'포획 꽃잎',part_arms_lotus:'갈고리 가시',part_tail_lotus:'씨방',part_legs_lotus:'지지뿌리',
- brk_head_lotus:'개화 범위 감소',brk_arms_lotus:'뿌리 폭 감소',brk_tail_lotus:'뿌리 추격 차단',
+ brk_head_lotus:'개화·꽃턱 범위 감소',brk_arms_lotus:'양쪽 가시·옆치기 차단, 뿌리 폭 감소',brk_tail_lotus:'뿌리 추격·뒤쪽 씨방 찍기 차단',
  n_ml_hide:'왁스잎',n_ml_fang:'꽃니',n_ml_horn:'포획 꽃잎',n_ml_blade:'갈고리 가시',n_ml_tail:'늪꽃 씨방',n_ml_gem:'새벽 화분석',tro_dawnseed:'새벽꽃 이마관'
 });
 Object.assign(D.en,{
- mon_lotus:'Mire Lotus',m_ml:'Mire Lotus',qs_q36:'Rooted in a Swamp Weaver’s abandoned web, this flower hunts by footsteps. Leave the circles at your feet, then step off the lines linking them to the flower. Break the rear seed pod to stop the roots.',
+ mon_lotus:'Mire Lotus',m_ml:'Mire Lotus',qs_q36:'Avoid the blooms and the roots linking them to the flower. In rage, wait between the raised thorns, step onto their spent ground, then strike the closing maw.',
  a_germinate:'Footfall bloom',a_lotus_trap:'Petal trap',a_lotus_slam:'Calyx slam',a_lotus_dash:'Root rush',
  part_head_lotus:'Trap petals',part_arms_lotus:'Hook thorns',part_tail_lotus:'Seed pod',part_legs_lotus:'Stilt roots',
- brk_head_lotus:'Smaller blooms',brk_arms_lotus:'Narrower roots',brk_tail_lotus:'No root follow-up',
+ brk_head_lotus:'Smaller blooms and narrower jaws',brk_arms_lotus:'No thorn trap or side hook, narrower roots',brk_tail_lotus:'Stops returning roots and rear pod strikes',
  n_ml_hide:'Waxy leaf',n_ml_fang:'Lotus fang',n_ml_horn:'Trap petal',n_ml_blade:'Hook thorn',n_ml_tail:'Lotus pod',n_ml_gem:'Dawn pollen gem',tro_dawnseed:'Dawnflower circlet'
 });
 Object.assign(D['zh-TW'],{
- mon_lotus:'沼澤噬蓮',m_ml:'沼澤噬蓮',qs_q36:'在毒網蛛廢棄的絲網上生根的怪花開始獵食。先離開腳下的圓圈，再避開連接圓圈與花朵的直線。擊碎後方蓮蓬就能阻止樹根追擊。',
+ mon_lotus:'沼澤噬蓮',m_ml:'沼澤噬蓮',qs_q36:'避開腳下的花與相連的根。狂怒時等兩側的刺落地，再移到刺落下的位置。趁花顎閉合時反擊。',
  a_germinate:'足跡開花',a_lotus_trap:'花瓣咬擊',a_lotus_slam:'花顎重擊',a_lotus_dash:'飛根突進',
  part_head_lotus:'捕食花瓣',part_arms_lotus:'鉤刺',part_tail_lotus:'蓮蓬',part_legs_lotus:'支柱根',
- brk_head_lotus:'縮小開花範圍',brk_arms_lotus:'縮減樹根寬度',brk_tail_lotus:'阻止樹根追擊',
+ brk_head_lotus:'縮小開花與花顎範圍',brk_arms_lotus:'封住雙刺和側鉤，根變窄',brk_tail_lotus:'封住追擊根與後方種莢重擊',
  n_ml_hide:'蠟葉',n_ml_fang:'花牙',n_ml_horn:'捕食花瓣',n_ml_blade:'鉤刺',n_ml_tail:'沼蓮蓮蓬',n_ml_gem:'曙光花粉石',tro_dawnseed:'曉花額冠'
 });
 Object.assign(D.ko,{
