@@ -1121,24 +1121,24 @@ Object.assign(D['zh-TW'],{
  n_st_hide:'星鼻掘地獸毛皮',n_st_fang:'星鼻掘地獸門牙',n_st_horn:'探礦冠',n_st_blade:'水晶耙爪',n_st_tail:'共鳴錘',n_st_gem:'星心石',tro_lodestar:'引路星額飾'
 });
 Object.assign(D.ko,{
- mon_goby:'물돛망둑',m_sg:'물돛망둑',qs_q47:'해루귀가 남긴 웅덩이마다 거품으로 영역을 표시한다. 아가미가 부풀면 붉은 원 밖으로 빠져라. 큰 거품이 터진 자리는 안전하다. 작은 거품 셋이 떨어지기 전에 돌아와 턱을 노려라.',
- a_spawnfoam:'세 갈래 물거품',a_goby_snap:'갯니 물기',a_goby_slap:'펄 내리치기',a_goby_skip:'물수제비 돌진',
+ mon_goby:'물돛망둑',m_sg:'물돛망둑',qs_q47:'큰 거품이 터지면 그 자리로 돌아와라. 노꼬리를 들고 원 셋을 잇는 역조는 먼 곳부터 터진다. 옆으로 빠져 마지막 물보라 뒤 턱을 노려라.',
+ a_spawnfoam:'세 갈래 물거품',a_goby_snap:'갯니 물기',a_goby_slap:'펄 물살치기',a_goby_skip:'물수제비 돌진',
  part_head_goby:'거품 부리',part_arms_goby:'가슴지느러미 가시',part_tail_goby:'노꼬리',part_legs_goby:'배지느러미',
- brk_head_goby:'큰 거품 폭발 범위 감소',brk_arms_goby:'양옆 거품 차단',brk_tail_goby:'멀리 튀는 거품 차단',
+ brk_head_goby:'큰 거품·물기·돌진 범위 감소',brk_arms_goby:'양옆 거품·지느러미 치기 차단',brk_tail_goby:'먼 거품·역조·꼬리치기 차단',
  n_sg_hide:'물돛망둑 비늘',n_sg_fang:'물돛망둑 갯니',n_sg_horn:'거품 부리',n_sg_blade:'가슴지느러미 가시',n_sg_tail:'노꼬리',n_sg_gem:'밀물 진주',tro_tidefin:'밀물 진주관'
 });
 Object.assign(D.en,{
- mon_goby:'Sail Goby',m_sg:'Sail Goby',qs_q47:'It marks the pools left by Tide Atlas with foam. When its gills swell, leave the red circle. Step back into the burst before the three smaller bubbles land and punish the lowered jaw.',
- a_spawnfoam:'Split tide',a_goby_snap:'Reef snap',a_goby_slap:'Mud slap',a_goby_skip:'Skip rush',
+ mon_goby:'Sail Goby',m_sg:'Sail Goby',qs_q47:'Step back into the first burst to avoid the split. A raised paddle draws three pools in a line, far to near. Sidestep and punish the jaw after the last splash.',
+ a_spawnfoam:'Split tide',a_goby_snap:'Reef snap',a_goby_slap:'Mud surge',a_goby_skip:'Skip rush',
  part_head_goby:'Foam bill',part_arms_goby:'Fin spurs',part_tail_goby:'Paddle tail',part_legs_goby:'Pelvic fins',
- brk_head_goby:'Shrinks the first burst',brk_arms_goby:'Removes both side bubbles',brk_tail_goby:'Removes the far bubble',
+ brk_head_goby:'Shrinks the burst, bite and rush',brk_arms_goby:'Stops side bubbles and fin slaps',brk_tail_goby:'Stops the far bubble, backwash and tail slap',
  n_sg_hide:'Sail Goby scale',n_sg_fang:'Sail Goby tooth',n_sg_horn:'Foam bill',n_sg_blade:'Fin spur',n_sg_tail:'Paddle tail',n_sg_gem:'Tidal pearl',tro_tidefin:'Tidal Pearl Crown'
 });
 Object.assign(D['zh-TW'],{
- mon_goby:'帆鰭彈塗魚',m_sg:'帆鰭彈塗魚',qs_q47:'牠用泡沫在海樓龜留下的潮池標示領地。魚鰓鼓起時離開紅圈。大泡破裂後，趁三顆小泡還沒落地，回到原處攻擊下顎。',
- a_spawnfoam:'三分潮沫',a_goby_snap:'礁牙咬擊',a_goby_slap:'拍擊泥灘',a_goby_skip:'水漂突進',
+ mon_goby:'帆鰭彈塗魚',m_sg:'帆鰭彈塗魚',qs_q47:'大泡破裂後回到原處避開分裂的泡沫。槳尾抬起，三圈連線時會由遠而近爆開。側閃，等最後一道水花過後再打下顎。',
+ a_spawnfoam:'三分潮沫',a_goby_snap:'礁牙咬擊',a_goby_slap:'泥潮拍擊',a_goby_skip:'水漂突進',
  part_head_goby:'泡沫喙',part_arms_goby:'胸鰭刺',part_tail_goby:'槳尾',part_legs_goby:'腹鰭',
- brk_head_goby:'縮小大泡爆裂範圍',brk_arms_goby:'阻止兩側小泡',brk_tail_goby:'阻止遠處小泡',
+ brk_head_goby:'縮小大泡、咬擊與突進範圍',brk_arms_goby:'阻止兩側小泡與鰭擊',brk_tail_goby:'阻止遠處小泡、逆流與甩尾',
  n_sg_hide:'帆鰭彈塗魚鱗',n_sg_fang:'帆鰭彈塗魚牙',n_sg_horn:'泡沫喙',n_sg_blade:'胸鰭刺',n_sg_tail:'槳尾',n_sg_gem:'漲潮珍珠',tro_tidefin:'潮珠冠'
 });
 Object.assign(D.ko,{
