@@ -4,3 +4,4 @@ One line per running job. Add a line before you start, delete it when your chang
 
 | Since (KST) | Tool | Area | Files | Quest no. |
 |---|---|---|---|---|
+| 2026-12-24 09:51 | Astra | 늪아귀꽃 #35704 기존 전투·모션·사운드 | beasthunt js 전투·연출·landing·net, test, cache stamps | 기존 q36 |
