@@ -4,7 +4,7 @@
 // the vents (dim while resting). Presentation only: it reads what the sim already holds, so
 // co-op, replays and the wire are untouched. Pure rules plus one 2D-canvas painter, no imports.
 export const MINIMAP = Object.freeze({ fps: 15, edge: 1.04 });
-export const MAP_COL = Object.freeze({ herb: '#7be08a', dew: '#7cc8ff', ore: '#ffb35c', vent: '#ff7b47', pillar: '#c9c2b2', mon: '#ff5a4e', me: '#ffffff', ally: '#5fe3d6', edge: '#c9a45c', rock: '#a58a6a', mud: '#7a5c3a', pod: '#ff9a3c', heal: '#ffc35a', swift: '#7ff4ff', vigor: '#9dff6a' });
+export const MAP_COL = Object.freeze({ herb: '#7be08a', dew: '#7cc8ff', ore: '#ffb35c', vent: '#ff7b47', pillar: '#c9c2b2', mon: '#ff5a4e', intruder: '#ffb347', me: '#ffffff', ally: '#5fe3d6', edge: '#c9a45c', rock: '#a58a6a', mud: '#7a5c3a', pod: '#ff9a3c', heal: '#ffc35a', swift: '#7ff4ff', vigor: '#9dff6a' });
 // World (x, z) to map (u right, v up), radius 1 = the arena edge, forward (sin cy, cos cy) is up.
 export function toMap(x, z, cy, R) {
   const s = Math.sin(cy), c = Math.cos(cy), k = 1 / (R || 1);
@@ -15,7 +15,7 @@ export function toMap(x, z, cy, R) {
 export const mapYaw = (yaw, cy) => yaw - cy;
 // Everything to draw, in draw order (ground marks first, hunters, then the monster on top).
 // w: { R, cy, mud:[{x,z}], pillars:[{x,z,up}], gather:[{x,z,k,ready}], vents:[{x,z,ready}],
-//      hunters:[{x,z,yaw,me,down}], mon:{x,z,yaw,hidden,dead} }
+//      hunters:[{x,z,yaw,me,down}], mon:{x,z,yaw,hidden,dead}, intruder:{x,z,yaw}|null }
 export function mapMarks(w) {
   const out = [], P = (o) => toMap(o.x, o.z, w.cy, w.R);
   for (const o of w.mud || []) { const [u, v] = P(o); out.push({ k: 'mud', u, v, r: 4.2 / (w.R || 1) }); }
@@ -28,6 +28,7 @@ export function mapMarks(w) {
   for (const o of w.hunters || []) if (!o.me) { const [u, v] = P(o); out.push({ k: 'ally', u, v, a: mapYaw(o.yaw || 0, w.cy), on: !o.down }); }
   const me = (w.hunters || []).find((o) => o.me);
   if (me) { const [u, v] = P(me); out.push({ k: 'me', u, v, a: mapYaw(me.yaw || 0, w.cy), on: !me.down }); }
+  if (w.intruder) { const [u, v] = P(w.intruder); out.push({ k: 'iv', u, v, a: mapYaw(w.intruder.yaw || 0, w.cy), on: true }); }
   if (w.mon && !w.mon.dead) { const [u, v] = P(w.mon); out.push({ k: 'mon', u, v, a: mapYaw(w.mon.yaw || 0, w.cy), on: !w.mon.hidden }); }
   return out;
 }
@@ -59,6 +60,7 @@ export class MiniMap {
       else if (m.k === 'herb' || m.k === 'dew' || m.k === 'ore') { const s = px * .035; g.beginPath(); g.arc(x, y, m.on ? s * (.9 + .2 * pulse) : s * .8, 0, Math.PI * 2); if (m.on) { g.fillStyle = MAP_COL[m.k]; g.fill(); } else { g.lineWidth = Math.max(1, px * .012); g.strokeStyle = MAP_COL[m.k]; g.globalAlpha = .5; g.stroke(); g.globalAlpha = 1; } }
       else if (m.k === 'ally') { g.globalAlpha = m.on ? 1 : .4; tri(x, y, m.a, px * .045, MAP_COL.ally); g.globalAlpha = 1; }
       else if (m.k === 'me') { g.globalAlpha = m.on ? 1 : .4; tri(x, y, m.a, px * .055, MAP_COL.me); g.globalAlpha = 1; }
+      else if (m.k === 'iv') { const s = px * .075; g.beginPath(); g.arc(x, y, s * (.9 + .35 * pulse), 0, Math.PI * 2); g.fillStyle = 'rgba(255,179,71,.28)'; g.fill(); tri(x, y, m.a, s, MAP_COL.intruder); }
       else if (m.k === 'mon') {
         const s = px * .085;
         if (!m.on) { g.setLineDash([px * .02, px * .02]); g.lineWidth = Math.max(1, px * .015); g.strokeStyle = MAP_COL.mon; g.beginPath(); g.arc(x, y, s * .8, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); continue; }

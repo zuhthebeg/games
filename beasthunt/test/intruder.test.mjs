@@ -1,0 +1,123 @@
+// Intruder of an elite hunt (js/intruder.js): one visit, half-way, the same on every screen.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {register} from 'node:module';
+register('./offline-loader.mjs',import.meta.url);
+const {Sim,neutralInput}=await import('../js/sim.js');
+const {QUESTS,ELITE_QUESTS,MONSTERS,PREFIX}=await import('../js/data.js');
+const {INTRUDE,INTRUDERS,BEATS,pickIntruder,intruderPose,intrudeReady,clashAt}=await import('../js/intruder.js');
+const {mapMarks}=await import('../js/minimap.js');
+const {LoopbackNetwork}=await import('../js/net/transport.js');
+const {HostSession}=await import('../js/net/host.js');
+const {GuestSession}=await import('../js/net/guest.js');
+const {SpectatorSession}=await import('../js/net/spectator.js');
+const save={weapon:'gs',w:{gs:15,db:15,bow:15,hm:15,ln:15,kt:15},armor:15};
+const elite=(id)=>({...ELITE_QUESTS.find(q=>q.id===id),size:1});
+const {MONSTER_ACTORS}=await import('../js/monster-actor.js');
+function glb(name){const b=fs.readFileSync(new URL('../assets/monsters/'+name+'.glb',import.meta.url));return {bytes:b.length,j:JSON.parse(b.subarray(20,20+b.readUInt32LE(12)))};}
+function solo(id,{seed=7,hp=.54,strike=0,until=90}={}){
+  const s=new Sim(elite(id),save,seed);s.p.z=-4;s.m.hp=Math.round(s.m.maxHp*hp);
+  const log={events:[],phases:[],s};
+  for(let i=0;i<60*until;i++){
+    s.p.inv=9;s.p.hp=s.p.maxHp;
+    if(strike&&s.m.hold==='brawl'&&i%30===0)s.hitMonster('body',strike,s.m.x,s.m.z,1);
+    s.step({p1:neutralInput()});log.events.push(...s.drainEvents());
+    const iv=s.m.iv;if(iv){const p=intruderPose(iv,s.m);assert.ok([p.x,p.y,p.z,p.yaw].every(Number.isFinite));if(iv.e==null&&iv.t>INTRUDE.leap)assert.ok(Math.hypot(p.x,p.z)<=s.R+3,id+' inside the ground');
+      const k=iv.e!=null?iv.f:iv.c!=null?'fight':'in';if(log.phases.at(-1)?.[0]!==k)log.phases.push([k,s.clock,s.m.hp]);}
+    if(s.m.ivd){log.gone=s.clock;break;}
+  }
+  return log;
+}
+test('only live elite hunts get one: same region, never the quarry, light GLB with the shared clips',()=>{
+  for(const q of ELITE_QUESTS)for(let seed=0;seed<12;seed++){const k=pickIntruder(q,MONSTERS[q.mon].biome,seed);assert.ok(k,q.id);assert.notEqual(k,q.mon);assert.equal(MONSTERS[k].biome,MONSTERS[q.mon].biome);}
+  for(const q of QUESTS){assert.equal(pickIntruder(q,MONSTERS[q.mon].biome,1),null);assert.equal(new Sim(q,save,1).m.ivk,undefined);}
+  assert.equal(pickIntruder({...elite('q1e'),arena:undefined},'forest',1),null);
+  for(const [biome,list] of Object.entries(INTRUDERS))for(const k of list){
+    assert.equal(MONSTERS[k].biome,biome,k);assert.ok(PREFIX[k]);const {bytes,j}=glb(MONSTER_ACTORS[k]),clips=j.animations.map(a=>a.name);
+    for(const c of ['idle','walk','run','swipe','smash','rush','roar','flinch','topple'])assert.ok(clips.includes(c),k+' '+c);
+    assert.ok(bytes<3e6,k+' '+bytes);assert.ok(j.meshes.reduce((n,m)=>n+m.primitives.length,0)<=25,k);assert.ok(!(j.images?.length),k+' untextured');
+  }
+});
+test('it waits for a free quarry at half health and comes once',()=>{
+  const m={ivk:'jade',state:'chase',hp:50,maxHp:100};assert.ok(intrudeReady(m));
+  for(const o of [{state:'atk'},{hp:60},{hp:10},{rageQ:true},{hold:'trap'},{ivd:'jade'},{captured:true},{ivk:null}])assert.ok(!intrudeReady({...m,...o}),JSON.stringify(o));
+  const s=new Sim(elite('q1e'),save,1);s.ivHold=true;s.p.z=-4;s.m.hp=s.m.maxHp*.5;for(let i=0;i<600;i++){s.p.inv=9;s.p.hp=s.p.maxHp;s.step({p1:neutralInput()});}assert.equal(s.m.iv,undefined,'solo: not before its model is loaded');
+});
+test('left alone the quarry wins the fight: it loses 3% of its health and stands spent',()=>{
+  for(const id of ['q1e','q20e','q7e','q9e','q14e','q30e']){
+    const g=solo(id),m=g.s.m,kinds=g.phases.map(p=>p[0]);assert.deepEqual(kinds,['in','fight','w'],id+kinds);
+    assert.ok(g.gone,id);assert.equal(m.ivl,1);assert.equal(m.hold,undefined);
+    const lost=(g.phases[1][2]-g.phases[2][2])/m.maxHp;assert.ok(Math.abs(lost-INTRUDE.ram-INTRUDE.blow)<.002,id+' '+lost);
+    assert.ok(g.events.some(e=>e.type==='toast'&&e.key==='beast_tired'),id+' spent');
+    assert.ok(g.phases[2][1]-g.phases[1][1]<9.2,id+' held under 9.2 s');
+  }
+});
+test('hunters who press the quarry get it floored, hits in the fight do 20% more',()=>{
+  const g=solo('q1e',{strike:400});assert.deepEqual(g.phases.map(p=>p[0]),['in','fight','l']);
+  assert.ok(g.phases[2][2]<g.phases[1][2]*.95);
+  const a=new Sim(elite('q1e'),save,3),b=new Sim(elite('q1e'),save,3);for(const s of [a,b])s.m.state='flinch',s.m.dur=9;b.m.hold='brawl';
+  for(const s of [a,b])s.hitMonster('body',1000,0,0,1);
+  assert.ok(Math.abs((b.m.maxHp-b.m.hp)/(a.m.maxHp-a.m.hp)-INTRUDE.bonus)<.01);
+});
+test('a quarry killed in the fight ends the hunt as usual and the intruder leaves; its material joins the win',()=>{
+  const s=new Sim(elite('q1e'),save,7);s.p.z=-4;s.m.hp=s.m.maxHp*.5;
+  for(let i=0;i<3000&&!(s.m.iv?.b>1);i++){s.p.inv=9;s.p.hp=s.p.maxHp;s.step({p1:neutralInput()});}
+  s.hitMonster('body',1e6,0,0,1);assert.equal(s.m.state,'dead');assert.ok(s.over&&s.win);
+  while(!s.ended)s.step({p1:neutralInput()});
+  const r=s.result(),p=PREFIX[s.m.ivk];assert.equal(r.intruder,s.m.ivk);assert.deepEqual(r.shed,{[p+'_horn']:1,[p+'_fang']:1,[p+'_hide']:1});for(const k in r.shed)assert.ok(r.loot[k]>=1);
+  assert.equal(r.quest.mon,'boar');assert.ok(r.loot.m_hide||r.loot.m_fang);assert.equal(s.m.iv?.f??'x','x');
+  const plain=new Sim(elite('q1e'),save,7);plain.hitMonster('body',1e6,0,0,1);while(!plain.ended)plain.step({});assert.equal(plain.result().shed,undefined);
+});
+test('a topple in the fight counts for the hunters; the quarry turns back to the fight after a stagger',()=>{
+  const s=new Sim(elite('q1e'),save,7);s.p.z=-4;s.m.hp=s.m.maxHp*.5;const step=()=>{s.p.inv=9;s.p.hp=s.p.maxHp;s.step({p1:neutralInput()});};
+  for(let i=0;i<3000&&!(s.m.iv?.b>0);i++)step();
+  s.setMon('flinch',.5);for(let i=0;i<40;i++)step();assert.equal(s.m.hold,'brawl');
+  s.setMon('topple',1);for(let i=0;i<70;i++)step();assert.equal(s.m.hold,'brawl');
+  while(s.m.iv.e==null)step();assert.equal(s.m.iv.f,'l');assert.equal(s.m.state,'topple');
+});
+test('a hunter between the beasts is hurt, one behind the quarry is not',()=>{
+  for(const [side,hurt] of [[1,true],[-1,false]]){
+    const s=new Sim(elite('q1e'),save,7);s.p.z=-4;s.m.hp=s.m.maxHp*.5;
+    for(let i=0;i<3000&&!(s.m.iv?.b>0);i++){s.p.inv=9;s.p.hp=s.p.maxHp;s.step({p1:neutralInput()});}
+    s.p.inv=0;s.p.state='idle';s.p.hp=s.p.maxHp;let hit=false;
+    for(let i=0;i<60*4&&s.m.iv?.e==null&&!hit;i++){const iv=s.m.iv,k=side>0?iv.gap*.5:-5;s.p.x=s.m.x+iv.dx*k;s.p.z=s.m.z+iv.dz*k;s.p.inv=0;s.step({p1:neutralInput()});hit=s.p.hp<s.p.maxHp;}
+    assert.equal(hit,hurt);
+  }
+});
+test('minimap marks it only while it is there',()=>{
+  const w={R:50,cy:0,hunters:[],mon:{x:0,z:0,yaw:0}};assert.ok(!mapMarks(w).some(m=>m.k==='iv'));assert.ok(mapMarks({...w,intruder:{x:5,z:5,yaw:1}}).some(m=>m.k==='iv'));
+});
+for(const peers of [2,4])test('co-op '+peers+': host, guests and a watcher see one visit, blow for blow, with one ending',()=>{
+  const n=new LoopbackNetwork({delayMs:80,jitterMs:40,burstChance:.02,seed:5}),q=elite('q20e'),roster={host:{save}};let now=0,host,local;
+  for(let i=1;i<peers;i++)roster['g'+i]={save};
+  const wire=n.connect('host',(from,p,ch,at)=>{host.receive(from,p,at);local.receive(from,p,at);});
+  const T={sendState:p=>{wire.sendState(p);local?.receive('host',p,now);},sendEvent:p=>{wire.sendEvent(p);local?.receive('host',p,now);}};
+  host=new HostSession({quest:q,roster,seed:42,hunt:'h',host:'host',transport:T});
+  local=new GuestSession({quest:q,save,seed:123,hunt:'h',host:'host',uid:'host',transport:{sendState:p=>{host.receive('host',p,now);wire.sendState(p);},sendEvent:p=>{host.receive('host',p,now);wire.sendEvent(p);}}});
+  const guests=[local];
+  for(let i=1;i<peers;i++){const uid='g'+i;let g;const t=n.connect(uid,(from,p,ch,at)=>g.receive(from,p,at));g=new GuestSession({quest:q,save,seed:100+i,hunt:'h',host:'host',uid,transport:t});guests.push(g);}
+  // The watcher only joins once the fight is on.
+  let watch=null;const w=n.connect('watch',(from,p,ch,at)=>watch?.receive(from,p,at));
+  host.initial();host.sim.m.hp=Math.round(host.sim.m.maxHp*.54);
+  const seen=guests.map(()=>({blows:0,poses:[],f:null})),ref=new Map();let hostF=null,watched=0,done=0;
+  for(let tick=1;tick<=60*70;tick++){
+    now=tick*1000/60;n.advance(now);host.tick();
+    const hm=host.sim.m;if(hm.iv){ref.set(host.sim.tick,[intruderPose(hm.iv,hm),hm.iv.c!=null]);if(hm.iv.f)hostF=hm.iv.f;}
+    if(!watch&&hm.iv?.b>1)watch=new SpectatorSession({quest:q,save,hunt:'h',host:'host',uid:'watch',request:()=>w.sendEvent(SpectatorSession.resyncPacket('h'))});
+    if(watch){watch.service(now,false);watch.tick(neutralInput(),now);if(watch.sim.m.iv?.c!=null&&watch.initialized)watched++;}
+    for(const [i,g] of guests.entries()){
+      const p=g.sim.p;p.inv=9;p.hp=p.maxHp;const m=g.sim.m;
+      // Stand near, or the beast never wakes.
+      g.tick({moveZ:Math.hypot(m.x-p.x,m.z-p.z)>9?127:0,aimYaw:Math.atan2(m.x-p.x,m.z-p.z)},now);
+      const iv=g.sim.m.iv;if(iv){seen[i].blows=Math.max(seen[i].blows,iv.b);if(iv.f)seen[i].f=iv.f;
+        const r=ref.get(Math.round(g.sim.network.viewTick));if(r){const a=intruderPose(iv,g.sim.m);seen[i].poses.push(Math.hypot(a.x-r[0].x,a.z-r[0].z));}}
+    }
+    if(hm.ivd&&++done>90)break;
+  }
+  assert.ok(host.sim.m.ivd,'the visit ends');assert.ok(watched>30,'a late watcher sees the rest of it');
+  for(const [i,g] of guests.entries()){const s=seen[i];
+    assert.equal(s.blows,BEATS.length,'every blow once');assert.equal(s.f,hostF);assert.equal(g.sim.m.ivd,host.sim.m.ivk);assert.equal(g.sim.m.iv,undefined);
+    s.poses.sort((a,b)=>a-b);assert.ok(s.poses.length>300);assert.ok(s.poses[Math.floor(s.poses.length*.95)]<1.2,'95% of frames within 1.2 m of the host: '+s.poses[Math.floor(s.poses.length*.95)]);
+  }
+});
