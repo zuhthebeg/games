@@ -5,7 +5,7 @@ globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:8,heigh
 const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
 GLTFLoader.prototype.loadAsync=async function(url){const name=decodeURIComponent(String(url).split('?')[0].split('/').pop());const b=fs.readFileSync(new URL('../assets/monsters/'+name,import.meta.url));return new Promise((ok,no)=>this.parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'',ok,no));};
 const {IntruderView,quarryView}=await import('../js/intruder-view.js');const {buildMonster}=await import('bh/models');const {MONSTERS}=await import('bh/data');
-const {INTRUDE,INTRUDERS,BEATS,startIntrude,lockIntrude,leaveIntrude,intruderGone,brawling}=await import('../js/intruder.js');
+const {INTRUDE,INTRUDERS,BEATS,startIntrude,lockIntrude,leaveIntrude,intruderGone,brawling,provoke,nextAct,actOver,fellIntruder,flinchIntruder}=await import('../js/intruder.js');
 const {bramblePose}=await import('../js/bramble-motion.js'),{emberPose}=await import('../js/emberhorn-motion.js'),{frostPose}=await import('../js/frostmane-motion.js');
 function bounds(root){root.updateMatrixWorld(true);const box=new T.Box3(),v=new T.Vector3();root.traverse(o=>{if(o.isMesh){const n=o.geometry.attributes.position.count,k=Math.max(1,n>>9);for(let i=0;i<n;i+=k){o.getVertexPosition(i,v);box.expandByPoint(v.applyMatrix4(o.matrixWorld));}}});return box;}
 const quarry=(o={})=>({x:3,y:0,z:-4,yaw:0,spin:0,walk:0,moving:0,state:'chase',t:0,dur:0,hp:50,maxHp:100,broke:{},enr:false,...o});
@@ -29,4 +29,18 @@ test('every elite quarry plays its half of the fight on its own model',async()=>
       if(G.motion)G.motion.sync(q,.2,.85);else ({bramble:bramblePose,legacy_ember:emberPose,legacy_frost:frostPose})[id](G,q,d,iv.t,null,.85);
       const b=bounds(G.root);assert.ok([...b.min.toArray(),...b.max.toArray()].every(Number.isFinite),id);assert.ok(b.max.y-b.min.y<h*3,id+' '+(b.max.y-b.min.y)/h);});
     assert.ok(atk>=4&&hit>=2,id+' '+atk+' '+hit);G.dispose?.();}
+});
+
+test('a hunted intruder on its real model: every move finite, standing, and down when it falls',async()=>{
+  for(const k of Object.values(INTRUDERS).flat()){
+    const sc=new T.Scene(),V=new IntruderView(sc,k);await V.G.ready;const m=quarry(),d=MONSTERS[k],iv=m.iv=startIntrude(k,m,{x:3,z:-14},50),h=d.dims.h*2*d.scale;iv.hp=iv.mhp=100;iv.t=3;
+    const foe={id:'p1',x:iv.lx+4,z:iv.lz};provoke(iv,m,foe);const seen=new Set(),phases=new Set();let last=null,tall=0;
+    for(let i=0;i<260;i++){iv.t+=.1;if(i===120)flinchIntruder(iv,m,foe);if(i===200)fellIntruder(iv,m);
+      if(!iv.dead&&actOver(iv)){if(i%40<8)foe.x=-foe.x;nextAct(iv,m,foe,d,false,(x,z)=>({x,z}));}
+      seen.add(iv.act.k);if(intruderGone(iv))break;const p=V.update(last,iv,m,m,1,.1);if(p)phases.add(p);last=structuredClone(iv);
+      if(i%3)continue;const b=bounds(V.G.root),v=[...b.min.toArray(),...b.max.toArray()];assert.ok(v.every(Number.isFinite),k+iv.act.k);assert.ok(b.max.y-b.min.y<h*2.1,k+' '+iv.act.k+' '+(b.max.y-b.min.y)/h);
+      if(iv.dead){if(iv.t-iv.act.t0>3.2&&iv.t-iv.act.t0<3.9)assert.ok(b.max.y-b.min.y<tall*1.02,k+' lies down');}else tall=Math.max(tall,b.max.y-b.min.y);
+      if(V.G.root.scale.x===1)assert.ok(b.min.y>-1&&b.min.y<1.7,k+' floor '+iv.act.k+' '+b.min.y);}
+    for(const a of ['roar','bite','flinch','die'])assert.ok(seen.has(a),k+' '+a+' '+[...seen]);assert.deepEqual([...phases],['prov','dead']);V.dispose();assert.equal(sc.children.length,0);
+  }
 });

@@ -1652,9 +1652,9 @@ Object.assign(D.ko, { mat_pick: '빛나는 소재를 주웠다! 이기면 보상
 Object.assign(D.en, { mat_pick: 'Picked up a glowing material! Added to the reward if you win', r_picked: 'Picked up', brk_drop_hint: 'Broken parts drop a glowing material. Pick it up within 40 s' });
 Object.assign(D['zh-TW'], { mat_pick: '撿到發光的素材！獲勝時加入報酬', r_picked: '撿到的素材', brk_drop_hint: '部位被破壞會掉出發光素材，40秒內撿起' });
 // Intruder of an elite hunt (intruder.js): {i} = the beast that broke in, {m} = the quarry.
-Object.assign(D.ko, { iv_warn: '{i} 난입!', iv_clash: '서로 싸우는 중! 지금 피해 +20%', iv_l: '{m} 쓰러짐! 지금이 기회', iv_w: '{i} 퇴각! {m}도 지쳤다', r_shed: '{i}의 흔적' });
-Object.assign(D.en, { iv_warn: '{i} breaks in!', iv_clash: 'They fight! Your damage +20%', iv_l: '{m} is down! Strike now', iv_w: '{i} retreats! {m} is spent', r_shed: 'Left by {i}' });
-Object.assign(D['zh-TW'], { iv_warn: '{i}闖入！', iv_clash: '互鬥中！現在傷害+20%', iv_l: '{m}倒下！趁現在', iv_w: '{i}撤退！{m}也累了', r_shed: '{i}留下的素材' });
+Object.assign(D.ko, { iv_warn: '{i} 난입!', iv_clash: '서로 싸우는 중! 지금 피해 +20%', iv_l: '{m} 쓰러짐! 지금이 기회', iv_w: '{i} 퇴각! {m}도 지쳤다', r_shed: '{i}의 흔적', iv_prov: '{i}, 헌터를 노린다! 잡을 수 있다', iv_dead: '{i} 토벌! {m}도 기가 꺾였다', iv_x: '{i}, 물러났다', r_felled: '{i} 토벌' });
+Object.assign(D.en, { iv_warn: '{i} breaks in!', iv_clash: 'They fight! Your damage +20%', iv_l: '{m} is down! Strike now', iv_w: '{i} retreats! {m} is spent', r_shed: 'Left by {i}', iv_prov: '{i} turns on you! It can be hunted', iv_dead: '{i} is slain! {m} loses heart', iv_x: '{i} backs off', r_felled: '{i} slain' });
+Object.assign(D['zh-TW'], { iv_warn: '{i}闖入！', iv_clash: '互鬥中！現在傷害+20%', iv_l: '{m}倒下！趁現在', iv_w: '{i}撤退！{m}也累了', r_shed: '{i}留下的素材', iv_prov: '{i}盯上獵人了！可以狩獵', iv_dead: '{i}討伐！{m}也氣勢受挫', iv_x: '{i}退走了', r_felled: '{i}討伐' });
 Object.assign(D.ko, { rec_hit: '최대 한 방', rec_chain: '연속 타격', rec_new: '새 기록!', rec_best: '최고 {n}' });
 Object.assign(D.en, { rec_hit: 'Biggest blow', rec_chain: 'Hit chain', rec_new: 'New best!', rec_best: 'best {n}' });
 Object.assign(D['zh-TW'], { rec_hit: '最大一擊', rec_chain: '連續命中', rec_new: '新紀錄！', rec_best: '最佳 {n}' });

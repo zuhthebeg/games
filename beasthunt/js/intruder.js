@@ -1,7 +1,8 @@
 // Intruder (2026-12-24, user: "좋아 난입 ㄱㄱ"): half-way through an elite hunt a second beast of the
 // same region leaps into the hunting ground, charges the quarry and the two trade blows while the
-// hunters are free to cut in; then the intruder runs off. It is a scripted guest, not a second
-// fight: it has no health, cannot be hunted and never takes the quarry's place.
+// hunters are free to cut in; then the intruder runs off. Left alone it is a scripted guest.
+// Hit it and it turns on the hunter (2026-12-25, user: "난입몬스터도 공격받으면 어그로끌려서
+// 잡을수있게하자"): see HUNTED below. It can be killed, or loses interest and leaves.
 //   in    : leaps in, lands INTRUDE.near m from the quarry on its far side, roars
 //   wait  : from INTRUDE.ready s on it holds until the quarry is free (between two attacks)
 //   rush  : (c) lowers its head for .wind s, then charges; anyone in its lane is thrown
@@ -48,6 +49,17 @@ export function pickIntruder(q, biome, seed = 0) {
 // May it come now? The quarry must be on its feet between two attacks.
 export const intrudeReady = (m) => !!m.ivk && !m.iv && !m.ivd && m.state === 'chase' && !m.rageQ && !m.hold && !m.captured
   && m.hp <= m.maxHp * INTRUDE.hp && m.hp > m.maxHp * INTRUDE.min;
+// Provoked: it drops the quarry and fights the hunter who hit it with three plain moves. It has a
+// small share of the quarry's health, no parts and no rage, and it never winds up while the
+// quarry is attacking (up to .yield s), so there is one tell to read at a time.
+//   prov: share of its health a hunter must take to turn it    bored: s without a hit before it leaves
+//   down: s the quarry is floored when the intruder falls      gap: s between two of its moves
+export const HUNTED = Object.freeze({
+  hp: .07, prov: .03, roar: 1.25, v: 7, leg: .55, gap: 1.1, yield: 2, bored: 12, die: 5.2, down: 4.2, stag: .34, flinch: .95,
+  bite: Object.freeze({ w: .75, d: 1.55, r: 1.9, dmg: 13 }),
+  slam: Object.freeze({ w: .95, d: 1.9, r: 2.3, dmg: 15 }),
+  charge: Object.freeze({ w: .95, v: 16, far: 7.5, max: 17, over: 3, rest: .55, dmg: 16 }),
+});
 const len = (x, z) => Math.hypot(x, z) || 1;
 // Metres from (x,z) to the ground's rim (radius R) along the unit vector (dx,dz).
 export function toRim(x, z, dx, dz, R) { const b = x * dx + z * dz, c = x * x + z * z - R * R; return Math.max(0, -b + Math.sqrt(Math.max(0, b * b - c))); }
@@ -71,8 +83,8 @@ export function lockIntrude(iv, m, gap) {
   iv.d = r3(Math.min(INTRUDE.rush[1], Math.max(INTRUDE.rush[0], Math.max(0, d - gap) / INTRUDE.v)));
 }
 // Clash clock: 0 is the ram. null before the charge is locked or once it is over.
-export const clashAt = (iv) => (iv?.c == null || iv.e != null ? null : iv.t - iv.c - INTRUDE.wind - iv.d);
-export const brawling = (iv) => iv?.c != null && iv.e == null;
+export const clashAt = (iv) => (iv?.c == null || iv.e != null || iv.act ? null : iv.t - iv.c - INTRUDE.wind - iv.d);
+export const brawling = (iv) => iv?.c != null && iv.e == null && !iv.act;
 export const brawlLeft = (iv) => (iv?.c == null ? 0 : iv.c + INTRUDE.wind + iv.d + BEATS.at(-1) - iv.t);
 // It leaves: f = 'l' the quarry lost, 'w' it won, 'x' the hunt ended first.
 export function leaveIntrude(iv, m, f, R) {
@@ -83,7 +95,7 @@ export function leaveIntrude(iv, m, f, R) {
   const run = toRim(at.x, at.z, Math.sin(best), Math.cos(best), R - 7);
   iv.o = { x: r3(at.x), z: r3(at.z), yaw: r3(at.yaw), a: r3(best), run: r3(run), rt: r3(Math.min(2.2, run / INTRUDE.run)) };
 }
-export const intruderGone = (iv) => iv.e != null && iv.t - iv.e >= INTRUDE.pre[iv.f] + iv.o.rt + INTRUDE.jump;
+export const intruderGone = (iv) => iv.dead ? iv.t - iv.act.t0 >= HUNTED.die : iv.e != null && iv.t - iv.e >= INTRUDE.pre[iv.f] + iv.o.rt + INTRUDE.jump;
 const ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 // A swing with its contact SWING.pre s in, on the shared attack clips.
 const swing = (t, heavy) => ({ state: 'atk', ak: heavy ? 'stomp' : 'bite', t, atk: { w: SWING.pre, a: .15, r: SWING.dur - SWING.pre - .15 }, dur: SWING.dur, moving: 0 });
@@ -101,6 +113,7 @@ function bout(iv, c, who) {
 // Where the intruder is and what it plays: { x, y, z, yaw, state, t, dur, ak?, atk?, moving }.
 export function intruderPose(iv, m) {
   const I = INTRUDE, t = iv.t, out = Math.atan2(iv.dx, iv.dz), inn = out + Math.PI;
+  if (iv.act && iv.e == null) return actPose(iv);
   if (iv.e != null) {
     const o = iv.o, u = t - iv.e, pre = I.pre[iv.f];
     if (u < pre) {
@@ -120,6 +133,82 @@ export function intruderPose(iv, m) {
   if (u < I.wind + iv.d) { const k = (u - I.wind) / iv.d, q = k * (.55 + .45 * k); return { x: iv.lx + (tx - iv.lx) * q, y: 0, z: iv.lz + (tz - iv.lz) * q, yaw: inn, state: 'chase', t: u, dur: 0, moving: 1, fast: 1 }; }
   const c = u - I.wind - iv.d, b = bout(iv, c, 'i'), sh = shove(iv, c, 'i');
   return { x: tx + iv.dx * sh, y: 0, z: tz + iv.dz * sh, yaw: inn, ...b };
+}
+// ---- hunted ----
+// Can a weapon reach it? From the landing until it leaps away or falls.
+export const huntable = (iv) => !!iv && iv.mhp > 0 && !iv.dead && iv.t >= INTRUDE.leap && (iv.e == null || iv.t - iv.e < INTRUDE.pre[iv.f] + iv.o.rt);
+// Its body as hit circles and height bands: d = its MONSTERS entry.
+export function intruderParts(iv, m, d) {
+  if (!huntable(iv)) return [];
+  const p = intruderPose(iv, m), s = d.scale, sn = Math.sin(p.yaw), cs = Math.cos(p.yaw), at = (n, f, r) => ({ n, x: p.x + sn * f * s, z: p.z + cs * f * s, r: r * s });
+  return [at('iv_head', d.dims.headZ * .85, .85), at('iv_body', 0, d.dims.bw * .95), at('iv_body', -d.dims.hz * .6, d.dims.bw * .8)];
+}
+export const isIvPart = (n) => typeof n === 'string' && n.startsWith('iv_');
+export const ivBand = (n, d) => (n === 'iv_head' ? [d.dims.h * d.scale * .15, d.dims.h * d.scale] : [0, d.dims.h * d.scale * .9]);
+export const ivMult = (n, d) => (n === 'iv_head' ? d.parts.head : 1);
+// One move of a provoked intruder: a plan every screen plays from its own clock. a -> b is the turn,
+// (x,z) -> (x1,z1) the ground covered.
+function act(iv, k, d, at, o) { iv.act = { k, n: (iv.act?.n || 0) + 1, t0: r3(iv.t), d: r3(d), x: r3(at.x), z: r3(at.z), a: r3(at.yaw), b: r3(at.yaw), ...o }; return iv.act; }
+const reach = (d) => (d.dims.headZ + .9) * d.scale;
+export function provoke(iv, m, h) {
+  const at = intruderPose(iv, m); delete iv.e; delete iv.f; delete iv.o; iv.pvd = 1; iv.tg = h.id; iv.na = r3(iv.t + HUNTED.roar + .35);
+  return act(iv, 'roar', HUNTED.roar, at, { b: r3(at.yaw + wrap(Math.atan2(h.x - at.x, h.z - at.z) - at.yaw)) });
+}
+export function flinchIntruder(iv, m, from) {
+  const at = intruderPose(iv, m), dx = at.x - from.x, dz = at.z - from.z, d = len(dx, dz); iv.sg = 0; iv.na = r3(iv.t + HUNTED.flinch + .4);
+  return act(iv, 'flinch', HUNTED.flinch, at, { x1: r3(at.x + dx / d * .8), z1: r3(at.z + dz / d * .8) });
+}
+export function fellIntruder(iv, m) { const at = intruderPose(iv, m); delete iv.e; delete iv.f; delete iv.o; iv.pvd = 1; iv.hp = 0; iv.dead = 1; return act(iv, 'die', HUNTED.die, at); }
+// The next move against hunter h. d: its MONSTERS entry; busy: the quarry is attacking;
+// free(x, z, r): the same spot kept on the ground and out of the quarry and the pillars.
+export function nextAct(iv, m, h, d, busy, free) {
+  const H = HUNTED, at = intruderPose(iv, m), dx = h.x - at.x, dz = h.z - at.z, dist = len(dx, dz), face = Math.atan2(dx, dz), ad = wrap(face - at.yaw), R = reach(d), b = r3(at.yaw + ad);
+  if (iv.t >= iv.na && (!busy || iv.t >= iv.na + H.yield)) {
+    const done = (dur) => { iv.na = r3(iv.t + dur + H.gap); };
+    if (Math.abs(ad) > 1.25 && dist < d.dims.bw * d.scale + H.slam.r) { done(H.slam.d); return act(iv, 'slam', H.slam.d, at, { w: H.slam.w }); }
+    if (dist < R + 1 && Math.abs(ad) < 1.25) { done(H.bite.d); const f = r3(Math.min(1.4, Math.max(0, dist - R * .8))); return act(iv, 'bite', H.bite.d, at, { w: H.bite.w, b, x1: r3(at.x + Math.sin(b) * f), z1: r3(at.z + Math.cos(b) * f) }); }
+    if (dist > H.charge.far && Math.abs(ad) < .9 && iv.lk !== 'charge') {
+      const n = Math.min(H.charge.max, dist + H.charge.over), e = free(at.x + Math.sin(b) * n, at.z + Math.cos(b) * n), go = Math.hypot(e.x - at.x, e.z - at.z), run = go / H.charge.v; iv.lk = 'charge';
+      done(H.charge.w + run + H.charge.rest); return act(iv, 'charge', H.charge.w + run + H.charge.rest, at, { w: H.charge.w, run: r3(run), b: r3(at.yaw + wrap(Math.atan2(e.x - at.x, e.z - at.z) - at.yaw)), x1: r3(e.x), z1: r3(e.z) });
+    }
+  }
+  if (dist > R * .95) {
+    if (dist < H.charge.far) iv.lk = '';
+    const n = Math.min(H.v * H.leg, dist - R * .8), e = free(at.x + dx / dist * n, at.z + dz / dist * n), go = Math.hypot(e.x - at.x, e.z - at.z);
+    if (go > .4) return act(iv, 'run', Math.max(.2, go / H.v), at, { b: r3(at.yaw + wrap(Math.atan2(e.x - at.x, e.z - at.z) - at.yaw)), x1: r3(e.x), z1: r3(e.z) });
+  }
+  return act(iv, 'turn', .35, at, { b: r3(at.yaw + Math.max(-.9, Math.min(.9, ad))) });
+}
+export const actOver = (iv) => iv.t - iv.act.t0 >= iv.act.d;
+function actPose(iv) {
+  const A = iv.act, u = Math.max(0, iv.t - A.t0), x1 = A.x1 ?? A.x, z1 = A.z1 ?? A.z, H = HUNTED;
+  const go = (q, turn, rest) => ({ x: A.x + (x1 - A.x) * q, y: 0, z: A.z + (z1 - A.z) * q, yaw: A.a + (A.b - A.a) * ease(u / turn), ...rest });
+  switch (A.k) {
+    case 'run': return go(Math.min(1, u / A.d), .25, { state: 'chase', t: u, dur: 0, moving: 1 });
+    case 'roar': return go(0, .6, still('roar', u, A.d));
+    case 'flinch': return go(ease(u / .3), .3, still('flinch', u, A.d));
+    case 'die': return go(0, 1, { ...still('dead', u, 0), gone: Math.max(0, Math.min(1, (u - H.die + 1.2) / 1.2)) });
+    case 'bite': case 'slam': return go(A.k === 'bite' ? ease((u - A.w + .3) / .3) : 0, .4, { state: 'atk', ak: A.k === 'bite' ? 'bite' : 'stomp', t: u, atk: { w: A.w, a: .15, r: A.d - A.w - .15 }, dur: A.d, moving: 0 });
+    case 'charge': {
+      if (u < A.w) return go(0, .4, { state: 'atk', ak: 'charge', atk: { w: A.w, a: A.run, r: H.charge.rest }, t: u, dur: A.d, moving: 0 });
+      const q = Math.min(1, (u - A.w) / Math.max(.01, A.run)); return go(q, .4, q < 1 ? { state: 'chase', t: u, dur: 0, moving: 1, fast: 1 } : still('idle', u, 0));
+    }
+    default: return go(0, .35, still('idle', u, 0));
+  }
+}
+// Where its current move strikes: { x, z, r } for a bite or slam, a lane for a charge; k 0..1 is how
+// far the wind-up has filled, on = it hurts now. null when nothing is coming.
+export function actMark(iv, d) {
+  const A = iv.act, H = HUNTED; if (!A || iv.e != null || !(A.w > 0)) return null;
+  const u = Math.max(0, iv.t - A.t0), s = d.scale, sn = Math.sin(A.b), cs = Math.cos(A.b), k = Math.min(1, u / A.w), M = H[A.k];
+  if (A.k === 'charge') { if (u >= A.w + A.run) return null; return { lane: true, x: A.x, z: A.z, x1: A.x1, z1: A.z1, yaw: A.b, r: d.dims.bw * s * .9 + .55, k, on: u >= A.w, dmg: M.dmg }; }
+  if (u >= A.w + .13) return null;
+  const f = A.k === 'bite' ? reach(d) : 0; return { x: (A.x1 ?? A.x) + sn * f, z: (A.z1 ?? A.z) + cs * f, r: A.k === 'bite' ? M.r : d.dims.bw * s + M.r, k, on: u >= A.w, dmg: M.dmg };
+}
+export function actHits(iv, d, q) {
+  const M = actMark(iv, d); if (!M?.on) return null;
+  if (!M.lane) return Math.hypot(q.x - M.x, q.z - M.z) < M.r ? M : null;
+  const p = actPose(iv); return Math.hypot(q.x - p.x, q.z - p.z) < M.r + .4 ? { ...M, x: p.x, z: p.z, heavy: true } : null;
 }
 const wrap = (a) => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
 // How far a beast is rocked back (+, away from the other) or leans in (-) round each blow.
@@ -141,5 +230,6 @@ export function quarryPose(iv, m) {
 }
 // The spot between the two beasts where each blow lands (hunters there are hurt).
 export const clashSpot = (iv, m) => ({ x: m.x + iv.dx * iv.gap * .55, z: m.z + iv.dz * iv.gap * .55 });
-// Material a finished visit adds to a win: a horn, fang and hide of the intruder (p = its prefix).
-export const intruderLoot = (p) => (p ? { [p + '_horn']: 1, [p + '_fang']: 1, [p + '_hide']: 1 } : {});
+// Material a visit adds to a win: a horn, fang and hide of the intruder (p = its prefix), two of
+// each when the hunters brought it down.
+export const intruderLoot = (p, n = 1) => (p ? { [p + '_horn']: n, [p + '_fang']: n, [p + '_hide']: n } : {});

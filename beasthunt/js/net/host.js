@@ -1,8 +1,8 @@
-import {Sim} from '../sim.js?v=20261225bh307';
-import {COOP_FAINTS} from '../data.js?v=20261225bh307';
-import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261225bh307';
-import {HostReplication,GuestReplication} from './replication.js?v=20261225bh307';
-import {HitClaims} from './claims.js?v=20261225bh307';
+import {Sim} from '../sim.js?v=20261225bh308';
+import {COOP_FAINTS} from '../data.js?v=20261225bh308';
+import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261225bh308';
+import {HostReplication,GuestReplication} from './replication.js?v=20261225bh308';
+import {HitClaims} from './claims.js?v=20261225bh308';
 // Renderer-free world authority. Even the host's own hunter is an owner peer.
 export class HostSession {
   constructor({quest,roster,seed=1,hunt,host,transport}) {
@@ -128,6 +128,7 @@ export class HostSession {
     const s=this.sim;
     for(const e of s.drainEvents()) {
       if(e.type==='monsterState')this.event('monster',e);
+      else if(e.type==='intruderState')this.event('intruder',{startTick:e.startTick,iv:e.iv});
       else if(e.type==='break')this.event('break',{part:e.part,startTick:s.tick});
       else if(e.type==='proc')this.event('proc',{elem:e.elem,grade:e.grade,x:e.x,y:e.y,z:e.z,delay:e.delay,dur:e.dur,playerId:e.playerId,startTick:s.tick});
     }

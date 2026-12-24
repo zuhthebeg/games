@@ -6,7 +6,7 @@ import {register} from 'node:module';
 register('./offline-loader.mjs',import.meta.url);
 const {Sim,neutralInput}=await import('../js/sim.js');
 const {QUESTS,ELITE_QUESTS,MONSTERS,PREFIX}=await import('../js/data.js');
-const {INTRUDE,INTRUDERS,BEATS,pickIntruder,intruderPose,intrudeReady,clashAt}=await import('../js/intruder.js');
+const {INTRUDE,INTRUDERS,BEATS,pickIntruder,intruderPose,intrudeReady,clashAt,HUNTED,huntable,actMark}=await import('../js/intruder.js');
 const {mapMarks}=await import('../js/minimap.js');
 const {LoopbackNetwork}=await import('../js/net/transport.js');
 const {HostSession}=await import('../js/net/host.js');
@@ -120,4 +120,97 @@ for(const peers of [2,4])test('co-op '+peers+': host, guests and a watcher see o
     assert.equal(s.blows,BEATS.length,'every blow once');assert.equal(s.f,hostF);assert.equal(g.sim.m.ivd,host.sim.m.ivk);assert.equal(g.sim.m.iv,undefined);
     s.poses.sort((a,b)=>a-b);assert.ok(s.poses.length>300);assert.ok(s.poses[Math.floor(s.poses.length*.95)]<1.2,'95% of frames within 1.2 m of the host: '+s.poses[Math.floor(s.poses.length*.95)]);
   }
+});
+
+// ---- hunted (2026-12-25, user: "난입몬스터도 공격받으면 어그로끌려서 잡을수있게하자") ----
+const near=(s,x,z)=>Math.hypot(s.p.x-x,s.p.z-z);
+function arrive(id,{seed=7,weapon='gs',until=(iv)=>iv.b>1}={}){
+  const s=new Sim(elite(id),{...save,weapon},seed);s.p.z=-4;s.m.hp=Math.round(s.m.maxHp*.54);
+  for(let i=0;i<3600&&!(s.m.iv&&until(s.m.iv));i++){s.p.inv=9;s.p.hp=s.p.maxHp;s.step({p1:neutralInput()});}
+  assert.ok(s.m.iv);s.drainEvents();return s;
+}
+const hitIv=(s,f,part='iv_body')=>s.hitMonster(part,s.m.iv.mhp*f/1,s.p.x,s.p.z,1);
+test('a hunter who hits it turns it on that hunter and the quarry is let go, spent',()=>{
+  const s=arrive('q1e'),iv=s.m.iv,q=s.m.hp;assert.ok(huntable(iv));assert.equal(s.m.hold,'brawl');
+  hitIv(s,.01);assert.equal(s.m.iv.act,undefined,'a graze is let pass');hitIv(s,.05);
+  assert.equal(s.m.iv.act.k,'roar');assert.equal(s.m.iv.tg,'p1');assert.equal(s.m.hold,undefined);assert.ok(s.m.tired>s.clock);assert.equal(s.m.hp,q,'the quarry takes nothing from it');
+  assert.ok(s.m.iv.hp<iv.mhp&&s.m.iv.hp>iv.mhp*.9);
+});
+test('provoked it hunts: walks, bites, slams and charges the hunter, on the ground, one tell at a time',()=>{
+  const kinds=new Set();let hurt=0,early=0;
+  for(const [id,far] of [['q1e',0],['q20e',12],['q9e',0]]){
+    const s=arrive(id);hitIv(s,.05);let n=0,na=0,was='';
+    for(let i=0;i<60*40&&s.m.iv?.act&&!s.over;i++){
+      const iv=s.m.iv;iv.lh=iv.t;iv.hp=iv.mhp;const p=intruderPose(iv,s.m);assert.ok([p.x,p.y,p.z,p.yaw].every(Number.isFinite));assert.ok(Math.hypot(p.x,p.z)<s.R+1);
+      if(iv.act.n!==n){n=iv.act.n;kinds.add(iv.act.k);if(iv.act.w&&(was==='atk'||was==='roar')&&iv.t<na+HUNTED.yield-.05)early++;}na=iv.na;was=s.m.state;
+      // Stand still in front of it, keep away, or stay at its tail.
+      const a=far?0:i%600<300?p.yaw:p.yaw+Math.PI,r=far&&i%400<300?far:2.2;if(!far||i%400<300){s.p.x=p.x+Math.sin(a)*r;s.p.z=p.z+Math.cos(a)*r;const c=Math.hypot(s.p.x,s.p.z);if(c>s.R-1){s.p.x*=(s.R-1)/c;s.p.z*=(s.R-1)/c;}}
+      s.p.inv=0;s.p.state='idle';s.p.hp=s.p.maxHp;const m0=s.m.state;s.step({p1:neutralInput()});if(s.p.hp<s.p.maxHp&&m0!=='atk')hurt++;
+    }
+  }
+  for(const k of ['run','bite','slam','charge'])assert.ok(kinds.has(k),k+' of '+[...kinds]);assert.ok(hurt>5,'it hurts');assert.equal(early,0);
+});
+test('its bite can be read and dodged: a wind-up of .7 s or more, a mark where it lands',()=>{
+  for(const k of ['bite','slam','charge'])assert.ok(HUNTED[k].w>=.7);
+  const iv={t:1,act:{k:'bite',n:1,t0:1,d:1.55,w:.75,x:0,z:0,a:0,b:0,x1:0,z1:1}},d=MONSTERS.jade;assert.ok(actMark(iv,d)&&!actMark(iv,d).on);iv.t=1.8;assert.ok(actMark(iv,d).on);iv.t=2;assert.equal(actMark(iv,d),null);
+});
+test('brought down: the quarry is floored, the hunt goes on and the win pays two of each',()=>{
+  const s=arrive('q1e');hitIv(s,.05);for(let i=0;i<30;i++)s.step({p1:neutralInput()});hitIv(s,2);
+  assert.ok(s.m.iv.dead);assert.equal(s.over,false);assert.ok(!huntable(s.m.iv));let down=false,t=0;const h=s.m.iv.hp;hitIv(s,1);assert.equal(s.m.iv.hp,h);
+  while(s.m.iv&&t++<900){s.p.inv=9;s.p.hp=s.p.maxHp;s.step({p1:neutralInput()});if(s.m.state==='topple')down=true;}
+  assert.ok(down);assert.equal(s.m.ivd,s.m.ivk);assert.equal(s.m.ivl,2);assert.equal(s.m.iv,undefined);
+  s.hitMonster('body',1e6,0,0,1);while(!s.ended)s.step({p1:neutralInput()});const r=s.result(),p=PREFIX[s.m.ivk];assert.equal(r.felled,true);assert.deepEqual(r.shed,{[p+'_horn']:2,[p+'_fang']:2,[p+'_hide']:2});
+});
+test('left alone again it loses interest and goes; its small share of health keeps the hunt short',()=>{
+  const s=arrive('q1e');hitIv(s,.05);const t0=s.clock;let i=0;while(s.m.iv&&i++<60*40){s.p.inv=9;s.p.hp=s.p.maxHp;s.step({p1:neutralInput()});}
+  assert.equal(s.m.iv,undefined);assert.ok(s.clock-t0>HUNTED.bored&&s.clock-t0<HUNTED.bored+9,String(s.clock-t0));assert.equal(s.m.ivl,1);assert.ok(HUNTED.hp<=.08);
+});
+test('weapons reach the beast the camera points at: aim, blade and arrow',()=>{
+  for(const weapon of ['gs','bow']){
+    const s=arrive('q1e',{weapon}),iv=s.m.iv,p=intruderPose(iv,s.m),out=Math.atan2(iv.dx,iv.dz)+1.2,r=weapon==='bow'?8:3.4;
+    s.p.x=p.x+Math.sin(out)*r;s.p.z=p.z+Math.cos(out)*r;const yaw=Math.atan2(p.x-s.p.x,p.z-s.p.z),q=s.m.hp;
+    assert.ok(s.aimPart(s.p,yaw,.35).n.startsWith('iv_'));assert.ok(!s.aimPart(s.p,Math.atan2(s.m.x-s.p.x,s.m.z-s.p.z),.35)?.n.startsWith('iv_'));
+    for(let i=0;i<90&&s.m.iv.hp===iv.mhp;i++){s.p.inv=9;s.p.hp=s.p.maxHp;s.step({p1:{...neutralInput(),aimYaw:yaw,aimPitch:.35,light:i%20===0}});}
+    assert.ok(s.m.iv.hp<s.m.iv.mhp,weapon+' lands');assert.ok(s.m.hp>=q-s.m.maxHp*.04,weapon);
+  }
+});
+for(const peers of [2,3])test('co-op '+peers+': a guest provokes it, both screens see the same hunt and the same kill',()=>{
+  const n=new LoopbackNetwork({delayMs:80,jitterMs:40,burstChance:.02,seed:9}),q=elite('q20e'),roster={host:{save}};let now=0,host,local;
+  for(let i=1;i<peers;i++)roster['g'+i]={save};
+  const wire=n.connect('host',(from,p,ch,at)=>{host.receive(from,p,at);local.receive(from,p,at);});
+  const T={sendState:p=>{wire.sendState(p);local?.receive('host',p,now);},sendEvent:p=>{wire.sendEvent(p);local?.receive('host',p,now);}};
+  host=new HostSession({quest:q,roster,seed:42,hunt:'h',host:'host',transport:T});
+  local=new GuestSession({quest:q,save,seed:123,hunt:'h',host:'host',uid:'host',transport:{sendState:p=>{host.receive('host',p,now);wire.sendState(p);},sendEvent:p=>{host.receive('host',p,now);wire.sendEvent(p);}}});
+  const guests=[local];
+  for(let i=1;i<peers;i++){const uid='g'+i;let g;const t=n.connect(uid,(from,p,ch,at)=>g.receive(from,p,at));g=new GuestSession({quest:q,save,seed:100+i,hunt:'h',host:'host',uid,transport:t});guests.push(g);}
+  host.initial();host.sim.m.hp=Math.round(host.sim.m.maxHp*.54);
+  const ref=new Map(),gap=guests.map(()=>[]),marks=guests.map(()=>new Set());let acts=0,done=0,shown=0,holder=null;
+  for(let tick=1;tick<=60*110;tick++){
+    now=tick*1000/60;n.advance(now);host.tick();
+    const hm=host.sim.m;if(hm.iv?.act){ref.set(host.sim.tick,intruderPose(hm.iv,hm));acts=Math.max(acts,hm.iv.act.n);holder=hm.iv.tg;}
+    for(const [i,g] of guests.entries()){
+      const p=g.sim.p;p.inv=9;p.hp=p.maxHp;const m=g.sim.m,iv=m.iv,c=i===1&&iv&&huntable(iv)?g.sim.ivParts()[1]:null,t=c||m,d=Math.hypot(t.x-p.x,t.z-p.z),yaw=Math.atan2(t.x-p.x,t.z-p.z);
+      // Only guest 1 fights, and only the intruder.
+      for(const e of g.tick({moveZ:d>(c?3:9)?127:0,aimYaw:yaw,aimPitch:.35,light:!!c&&d<4.5&&tick%16===0},now))if(e.type==='hit'&&e.iv)shown++;
+      if(iv?.act){marks[i].add(iv.act.k);const r=ref.get(Math.round(g.sim.network.viewTick));if(r){const a=intruderPose(iv,m);gap[i].push(Math.hypot(a.x-r.x,a.z-r.z));}}
+    }
+    if(hm.ivd&&++done>90)break;
+  }
+  assert.equal(host.sim.m.ivl,2,'the host counts the kill: '+JSON.stringify({acts,shown,rej:host.claims.reasons,iv:host.sim.m.iv}));assert.equal(holder,'g1');assert.ok(acts>3&&shown>3);
+  for(const [i,g] of guests.entries()){
+    assert.equal(g.sim.m.ivl,2);assert.equal(g.sim.m.iv,undefined);assert.equal(g.sim.m.ivd,host.sim.m.ivk);assert.ok(marks[i].has('roar')&&marks[i].has('die'),[...marks[i]].join());
+    gap[i].sort((a,b)=>a-b);assert.ok(gap[i].length>100);assert.ok(gap[i][Math.floor(gap[i].length*.95)]<1.2,'95% within 1.2 m: '+gap[i][Math.floor(gap[i].length*.95)]);
+  }
+});
+
+test('in a party its aggro is its own and does not stick to the bow at the back',()=>{
+  const s=arrive('q1e',{weapon:'gs'});s.addPlayer('p2',{...save,weapon:'bow'});const [a,b]=s.players;const inp={p1:neutralInput(),p2:neutralInput()},held={p1:0,p2:0};
+  s.activeId='p2';hitIv(s,.05);assert.equal(s.m.iv.tg,'p2','the one who hit it');const th=[a.threat,b.threat];
+  for(let i=0;i<60*24&&s.m.iv?.act&&!s.over;i++){
+    const iv=s.m.iv,p=intruderPose(iv,s.m);iv.hp=iv.mhp;iv.sg=0;for(const h of s.players){h.inv=9;h.hp=h.maxHp;h.state='idle';}
+    a.x=p.x+2.5;a.z=p.z;const l=Math.hypot(p.x,p.z)||1;b.x=p.x-p.x/l*16;b.z=p.z-p.z/l*16;
+    if(i%30===0){s.activeId='p1';s.hitMonster('iv_body',iv.mhp*.01,p.x,p.z,1);}if(i%30===15){s.activeId='p2';s.hitMonster('iv_body',iv.mhp*.012,p.x,p.z,1);}
+    held[s.m.iv.tg]++;s.step(inp);
+  }
+  assert.ok(held.p1>held.p2,JSON.stringify(held));assert.ok(held.p2>0);assert.deepEqual([a.threat,b.threat],th,'the quarry does not count those blows');
 });

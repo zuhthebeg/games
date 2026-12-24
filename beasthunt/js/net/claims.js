@@ -1,4 +1,4 @@
-import { WTYPES, BOW_ROLL_MV, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261225bh307';
+import { WTYPES, BOW_ROLL_MV, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261225bh308';
 // Nodes a heavy tap opens with from neutral (no prior strike): GS B chop (6)
 // and rising cut (3), the lance shell blast (3) (2026-12-21).
 const opener=(w,node)=>w==='gs'&&(node===6||node===3)||w==='ln'&&node===3;
@@ -166,7 +166,7 @@ export class HitClaims {
   }
   record(sim) {
     for(const p of sim.players){this.observe(p,sim);this.syncMagazine(p,sim);}
-    this.history.push({tick:sim.tick,parts:sim.mParts().map(p=>({...p}))});
+    this.history.push({tick:sim.tick,parts:(sim.hitParts?sim.hitParts():sim.mParts()).map(p=>({...p}))});
     while(this.history.length && this.history[0].tick<sim.tick-60)this.history.shift();
     for(const [key,list] of this.pending){const live=list.filter(c=>c.hostTick>=sim.tick-60);if(live.length)this.pending.set(key,live);else this.pending.delete(key);}
   }
