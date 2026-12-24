@@ -1184,24 +1184,24 @@ Object.assign(D['zh-TW'],{
  n_do_hide:'雪簷鴞絨羽',n_do_fang:'雪簷鴞喙',n_do_horn:'冰眉',n_do_blade:'雪簷羽',n_do_tail:'雪扇尾',n_do_gem:'雪夜之瞳',tro_snowtuft:'雪夜耳羽冠'
 });
 Object.assign(D.ko,{
- mon_cobra:'사금코브라',m_sun:'사금코브라',qs_q44:'종울토가 파낸 사금으로 목주름을 물들인 뱀이다. 빛이 정면, 양옆, 뒤를 차례로 태운다. 옆에서 기다렸다가 정면의 빛이 꺼지면 머리를 노려라.',
- a_sundial:'불볕 해시계',a_cobra_fang:'송곳 물기',a_cobra_slam:'이마 찍기',a_cobra_glide:'모래 질주',
+ mon_cobra:'사금코브라',m_sun:'사금코브라',qs_q44:'빛은 앞, 양옆, 뒤 순서다. 해시계 직후나 분노 중 금빛 부채가 돌면 안쪽 그늘로 파고들어 목주름을 깨라.',
+ a_sundial:'불볕 해시계',a_cobra_fang:'송곳 물기',a_cobra_slam:'사금 휘두르기',a_cobra_glide:'모래 질주',
  part_head_cobra:'금관뿔',part_arms_cobra:'눈무늬 목주름',part_tail_cobra:'방울꼬리',part_legs_cobra:'똬리',
- brk_head_cobra:'정면 빛 폭 감소',brk_arms_cobra:'양옆 빛 차단',brk_tail_cobra:'후방 빛 차단',
+ brk_head_cobra:'정면 빛과 찍기 폭 감소',brk_arms_cobra:'측면 공격·회전광 차단',brk_tail_cobra:'후방 빛·방울치기 차단',
  n_sun_hide:'사금코브라 허물',n_sun_fang:'사금코브라 송곳니',n_sun_horn:'금관뿔',n_sun_blade:'눈무늬 목주름',n_sun_tail:'방울꼬리',n_sun_gem:'한낮의 눈',tro_suneye:'태양눈 이마장식'
 });
 Object.assign(D.en,{
- mon_cobra:'Sun Cobra',m_sun:'Sun Cobra',qs_q44:'The cobra gilds its hood with gold dust unearthed by the Bell Hare. Sunlight scorches the front, both flanks, then the rear. Wait at its side and strike the head as the first flare fades.',
- a_sundial:'Scorching sundial',a_cobra_fang:'Fang snap',a_cobra_slam:'Crown slam',a_cobra_glide:'Sand dash',
+ mon_cobra:'Sun Cobra',m_sun:'Sun Cobra',qs_q44:'Flares strike front, sides, then rear. After the sundial or in a rage, slip inside the sweeping golden fan and break the hood.',
+ a_sundial:'Scorching sundial',a_cobra_fang:'Fang snap',a_cobra_slam:'Gold-dust sweep',a_cobra_glide:'Sand dash',
  part_head_cobra:'Diadem',part_arms_cobra:'Eyed hood',part_tail_cobra:'Rattle',part_legs_cobra:'Coils',
- brk_head_cobra:'Narrows the first flare',brk_arms_cobra:'Stops both flank flares',brk_tail_cobra:'Stops the rear flare',
+ brk_head_cobra:'Narrows the front flare and slam',brk_arms_cobra:'Stops flank attacks and the sweeping ray',brk_tail_cobra:'Stops the rear flare and rattle strike',
  n_sun_hide:'Sun Cobra skin',n_sun_fang:'Sun Cobra fang',n_sun_horn:'Gilded horn',n_sun_blade:'Eyed hood',n_sun_tail:'Rattle',n_sun_gem:'Eye of noon',tro_suneye:'Sun Eye Circlet'
 });
 Object.assign(D['zh-TW'],{
- mon_cobra:'砂金眼鏡蛇',m_sun:'砂金眼鏡蛇',qs_q44:'用鳴鐘兔挖出的砂金為頸褶鍍金的巨蛇。日光依序灼燒前方、兩側與後方。先站在側面，等前方的光熄滅後再攻擊頭部。',
- a_sundial:'烈日之晷',a_cobra_fang:'尖牙咬擊',a_cobra_slam:'金冠重擊',a_cobra_glide:'沙地突進',
+ mon_cobra:'砂金眼鏡蛇',m_sun:'砂金眼鏡蛇',qs_q44:'日光依序灼燒前方、兩側與後方。日晷結束後或暴怒時，鑽進金光掃不到的內圈，擊破頸褶。',
+ a_sundial:'烈日之晷',a_cobra_fang:'尖牙咬擊',a_cobra_slam:'砂金揮擊',a_cobra_glide:'沙地突進',
  part_head_cobra:'金冠角',part_arms_cobra:'眼紋頸褶',part_tail_cobra:'響尾',part_legs_cobra:'蛇身',
- brk_head_cobra:'縮小前方光照範圍',brk_arms_cobra:'阻止兩側日光',brk_tail_cobra:'阻止後方日光',
+ brk_head_cobra:'縮小前方日光與重擊範圍',brk_arms_cobra:'阻止側擊與旋轉光束',brk_tail_cobra:'阻止後方日光與響尾擊',
  n_sun_hide:'砂金蛇蛻',n_sun_fang:'砂金蛇牙',n_sun_horn:'金冠角',n_sun_blade:'眼紋頸褶',n_sun_tail:'響尾',n_sun_gem:'正午之眼',tro_suneye:'日眼額飾'
 });
 Object.assign(D.ko,{

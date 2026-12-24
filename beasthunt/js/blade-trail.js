@@ -4,7 +4,7 @@
 // a short, softer arc, each later stage a longer and brighter one, and the closing cut (a combo
 // finisher, a counter or a draw) the longest, with a white-hot edge.
 import * as THREE from 'three';
-import { RibbonTrail } from './weapon-fx.js?v=20261224bh295';
+import { RibbonTrail } from './weapon-fx.js?v=20261224bh296';
 
 export const BLADE_TRAIL = Object.freeze({
   n: 12,                                  // samples a ribbon can hold
