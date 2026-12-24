@@ -22,6 +22,6 @@ test('game.js glances on the local hit, poses the local hunter last, and pushes 
   const src = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   assert.match(src, /this\.spiritHit\?\.\(e, p\);\n\s+this\.dullHit\?\.\(e, p\);/);
   assert.match(src, /this\.bounceClear\?\.\(H\); this\.flinchClear\?\.\(H\);/);
-  assert.match(src, /this\.flinchPose\?\.\(H,p\); this\.bouncePose\?\.\(H\); \} \}/);
+  assert.match(src, /this\.flinchPose\?\.\(H,p\); this\.bouncePose\?\.\(H\); (this\.tiredPose\?\.\(H,p,dt\); )?\} \}/);
   assert.match(src, /this\.H\.root\.rotation\.y = this\.H\.ease\.yaw;\n\s+this\.bounceRoot\?\.\(\);/);
 });

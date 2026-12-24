@@ -1,6 +1,6 @@
 // Presentation-only: never writes player/simulation/wire state.
 // Hammer and lance reuse the greatsword's heavy steel samples (2026-12-13).
-import {hammerSwingAt} from './hammer-timing.js?v=20261225bh312';
+import {hammerSwingAt} from './hammer-timing.js?v=20261225bh313';
 const HEAVY=['gs','hm','ln'];
 export function gsSoundName(name,p) {
   if(!HEAVY.includes(p?.weapon))return name;
