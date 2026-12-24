@@ -1142,24 +1142,24 @@ Object.assign(D['zh-TW'],{
  n_sg_hide:'帆鰭彈塗魚鱗',n_sg_fang:'帆鰭彈塗魚牙',n_sg_horn:'泡沫喙',n_sg_blade:'胸鰭刺',n_sg_tail:'槳尾',n_sg_gem:'漲潮珍珠',tro_tidefin:'潮珠冠'
 });
 Object.assign(D.ko,{
- mon_eater:'호박핥개',m_ae:'호박핥개',qs_q46:'이끼뿔 사슴이 긁어 놓은 소나무에서 송진과 개미를 핥아 먹는다. 곧게 뻗는 송진실을 옆으로 피하라. 한쪽 앞발을 들면 그쪽으로 실이 휘어 돌아온다. 빈 곳으로 파고들어 낮아진 코를 노려라.',
- a_resin:'송진실 낚아채기',a_eater_hook:'갈고리 긁기',a_eater_dig:'개미집 파기',a_eater_run:'코밀이 돌진',
+ mon_eater:'호박핥개',m_ae:'호박핥개',qs_q46:'송진실은 옆으로 피하고, 앞발을 든 쪽으로 휘어 돌아올 때 안으로 파고들어라. 회수 뒤나 분노 중 실을 크게 휘두르면 코밑이 안전하다.',
+ a_resin:'송진실 낚아채기',a_eater_hook:'갈고리 긁기',a_eater_dig:'송진 훑기',a_eater_run:'코밀이 돌진',
  part_head_eater:'호박 콧날',part_arms_eater:'송진 갈고리',part_tail_eater:'수액솔 꼬리',part_legs_eater:'뒷다리',
- brk_head_eater:'직선 공격 폭 감소',brk_arms_eater:'회수 공격 폭 감소',brk_tail_eater:'실 회수 공격 차단',
+ brk_head_eater:'직선 송진실·코밀이 폭 감소',brk_arms_eater:'회수 폭 감소·옆갈퀴와 실 휘두르기 차단',brk_tail_eater:'실 회수·꼬리치기 차단',
  n_ae_hide:'호박핥개 갈기',n_ae_fang:'호박핥개 코뼈',n_ae_horn:'호박 콧날',n_ae_blade:'송진 갈고리',n_ae_tail:'수액솔 꼬리',n_ae_gem:'봉인된 여왕개미',tro_copal:'송진실 머리띠'
 });
 Object.assign(D.en,{
- mon_eater:'Amber Eater',m_ae:'Amber Eater',qs_q46:'It licks sap and ants from the pines scored by the Mossback Stag. Sidestep the straight resin thread. Watch the raised paw: the thread curves back on that side. Slip inside the bend and strike the lowered snout.',
- a_resin:'Resin cast',a_eater_hook:'Hook rake',a_eater_dig:'Nest breaker',a_eater_run:'Snout rush',
+ mon_eater:'Amber Eater',m_ae:'Amber Eater',qs_q46:'Sidestep the resin cast, then cut inside the returning loop on the raised paw’s side. After a return or in a rage, slip under its snout to escape the wide sweep.',
+ a_resin:'Resin cast',a_eater_hook:'Hook rake',a_eater_dig:'Resin rake',a_eater_run:'Snout rush',
  part_head_eater:'Amber ridge',part_arms_eater:'Resin hooks',part_tail_eater:'Sap brush',part_legs_eater:'Hind legs',
- brk_head_eater:'Narrows the cast',brk_arms_eater:'Narrows the return',brk_tail_eater:'Cancels the return',
+ brk_head_eater:'Narrows the cast and snout rush',brk_arms_eater:'Narrows the return and stops side hooks and filament sweeps',brk_tail_eater:'Stops the return and brush slap',
  n_ae_hide:'Amber Eater mane',n_ae_fang:'Amber Eater nasal bone',n_ae_horn:'Amber ridge',n_ae_blade:'Resin hook',n_ae_tail:'Sap brush',n_ae_gem:'Queen ant in amber',tro_copal:'Copal Fillet'
 });
 Object.assign(D['zh-TW'],{
- mon_eater:'琥珀食蟻獸',m_ae:'琥珀食蟻獸',qs_q46:'牠在苔角鹿磨角的松樹上舔食松脂和螞蟻。側身躲開直射的松脂絲。看準抬起的前爪，絲線會從那一側彎回。鑽進弧線內側，趁牠低頭攻擊長吻。',
- a_resin:'松脂絲回鉤',a_eater_hook:'鉤爪撕抓',a_eater_dig:'搗毀蟻巢',a_eater_run:'長吻突進',
+ mon_eater:'琥珀食蟻獸',m_ae:'琥珀食蟻獸',qs_q46:'側閃松脂絲，趁絲往抬爪側彎回時切入。收絲後或暴怒時若大幅橫掃，躲進鼻下即可。',
+ a_resin:'松脂絲回鉤',a_eater_hook:'鉤爪撕抓',a_eater_dig:'刮脂',a_eater_run:'長吻突進',
  part_head_eater:'琥珀鼻刃',part_arms_eater:'松脂鉤爪',part_tail_eater:'樹液刷尾',part_legs_eater:'後腿',
- brk_head_eater:'縮窄直射範圍',brk_arms_eater:'縮窄回鉤範圍',brk_tail_eater:'阻止回鉤攻擊',
+ brk_head_eater:'縮小直射與鼻衝範圍',brk_arms_eater:'縮小回勾範圍，阻止側爪與甩絲',brk_tail_eater:'阻止回勾與甩尾',
  n_ae_hide:'琥珀食蟻獸鬃毛',n_ae_fang:'琥珀食蟻獸鼻骨',n_ae_horn:'琥珀鼻刃',n_ae_blade:'松脂鉤爪',n_ae_tail:'樹液刷尾',n_ae_gem:'琥珀中的蟻后',tro_copal:'松脂絲頭帶'
 });
 Object.assign(D.ko,{
