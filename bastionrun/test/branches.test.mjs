@@ -30,7 +30,7 @@ test('legacy eight-slot foothold migrates without extra rewards or river changes
   old.prairieSlot = 9
   const bad = restore(JSON.stringify(old))
   assert.equal(allowed(bad, 8), false)
-  assert.deepEqual(bad.best.slice(8), [0, 0, 0, 0])
+  assert.deepEqual(bad.best.slice(8), [0, 0, 0, 0, 0])
   assert.equal(bad.prairieSlot, 0)
 })
 test('both branches independently open; only first conquest grants reward', () => {

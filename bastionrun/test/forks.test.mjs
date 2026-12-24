@@ -27,7 +27,7 @@ test("second fork unlocks through either first branch; orphan saves are discarde
     const old = { ...p, best: p.best.slice(0, 10) };
     const back = restore(JSON.stringify(old));
     assert.deepEqual(back.best.slice(0, 10), old.best);
-    assert.deepEqual(back.best.slice(10), [0, 0]);
+    assert.deepEqual(back.best.slice(10), [0, 0, 0]);
     assert.equal(medals(back), medals(p));
     assert.deepEqual(back.support, p.support);
   }
@@ -37,7 +37,7 @@ test("second fork unlocks through either first branch; orphan saves are discarde
   p.best[11] = 100;
   p.prairieSlot = 10;
   const clean = restore(JSON.stringify(p));
-  assert.deepEqual(clean.best.slice(10), [0, 0]);
+  assert.deepEqual(clean.best.slice(10), [0, 0, 0]);
   assert.equal(clean.prairieSlot, 0);
   assert.equal(conquer(clean, 10, true, 100), clean);
 });

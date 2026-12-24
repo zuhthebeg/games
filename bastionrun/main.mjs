@@ -5,10 +5,10 @@ import {
   pursuit,
   ambush,
   rally,
-} from "./prairie.mjs?v=6";
-import { draw } from "./art.mjs?v=6";
-import { deploy, power, encounter, escort } from "./river.mjs?v=6";
-import { mapView, profile, nextSite, win as claim } from "./atlas.mjs?v=6";
+} from "./prairie.mjs?v=7";
+import { draw } from "./art.mjs?v=7";
+import { deploy, power, encounter, escort } from "./river.mjs?v=7";
+import { mapView, profile, nextSite, win as claim } from "./atlas.mjs?v=7";
 import {
   stages,
   army,
@@ -403,13 +403,21 @@ function advance() {
   const b = s.battle;
   switch (s.phase) {
     case "rally": {
-      s.column = rally(s.column, s.x, b);
+      s.column = rally(s.column, s.x, b, s.round);
       pop(
-        s.column.rescued
-          ? "주민 호위 성공 · 합류 때 지원"
-          : s.column.lured
-            ? "추격대 유인 성공!"
-            : "본대 진군 · 작전 미달성",
+        b.route === "twin"
+          ? s.round === 2
+            ? s.column.highground
+              ? "맞은편 고지 확보"
+              : "고지 확보 실패"
+            : s.column.synced
+              ? "양쪽 깃발 연결 · 협공 준비!"
+              : "본대 진군 · 협공 신호 실패"
+          : s.column.rescued
+            ? "주민 호위 성공 · 합류 때 지원"
+            : s.column.lured
+              ? "추격대 유인 성공!"
+              : "본대 진군 · 작전 미달성",
         "#a7ffe1",
       );
       gate();
@@ -537,24 +545,42 @@ function advance() {
         );
       } else if (
         b?.route &&
-        s.round === 2 &&
+        (s.round === 2 || (b.route === "twin" && s.round === 4)) &&
         s.column.side &&
         !s.column.joined &&
         total(s.column.reserve)
       ) {
         s.zone = "-";
-        const direction = s.column.side * (b.route === "rescue" ? 1 : -1);
+        const direction =
+          s.column.side *
+          (b.route === "rescue" || (b.route === "twin" && s.round === 4)
+            ? 1
+            : -1);
         show(
           "rally",
           4.5,
-          b.route === "rescue"
-            ? "주민을 분견대 쪽으로!"
-            : "추격대와 반대편으로!",
+          b.route === "twin"
+            ? s.round === 2
+              ? "맞은편 언덕을 잡아라!"
+              : "분견대와 협공 신호를!"
+            : b.route === "rescue"
+              ? "주민을 분견대 쪽으로!"
+              : "추격대와 반대편으로!",
           (direction < 0 ? "왼쪽" : "오른쪽") +
-            (b.route === "rescue" ? " 호위 길로 이동" : " 빈 길로 이동"),
-          b.route === "rescue"
-            ? "주민 지원 · 합류 시 검병 +12"
-            : "분견대가 추격대를 유인해요",
+            (b.route === "twin"
+              ? s.round === 2
+                ? " 고지로 이동"
+                : " 깃발로 이동"
+              : b.route === "rescue"
+                ? " 호위 길로 이동"
+                : " 빈 길로 이동"),
+          b.route === "twin"
+            ? s.round === 2
+              ? "다음 신호에 분견대 쪽으로 복귀"
+              : "두 언덕에서 동시에 돌입"
+            : b.route === "rescue"
+              ? "주민 지원 · 합류 시 검병 +12"
+              : "분견대가 추격대를 유인해요",
         );
       } else gate();
       break;

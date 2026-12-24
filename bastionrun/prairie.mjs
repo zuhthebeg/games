@@ -20,7 +20,20 @@ export function reunite(a, c, round, b) {
   };
 }
 // Decisions belong to this battle, not the persistent profile.
-export function rally(c, x, b) {
+export function rally(c, x, b, round = 2) {
+  if (b?.route === "twin") {
+    if (!c.side || c.joined || !total(c.reserve)) return c;
+    const side = x < -0.34 ? -1 : x > 0.34 ? 1 : 0;
+    if (round === 2 && !c.scouted)
+      return { ...c, scouted: true, highground: side === -c.side };
+    if (round === 4 && c.scouted && !c.signalled)
+      return {
+        ...c,
+        signalled: true,
+        synced: !!c.highground && side === c.side,
+      };
+    return c;
+  }
   if (!b?.route || !c.side || c.joined || c.signalled || !total(c.reserve))
     return c;
   const side = x < -0.34 ? -1 : x > 0.34 ? 1 : 0;
@@ -40,6 +53,9 @@ export function pursuit(a, round, c) {
 export function ambush(c, round, b) {
   const due = b?.meet?.[c?.side < 0 ? 0 : 1] ?? (c?.side < 0 ? 3 : 4);
   return c?.joined && round === due
-    ? Math.min(b?.ambushCap ?? 28, total(c.reserve))
+    ? Math.min(
+        (b?.ambushCap ?? 28) + (c.synced ? 36 : 0),
+        total(c.reserve) * (c.synced ? 2 : 1),
+      )
     : 0;
 }

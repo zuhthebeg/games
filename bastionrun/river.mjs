@@ -176,17 +176,40 @@ sites.push(
     ],
   },
 );
+sites.push({
+  name: "쌍둥이 언덕",
+  skin: 1,
+  n: 36,
+  hp: 288,
+  gift: "협공 깃발 · 두 언덕에서 동시 돌입",
+  meet: [4, 4],
+  route: "twin",
+  rows: [
+    ["P", 22, "X", 32, "s18"],
+    ["A", 36, "F", "x2", "s20"],
+    ["W", 54, "B", "e26", 48],
+    ["P", 35, "X", 58, "x2"],
+    ["A", 86, "F", "s32", 60],
+    ["W", 74, "B", "e36", 64],
+  ],
+});
 export const prairieSkills = {
   8: "귀환 나팔",
   9: "봉화 협공",
   10: "구조 깃발",
   11: "유인 깃발",
+  12: "협공 깃발",
 };
 export const prairieTactic = (k, i) =>
-  !((k === 10 && i === 11) || (k === 11 && i === 10));
+  !(
+    (k === 10 && [11, 12].includes(i)) ||
+    (k === 11 && [10, 12].includes(i)) ||
+    (k === 12 && [8, 10, 11].includes(i))
+  );
 export const skills = ["", "뗏목", "봉화 차단", "구호대", "투석기"];
 export function allowed(p, k) {
   const b = p.best;
+  if (k === 12) return !!p.prairie && !!(b[10] || b[11]);
   if (k === 8 || k === 9) return !!p.prairie;
   if (k === 10 || k === 11) return !!p.prairie && !!(b[8] || b[9]);
   return !![
@@ -239,7 +262,7 @@ export function restore(raw) {
     p.captain = !!p.best[6] && q.captain === true;
     if (p.best[6] && [1, 2].includes(q.ship)) p.ship = q.ship;
     p.prairie = !!p.best[7] && q.prairie === true;
-    for (const i of [8, 9, 10, 11])
+    for (const i of [8, 9, 10, 11, 12])
       if (
         allowed(p, i) &&
         Number.isSafeInteger(q.best[i]) &&
@@ -247,7 +270,7 @@ export function restore(raw) {
         q.best[i] <= 10000
       )
         p.best[i] = q.best[i];
-    if ([8, 9, 10, 11].includes(q.prairieSlot) && p.best[q.prairieSlot])
+    if ([8, 9, 10, 11, 12].includes(q.prairieSlot) && p.best[q.prairieSlot])
       p.prairieSlot = q.prairieSlot;
     p.support = formation(p, q.support);
   } catch {}
@@ -288,12 +311,17 @@ export function deploy(p, k) {
     k >= 7
       ? [
           1,
-          ...([8, 9, 10, 11].includes(p.prairieSlot) &&
+          ...([8, 9, 10, 11, 12].includes(p.prairieSlot) &&
           prairieTactic(k, p.prairieSlot)
             ? [p.prairieSlot]
             : []),
         ]
       : p.slots;
+  const route =
+    sites[k].route ??
+    (k >= 7
+      ? ({ 10: "rescue", 11: "lure", 12: "twin" }[p.prairieSlot] ?? null)
+      : null);
   const wave = k >= 3 ? rows.length - 2 : -1;
   const support = formation(p);
   const army = [n, 0, 0];
@@ -324,10 +352,8 @@ export function deploy(p, k) {
   return {
     stage,
     prairie: k >= 7,
-    route:
-      sites[k].route ??
-      (k >= 7 ? ({ 10: "rescue", 11: "lure" }[p.prairieSlot] ?? null) : null),
-    meet: (sites[k].meet ?? [3, 4]).map((i) =>
+    route,
+    meet: (route === "twin" ? [4, 4] : (sites[k].meet ?? [3, 4])).map((i) =>
       perks.includes(8) ? Math.max(2, i - 1) : i,
     ),
     ambushCap: perks.includes(9) ? 48 : 28,

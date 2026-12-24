@@ -738,19 +738,49 @@ function prairie(s, u) {
   const col = s.column;
   if (s.phase === "rally") {
     const rescue = s.battle.route === "rescue",
-      direction = col.side * (rescue ? 1 : -1);
+      twin = s.battle.route === "twin",
+      direction = col.side * (rescue || (twin && s.round === 4) ? 1 : -1);
     const x = 200 + direction * 109;
     gate(
       x,
       450,
       "#267f72",
       direction * s.x > 0.34,
-      rescue ? "주민 호위" : "빈 길",
+      twin
+        ? s.round === 2
+          ? "맞은편 고지"
+          : "협공 신호"
+        : rescue
+          ? "주민 호위"
+          : "빈 길",
       "✓ 이쪽으로",
       137,
     );
     const camp = 200 + col.side * 133;
-    if (rescue) {
+    if (twin) {
+      for (const side of [-1, 1]) {
+        const h = 200 + side * 130;
+        poly("#a86f44", h - 58, 392, h, 310, h + 58, 392);
+        rect("#ffe4ab", h, 304, 3, 48);
+        poly(
+          col.highground || side === col.side ? "#52ceff" : "#ff7155",
+          h + 3,
+          304,
+          h + 32,
+          310,
+          h + 3,
+          320,
+        );
+      }
+      text(
+        s.round === 2 ? "두 언덕 확보" : "깃발을 이어라",
+        200,
+        283,
+        15,
+        "#ffe9b5",
+        3,
+      );
+    } else if (rescue) {
       poly("#f3d99b", camp - 37, 368, camp, 320, camp + 37, 368);
       poly("#99654d", camp - 13, 368, camp, 340, camp + 13, 368);
       for (let i = 0; i < 5; i++)
@@ -803,6 +833,9 @@ function prairie(s, u) {
       );
     text("분견 " + n, col.side < 0 ? 43 : 357, 304, 13, "#b2ffdf", 3);
   }
+  if (col?.synced) text("양쪽 협공", 200, 283, 15, "#b2ffdf", 3);
+  else if (col?.highground && s.phase !== "rally")
+    text("맞은편 고지 확보", 200, 283, 14, "#ffe9b5", 3);
   if (col?.rescued && !col.joined && s.phase !== "rally") {
     text("주민 호위 중", col.side < 0 ? 65 : 335, 283, 13, "#ffe9b5", 3);
   }

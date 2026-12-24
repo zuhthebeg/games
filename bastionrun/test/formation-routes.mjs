@@ -33,6 +33,8 @@ export function paths(
       if (b.prairie) {
         if (i === 2)
           c = rally(c, signal ? side * (b.route === "rescue" ? 1 : -1) : 0, b);
+        if (i === 4 && b.route === "twin")
+          c = rally(c, signal ? side : 0, b, 4);
         const re = reunite(a, c, i, b);
         a = re.army;
         c = re.column;
