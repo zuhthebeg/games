@@ -460,21 +460,21 @@ Object.assign(D.ko, { ch6: '강화 사냥', elite_pre: '강화 ', elite_tag: '�
   plus_title: '수치 강화', plus_elem: '속성 쌓임', plus_try: '+{n} 강화', plus_rate: '성공 {p}%', plus_ok: '+{n} 강화 성공!', plus_fail: '강화 실패. 장비와 단계는 그대로이고, 다음 성공 확률이 {p}%로 올랐어요.',
   plus_safe: '+5까지는 꼭 성공하고, +6부터는 실패할 수 있어요. 실패해도 장비와 단계는 그대로이고, 다음 확률이 5%씩 올라요.', plus_fx: '속성 효과', plus_strikes: '{n}연타', plus_fxnote: '강화할수록 한 방(메테오·벼락·완전 빙결·수정 가시·맹독) 확률과 위력이 올라요. +6이면 평소 효과가 한 등급, +8부터 한 방이 연달아 떨어져요.', plus_pity: '실패 {n}번 누적: 다음 확률이 올라가 있어요.',
   plus_where: '강화석은 강화 사냥에서 나와요.', plus_where_locked: '강화석은 5장 수정 거상을 쓰러뜨리면 열리는 강화 사냥에서 나와요.',
-  plus_maxed: '+10 최대', plus_ready: '+{n} 강화 가능' });
+  plus_maxed: '+10 최대', plus_ready: '+{n} 강화 가능', plus_cap: '이 단계 무기는 +{n}까지예요. {r}단계 무기부터 +{m}까지 열려요.', plus_carry: '만들면 강화 +{n}을 이어받아요', plus_carry_none: '이어받을 강화 없음', plus_capline: '이 단계 강화 상한 +{n}' });
 Object.assign(D.en, { ch6: 'Elite Hunts', elite_pre: 'Elite ', elite_tag: 'Elite', elite_lock: 'Bring down the Prism Colossus (Ch.5) to hunt every monster again in a stronger elite form. Only elite hunts drop enhancement stones.',
   qs_elite: 'A {m} swollen with too much light has returned. Its hide is harder and it presses on faster, with barely a pause between attacks. Bring it down for enhancement stones that push your gear past its limit; more broken parts and a larger body pay more.',
   n_up_stone: 'Enhancement Stone', stone_more: '+1 per part broken and for a king',
   plus_title: 'Enhancement', plus_elem: 'Element build-up', plus_try: 'Enhance to +{n}', plus_rate: '{p}% success', plus_ok: 'Enhanced to +{n}!', plus_fail: 'The enhancement failed. Your gear and its level are unchanged, and the next try now has a {p}% chance.',
   plus_safe: 'Up to +5 always succeeds; from +6 a try can fail. A failure never breaks the gear or lowers its level, and adds 5% to the next chance.', plus_fx: 'Element effect', plus_strikes: '×{n} strikes', plus_fxnote: 'Each plus raises the chance and power of the big hit (meteor, sky bolt, full freeze, crystal spikes, venom). At +6 the everyday effect rises a grade; from +8 the big hit comes in a volley.', plus_pity: '{n} failed tries: the next chance is raised.',
   plus_where: 'Enhancement stones come from elite hunts.', plus_where_locked: 'Enhancement stones come from elite hunts, which open after the Prism Colossus (Ch.5).',
-  plus_maxed: '+10, the maximum', plus_ready: 'Ready to enhance to +{n}' });
+  plus_maxed: '+10, the maximum', plus_ready: 'Ready to enhance to +{n}', plus_cap: 'Weapons of this rank go up to +{n}. From rank {r}, up to +{m}.', plus_carry: 'Forging it carries over +{n}', plus_carry_none: 'No plus to carry over', plus_capline: 'plus cap at this rank +{n}' });
 Object.assign(D['zh-TW'], { ch6: '強化狩獵', elite_pre: '強化', elite_tag: '強化', elite_lock: '打倒第五章的水晶巨像後，就能以更強的強化型態再次狩獵狩過的魔物。強化石只會在強化狩獵中掉落。',
   qs_elite: '吸收了過多光芒的{m}再次現身。身體更加堅硬，攻擊更快更密。打倒牠能得到讓裝備突破極限的強化石，破壞越多部位、體型越大，掉落越多。',
   n_up_stone: '強化石', stone_more: '每破壞一個部位、王者尺寸 +1',
   plus_title: '數值強化', plus_elem: '屬性累積', plus_try: '強化至 +{n}', plus_rate: '成功率 {p}%', plus_ok: '強化至 +{n} 成功！', plus_fail: '強化失敗。裝備與等級不變，下次成功率提升至 {p}%。',
   plus_safe: '+5 以前必定成功，+6 起可能失敗。失敗也不會損壞裝備或降低等級，下次成功率提升 5%。', plus_fx: '屬性效果', plus_strikes: '{n}連擊', plus_fxnote: '強化越高，大招（隕石、落雷、完全冰凍、水晶尖刺、劇毒）的機率與威力越高。+6 時平時效果提升一級，+8 起大招會連續落下。', plus_pity: '已失敗 {n} 次：下次成功率已提升。',
   plus_where: '強化石來自強化狩獵。', plus_where_locked: '強化石來自打倒第五章水晶巨像後開放的強化狩獵。',
-  plus_maxed: '+10 已達上限', plus_ready: '可強化至 +{n}' });
+  plus_maxed: '+10 已達上限', plus_ready: '可強化至 +{n}', plus_cap: '此階武器最多 +{n}。{r} 階武器起可達 +{m}。', plus_carry: '製作後繼承強化 +{n}', plus_carry_none: '無可繼承的強化', plus_capline: '此階強化上限 +{n}' });
 // Pets (2026-12-15).
 Object.assign(D.ko, { pet: '펫', pet_reaper: '수정낫 새끼', pet_lantern: '근원등불 새끼', pet_pangolin: '번개비늘 새끼',
   pet_r_atk: '공격', pet_r_heal: '회복', pet_r_ctl: '방해', pet_on: '데려가기', pet_off: '두고 가기', pet_lvup: 'Lv {n} 달성!',

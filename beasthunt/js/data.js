@@ -1457,6 +1457,24 @@ export function weaponPlus(save, k = save?.weapon) {
   const id = save?.we?.[k], n = FORGE[id];
   return n && save?.w?.[k] === n.rank ? clampPlus(save?.wp?.[k]?.[id]) : 0;
 }
+// Plus carry-over (2026-12-24, user: "15이전에도 강화를 하는게 의미있으려면 이전강화무기를 다음단계무기에도
+// 쓰게해야하나?" then "계승부터 먼저 해줘"). Below rank 15 a weapon's plus is capped by its rank
+// (+1 at ranks 1-3, +2 at 4-6, +3 at 7-9, +4 at 10-12, +5 at 13-14); the full +10, and with it
+// every try that can fail, is rank 15's alone. Forging the next rank carries the best plus of the
+// same weapon type's owned nodes one rank below (any element line) over to the new weapon, up to
+// its cap and never past +5; the old weapon keeps its own plus. A save that already went past a
+// cap keeps what it has (the cap only stops further tries). plusCost stays the plain price table.
+export const PLUS_CARRY = 5;
+export const plusCap = (rank) => (rank >= ATK.length ? PLUS_MAX : rank >= 1 ? Math.min(PLUS_CARRY, Math.ceil(rank / 3)) : 0);
+// The first rank above `rank` whose cap is higher (where the next plus opens), or null at the top.
+export function plusCapNext(rank) { const c = plusCap(rank); for (let r = rank + 1; r <= ATK.length; r++) if (plusCap(r) > c) return r; return null; }
+// Plus a newly forged node `id` of weapon type k would start with.
+export function carryPlus(save, k, id) {
+  const n = FORGE[id]; if (!n) return 0;
+  let best = 0;
+  for (const o of save?.wo?.[k] || []) if (o !== id && FORGE[o]?.rank === n.rank - 1) best = Math.max(best, clampPlus(save?.wp?.[k]?.[o]));
+  return Math.min(best, plusCap(n.rank), PLUS_CARRY);
+}
 export const armorPlus = (save) => (save?.armor === ARMOR.length ? clampPlus(save?.ap) : 0);
 export const plusAtk = (tier, plus) => (plus ? Math.round(ATK[tier - 1] * (1 + PLUS.atk * plus)) : ATK[tier - 1]);
 // A deliberate hub tap chooses within this weapon type only. Prefer actual

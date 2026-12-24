@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261224bh292';
+import { voicePCM } from './monster-life.js?v=20261224bh293';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
