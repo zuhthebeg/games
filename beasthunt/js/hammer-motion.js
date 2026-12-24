@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261224bh302';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261224bh302';
-import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261224bh302';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261224bh303';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261224bh303';
+import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261224bh303';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
@@ -90,6 +90,12 @@ const MOVES = {
   hside: { wind: P([-.08, .46, 1.0], [-.45, .88, .1], [.5, -.85, 0], .26, -.04, -1.0, [-.08, .1], 0, .45),
     hit: P([.56, .06, 1.0], [.97, -.2, -.06], [-.25, -.97, 0], .28, .28, .3, [.18, -.03], 0, .45),
     follow: P([.22, -.46, .98], [.05, -.97, -.24], [-.7, -.6, 0], .26, .26, 1.0, [.1, -.08], 0, .45), ext: .14 },
+  // B after light 1 (combo node 3, round #81). Its data move is light 1's side swing again, so the
+  // hammer used to jump back to the right and repeat the same blow. Now it returns from where light 1
+  // ended: loaded low on the left, a backhand swing across the front that ends up on the right.
+  back: { wind: P([.18, -.44, .96], [-.42, -.87, .2], [.5, .82, 0], .18, -.02, .85, [-.06, -.08], 0, .45),
+    hit: P([.5, -.04, 1.04], [.96, .22, -.06], [-.2, 1, 0], .2, .22, -.2, [.13, .02], 0, .45),
+    follow: P([.2, .42, 1.06], [.12, .95, -.2], [-.6, .7, 0], .2, .2, -.85, [.08, .07], 0, .45), ext: .12 },
   hup: { wind: P([-.06, .4, .72], [-.75, .4, -.52], [1, -.1, .4], .36, .3, -.75, [-.06, .06]),
     hit: P([.5, .04, 1.22], [.7, -.02, .71], [.2, 0, 1], .1, 0, .05, [.18, 0], .12),
     follow: P([.1, .1, 1.66], [-.3, .08, .95], [-.6, 0, .4], 0, -.18, -.15, [.08, .02], .04), ext: .1 },
@@ -102,7 +108,7 @@ export function hammerTier(p) {
   return Math.min(2, Math.max(0, Math.floor(p.frac * 3 + 1e-6)));
 }
 // The finisher after the slam plays the rising swing (data keeps sw 'v').
-export const hammerMove = (p) => { if (!p?.cur) return null; if (p.cur.finisher && p.combo === 5) return 'golf'; const k = hammerTier(p); return k >= 0 ? HM_TIER[k] : MOVES[p.cur.sw] ? p.cur.sw : 'h'; };
+export const hammerMove = (p) => { if (!p?.cur) return null; if (p.cur.finisher && p.combo === 5) return 'golf'; if (p.combo === 3 && p.cur.sw === 'h') return 'back'; const k = hammerTier(p); return k >= 0 ? HM_TIER[k] : MOVES[p.cur.sw] ? p.cur.sw : 'h'; };
 // Which light move each normal combo index plays (data: h, h2, v).
 const LIGHT = ['h', 'h2', 'v'];
 export function mix(a, b, k) {
@@ -135,7 +141,7 @@ export function hammerPose(p, spinAt = 1.7) {
     const a = p.cur, M = MOVES[hammerMove(p)], h0 = a.h0, h1 = a.h1, dur = a.dur;
     // A linked blow starts where the last one ended (its follow-through).
     const prev = p.combo > 0 && M === MOVES[LIGHT[p.combo]] ? MOVES[LIGHT[p.combo - 1]] : null;
-    const start = a.sw === 'heavy' ? CHARGE : a.sw === 'bat' ? SPIN : M === MOVES.golf ? MOVES.v.follow : prev ? prev.follow : REST;
+    const start = a.sw === 'heavy' ? CHARGE : a.sw === 'bat' ? SPIN : M === MOVES.golf ? MOVES.v.follow : M === MOVES.back ? MOVES.h.follow : prev ? prev.follow : REST;
     // Heave the hammer up (hips sink first, the arms follow), sink deeper into the
     // load for a beat, then the body leads the downswing and the head whips in late.
     const ph = hammerPhase(a), lift = h0 * ph.lift, swing = h0 * ph.swing, deep = deepen(M);
