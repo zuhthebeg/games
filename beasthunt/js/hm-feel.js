@@ -13,8 +13,8 @@ export const HM_LIGHT = LIGHT;
 // The backhand (B after light 1, round #81) streaks flat the other way and flings grit off to the right.
 export const HM_BACK = Object.freeze({ roll: -.12, len: 2.9, jets: [{ side: -1, n: 7, sp: 9, up: 1.6 }], stop: .05, shake: .34, fov: .9 });
 // The feel for a normal-chain blow (combo 0..2), or null for anything else (charged, bat, sweep, finisher).
-export function hmLightFeel(sw, combo) {
-  if (combo === 3 && sw === 'h') return HM_BACK;
+export function hmLightFeel(sw, combo, move) {
+  if (combo === 3 && sw === 'h') return move === 'h' ? LIGHT.h : HM_BACK;
   if (!(combo >= 0 && combo <= 2)) return null;
   return LIGHT[sw] || null;
 }

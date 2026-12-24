@@ -27,3 +27,20 @@ test('its hit flings debris to the right, light 1 to the left', () => {
   assert.equal(hmLightFeel('h', 3), HM_BACK); assert.equal(HM_BACK.jets[0].side, -1); assert.equal(HM_LIGHT.h.jets[0].side, 1);
   assert.equal(hmLightFeel('spin', 3), null);
 });
+
+test('B again after the backhand swings back from the right, so repeated presses alternate (round #82)', () => {
+  const alt = { cur: node3, combo: 3, hmAlt: true };
+  assert.equal(hammerMove(alt), 'h');
+  const start = hammerPose({ state: 'atk', t: 0, cur: node3, combo: 3, hmAlt: true }), end = hammerPose({ state: 'atk', t: node3.h1, cur: node3, combo: 3, hmAlt: true });
+  assert.ok(start.d[1] > .5, 'starts on the right, where the backhand ended'); assert.ok(end.d[1] < -.5, 'ends on the left');
+  assert.equal(hmLightFeel('h', 3, 'h'), HM_LIGHT.h); assert.equal(hmLightFeel('h', 3, 'back'), HM_BACK);
+});
+
+test('syncHunterHammer picks the alternate swing when a node-3 blow follows a backhand', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/hammer-motion.js', import.meta.url), 'utf8');
+  assert.match(src, /hm\.alt = p\.state === 'atk' && p\.combo === 3 && p\.cur\?\.sw === 'h' && hm\.move === 'back';/);
+  assert.match(src, /hm\.move = p\.state === 'atk' \? hammerMove\(pa\) : null;/);
+  const g = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  assert.match(g, /hmLightFeel\(p\.cur\?\.sw, p\.combo, this\.H\?\.hm\?\.move\)/);
+});
