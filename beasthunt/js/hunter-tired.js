@@ -5,7 +5,7 @@
 // It stacks with the wounded hunch (low health) and lets go during attacks, rolls and staggers.
 import * as THREE from 'three';
 
-export const TIRED = Object.freeze({ on: 25, off: 40, hunch: .12, heave: .05, head: .08, hz: [1.6, 2.6], rate: 5 });
+export const TIRED = Object.freeze({ on: 25, off: 40, hunch: .24, heave: .08, head: .16, hz: [1.6, 2.6], rate: 5 });
 const free = (p) => !!p && p.state === 'idle' && !p.spin && !p.cur;
 // Wanted weight from stamina with hysteresis: full below `on`, gone above `off`, held between.
 export function tiredWant(p, was = 0) {
