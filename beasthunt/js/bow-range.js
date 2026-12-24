@@ -2,7 +2,7 @@
 // 100퍼데미지는 좀 그래"). An arrow hits for full damage up to `full` m from where it left the
 // bow, then loses damage evenly to `min` of it at `far` m and stays there beyond. Lance shells
 // fly on the same arrow list but are not arrows, so they keep their damage. Pure rules.
-export const BOW_RANGE = Object.freeze({ full: 14, far: 30, min: .55, life: .75, muzzle: .8 });
+export const BOW_RANGE = Object.freeze({ full: 16, far: 32, min: .6, life: .75, muzzle: .8 });
 export function bowRangeMul(d) {
   const R = BOW_RANGE; if (!(d > R.full)) return 1;
   if (d >= R.far) return R.min;

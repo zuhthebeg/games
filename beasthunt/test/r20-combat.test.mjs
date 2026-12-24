@@ -8,7 +8,7 @@ const save=weapon=>({weapon,w:{gs:1,db:1,bow:1},armor:1});
 const sim=(weapon='gs',network=null)=>{const s=new Sim({mon:'boar'},save(weapon),1,network);s.p.lock=false;s.m.think=999;return s;};
 const tick=(s,input={})=>{s.step({p1:{...neutralInput(),...input}});return s.drainEvents();};
 function advance(s,predicate,max=180){for(let i=0;i<max&&!predicate();i++)tick(s);assert.ok(predicate(),'bounded advance');}
-for(const [weapon,values] of Object.entries({gs:[1,1.25,1.8],db:[.35,.42,.32],bow:[.35,.4,.5]})){
+for(const [weapon,values] of Object.entries({gs:[1,1.25,1.8],db:[.35,.42,.32],bow:[.42,.48,.6]})){
  test(weapon+' graded normal values cause exact actual body HP loss at every stage',()=>{
   const s=sim(weapon);s.mParts=()=>[{n:'body',x:0,z:1,r:.5}];s.p.x=s.p.z=0;
   for(let node=0;node<values.length;node++){
@@ -17,7 +17,7 @@ for(const [weapon,values] of Object.entries({gs:[1,1.25,1.8],db:[.35,.42,.32],bo
    for(let n=0;n<90&&s.p.hits<(WTYPES[weapon].light[node].multi||1);n++){s.stop=s.slow=0;s.updPlayer(FIXED_DT);if(weapon==='bow')s.updProjs(FIXED_DT);}
    if(weapon==='bow')for(let n=0;n<12&&s.m.hp===before;n++)s.updProjs(FIXED_DT);
    // Bow values moved once arrow spread began drawing from the seeded RNG; the damage roll stays within its 95-105% band.
-   assert.equal(before-s.m.hp,({gs:[29,37,54],db:[10,12,29],bow:[11,12,14]})[weapon][node],weapon+' node '+node);
+   assert.equal(before-s.m.hp,({gs:[29,37,54],db:[10,12,29],bow:[13,14,17]})[weapon][node],weapon+' node '+node);
    s.p.x=s.p.z=0;
   }
  });
@@ -69,7 +69,7 @@ test('expired late edge cannot refill normal queue; each bow step shoots exactly
 });
 test('R20 normal semantics reject mixed version peers',()=>{assert.ok(VERSION>2);assert.equal(compatible({v:2}),false);});
 test('graded bow claims enforce actual per-stage ceiling and reject invalid indices',()=>{
- for(const [node,mv]of [[0,.35],[1,.4],[2,.5]]){
+ for(const [node,mv]of [[0,.42],[1,.48],[2,.6]]){
   const s=sim('bow',{role:'world',partySize:1});s.tick=100;s.p.x=s.p.z=0;
   const claims=new HitClaims();claims.record(s);
   // Higher-stage ceilings require an accepted legal predecessor, not trust.
@@ -109,7 +109,7 @@ for(const weapon of ['gs','db','bow'])test(weapon+' owner stage claims apply exa
  const parts=()=>[{n:'body',x:0,z:1,r:.5}];host.sim.mParts=parts;owner.mParts=parts;
  Object.assign(host.sim.p,{x:0,z:0});Object.assign(owner.p,{x:0,z:0});
  for(const s of [host.sim,owner])Object.assign(s.m,{state:'flinch',dur:10000});
- let seq=1;const expected={gs:[29,37,54],db:[10,12,29],bow:[10,12,15]}[weapon];
+ let seq=1;const expected={gs:[29,37,54],db:[10,12,29],bow:[12,14,18]}[weapon];
  for(let node=0;node<expected.length;node++){
   Object.assign(owner.p,{x:0,z:0});owner.network.viewTick=host.sim.tick;
   owner.startAtk(WTYPES[weapon].light[node],0,node,0,false);
@@ -146,7 +146,7 @@ test('heavy/charge contracts and GS B damage remain unchanged',()=>{
  assert.deepEqual(Object.fromEntries(['gs','db','bow'].map(w=>[w,WTYPES[w].heavy])),{
   gs:{charge:1.5,mv0:1.3,mv1:3.8,dur:1.1,h0:.38,h1:.56,reach:4.1,arc:2.1,lunge:3,sw:'h',sweep:true},
   db:{charge:0,cost:22,multi:5,mv0:.34,mv1:.34,dur:1,h0:.12,h1:.86,reach:2.9,arc:6.4,lunge:6,sw:'spin'},
-  bow:{charge:1.2,mv0:.5,mv1:2,dur:.55,h0:.12,h1:.12,shot:true,sw:'bow'}
+  bow:{charge:1.2,mv0:.6,mv1:2.4,dur:.55,h0:.12,h1:.12,shot:true,sw:'bow'}
  });
  assert.equal(WTYPES.gs.combo.moves[3].mv,1.25);assert.equal(WTYPES.gs.combo.moves[4].mv,1.8);
 });

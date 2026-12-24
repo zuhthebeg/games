@@ -1,6 +1,6 @@
 // Live arena only. Retain the authored clips, grip socket and one floor
 // solve. Remove the embedded run-up: the simulation already moves the root.
-import {fallPose} from './monster-life.js?v=20261224bh305';
+import {fallPose} from './monster-life.js?v=20261225bh306';
 
 const smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
 function rig(g){

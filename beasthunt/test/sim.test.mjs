@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import { Sim, selectTarget, neutralInput, addThreat, threatOf, THREAT_HALF } from '../js/sim.js';
+import { Sim, selectTarget, neutralInput, addThreat, threatOf, THREAT_HALF, FAR_THREAT } from '../js/sim.js';
 import { QUESTS } from '../js/data.js';
 import { FixedClock, interpolatePose } from '../js/fixed.js';
 
@@ -68,12 +68,31 @@ test('co-op: a bow at the back is turned on every so often while a blade tanks u
   s.network=undefined;let onBow=0,switches=0,last=null;const idle=s.addPlayer('c',save('gs'));
   for(let t=0;t<60*90;t++){
     s.m.x=s.m.z=0;a.x=4;a.z=0;b.x=0;b.z=24;idle.x=-6;idle.z=0;a.hp=b.hp=idle.hp=1e6;
-    if(t%30===0){addThreat(a,60,s.tick);addThreat(b,60,s.tick);}
+    if(t%30===0){addThreat(a,60,s.tick);addThreat(b,60,s.tick,true);a.lastDamageTick=b.lastDamageTick=s.tick;}
     s.updMon(1/60);s.tick++;
     if(s.m.targetId==='b')onBow++;if(s.m.targetId!==last){switches++;last=s.m.targetId;}
     assert.notEqual(s.m.targetId,'c');
   }
-  assert.ok(onBow>60*15,'bow focused '+onBow/60+'s of 90');assert.ok(onBow<60*60,'blade still tanks most');assert.ok(switches<20,'no flicker: '+switches);
+  assert.ok(onBow>=60*5,'bow focused '+onBow/60+'s of 90');assert.ok(onBow<60*40,'blade still tanks most');assert.ok(switches<20,'no flicker: '+switches);
+});
+test('co-op: the first arrow of a hunt does not claim the monster, and far damage draws it less (user 2026-12-25)',()=>{
+  const s=new Sim(QUESTS[0],save('gs'),3);const a=s.players[0],b=s.addPlayer('b',save('bow'));
+  s.m.x=s.m.z=0;a.x=6;a.z=0;b.x=0;b.z=20;
+  addThreat(b,12,0,true);b.lastDamageTick=0;assert.equal(threatOf(b,0),12*FAR_THREAT);
+  assert.equal(selectTarget(s.players,s.m,0).id,a.id,'the nearer hunter opens the fight');
+});
+test('co-op: a chased bow gives the monster back even while the blade cannot land a hit',()=>{
+  const s=new Sim(QUESTS[0],save('gs'),3);const a=s.players[0],b=s.addPlayer('b',save('bow'));let onBow=0,run=0,long=0;
+  addThreat(a,40,0);a.lastDamageTick=0;
+  for(let t=0;t<60*60;t++){
+    s.m.x=s.m.z=0;a.x=12;a.z=0;b.x=0;b.z=14;a.hp=b.hp=1e6;
+    if(t%30===0){addThreat(b,10,s.tick,true);b.lastDamageTick=s.tick;}
+    // the blade only connects while the beast is on it
+    if(t%30===0&&s.m.targetId===a.id){addThreat(a,10,s.tick);a.lastDamageTick=s.tick;}
+    s.updMon(1/60);s.tick++;
+    if(s.m.targetId==='b'){onBow++;run++;long=Math.max(long,run);}else run=0;
+  }
+  assert.ok(long<=60*16,'longest stretch on the bow '+(long/60).toFixed(1)+'s');assert.ok(onBow<60*45,'bow '+(onBow/60).toFixed(1)+'s of 60');
 });
 test('shared three-cart limit, individual respawn and party failure',()=>{
   const s=new Sim(QUESTS[0],save('gs'));const b=s.addPlayer('b',save('db')),a=s.players[0];
@@ -132,7 +151,7 @@ test('render interpolation uses shortest yaw and never mutates sim state',()=>{
 test('sim dependency graph contains no three/DOM/audio/platform randomness',()=>{
   const sim=fs.readFileSync(new URL('../js/sim.js',import.meta.url),'utf8');
   assert.doesNotMatch(sim,/\b(?:THREE|window|document|performance|requestAnimationFrame)\b|Math\.random|from\s+['"][^'"]*(?:three|models|audio|input)/);
-  const imports=[...sim.matchAll(/from\s+['"]([^'"]+)/g)].map(m=>m[1]);assert.deepEqual(imports,['./mole.js?v=20261224bh305','./goby.js?v=20261224bh305','./eater.js?v=20261224bh305','./owl.js?v=20261224bh305','./cobra.js?v=20261224bh305','./shark.js?v=20261224bh305','./mandrill.js?v=20261224bh305','./caiman.js?v=20261224bh305','./scarab.js?v=20261224bh305','./sickle.js?v=20261224bh305','./chord.js?v=20261224bh305','./walrus.js?v=20261224bh305','./lotus.js?v=20261224bh305','./ram.js?v=20261224bh305','./opal.js?v=20261224bh305','./jade.js?v=20261224bh305','./forge.js?v=20261224bh305','./rime.js?v=20261224bh305','./orchid.js?v=20261224bh305','./bell.js?v=20261224bh305','./ray.js?v=20261224bh305','./atlas.js?v=20261224bh305','./crane.js?v=20261224bh305','./moth.js?v=20261224bh305','./golem.js?v=20261224bh305','./hydra.js?v=20261224bh305','./mammoth.js?v=20261224bh305','./pangolin.js?v=20261224bh305','./toad.js?v=20261224bh305','./lantern.js?v=20261224bh305','./crab.js?v=20261224bh305','./wyrm.js?v=20261224bh305','./scorp.js?v=20261224bh305','./gale.js?v=20261224bh305','./stag.js?v=20261224bh305','./weaver.js?v=20261224bh305','./warrok.js?v=20261224bh305','./pumpkin.js?v=20261224bh305','./mutant.js?v=20261224bh305','./maw.js?v=20261224bh305','./reaper.js?v=20261224bh305','./emberhorn.js?v=20261224bh305','./frostmane.js?v=20261224bh305','./bramble.js?v=20261224bh305','./pillars.js?v=20261224bh305','./vents.js?v=20261224bh305','./pod.js?v=20261224bh305','./hive.js?v=20261224bh305','./intruder.js?v=20261224bh305','./drops.js?v=20261224bh305','./gather.js?v=20261224bh305','./swarm.js?v=20261224bh305','./charms.js?v=20261224bh305','./recover.js?v=20261224bh305','./meals.js?v=20261224bh305','./spirit.js?v=20261224bh305','./pets.js?v=20261224bh305','./boulder.js?v=20261224bh305','./finish.js?v=20261224bh305','./trap.js?v=20261224bh305','./flash.js?v=20261224bh305','./oil.js?v=20261224bh305','./bomb.js?v=20261224bh305','./capture.js?v=20261224bh305','./mega.js?v=20261224bh305','./bow-range.js?v=20261224bh305','./mud.js?v=20261224bh305','./dive.js?v=20261224bh305','./data.js?v=20261224bh305']);
+  const imports=[...sim.matchAll(/from\s+['"]([^'"]+)/g)].map(m=>m[1]);assert.deepEqual(imports,['./mole.js?v=20261225bh306','./goby.js?v=20261225bh306','./eater.js?v=20261225bh306','./owl.js?v=20261225bh306','./cobra.js?v=20261225bh306','./shark.js?v=20261225bh306','./mandrill.js?v=20261225bh306','./caiman.js?v=20261225bh306','./scarab.js?v=20261225bh306','./sickle.js?v=20261225bh306','./chord.js?v=20261225bh306','./walrus.js?v=20261225bh306','./lotus.js?v=20261225bh306','./ram.js?v=20261225bh306','./opal.js?v=20261225bh306','./jade.js?v=20261225bh306','./forge.js?v=20261225bh306','./rime.js?v=20261225bh306','./orchid.js?v=20261225bh306','./bell.js?v=20261225bh306','./ray.js?v=20261225bh306','./atlas.js?v=20261225bh306','./crane.js?v=20261225bh306','./moth.js?v=20261225bh306','./golem.js?v=20261225bh306','./hydra.js?v=20261225bh306','./mammoth.js?v=20261225bh306','./pangolin.js?v=20261225bh306','./toad.js?v=20261225bh306','./lantern.js?v=20261225bh306','./crab.js?v=20261225bh306','./wyrm.js?v=20261225bh306','./scorp.js?v=20261225bh306','./gale.js?v=20261225bh306','./stag.js?v=20261225bh306','./weaver.js?v=20261225bh306','./warrok.js?v=20261225bh306','./pumpkin.js?v=20261225bh306','./mutant.js?v=20261225bh306','./maw.js?v=20261225bh306','./reaper.js?v=20261225bh306','./emberhorn.js?v=20261225bh306','./frostmane.js?v=20261225bh306','./bramble.js?v=20261225bh306','./pillars.js?v=20261225bh306','./vents.js?v=20261225bh306','./pod.js?v=20261225bh306','./hive.js?v=20261225bh306','./intruder.js?v=20261225bh306','./drops.js?v=20261225bh306','./gather.js?v=20261225bh306','./swarm.js?v=20261225bh306','./charms.js?v=20261225bh306','./recover.js?v=20261225bh306','./meals.js?v=20261225bh306','./spirit.js?v=20261225bh306','./pets.js?v=20261225bh306','./boulder.js?v=20261225bh306','./finish.js?v=20261225bh306','./trap.js?v=20261225bh306','./flash.js?v=20261225bh306','./oil.js?v=20261225bh306','./bomb.js?v=20261225bh306','./capture.js?v=20261225bh306','./mega.js?v=20261225bh306','./bow-range.js?v=20261225bh306','./mud.js?v=20261225bh306','./dive.js?v=20261225bh306','./data.js?v=20261225bh306']);
   assert.doesNotMatch(fs.readFileSync(new URL('../js/bramble.js',import.meta.url),'utf8'),/\b(?:THREE|window|document|performance|import)\b|Math\.random/);
   assert.doesNotMatch(fs.readFileSync(new URL('../js/mole.js',import.meta.url),'utf8'),/\b(?:THREE|window|document|performance|import)\b|Math\.random/);
   assert.doesNotMatch(fs.readFileSync(new URL('../js/goby.js',import.meta.url),'utf8'),/\b(?:THREE|window|document|performance|import)\b|Math\.random/);

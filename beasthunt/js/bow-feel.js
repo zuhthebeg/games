@@ -1,7 +1,7 @@
 // Bow loose feel (2026-12-21): the moment the string is let go. A quick shot
 // barely nudges the camera; a full draw kicks it back, holds a beat and snaps
 // a bright string line at the bow with a ring at the feet. View only.
-export const LOOSE = { mv0: .35, mv1: 2, counter: .8, third: .42 };
+export const LOOSE = { mv0: .42, mv1: 2.4, counter: .8, third: .42 };
 // stage: the light-shot combo stage (1-3). The third quick shot (round #52) closes the
 // volley with a firmer push and a small ring at the feet.
 export function looseFeel(mv, counter = false, stage = 0) {

@@ -1,4 +1,4 @@
-import { WTYPES, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261224bh305';
+import { WTYPES, BOW_ROLL_MV, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261225bh306';
 // Nodes a heavy tap opens with from neutral (no prior strike): GS B chop (6)
 // and rising cut (3), the lance shell blast (3) (2026-12-21).
 const opener=(w,node)=>w==='gs'&&(node===6||node===3)||w==='ln'&&node===3;
@@ -50,7 +50,7 @@ export class HitClaims {
       const actions=this.actions.get(key)||[];
       if(actions.some(a=>a.rollshot&&event.startTick-a.tick<48) || !(player.st>=WTYPES.bow.rollCost))return false;
       previous.usedRoll=true;player.st-=WTYPES.bow.rollCost;
-      this.reset(from,event.startTick);actions.push({tick:event.startTick,node:-1,move:{...WTYPES.bow.rollshot,mv:[.55,.70,1.05][previous.node]},id:'rollshot',rollshot:true,stage:previous.node+1});this.actions.set(key,actions.slice(-16));return true;
+      this.reset(from,event.startTick);actions.push({tick:event.startTick,node:-1,move:{...WTYPES.bow.rollshot,mv:BOW_ROLL_MV[previous.node]},id:'rollshot',rollshot:true,stage:previous.node+1});this.actions.set(key,actions.slice(-16));return true;
     }
     let drawTicks,replaceDraw=false;
     if(player.weapon==='kt'){

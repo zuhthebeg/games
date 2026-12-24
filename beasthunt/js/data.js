@@ -89,14 +89,14 @@ export const WTYPES = {
   bow: {
     speed: 6.2, rollCost: 20,
     light: [
-      { dur: .50, h0: .22, h1: .22, mv: .35, shot: true, sw: 'bow' },
-      { dur: .50, h0: .22, h1: .22, mv: .40, shot: true, sw: 'bow' },
-      { dur: .50, h0: .22, h1: .22, mv: .50, shot: true, sw: 'bow' },
+      { dur: .50, h0: .22, h1: .22, mv: .42, shot: true, sw: 'bow' },
+      { dur: .50, h0: .22, h1: .22, mv: .48, shot: true, sw: 'bow' },
+      { dur: .50, h0: .22, h1: .22, mv: .60, shot: true, sw: 'bow' },
     ],
-    heavy: { charge: 1.2, mv0: .5, mv1: 2.0, dur: .55, h0: .12, h1: .12, shot: true, sw: 'bow' },
+    heavy: { charge: 1.2, mv0: .6, mv1: 2.4, dur: .55, h0: .12, h1: .12, shot: true, sw: 'bow' },
     // Dodge counter (user 2026-12-22): a roll that looses as the hunter comes out of the tumble,
     // not a stand-and-shoot after it. Same power as a full draw; rolls `roll` m over `rollT` s.
-    dodgeCounter: { charge: 1.2, mv0: .5, mv1: 2.0, dur: .74, h0: .3, h1: .3, shot: true, sw: 'bow', dodge: true, roll: 4.4, rollT: .42 },
+    dodgeCounter: { charge: 1.2, mv0: .6, mv1: 2.4, dur: .74, h0: .3, h1: .3, shot: true, sw: 'bow', dodge: true, roll: 4.4, rollT: .42 },
   },
   // Hammer (2026-12-13): side swing, return swing, overhead slam. Every blow heaves the
   // hammer up and sinks into the load before it lands (2026-12-14: the released heavy
@@ -191,7 +191,9 @@ for (const [weapon,W] of Object.entries(WTYPES)) {
    for(let i=3;i<=4;i++) Object.assign(moves[i],{shell:true,blast:true,sw:'thrustHi',dur:.98,h0:LANCE_BLAST.fuse,h1:LANCE_BLAST.fuse+.06,mv:[.95,1.15][i-3],reach:LANCE_BLAST.reach,arc:LANCE_BLAST.arc,lunge:.3});
    Object.assign(moves[5],{shell:true,blast:true,sw:'thrustHi',dur:1.3,h0:.40,h1:.80,multi:2,mv:.9,reach:LANCE_BLAST.reach+.3,arc:LANCE_BLAST.arc+.25,lunge:.45,finisher:true});moves[7]={...last,mv:.85,branch:'empty'};for(let i=0;i<3;i++)W.combo.next[i].push(7);W.combo.next[7]=[0,3];}
 }
-WTYPES.bow.rollshot={shot:true,rollshot:true,dur:.62,h0:.16,h1:.16,mv:1.05};
+// Power of the shot out of a roll, by the quick shot it follows.
+export const BOW_ROLL_MV = Object.freeze([.66, .84, 1.26]);
+WTYPES.bow.rollshot={shot:true,rollshot:true,dur:.62,h0:.16,h1:.16,mv:1.26};
 WTYPES.hm.spinHit={dur:.35,h0:0,h1:.01,mv:.25,reach:3.7,arc:Math.PI*2};
 export const shellCapacity = p => Math.max(2,Math.min(4,2+Math.floor(((p?.tier||1)-1)/3)));
 // Wire identity of a hunter's current move: 'heavy', the hammer's 'bat', or 'light:N'.

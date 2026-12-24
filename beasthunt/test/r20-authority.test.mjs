@@ -24,13 +24,13 @@ for(const weapon of ['gs','db','bow'])test(weapon+' legal slow chain in a TCP bu
  const ticks=weapon==='gs'?[100,147,195]:weapon==='db'?[100,121,142]:[100,130,160];
  // Arrival bursts stay inside the existing 60-tick history bound.
  for(let node=0;node<ticks.length;node++){f.at(ticks[Math.min(node+1,ticks.length-1)]);assert.equal(f.send(node,ticks[node]),true,'stage '+node);}
- assert.equal(hp-f.s.m.hp,{gs:120,db:32,bow:37}[weapon]);
+ assert.equal(hp-f.s.m.hp,{gs:120,db:32,bow:44}[weapon]);
 });
 test('bow long-flight predecessor after short-flight successor resolves only in legal stage order',()=>{
  const f=fixture('bow'),hp=f.s.m.hp;f.at(140);
  assert.equal(f.send(1,125,140),false,'unproven successor cannot damage');assert.equal(f.s.m.hp,hp);
- assert.equal(f.send(0,100,140),true);assert.equal(f.host.claims.accepted,2);assert.equal(hp-f.s.m.hp,22);
- f.at(160);assert.equal(f.send(2,150,160),true);assert.equal(hp-f.s.m.hp,37);
+ assert.equal(f.send(0,100,140),true);assert.equal(f.host.claims.accepted,2);assert.equal(hp-f.s.m.hp,26);
+ f.at(160);assert.equal(f.send(2,150,160),true);assert.equal(hp-f.s.m.hp,44);
  assert.equal(f.send(1,125,140),false,'deferred identity cannot be replayed');
 });
 for(const weapon of ['gs','db','bow'])for(const reset of ['expiry','roll','charge','guard','hit','down','dead','drink','stun','weapon','hunt','heavy'])test(weapon+' host chain resets on '+reset,()=>{

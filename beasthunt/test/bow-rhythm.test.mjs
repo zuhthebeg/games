@@ -21,7 +21,7 @@ test('the third quick shot closes the volley with a firmer push and a ring at th
   const one = looseFeel(L[0].mv, false, 1), three = looseFeel(L[2].mv, false, 3);
   assert.equal(one.ring, 0);
   assert.ok(three.ring > 0 && three.fov > one.fov && three.shake > one.shake);
-  assert.equal(looseFeel(2, false, 3).k, 1, 'a full draw is unchanged');
+  assert.equal(looseFeel(WTYPES.bow.heavy.mv1, false, 3).k, 1, 'a full draw is unchanged');
 });
 
 test('the game takes the shot stage from the hunter still in that attack (arrows carry no stage solo)', async () => {
