@@ -16,7 +16,7 @@
 // Pure rules: no imports, no randomness, no THREE.
 const TAU = Math.PI * 2;
 export const INTRUDE = Object.freeze({
-  hp: .55, min: .15, near: 20, over: 16, leap: 1.1, arc: 7, ready: 2.7, wind: .7, v: 21, rush: [.6, 1.8],
+  hp: .55, min: .15, near: 20, aside: .55, over: 16, leap: 1.1, arc: 7, ready: 2.7, wind: .7, v: 21, rush: [.6, 1.8],
   bonus: 1.2, push: .05, down: 4.2, ram: .015, blow: .015, last: .03, hurt: 16, lane: 20, ring: 3.1,
   decide: .95, pre: { l: 1.7, w: 1.3, x: .5 }, run: 19, jump: 1.05, tele: .65,
 });
@@ -54,6 +54,9 @@ export function toRim(x, z, dx, dz, R) { const b = x * dx + z * dz, c = x * x + 
 // The visit begins: it comes from behind the quarry as the hunter p sees it.
 export function startIntrude(k, m, p, R) {
   let dx = m.x - p.x, dz = m.z - p.z; const d = len(dx, dz); dx /= d; dz /= d;
+  // A little to the side with the longer run, so the quarry does not hide it from the hunter.
+  { const at = (a) => [dx * Math.cos(a) + dz * Math.sin(a), -dx * Math.sin(a) + dz * Math.cos(a)], l = at(-INTRUDE.aside), r = at(INTRUDE.aside);
+    [dx, dz] = toRim(m.x, m.z, ...l, R - 5) > toRim(m.x, m.z, ...r, R - 5) ? l : r; }
   // Too little room behind it: turn toward the middle of the ground.
   if (toRim(m.x, m.z, dx, dz, R - 5) < 11) { const s = Math.sign(dx * -m.z + dz * m.x) || 1, a = s * 1.25, x = dx * Math.cos(a) + dz * Math.sin(a), z = -dx * Math.sin(a) + dz * Math.cos(a);
     if (toRim(m.x, m.z, x, z, R - 5) > toRim(m.x, m.z, dx, dz, R - 5)) { dx = x; dz = z; } }

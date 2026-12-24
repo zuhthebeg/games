@@ -3,7 +3,7 @@
 // (brighter while the hunter leans on it). Rolling, it turns as it goes; at the end of the
 // lane it bursts into chunks, and a new one fades in when the sim says it is back.
 import * as THREE from 'three';
-import { BOULDER, boulderPos, boulderReady } from './boulder.js?v=20261224bh297';
+import { BOULDER, boulderPos, boulderReady } from './boulder.js?v=20261224bh298';
 const LOOK = {
   forest: { c: 0x7d7f72, a: 0x5e8a36 }, snow: { c: 0x9fb9c8, a: 0xeaf6ff }, volcano: { c: 0x3a2e2c, a: 0xff5a1a }, crystal: { c: 0x4a4766, a: 0x9ff3ff },
   swamp: { c: 0x5f5d48, a: 0x6f8a32 }, cliff: { c: 0x9a9c92, a: 0xc9d6a2 }, dune: { c: 0xb8925c, a: 0x8a5e34 }, shore: { c: 0x76736a, a: 0x5aa58a }, abyss: { c: 0x2c2f46, a: 0x7ff6ff },
