@@ -1376,24 +1376,24 @@ Object.assign(D['zh-TW'],{
  n_ml_hide:'蠟葉',n_ml_fang:'花牙',n_ml_horn:'捕食花瓣',n_ml_blade:'鉤刺',n_ml_tail:'沼蓮蓮蓬',n_ml_gem:'曙光花粉石',tro_dawnseed:'曉花額冠'
 });
 Object.assign(D.ko,{
- mon_ram:'벼랑산군',m_grm:'벼랑산군',qs_q35:'번개비늘이 떠난 절벽에서 산군이 뿔로 골바람을 모은다. 양쪽에서 좁혀 오는 바람을 향해 구르거나 등 뒤로 돌아라. 고개를 숙인 틈에 뿔을 깨면 가운데가 열린다.',
+ mon_ram:'벼랑산군',m_grm:'벼랑산군',qs_q35:'좁혀 오는 바람을 향해 굴러라. 분노해 앞굽을 들면 푸른 길 반대쪽으로 빠져라. 굽이 닿고 바람이 옆으로 흐를 때 뿔이 빈다.',
  a_crosswind:'협곡 조이기',a_ram_hook:'뿔 쳐올리기',a_ram_slam:'굽 내리찍기',a_ram_dash:'산등성이 돌진',
  part_head_ram:'회오리뿔',part_arms_ram:'앞다리 가시',part_tail_ram:'꼬리 날개',part_legs_ram:'발굽',
- brk_head_ram:'가운데 안전 통로 생성',brk_arms_ram:'바람 피해 감소',brk_tail_ram:'바람 사거리 감소',
+ brk_head_ram:'가운데 안전 통로 생성·옆뿔 공격 차단',brk_arms_ram:'바람 피해 감소·앞굽 옆바람 차단',brk_tail_ram:'바람·뒷발차기 사거리 감소',
  n_grm_hide:'산군 양털',n_grm_fang:'산군 앞니',n_grm_horn:'회오리뿔',n_grm_blade:'청록 가시',n_grm_tail:'바람 꼬리깃',n_grm_gem:'풍혈석',tro_windcrest:'쌍바람 뿔관'
 });
 Object.assign(D.en,{
- mon_ram:'Gale Ram',m_grm:'Gale Ram',qs_q35:'A Gale Ram gathers wind on the cliffs the Storm Pangolin left behind. Roll into either closing gust or circle behind it. Break the horns when it bows to open a safe path down the middle.',
+ mon_ram:'Gale Ram',m_grm:'Gale Ram',qs_q35:'Roll into the closing walls. In rage, watch the raised hoof and sidestep away from the blue strip. Hit the horns as the gust sweeps past.',
  a_crosswind:'Canyon vise',a_ram_hook:'Horn toss',a_ram_slam:'Hoof slam',a_ram_dash:'Ridge rush',
  part_head_ram:'Spiral horns',part_arms_ram:'Foreleg spurs',part_tail_ram:'Tail vanes',part_legs_ram:'Hooves',
- brk_head_ram:'Safe centre lane',brk_arms_ram:'Weaker gusts',brk_tail_ram:'Shorter gusts',
+ brk_head_ram:'Safe centre lane, no side hook',brk_arms_ram:'Weaker walls, no hoof gust',brk_tail_ram:'Shorter gusts and kicks',
  n_grm_hide:'Ram fleece',n_grm_fang:'Ram incisor',n_grm_horn:'Spiral horn',n_grm_blade:'Teal spur',n_grm_tail:'Wind vane',n_grm_gem:'Gale stone',tro_windcrest:'Twin gale crown'
 });
 Object.assign(D['zh-TW'],{
- mon_ram:'風嶺巨羊',m_grm:'風嶺巨羊',qs_q35:'雷鱗穿山甲離開了峭壁，風嶺巨羊用雙角聚攏谷風。朝兩側夾擊的風牆翻滾或繞到背後。趁牠低頭時擊碎雙角，中央就能安全通行。',
+ mon_ram:'風嶺巨羊',m_grm:'風嶺巨羊',qs_q35:'朝夾擊的風牆翻滾。狂怒時留意高舉的前蹄，往藍色風道的反方向閃。趁側風掠過時攻擊雙角。',
  a_crosswind:'峽谷夾擊',a_ram_hook:'角挑',a_ram_slam:'重蹄踏擊',a_ram_dash:'山脊突進',
  part_head_ram:'螺旋角',part_arms_ram:'前腿棘刺',part_tail_ram:'尾翼',part_legs_ram:'蹄',
- brk_head_ram:'中央出現安全通道',brk_arms_ram:'風牆傷害降低',brk_tail_ram:'風牆射程縮短',
+ brk_head_ram:'中央出現安全通道、封住側挑',brk_arms_ram:'風牆傷害降低、封住側風',brk_tail_ram:'風牆與後踢射程縮短',
  n_grm_hide:'巨羊毛',n_grm_fang:'巨羊門牙',n_grm_horn:'螺旋角',n_grm_blade:'青碧棘刺',n_grm_tail:'風尾羽',n_grm_gem:'風穴石',tro_windcrest:'雙風角冠'
 });
 Object.assign(D.ko,{
