@@ -22,7 +22,17 @@ test('the body faces the aim at the shot and the roll direction after the turn',
 test('the local hunter keeps that facing; the remote rig uses it too', () => {
   const g = fs.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   assert.match(g, /this\.dbRushYaw\?\.\(p\); this\.bowShotYaw\?\.\(p\);/);
-  assert.match(g, /bowShotYaw\(p\) \{ const q = this\.p; if \(typeof rollShotYaw !== 'function'/);
+  assert.match(g, /bowShotYaw\(p\) \{ const q = this\.p; if \(q\?\.weapon !== 'bow'\) return;/);
   const b = fs.readFileSync(new URL('../js/bow-motion.js', import.meta.url), 'utf8');
   assert.match(b, /rshot\(p\) \? rollShotYaw\(p\)/);
+});
+
+test('the dodge counter tumble keeps its own facing on the local hunter (#91)', async () => {
+  const g = fs.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  assert.match(g, /import \{ rollShotYaw, crollYaw \} from '\.\/bow-motion\.js/);
+  assert.match(g, /if \(q\.state === 'atk' && q\.cur\?\.roll && q\.croll\) \{ if \(typeof crollYaw === 'function'\) this\.H\.root\.rotation\.y = crollYaw\(/);
+  const { crollYaw } = await import('../js/bow-motion.js'); const { WTYPES } = await import('../js/data.js');
+  const a = WTYPES.bow.dodgeCounter, q = { state: 'atk', cur: a, croll: { yaw: Math.PI / 2 }, yaw: 0 };
+  assert.ok(Math.abs(crollYaw({ ...q, t: .05 }) - Math.PI / 2) < 1e-9, 'tumbles along the roll');
+  assert.ok(Math.abs(crollYaw({ ...q, t: a.h0 })) < 1e-9, 'faces the beast at the shot');
 });
