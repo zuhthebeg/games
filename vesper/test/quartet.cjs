@@ -13,6 +13,7 @@ server.listen(0,'127.0.0.1',async()=>{
     let d=JSON.parse(payload).data
     if(d?.p)packets[i]=d
    }))
+   if(!process.env.MIXED)await require('./melee.cjs')(p)
    await p.goto(url)
    return p
   }))
@@ -35,10 +36,40 @@ server.listen(0,'127.0.0.1',async()=>{
    await p.keyboard.down('j')
    await p.waitForFunction(()=>parseFloat(document.querySelector('#mana').style.width)>0)
   }))
+  if(process.env.MIXED){
+   // Drive only the public keyboard from each peer's last received positions.
+   const keys=squad.map(()=>new Set()),deadline=Date.now()+22000
+   const acts=new Set()
+   while(packets[0].f.length&&packets[0].p.some(a=>a[4])&&Date.now()<deadline){
+    await Promise.all(squad.map(async(p,i)=>{
+     let player=packets[i].p[i]
+     if(!player[4])return
+     if(!acts.has(7)&&player[6]===7&&process.argv[2]&&i===0)await p.screenshot({path:process.argv[2]+'/mixed-host.png'})
+     acts.add(player[6])
+     const dist=f=>Math.hypot(f[1]-player[1],f[2]-player[2])
+     const weight=f=>dist(f)-(f[9]==='cantor'?5000:0)
+     const f=packets[i].f.slice().sort((a,b)=>weight(a)-weight(b))[0]
+     if(!f)return
+     const d=dist(f),next=new Set()
+     if(d>1600){
+      if(Math.abs(player[1]-f[1])>600)next.add(player[1]<f[1]?'d':'a')
+      if(Math.abs(player[2]-f[2])>600)next.add(player[2]<f[2]?'s':'w')
+     }
+     for(let k of keys[i])if(!next.has(k))await p.keyboard.up(k)
+     for(let k of next)if(!keys[i].has(k))await p.keyboard.down(k)
+     keys[i]=next
+     if(player[9]===100)await p.keyboard.press('k')
+     else if(!player[13]&&d>3200)await p.keyboard.press('l')
+    }))
+    await new Promise(r=>setTimeout(r,80))
+   }
+   console.log('mixed actions',Array.from(acts),'foes',packets[0].f.length)
+   assert.equal(packets[0].f.length,0)
+  }
   await Promise.all(squad.map(p=>p.waitForSelector('#leave',{timeout:30000})))
   assert.deepEqual(errors,[]);assert.equal(packets.length,4)
   assert.equal(packets[0].p.length,4)
-  assert.ok(packets[0].p.every(a=>a[9]>0))
+  if(!process.env.MIXED)assert.ok(packets[0].p.every(a=>a[9]>0))
   for(let d of packets){
    assert.deepEqual(d.p,packets[0].p)
    assert.equal(d.f.length,0)

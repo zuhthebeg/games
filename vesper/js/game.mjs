@@ -1,51 +1,54 @@
+import {populate} from './encounter.mjs'
+import {drawCantor,sigil,bell,apparition,fracture} from './reliquary.mjs'
 import {Party,newCode,blend} from './party.mjs'
 import {Foley} from './foley.mjs'
 import {choir,foretell} from './choir.mjs'
 import {loadWarden,drawWarden,depth,unit} from './sprites.mjs'
 import {arena} from './court.mjs'
 import {Strikes} from './burst.mjs'
-import {player,spawn,world,step,dt,duration} from './battle.mjs'
+import {player,world,step,dt,duration,rushCooldown} from './battle.mjs'
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d')
 const foley=new Foley($('#sound'))
-let W,H,U,D,hero,battle,fx,stick,attackID,hit=false,last=0,acc=0,wall=0,done=false,held=new Set(),press=false
+let W,H,U,D,hero,battle,fx,stick,attackID,hit=false,last=0,acc=0,wall=0,done=false,held=new Set(),press=false,ring=false,dash=false
 function size(){
  W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio);U=Math.max(37,Math.min(W/9.6,H/7.5,74))
  canvas.width=W*D;canvas.height=H*D
 }
 size();addEventListener('resize',size)
 let floor=arena(),[sample,drawFoe]=await Promise.all([loadWarden(),choir()])
-let party,active=false,prev,next,arrival,overAt,stampTick=-1
+let wounded=-1,party,active=false,prev,next,arrival,overAt,stampTick=-1
 function openField(){
- fx=new Strikes();done=false;active=true;acc=0;overAt=0;stampTick=-1
+ wounded=-1;fx=new Strikes();done=false;active=true;acc=0;overAt=0;stampTick=-1
  $('#gate').hidden=$('#over').hidden=true;$('#exit').hidden=false;$('#notice').textContent=''
- held.clear();stick=attackID=null;hit=press=false
+ held.clear();stick=attackID=null;hit=dash=ring=press=false
 }
 function reset(team=['self']){
  battle=world()
  team.forEach((id,i)=>{player(battle,id).x=(i-(team.length-1)/2)*1.25})
  hero=battle.players[0];openField()
- for(let i=0;i<14;i++){
-  let a=i*2.39,d=3.6+i*.38
-  spawn(battle,d*Math.cos(a),d*Math.sin(a))
- }
- $('#over').hidden=true;held.clear();stick=attackID=null;hit=press=false
+ populate(battle)
+ $('#over').hidden=true;held.clear();stick=attackID=null;hit=dash=ring=press=false
 }
 function input(){
  let x=(held.has('KeyD')||held.has('ArrowRight'))-(held.has('KeyA')||held.has('ArrowLeft'))
  let z=(held.has('KeyS')||held.has('ArrowDown'))-(held.has('KeyW')||held.has('ArrowUp'))
- let out={x:stick?stick.dx/40:x,z:stick?stick.dy/40:z,attack:hit||attackID!=null||held.has('KeyJ'),dodge:press}
- press=hit=false;return out
+ let out={x:stick?stick.dx/40:x,z:stick?stick.dy/40:z,attack:hit||attackID!=null||held.has('KeyJ'),dodge:press,toll:ring,rush:dash}
+ press=dash=ring=hit=false;return out
 }
-addEventListener('keydown',e=>{if(!active||done)return;if(e.code==='Space')e.preventDefault();held.add(e.code);if(e.code==='Space'&&!e.repeat)press=true})
+addEventListener('keydown',e=>{if(!active||done)return;if(e.code==='Space')e.preventDefault();held.add(e.code);if(e.code==='KeyL'&&!e.repeat)dash=true;if(e.code==='KeyK'&&!e.repeat)ring=true;if(e.code==='Space'&&!e.repeat)press=true})
 addEventListener('keyup',e=>held.delete(e.code))
-addEventListener('blur',()=>{held.clear();attackID=stick=null;hit=press=false})
+addEventListener('blur',()=>{held.clear();attackID=stick=null;hit=dash=ring=press=false})
 canvas.onpointerdown=e=>{if(stick)return;canvas.setPointerCapture(e.pointerId);stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}}
 canvas.onpointermove=e=>{if(stick?.id!==e.pointerId)return;stick.dx=e.clientX-stick.x;stick.dy=e.clientY-stick.y}
 canvas.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null}
 $('#attack').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);hit=true;attackID=e.pointerId}
 $('#attack').onlostpointercapture=e=>{if(attackID===e.pointerId)attackID=null}
 $('#dodge').onpointerdown=()=>press=true
+$('#toll').onpointerdown=()=>ring=true
+$('#rush').onpointerdown=()=>dash=true
 function pose(p){
+ if(p.action==='rush')return sample({action:'backhand',phase:p.age/duration.rush,heading:p.heading})
+ if(p.action==='toll')return sample({action:'cleave',phase:p.age<26?p.age/100:.26+(p.age-26)*.74/22,heading:p.heading})
  return sample({action:p.action,phase:p.action==='run'?p.step:p.action==='idle'?battle.tick%144/144:Math.min(1,p.age/duration[p.action]),heading:p.heading})
 }
 function ellipse(x,y,a,b,fill){
@@ -58,6 +61,7 @@ function follow(pos,extent,half,limit){
  const start=Math.max(0,extent-2*cap)
  return Math.sign(pos)*(a-(a>start?Math.min(cap,(a-start)**2/(4*cap)):0))
 }
+const colors=['#ffc978','#82d2ff','#d59aff','#a9ed82']
 function paint(){
  const u=U,k=u/unit
  ctx.setTransform(D,0,0,D,0,0)
@@ -72,30 +76,53 @@ function paint(){
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
   ellipse(x,y,u*.54,u*.16,'#0d0917a8')
-  foretell(ctx,a,u)
+  if(!a.kind&&a.action==='toll')bell(ctx,a,u,a===hero)
+  if(a.kind==='cantor')sigil(ctx,a,u)
+  else foretell(ctx,a,u)
  }
+ for(const w of fx.waves)if(w.key==='peal')fracture(ctx,w,u)
  fx.shadows(ctx,u)
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
   if(!a.kind){
    const mine=a.id===hero.id
-   ctx.strokeStyle=!a.hp?'#ff5343':mine?'#91ffe2e0':'#ffc076b0';ctx.lineWidth=mine?2:1.4;ctx.beginPath();ctx.ellipse(x,y,u*.59,u*.59*depth,0,0,Math.PI*2);ctx.stroke()
+   ctx.strokeStyle=!a.hp?'#ff5343':mine?'#91ffe2e0':colors[battle.players.indexOf(a)];ctx.lineWidth=mine?2:1.4;ctx.beginPath();ctx.ellipse(x,y,u*.59,u*.59*depth,0,0,Math.PI*2);ctx.stroke()
    if(a.hp){
+    if(!mine&&a.z>=hero.z&&a.z-hero.z<2.6&&Math.abs(a.x-hero.x)<.85)ctx.globalAlpha=.5
     drawWarden(ctx,pose(a),x,y,k)
-    if(!mine){
-     ctx.fillStyle='#170e17';ctx.fillRect(x-u*.37,y-u*1.94,u*.74,5)
-     ctx.fillStyle='#f8b35a';ctx.fillRect(x-u*.37,y-u*1.94,u*.74*a.hp/a.maxHP,3)
-    }
+    ctx.globalAlpha=1
+
    }
-  }else drawFoe(ctx,a,battle.tick,u,hero)
+  }else{
+   ctx.save()
+   if(a.lift)ctx.translate(0,-a.lift*u)
+   ;(a.kind==='cantor'?drawCantor:drawFoe)(ctx,a,battle.tick,u,hero)
+   ctx.restore()
+  }
  }
  floor.motes(ctx,cx,cz,u,W,H,wall)
+ for(const a of battle.players)if(a.action==='toll'&&!a.away)apparition(ctx,a,u,a===hero)
  fx.paint(ctx,u,wall)
- for(let f of battle.foes)foretell(ctx,f,u,true)
+ for(let f of battle.foes)(f.kind==='cantor'?sigil:foretell)(ctx,f,u,true)
  ctx.restore()
  ctx.setTransform(D,0,0,D,0,0)
  let shade=ctx.createRadialGradient(W*.5,H*.5,0,W*.5,H*.5,Math.hypot(W,H)*.57)
- shade.addColorStop(.35,'#06061600');shade.addColorStop(.95,'#060616be');ctx.fillStyle=shade;ctx.fillRect(0,0,W,H)
+ shade.addColorStop(.35,'#06061600');shade.addColorStop(.95,wall-wounded<.23?'rgba(185,12,30,'+(.6*(1-(wall-wounded)/.23))+')':hero.hp<hero.maxHP*.23?'#80122180':'#060616be');ctx.fillStyle=shade;ctx.fillRect(0,0,W,H)
+ // Point to distant holdouts without filling the edges during a swarm.
+ if(!done&&battle.foes.length<=4){
+  for(const f of battle.foes){
+   const dx=(f.x-cx)*u,dy=((f.z-cz)*depth-.81)*u
+   const k=Math.max(Math.abs(dx)/(W/2-22),Math.abs(dy)/(H/2-65))
+   if(k<=1)continue
+   ctx.save()
+   ctx.translate(W/2+dx/k,H/2+dy/k)
+   ctx.rotate(Math.atan2(dy,dx))
+   ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-6,-8);ctx.lineTo(-2,0);ctx.lineTo(-6,8);ctx.closePath()
+   ctx.strokeStyle='#290c18';ctx.lineWidth=4;ctx.stroke()
+   ctx.fillStyle='#ff6645';ctx.fill()
+   ctx.restore()
+  }
+ }
  if(party&&!done){
   // Keep numbered ally seals visible when a large melee obscures their feet.
   ctx.save();ctx.font='bold 11px system-ui';ctx.textAlign='center'
@@ -103,7 +130,7 @@ function paint(){
   for(const [i,a] of battle.players.entries()){
    if(a===hero)continue
    const x=Math.round(W*.05)+8,y=71+row++*20
-   const ink=a.away?'#998e88':!a.hp?'#ff6759':'#ffcc84'
+   const ink=a.away?'#998e88':!a.hp?'#ff6759':colors[i]
    ctx.fillStyle='#100d19c4';ctx.fillRect(x-8,y-8,63,16)
    ctx.fillStyle=ink;ctx.fillText(i+1,x,y+4)
    if(!a.hp||a.away)ctx.fillText(a.away?'이탈':'구출',x+30,y+4)
@@ -116,10 +143,23 @@ function paint(){
    let dx=(a.x-cx)*u,dy=(a.z-cz)*u*depth
    const ratio=Math.max(1,Math.abs(dx)/(W/2-26),Math.abs(dy)/(H/2-85))
    const x=W/2+dx/ratio,y=H/2+dy/ratio
+   if(a.hp&&ratio===1){
+    ctx.save();ctx.translate(x,y-u*1.98)
+    if(a===hero){
+     ctx.fillStyle='#96fff1';ctx.strokeStyle='#112633';ctx.lineWidth=2
+     ctx.beginPath();ctx.moveTo(-7,-9);ctx.lineTo(7,-9);ctx.lineTo(0,0);ctx.closePath();ctx.stroke();ctx.fill()
+    }else{
+     ctx.fillStyle='#170e17';ctx.fillRect(-20,-6,40,7)
+     ctx.fillStyle=colors[i];ctx.fillRect(-18,-4,36*a.hp/a.maxHP,3)
+     ellipse(-19,-3,8,8,'#100e1b')
+     ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillStyle=colors[i];ctx.fillText(i+1,-19,1)
+    }
+    ctx.restore()
+   }
    if(!a.hp||ratio>1){
     ctx.save();ctx.translate(x,y)
     ellipse(0,0,15,15,'#170f1eef')
-    ctx.strokeStyle=a.hp?'#f4be75':'#ff6141';ctx.lineWidth=2
+    ctx.strokeStyle=a.hp?colors[i]:'#ff6141';ctx.lineWidth=2
     ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke()
     if(!a.hp){
      ctx.beginPath();ctx.arc(0,0,16,-Math.PI/2,Math.PI*2*(a.revive||0)/72-Math.PI/2);ctx.lineWidth=4;ctx.strokeStyle='#7fffea';ctx.stroke()
@@ -128,7 +168,7 @@ function paint(){
      ctx.font='bold 12px system-ui';ctx.fillStyle='#ffdf9d';ctx.textAlign='center';ctx.fillText(i+1,0,4)
     }
     if(ratio>1){
-     ctx.rotate(Math.atan2(dy,dx));ctx.fillStyle=a.hp?'#ffdf9d':'#ff6141'
+     ctx.rotate(Math.atan2(dy,dx));ctx.fillStyle=a.hp?colors[i]:'#ff6141'
      ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(18,-5);ctx.lineTo(18,5);ctx.fill()
     }
     ctx.restore()
@@ -142,6 +182,10 @@ function paint(){
   ellipse(stick.x,stick.y,44,44,'#fff2d527');ellipse(stick.x+stick.dx/d,stick.y+stick.dy/d,17,17,'#fff2d586')
  }
  $('#hp').style.width=100*hero.hp/hero.maxHP+'%'
+ $('#rush').disabled=!!hero.cool||!hero.hp
+ $('#rush').style.setProperty('--fill',(1-hero.cool/rushCooldown)*360+'deg')
+ $('#toll').disabled=hero.charge<100||!hero.hp
+ $('#toll').style.setProperty('--fill',hero.charge*3.6+'deg')
  $('#mana').style.width=hero.charge+'%'
  $('#label').textContent='잔당  '+battle.foes.length
  $('#dodge').style.opacity=hero.recover?.46:1
@@ -167,7 +211,10 @@ function results(){
  if(!guest)$('#again').onclick=()=>party?party.start():reset()
 }
 function play(events){
- for(let a of events){fx.event(a);foley.play(a,hero)}
+ for(let a of events){
+  if(a.key==='hurt'&&a.id===hero.id)wounded=wall
+  fx.event(a);foley.play(a,hero)
+ }
 }
 function stamp(){
  if(stampTick===battle.tick)return

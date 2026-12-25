@@ -23,7 +23,8 @@ button:active{background:#bd704d}
 <canvas></canvas>
 <div id="panel">만 종 <b id="label"></b><div class="val"><i id="hp"></i></div><div class="val"><i id="mana"></i></div></div>
 <button id="sound" aria-label="음소거"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path class="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/><path class="cross" d="M16 9L22 15M16 15L22 9"/></svg></button>
-<div id="keys"><button id="dodge">회피</button><button id="attack">참격</button></div>
+<div id="keys"><button id="toll" disabled aria-label="만종 K"><svg width="34" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 0v10M13 5h8M6 25C12 23 6 10 17 10S22 23 28 25v2H6zM14 30q3 6 6 0M5 12l-3 7M29 12l3 7"/><path fill="currentColor" d="M17 14l2 5-2 4-2-4z"/></svg></button><button id="rush" aria-label="돌파 L"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 29L18 7l-1 8L28 4l-5 12 6-3L12 29l4-8zM3 19L9 9M11 6l2-3"/></svg></button><button id="dodge" aria-label="회피 Space"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 27Q13 6 32 8Q21 10 18 25L12 21Z" fill="#906138"/><path d="M3 15L16 8M2 21L9 17M18 30L24 24M25 18L32 13"/></svg></button>
+<button id="attack" aria-label="참격 J"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 27L30 8L40 4L36 15L17 32Z" fill="#d7a268"/><path d="M12 27L30 8L40 4L14 30Z" fill="#ffebc3"/><path d="M5 38L15 28M7 25L20 38M5 22L8 24M21 37L23 40" stroke-width="3"/><path d="M11 10V20M6 15H16M17 6V12M14 9H20"/></svg></button></div>
 <div id="over">성당에 들어가는 중</div>
 <button id="exit" aria-label="성당 나가기" hidden>×</button>
 <div id="rescue"></div><div id="notice"></div>
@@ -32,7 +33,7 @@ button:active{background:#bd704d}
 <div id="home">
 <button id="solo" class="primary">홀로 출정</button>
 <div class="row"><button id="create">협동 방 열기</button><button id="join">코드로 참가</button></div>
-<aside>2–4인 협동 · 방장이 떠나면 전투 종료<br>이동 WASD · 참격 J · 회피 Space</aside>
+<aside>2–4인 협동 · 방장이 떠나면 전투 종료<br>이동 WASD · 참격 J · 돌파 L<br>회피 Space · 만종 K</aside>
 </div>
 <div id="invited" hidden><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="초대 코드 6자리" aria-label="초대 코드">
 <div class="row"><button class="back">돌아가기</button><button class="primary" id="enter">참가</button></div>

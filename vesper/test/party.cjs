@@ -25,6 +25,7 @@ server.listen(0,'127.0.0.1',async()=>{
    const Native=WebSocket
    window.WebSocket=class extends Native{constructor(...args){super(...args);window.relay=this}}
   })
+  await require('./melee.cjs')(p)
   await p.goto(url)
   return p
  }

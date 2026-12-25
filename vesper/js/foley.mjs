@@ -8,13 +8,15 @@ const envelopes={
  bite:[.3,.6,.25,.09,.08,0],warn:[.24,.08,.4,0,.17,.2],
  cut:[.36,.18,.44,.63,.23,.21],shatter:[.61,.12,.5,.52,.23,.62],
  slam:[.78,.31,.18,.96,.14,.53],hurt:[.4,.27,.11,.74,.09,.32],
+ rush:[.37,1,.43,.58,.12,.12],toll:[.65,.78,.24,.36,.25,.1],peal:[1.48,.55,.1,1,.64,.58],
+ chant:[.58,.3,.63,.05,.36,.19],impale:[.58,.52,.52,.76,.25,.71],
  perfect:[.82,.36,.81,.11,.42,.13]
 }
 export function strikeBuffer(key,hz){
  let [duration,air,cut,body,metal,scatter]=envelopes[key]
  let out=new Float32Array(Math.ceil((duration+.17)*hz)),seed=key.charCodeAt(0)*773
  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648-1)
- let lo=0,hi=0,phase=0,crackle=0,swipe=['slash','backhand','cleave','roll','bite'].includes(key)
+ let lo=0,hi=0,phase=0,crackle=0,swipe=['slash','backhand','cleave','roll','bite','rush'].includes(key)
  for(let i=0;i<duration*hz;i++){
   let t=i/hz,v=t/duration,n=noise()
   let q=swipe?exp(-(((v-.38)/.21)**2)):exp(-t*17)
@@ -23,7 +25,7 @@ export function strikeBuffer(key,hz){
   let wind=(lo-hi)*air*q*1.5
   phase+=2*PI*(46+cut*62+151*exp(-t*42))/hz
   let thud=body*(sin(phase)+.51*lo)*exp(-v*8)
-  let f=(key==='perfect'?1823:key==='warn'?967:657+1301*cut)*2*PI*t
+  let f=(key==="peal"?262:key==='perfect'?1823:key==='warn'?967:657+1301*cut)*2*PI*t
   let ring=metal*(sin(f)+.63*sin(f*1.497)+.41*sin(f*2.427))*exp(-v*5)
   if(noise()>.999)crackle=1
   crackle*=exp(-300/hz)

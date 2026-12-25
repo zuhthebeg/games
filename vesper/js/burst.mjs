@@ -8,12 +8,14 @@ export class Strikes {
  stamp(a,sample,clock){
   let p=this.trails.get(a.id)||[]
   if(!this.trails.has(a.id))this.trails.set(a.id,p)
-  if(a.action==='roll'&&a.age%3===1&&this.echoes.length<28)
-   this.echoes.push({sample,x:a.x,z:a.z,life:.155})
+  if((a.action==='roll'&&a.age%3===1||a.action==='rush'&&a.age<15)&&this.echoes.length<28)
+   this.echoes.push({sample,x:a.x,z:a.z,life:a.action==='rush'?.135:.155})
+  if(a.action==='rush')a={...a,action:'backhand',age:a.age*duration.backhand/duration.rush}
+  if(a.action==='toll')a={...a,action:'cleave',age:duration.cleave*(a.age<26?a.age/100:.26+(a.age-26)*.74/22)}
   if(!Object.hasOwn(arcs,a.action)){p.length=0;return}
   const n=a.action==='cleave'?14:11
   const i=Math.round(a.age*n/duration[a.action])
-  if(i<3){p.length=0;return}
+  if(i<3||p.at(-1)?.i>i){p.length=0;return}
   if(i>Math.ceil(n*.56)||p.at(-1)?.i===i)return
   // Connect adjacent baked cels via their dense blade capture, not a chord.
   const prev=p.at(-1),stop=Math.round(i*80/n)
@@ -39,16 +41,16 @@ export class Strikes {
   p.restore()
  }
  event(e){
-  const heavy=e.action==='cleave'||e.key==='slam'
-  if(!['cut','hurt','slam','perfect'].includes(e.key))return
+  const heavy=e.key==='peal'||e.action==='cleave'||e.key==='slam'
+  if(!['cut','hurt','slam','peal','impale','perfect'].includes(e.key))return
   if(e.kill&&this.fallen.length<40){
    this.fallen.push({...e,time:0,dead:true})
   }
-  const col=e.key==='hurt'?'#ff4452':e.key==='perfect'?'#7afbf6':'#ffb04d'
-  const y=e.key==='slam'?0:.9
+  const col=e.key==='peal'?'#65fff3':e.key==='impale'||e.key==='hurt'?'#ff4452':e.key==='perfect'?'#7afbf6':'#ffb04d'
+  const y=e.key==='peal'||e.key==='slam'?0:.9
   this.shake=max(this.shake,heavy?6:2);this.stop=max(this.stop,heavy?.058:.023)
-  if(heavy||e.key==='perfect')this.waves.push({...e,t:0,col})
-  for(let i=0;i<(heavy?26:12)&&this.bits.length<350;i++){
+  if(heavy||e.key==='perfect'||e.key==='impale')this.waves.push({...e,t:0,col})
+  for(let i=0;i<(heavy?26:e.action==='toll'?5:12)&&this.bits.length<350;i++){
    let r=Math.random(),a=(e.a||0)+Math.random()*PI*2,b=r*7+1
    this.bits.push({x:e.x,z:e.z,y,t:.16+r*.28,vx:sin(a)*b,vz:cos(a)*b,vy:Math.random()*6-1,col:i%3?col:'#fff9d9'})
   }
@@ -57,7 +59,7 @@ export class Strikes {
   this.echoes=this.echoes.filter(a=>(a.life-=dt)>0)
   this.fallen=this.fallen.filter(f=>{
    f.time+=dt
-   let d=dt*(f.action==='cleave'?6:3)*max(0,1-f.time*3)
+   let d=dt*(f.action==='toll'?12:f.action==='cleave'?6:3)*max(0,1-f.time*3)
    f.x+=d*sin(f.a);f.z+=d*cos(f.a)
    return f.time<.56
   })

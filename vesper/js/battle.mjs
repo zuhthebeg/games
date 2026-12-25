@@ -1,17 +1,17 @@
 // Fixed-step authority. No renderer, dates, timers, remote coordinates or client damage.
 import arcs from './arcs.mjs'
 const {sin,cos,hypot,min,max,atan2,PI}=Math
-export const dt=1/60,combo=['slash','backhand','cleave'],duration={slash:25,backhand:23,cleave:39,roll:24}
+export const dt=1/60,combo=['slash','backhand','cleave'],duration={slash:25,backhand:23,cleave:39,roll:24,toll:48,rush:22}
 const limit=(n,a,b)=>max(a,min(b,n))
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const face=(a,b)=>atan2(b.x-a.x,b.z-a.z)
 export function world(){return {tick:0,seq:0,players:[],foes:[],events:[],bound:12}}
 export function player(w,id){
- let p={id,x:0,z:0,heading:0,hp:120,maxHP:120,iframes:0,recover:0,action:'idle',age:0,chain:0,link:0,charge:0,step:0,buffer:0,victims:[],perfect:false}
+ let p={id,x:0,z:0,heading:0,hp:120,maxHP:120,iframes:0,recover:0,cool:0,action:'idle',age:0,chain:0,link:0,charge:0,step:0,buffer:0,victims:[],perfect:false}
  w.players.push(p);return p
 }
 export function spawn(w,x,z,kind='thrall'){
- const f={id:++w.seq,x,z,kind,heading:0,hp:kind==='anvil'?9999:81,radius:.38,phase:'track',wait:0,stun:0,vx:0,vz:0}
+ const f={id:++w.seq,x,z,kind,heading:0,hp:kind==='anvil'?9999:kind==='cantor'?72:81,radius:.38,phase:'track',wait:0,stun:0,vx:0,vz:0}
  w.foes.push(f);return f
 }
 function event(w,key,a,more={}){w.events.push({key,t:w.tick,id:a.id,x:a.x,z:a.z,...more})}
@@ -45,16 +45,78 @@ export function cut(p,f,lo,hi){
 function hit(w,p,f,amount,stun,push){
  let a=face(p,f)
  f.hp=max(0,f.hp-amount);f.vx=sin(a)*push;f.vz=cos(a)*push;f.struck=w.tick;f.stun=stun;f.phase='track';f.wait=0
- p.charge=min(100,p.charge+4)
+ if(p.action!=='toll')p.charge=min(100,p.charge+5)
  event(w,'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
+}
+export const reach=6.15,fallRadius=1.48
+// The keeper raises the blade slowly, then drops the bell on frame 31.
+// No stun chaining by repeatedly hitting the same mob during the draw.
+function toll(w,p){
+ let n=++p.age
+ if(n<=30){
+  for(let f of w.foes){
+   let d=dist(f,p)
+   if(!f.hp||d>reach||f.kind==='anvil')continue
+   if(f.phase!=='track'||!f.stun)f.struck=w.tick
+   f.stun=6;f.wait=0;f.phase='track';f.vx=f.vz=0
+   let pull=max(0,d-1.18)*(.055+.005*n)
+   advance(w,f,sin(face(f,p))*pull,cos(face(f,p))*pull)
+   f.lift=sin(PI*n/32)*1.12
+  }
+ }else if(n===31){
+  event(w,'peal',p)
+  for(let f of w.foes){
+   if(f.hp&&dist(f,p)<=reach){
+    f.lift=0
+    hit(w,p,f,96,35,12)
+   }
+  }
+ }else if(n>=duration.toll){p.action='idle';p.age=0}
+}
+export const rushCooldown=148
+// Snap a neutral plunge to a chanting enemy; a deliberate stick direction
+// overrides that choice. Leave room for the next basic attack at the far end.
+function plunge(w,p,ang,walking){
+ let best=Infinity,lock
+ for(const f of w.foes){
+  let d=dist(p,f),align=cos(ang-face(p,f))
+  if(!f.hp||d>6.9||walking&&align<.84)continue
+  const score=Math.abs(d-5)+(1-align)*(walking?12:.35)-(f.kind==='cantor'?4:0)
+  if(score<best){lock=f;best=score}
+ }
+ p.travel=lock?limit(dist(lock,p)-1,2.3,5.2):5.2
+ begin(w,p,'rush',lock?face(p,lock):ang)
+ p.cool=rushCooldown;p.iframes=14;p.buffer=0;p.chain=1;p.link=42
+}
+function rush(w,p,s,c){
+ const n=p.age
+ if(n<4||n>13)return
+ let d=p.travel*(cos((n-4)*PI/10)-cos((n-3)*PI/10))*.5
+ const x=p.x,z=p.z
+ advance(w,p,s*d,c*d)
+ for(let f of w.foes){
+  if(!f.hp||p.victims.includes(f.id))continue
+  // Swept edge of the dash from the previous to the current step.
+  let along=limit((f.x-x)*s+(f.z-z)*c,0,d+.86)
+  if(hypot(f.x-x-s*along,f.z-z-c*along)>f.radius+.49)continue
+  p.victims.push(f.id)
+  hit(w,p,f,39,22,2.4)
+  f.lift=.55
+ }
 }
 function control(w,p,inp){
  if(!p.hp||p.away)return
- for(const k of ['iframes','recover','link','buffer'])if(p[k]>0)p[k]--
+ for(const k of ['iframes','recover','cool','link','buffer'])if(p[k]>0)p[k]--
  let x=Number.isFinite(inp.x)?limit(inp.x,-1,1):0,z=Number.isFinite(inp.z)?limit(inp.z,-1,1):0
  let norm=hypot(x,z),walking=norm>.08,ang=walking?atan2(x,z):p.heading
  if(inp.attack)p.buffer=8
+ if(inp.toll&&p.charge>=100&&p.action!=='toll'){
+  p.charge=0;p.iframes=46;p.link=0;p.buffer=0
+  begin(w,p,'toll',ang)
+ }
+ if(p.action==='toll')return toll(w,p)
  if(inp.dodge&&!p.recover)begin(w,p,'roll',ang)
+ else if(inp.rush&&!p.cool&&p.action!=='roll')plunge(w,p,ang,walking)
  if(p.action==='idle'||p.action==='run'){
   if(p.buffer){
    const f=nearest(p,w.foes,3.18)
@@ -72,13 +134,14 @@ function control(w,p,inp){
  }
  let len=duration[p.action],q=p.age/len,l=(++p.age)/len
  const s=sin(p.heading),c=cos(p.heading)
- if(p.action==='roll'){
+ if(p.action==='rush')rush(w,p,s,c)
+ else if(p.action==='roll'){
   const amount=2.8*(cos(q*PI)-cos(l*PI))*.5
   advance(w,p,amount*s,amount*c)
  }else{
   const strong=p.action==='cleave'
   if(l>.22&&l<.42){
-   let step=nearest(p,w.foes,1.02)?0:strong?.095:.076
+   let step=nearest(p,w.foes,1.02)||!nearest(p,w.foes,3.42)&&!walking?0:strong?.095:.076
    advance(w,p,s*step,c*step)
   }
   if(l>=.24&&q<=.57){
@@ -95,12 +158,42 @@ function control(w,p,inp){
   p.action='idle';p.age=0
  }
 }
+function wound(w,f,p,damage){
+ if(p.action==='roll'&&p.age<=9&&!p.perfect){
+  p.perfect=true;p.recover=10;p.charge=min(100,p.charge+25);event(w,'perfect',p)
+ }
+ if(!p.iframes){
+  p.hp=max(0,p.hp-damage);p.iframes=28;event(w,'hurt',p,{by:f.id})
+ }
+}
+// A cantor locks the ground when the brass wings open. A melee hit breaks the cast.
+function cantor(w,f,target){
+ if(f.phase==='track'){
+  f.heading=face(f,target)
+  const d=dist(target,f)
+  if(f.delay>0)f.delay--
+  if(d>6.6)advance(w,f,sin(f.heading)*dt*2.2,cos(f.heading)*dt*2.2)
+  else if(!f.delay){
+   f.phase='wind';f.wait=57;f.tx=target.x;f.tz=target.z
+   event(w,'chant',f)
+  }
+ }else if(--f.wait<=0){
+  if(f.phase==='wind'){
+   const mark={id:f.id,x:f.tx,z:f.tz}
+   event(w,'impale',mark)
+   for(let p of w.players)if(p.hp&&!p.away&&dist(p,mark)<=fallRadius)wound(w,f,p,21)
+   f.phase='rest';f.wait=76
+  }else f.phase='track'
+ }
+}
 function enemy(w,f){
  if(f.kind==='anvil'||!f.hp)return
  advance(w,f,f.vx*dt,f.vz*dt);f.vx*=.88;f.vz*=.88
+ if(f.lift)f.lift=max(0,f.lift-.048)
  if(f.stun>0){f.stun--;return}
  let target=nearest(f,w.players,99)
  if(!target)return
+ if(f.kind==='cantor')return cantor(w,f,target)
  if(f.phase==='track'){
   f.heading=face(f,target)
   if(dist(target,f)>1.45){
@@ -111,12 +204,7 @@ function enemy(w,f){
    event(w,'bite',f,{a:f.heading})
    for(let p of w.players){
     if(!p.hp||p.away||dist(p,f)>2.08||cos(face(f,p)-f.heading)<.47)continue
-    if(p.action==='roll'&&p.age<=9&&!p.perfect){
-     p.perfect=true;p.recover=10;p.charge=min(100,p.charge+25);event(w,'perfect',p)
-    }
-    if(!p.iframes){
-     p.hp=max(0,p.hp-13);p.iframes=28;event(w,'hurt',p,{by:f.id})
-    }
+    wound(w,f,p,13)
    }
    f.wait=44;f.phase='rest'
   }else f.phase='track'

@@ -1,43 +1,43 @@
 // Vesper uses the common DO's volatile rt channel only. No plugin state or
 // nominal sender in payload. The host simulates; other peers supply controls.
 const quant=n=>Math.round(n*1000)
-const acts=['idle','run','slash','backhand','cleave','roll'], phases=['track','wind','rest']
+const acts=['idle','run','slash','backhand','cleave','roll','toll','rush'], phases=['track','wind','rest']
 const clean=n=>Number.isFinite(n)?Math.max(-1,Math.min(n,1)):0
 export function pack(b,events,round){
  return {v:1,r:round,t:b.tick,b:b.bound,
-  p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away]),
-  f:b.foes.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,phases.indexOf(a.phase),a.wait,a.stun,a.struck??-1,a.kind]),
+  p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away,a.cool]),
+  f:b.foes.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,phases.indexOf(a.phase),a.wait,a.stun,a.struck??-1,a.kind,...(a.kind==='cantor'?[quant(a.tx||0),quant(a.tz||0),quant(a.lift||0)]:a.lift?[quant(a.lift)]:[])]),
   e:events.map(a=>({...a,x:quant(a.x)/1000,z:quant(a.z)/1000,a:a.a==null?undefined:quant(a.a)/1000,heading:a.heading==null?undefined:quant(a.heading)/1000}))}
 }
 export function unpack(d){
  if(!Number.isSafeInteger(d.t)||!Number.isSafeInteger(d.r)||d.p.length>4||d.f.length>150||!Array.isArray(d.e))throw Error('snapshot')
  if(d.t<0||d.r<1||!Number.isFinite(d.b)||d.b<1||d.e.length>512)throw Error('bounds')
  for(const a of d.p){
-  if(typeof a[0]!=='string'||a.length!==13||!a.slice(1).every(Number.isFinite)||!acts[a[6]]||a[5]<=0)throw Error('player')
+  if(typeof a[0]!=='string'||a.length!==14||!a.slice(1).every(Number.isFinite)||!acts[a[6]]||a[5]<=0)throw Error('player')
  }
  for(const a of d.f){
-  if(a.length!==10||!a.slice(0,9).every(Number.isFinite)||!phases[a[5]]||typeof a[9]!=='string'||!a[9])throw Error('enemy')
+  if((a[9]==='cantor'?a.length!==13:![10,11].includes(a.length))||!a.slice(10).every(Number.isFinite)||!a.slice(0,9).every(Number.isFinite)||!phases[a[5]]||typeof a[9]!=='string'||!a[9])throw Error('enemy')
  }
  for(const e of d.e){
   if(typeof e.key!=='string'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||e.kill&&(!Number.isFinite(e.a)||!Number.isFinite(e.heading)))throw Error('event')
  }
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
  return {tick:d.t,bound:d.b,events:d.e,
-  players:d.p.map(a=>({...base(a),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12]})),
-  foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9]}))}
+  players:d.p.map(a=>({...base(a),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13]})),
+  foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9],lift:a.length>10?a.at(-1)/1000:0,tx:a[10]/1000||0,tz:a[11]/1000||0}))}
 }
 export class Controls{
  constructor(){this.keys=new Map()}
  set(id,d,now){
   const old=this.keys.get(id)
   if(!Number.isSafeInteger(d.n)||d.n<=(old?.n??-1))return
-  this.keys.set(id,{n:d.n,now,x:clean(d.x),z:clean(d.z),attack:!!d.attack,tap:!!d.attack||!!old?.tap,dodge:!!d.dodge||!!old?.dodge})
+  this.keys.set(id,{n:d.n,now,x:clean(d.x),z:clean(d.z),attack:!!d.attack,tap:!!d.attack||!!old?.tap,rush:!!d.rush||!!old?.rush,toll:!!d.toll||!!old?.toll,dodge:!!d.dodge||!!old?.dodge})
  }
  take(id,now){
   const k=this.keys.get(id)
   if(!k||now-k.now>300)return {}
-  let i={x:k.x,z:k.z,attack:k.attack||k.tap,dodge:k.dodge}
-  k.tap=k.dodge=false;return i
+  let i={x:k.x,z:k.z,attack:k.attack||k.tap,dodge:k.dodge,...(k.rush?{rush:true}:{}),...(k.toll?{toll:true}:{})}
+  k.tap=k.dodge=k.rush=k.toll=false;return i
  }
 }
 // Render between two accepted frames. Never mutate the authoritative samples.
@@ -151,7 +151,7 @@ export class Party{
   this.send(pack(b,this.queue.splice(0),this.round));this.sent=now
  }
  drive(input,now){
-  if(now-this.sent<40&&!input.dodge&&input.attack===this.attack)return
+  if(now-this.sent<40&&!input.rush&&!input.toll&&!input.dodge&&input.attack===this.attack)return
   this.send({...input,r:this.round,n:++this.n});this.sent=now;this.attack=input.attack
  }
  close(){if(this.host&&this.owner)this.send({bye:1});this.closed=true;clearTimeout(this.retry);clearInterval(this.timer);this.ws.leaveRoom()}
