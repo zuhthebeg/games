@@ -233,7 +233,7 @@ function paint(elapsed){
    Math.abs(a.z-cz)*u*depth>H/2+aidReach*u*depth+6)continue
   shrine(ctx,battle,a,u,helping(a),reduced)
  }
- const units=[...fx.fallen,...battle.foes,...battle.players.filter(a=>!a.away)].sort((a,b)=>a.z-b.z)
+ const units=[...fx.fallen,...battle.foes,...battle.players.filter(a=>!a.away||battle.pause&&a.hp)].sort((a,b)=>a.z-b.z)
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
   ellipse(x,y,u*.54,u*.16,'#0d0917a8')
@@ -257,6 +257,7 @@ function paint(elapsed){
    if(a.grace)wings(ctx,a,u,reduced)
    ctx.strokeStyle=mine?'#91ffe2e0':colors[battle.players.indexOf(a)];ctx.lineWidth=mine?2:1.4;ctx.beginPath();ctx.ellipse(x,y,u*.59,u*.59*depth,0,0,Math.PI*2);ctx.stroke()
    if(!mine&&a.z>=hero.z&&a.z-hero.z<2.6&&Math.abs(a.x-hero.x)<.85)ctx.globalAlpha=.5
+   if(a.away)ctx.globalAlpha=.64
    drawWarden(ctx,pose(fx.pose(a)),x,y,k)
    ctx.globalAlpha=1
    if(a.grace)halo(ctx,a,u)
@@ -367,7 +368,7 @@ function paint(elapsed){
      ctx.fillStyle=helping(a)?'#77ffdf':'#ffd381'
      ctx.fillRect(x+10,y+6,40*(a.revive||0)/channel,2)
     }
-    ctx.fillText(a.away?'이탈':helping(a)?'구출 중':'구출',x+30,y+4)
+    ctx.fillText(a.away?(battle.pause&&a.hp?'대기':'이탈'):helping(a)?'구출 중':'구출',x+30,y+4)
    }
    else{ctx.fillStyle='#703333';ctx.fillRect(x+10,y-2,40,4);ctx.fillStyle=ink;ctx.fillRect(x+10,y-2,40*a.hp/a.maxHP,4)}
   }
@@ -432,9 +433,12 @@ function paint(elapsed){
     (boss&&W<=740?137:a.relics?.length?103:71)+row*20+11,a,i,helping(a))
   }
   ctx.restore()
-  const hint=hero.hp?'':helping(hero)?'구출 중':hero.revive?'구출 중단':'동료의 구출을 기다리는 중'
+  const hint=battle.pause?'전투 정지 · 재접속 대기 '+battle.pause+'초':hero.hp?'':helping(hero)?'구출 중':hero.revive?'구출 중단':'동료의 구출을 기다리는 중'
   if($('#rescue').textContent!==hint)$('#rescue').textContent=hint
  }else $('#rescue').textContent=''
+ if(paint.paused!==!!battle.pause){
+  paint.paused=!!battle.pause;$('#rescue').classList.toggle('paused',paint.paused)
+ }
  if(stick){
   let d=Math.max(1,Math.hypot(stick.dx,stick.dy)/40)
   ellipse(stick.x,stick.y,44,44,'#fff2d527');ellipse(stick.x+stick.dx/d,stick.y+stick.dy/d,17,17,'#fff2d586')
@@ -523,6 +527,7 @@ function stamp(){
  for(let a of battle.players)if(a.hp&&!a.away)stampPose(a)
 }
 function checkRoom(){
+ if(battle.pause)return
  if(battle.run?.altar){
   if(!praying){praying=true;overAt=wall+.78}
  }else if(!done&&(!battle.players.some(a=>a.hp&&!a.away)||!battle.foes.length&&!roaming(battle)))finish()
@@ -577,7 +582,7 @@ function frame(now){
  frame.drawn=false
  fx.tick(elapsed)
  if(party&&!party.host){
-  const keys=input(),driving=!done&&!party.closed&&party.connected
+  const keys=input(),driving=!done&&party.online
   const n=driving?party.drive(keys,now):undefined
   battle=blend(prev,next,Math.max(0,(now-arrival)/50))
   hero=battle.players.find(a=>a.id===party.uid)
@@ -586,14 +591,16 @@ function frame(now){
    battle={...battle,players:battle.players.map(a=>a.id===party.uid?hero:a)}
   }
   for(const p of battle.players)if(p.hp&&!p.away)stampPose(p)
- }else if(!done&&(!party||party.connected)){
+ }else if(!done&&(!party||party.online)){
   acc+=elapsed*(fx.stop>0?.1:1)
   const pending=[]
   while(acc>=dt&&!done){
    acc-=dt
+   if(party?.line.check(battle,party.live,now,party.ctrl.keys)){
+    acc=0;checkRoom();break
+   }
    const keys={[hero.id]:input()}
    for(let a of battle.players.slice(1)){
-    a.away=!party.live.has(a.id)
     keys[a.id]=party.ctrl.take(a.id,now,battle.tick+1)
    }
    const stage=battle.run?.stage,lights=battle.run?.lights
@@ -603,6 +610,7 @@ function frame(now){
     hero=battle.players[0];openField()
    }
    play(events);pending.push(...events);stamp()
+   if(party&&!battle.players.some(p=>p.hp&&!p.away))party.line.check(battle,party.live,now,party.ctrl.keys)
    checkRoom()
   }
   party?.transmit(battle,pending,now,false)

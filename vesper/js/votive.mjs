@@ -37,25 +37,28 @@ export function altar(w,p,choose){
 }
 export function waiting(w,p,choice){
  if(!$('#vow'))return
- const group=w.players.filter(a=>!a.away)
+ const group=w.players.filter(a=>!a.away||a.reserve)
  // Match the ally numbers and colors drawn at their feet. A delayed input
  // isn't a choice until the host has included it in a snapshot.
  if(w.players.length>1){
-  const el=$('#council'),others=w.players.filter(a=>a.id!==p.id&&!a.away)
-  const stamp=others.map(a=>w.players.indexOf(a)+':'+(a.pick||0)).join(',')
+  const el=$('#council'),others=group.filter(a=>a.id!==p.id)
+  const stamp=others.map(a=>w.players.indexOf(a)+':'+(a.reserve?-1:a.pick||0)).join(',')
   if(stamp!==el.dataset.picks){
    el.dataset.picks=stamp
    el.innerHTML=others.map(a=>{
     const i=w.players.indexOf(a),id=a.pick
+    if(a.reserve)return '<b title="'+(i+1)+'P · 재접속 대기" style="color:#ebbd76">'+(i+1)+'<span>↻</span></b>'
     const name=id?(gifts[id-1]||crowns[id])[0]:'선택 중'
     return '<b title="'+(i+1)+'P · '+name+'" style="color:'+colors[i]+'">'+(i+1)+(id?seal(id-1):'<i>…</i>')+'</b>'
    }).join('')
   }
  }
  const count=group.filter(a=>a.pick).length
- const time=w.run.deadline?' · '+Math.ceil((w.run.deadline-w.tick)/60)+'초':''
+ const delay=Math.max(...group.map(a=>a.reserve||0))
+ const reserved=delay&&group.every(a=>a.reserve||a.pick)
+ const time=reserved?' · '+Math.ceil(Math.min(delay,w.run.deadline-w.tick)/60)+'초':w.run.deadline?' · '+Math.ceil((w.run.deadline-w.tick)/60)+'초':''
  const title=rooms[w.run.stage+1]+' → '
- const label=title+(p.pick?'동료 대기 '+count+'/'+group.length:choice?'선택 중…':'축복 선택')+time
+ const label=title+(reserved?'재접속 대기':p.pick?'동료 대기 '+count+'/'+group.length:choice?'선택 중…':'축복 선택')+time
  if($('#vow').textContent!==label)$('#vow').textContent=label
  for(const b of document.querySelectorAll('[data-gift]')){
   b.disabled=!!(p.pick||choice)

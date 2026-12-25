@@ -195,3 +195,5 @@ body.sunrise #over:has(#dawn){background:transparent}
  #council svg,#council i{width:21px}
 }
 #keys.down{opacity:.32;pointer-events:none}
+#rescue.paused:not(:empty){width:max-content;left:50%;transform:translateX(-50%);color:#ffe7af;padding:8px 16px;border-block:1px solid #ddae6b;background:linear-gradient(90deg,transparent,#140f1df5 9% 91%,transparent);font:700 14px system-ui;font-variant-numeric:tabular-nums}
+#over #council span{display:inline;margin:0;width:21px;font:bold 18px system-ui;color:inherit}

@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),{chromium}=require('playwright'),server=require('./serve.cjs')
 server.listen(0,'127.0.0.1',async()=>{
  const defend=!!process.env.DEFEND
- const clients=[],errors=[],packets=[[],[]],proof=process.argv[2],reverse=!!process.env.REVERSE
+ const clients=[],errors=[],packets=[[],[]],proof=process.argv[2],last=process.env.LAST,reverse=last||!!process.env.REVERSE
  try{
   const url='http://127.0.0.1:'+server.address().port+'/vesper/'
   const team=await Promise.all([320,390].map(async(width,i)=>{
@@ -17,7 +17,9 @@ server.listen(0,'127.0.0.1',async()=>{
    }))
    await p.addInitScript(()=>{
     const Native=WebSocket,start=AudioBufferSourceNode.prototype.start
-    window.WebSocket=class extends Native{constructor(...args){super(...args);window.relay=this}}
+    window.WebSocket=class extends Native{
+     send(data){if(!window.silent||!JSON.parse(data).data?.n)super.send(data)}
+     constructor(...args){super(...args);window.relay=this}}
     window.cues=0
     AudioBufferSourceNode.prototype.start=function(...args){
      if(Math.abs(this.buffer.duration-1.4)<.001)window.cues++
@@ -46,7 +48,8 @@ server.listen(0,'127.0.0.1',async()=>{
   await host.click('#create')
   await host.waitForFunction(()=>document.querySelector('#waiting').textContent.includes('1 / 4'))
   await guest.click('#join')
-  await guest.fill('#code',await host.innerText('#number'))
+  const code=await host.innerText('#number')
+  await guest.fill('#code',code)
   await guest.click('#enter')
   await host.click('#launch')
   const idx=reverse?0:1,fall=team[idx],helper=team[1-idx]
@@ -75,7 +78,7 @@ server.listen(0,'127.0.0.1',async()=>{
    assert.equal(payout.e.find(e=>e.key==='rekindle').t,72)
    const edge=packets[1].find(d=>d.t<=72&&d.e.some(e=>e.key==='cut'))
    assert.ok(edge)
-   for(const d of [edge,payout])assert.deepEqual(packets[0].find(h=>h.t===d.t),d)
+   for(const d of [edge,payout])assert.deepEqual(packets[0].find(h=>h.t===d.t&&h.pause===d.pause),d)
    assert.ok(packets[1].filter(d=>d.t<=72).every(d=>Math.abs(d.p[0][1]-d.p[1][1])<1650))
    assert.deepEqual(errors,[])
    console.log('seal held',reverse?'maul':'sword',edge.t,payout.t,payout.p.map(a=>a[4]))
@@ -88,8 +91,57 @@ server.listen(0,'127.0.0.1',async()=>{
   const first=packets[1].at(-1)
   assert.equal(first.aid[idx],-(1<<(1-idx)))
   let away
-  if(reverse){
-   // The last living keeper must not disconnect: that is a party wipe.
+  if(last){
+   const t=Date.now()
+   if(last==='quit'){
+    guest.once('dialog',d=>d.accept())
+    await guest.tap('#exit')
+    await host.waitForSelector('#again',{timeout:4000})
+    assert.ok(!packets[0].some(d=>d.pause))
+    assert.deepEqual(errors,[])
+    console.log('explicit departure',Date.now()-t,await host.innerText('h2'))
+    return
+   }
+   if(['silent','timeout'].includes(last))await guest.evaluate(()=>window.silent=true)
+   else if(last==='reload')await guest.goto(url+'?room='+code)
+   else await guest.evaluate(()=>relay.close())
+   await until(d=>d.p[1][12],0)
+   away=packets[0].at(-1)
+   console.log('absent',away.t,away.p[0][11],away.pause)
+   if(!away.pause){
+    await host.waitForSelector('#again')
+    console.log('wipe',Date.now()-t,await host.innerText('h2'))
+    throw Error('last survivor dropped')
+   }
+   await host.waitForSelector('#rescue.paused')
+   if(proof)await host.screenshot({path:proof+'/held.jpg'})
+   if(last==='reload'){
+    await guest.click('#enter')
+    await guest.waitForSelector('#exit:visible')
+   }
+   if(['timeout','silent'].includes(last)){
+    await guest.waitForSelector('#rescue.paused')
+    if(proof)await guest.screenshot({path:proof+'/still.jpg'})
+    await until(d=>d.pause===11)
+    if(last==='timeout'){
+     await host.waitForSelector('#again',{timeout:15000})
+     await guest.waitForSelector('#leave')
+     const holds=packets[1].filter(d=>d.pause)
+     assert.deepEqual([...new Set(holds.map(d=>d.pause))],Array.from({length:12},(_,i)=>12-i))
+     assert.ok(holds.every(d=>d.t===away.t&&!d.e.length))
+     assert.equal(await guest.innerText('h2'),'종이 멎었다')
+     assert.equal(packets[1].at(-1).t,away.t)
+     assert.ok(!packets[1].at(-1).pause)
+     await guest.evaluate(()=>window.silent=false)
+     await host.tap('#again')
+     await until(d=>d.r===2&&d.t>5)
+     assert.deepEqual(errors,[])
+     console.log('timeout',Date.now()-t,holds.length,'frames at',away.t,'retry',packets[1].at(-1).t)
+     return
+    }
+    await guest.evaluate(()=>window.silent=false)
+   }
+  }else if(reverse){
    await start(-1)
    await until(d=>!d.aid?.[idx]&&d.p[1][1]>800)
    await touch('touchEnd')
@@ -106,8 +158,18 @@ server.listen(0,'127.0.0.1',async()=>{
    assert.ok(!away.aid?.[idx])
    assert.equal(away.p[idx][11],0)
   }
-  await until(d=>d.t>away.t&&!d.p[1][12]&&d.p[idx][11]>10)
+  await until(d=>d.t>away.t&&!d.p[1][12]&&(d.p[idx][11]>10||last&&d.p[idx][4]))
   const resume=packets[1].at(-1)
+  if(last){
+   const holds=packets[0].filter(d=>d.pause)
+   assert.ok(holds.length>2)
+   for(const d of holds){
+    assert.equal(d.t,away.t)
+    assert.deepEqual(d.p,away.p);assert.deepEqual(d.f,away.f)
+   }
+   assert.ok(packets[1].some(d=>d.pause))
+   console.log('hold',holds.length,'frames',away.t,'until',resume.t)
+  }
   if(proof)await Promise.all(team.map((p,i)=>p.screenshot({path:proof+'/link'+i+'.jpg'})))
   await until(d=>d.aid?.[idx]>0)
   await fall.locator(reverse?'#rush':'#dodge').tap()
@@ -118,7 +180,7 @@ server.listen(0,'127.0.0.1',async()=>{
   const restored=packets[1].find(d=>d.e.some(e=>e.key==='rekindle'))
   await until(d=>d.t>=restored.t+100)
   const end=packets[1].at(-1)
-  for(const d of [first,resume,restored,action,end])assert.deepEqual(packets[0].find(h=>h.t===d.t),d)
+  for(const d of [first,resume,restored,action,end])assert.deepEqual(packets[0].find(h=>h.t===d.t&&h.pause===d.pause),d)
   assert.equal(end.p[idx][4],54);assert.ok(!end.aid)
   assert.equal(await fall.innerText('#rescue'),'')
   assert.deepEqual(await Promise.all(team.map(p=>p.evaluate(()=>cues))),[1,1])

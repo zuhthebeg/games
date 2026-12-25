@@ -90,6 +90,18 @@ server.listen(0,'127.0.0.1',async()=>{
    await h.click('#again')
    await until(()=>got.at(-1).r===3)
   }else await until(()=>got.length>3)
+  if(process.env.HOST){
+   const t=got.at(-1).t,edge=sent.length
+   await h.evaluate(()=>relay.close())
+   await h.waitForFunction(()=>document.querySelector('#notice').textContent.includes('다시 연결'))
+   await h.waitForFunction(()=>document.querySelector('#notice').textContent==='')
+   await until(()=>got.at(-1).t>t+10)
+   assert.equal(got.at(-1).r,sent.at(-1).r)
+   assert.deepEqual(got.at(-1).p,sent.find(d=>d.r===got.at(-1).r&&d.t===got.at(-1).t).p)
+   const gap=sent[edge].t-sent[edge-1].t
+   console.log('host disconnected at',t,'returned',got.at(-1).t,'wire gap',gap)
+   assert.ok(gap<=10)
+  }
   await g.evaluate(()=>relay.close())
   await until(()=>sent.at(-1).p[1][12]);console.log('away')
   let last=got.at(-1).t

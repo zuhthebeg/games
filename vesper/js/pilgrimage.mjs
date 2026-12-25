@@ -84,11 +84,12 @@ export function progress(w,inputs){
  if(r?.altar){
   w.events=[];w.tick++
   for(let p of w.players){
+   if(p.reserve)p.reserve--
    const {pick,stage}=inputs[p.id]||{}
    if(!p.away&&!p.pick&&r.stage===stage&&canChoose(r,p.relics||[],pick))p.pick=pick
   }
   if(w.players[0].pick&&!r.deadline)r.deadline=w.tick+grace
-  if(w.players.every(a=>a.away||a.pick)||r.deadline&&w.tick>=r.deadline)nextRoom(w)
+  if(w.players.every(a=>a.away&&!a.reserve||a.pick)||r.deadline&&w.tick>=r.deadline)nextRoom(w)
   return w.events
  }
  step(w,inputs)

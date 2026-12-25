@@ -1,3 +1,4 @@
+import {Lifeline,validPause,validSeats} from './lifeline.mjs'
 import {aidMask,validAid} from './aid.mjs'
 import {validScar} from './reverb.mjs'
 import {validUnison} from './unison.mjs'
@@ -12,8 +13,9 @@ const quant=n=>Math.round(n*1000)
 const acts=['idle','run','slash','backhand','cleave','roll','toll','rush'], phases=['track','wind','rest']
 const clean=n=>Number.isFinite(n)?Math.max(-1,Math.min(n,1)):0
 export function pack(b,events,round){
- return {v:1,...(b.moon?{moon:1}:{}),r:round,t:b.tick,b:b.bound,
+ return {v:1,...(b.pause?{pause:b.pause}:{}),...(b.moon?{moon:1}:{}),r:round,t:b.tick,b:b.bound,
   ...(b.run?{run:{...b.run},g:b.players.map(p=>[p.pick||0,...(p.relics||[])])}:{}),
+  ...(b.players.some(p=>p.reserve)?{seats:b.players.map(p=>p.reserve||0)}:{}),
   ...(b.players.some(p=>p.grace||p.revive)?{aid:b.players.map(p=>p.grace||-aidMask(b,p))}:{}),
   ...(b.players.some(p=>p.ward)?{ward:b.players.map(p=>p.ward||0)}:{}),
   p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away,a.cool,+!!a.maul]),
@@ -28,6 +30,8 @@ export function unpack(d){
  for(const a of d.p){
   if(typeof a[0]!=='string'||a.length!==15||![0,1].includes(a[14])||!a.slice(1).every(Number.isFinite)||!acts[a[6]]||a[5]<=0)throw Error('player')
  }
+ if(!validSeats(d))throw Error('seats')
+ if(!validPause(d))throw Error('pause')
  if(!validAid(d))throw Error('aid')
  for(const a of d.f){
   if(!Array.isArray(a)||!a.slice(10).every(Number.isFinite)||!a.slice(0,9).every(Number.isFinite)||!phases[a[5]]||typeof a[9]!=='string'||!a[9])throw Error('enemy')
@@ -83,8 +87,8 @@ export function unpack(d){
     !validBuild(a.slice(1))||a[0]!==0&&(!altar||!canChoose(d.run,a.slice(1),a[0]))))throw Error('relic')
  }
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
- return {sync:d.sync,moon:d.moon===1,tick:d.t,bound:d.b,events:d.e,run:d.run,
-  players:d.p.map((a,i)=>({...base(a),aid:Math.max(0,-(d.aid?.[i]||0)),grace:Math.max(0,d.aid?.[i]||0),ward:d.ward?.[i]||0,...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13],maul:!!a[14]})),
+ return {pause:d.pause,sync:d.sync,moon:d.moon===1,tick:d.t,bound:d.b,events:d.e,run:d.run,
+  players:d.p.map((a,i)=>({...base(a),reserve:d.seats?.[i]||0,aid:Math.max(0,-(d.aid?.[i]||0)),grace:Math.max(0,d.aid?.[i]||0),ward:d.ward?.[i]||0,...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13],maul:!!a[14]})),
   foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9],...(a.length===15?{maxHP:a[12],pattern:a[13],open:a[14]}:{}),lift:a.length>10&&a.length<15?a.at(-1)/1000:0,tx:a[10]/1000||0,tz:a[11]/1000||0}))}
 }
 export class Controls{
@@ -95,6 +99,7 @@ export class Controls{
   // A paused tab must not replay an expired tap with the next heartbeat.
   const old=prev&&now-prev.now<=300?prev:null
   this.keys.set(id,{n:d.n,now,ack:prev?.ack,pick:d.pick,stage:d.stage,x:clean(d.x),z:clean(d.z),attack:!!d.attack,tap:!!d.attack||!!old?.tap,rush:!!d.rush||!!old?.rush,toll:!!d.toll||!!old?.toll,dodge:!!d.dodge||!!old?.dodge})
+  return true
  }
  take(id,now,tick){
   const k=this.keys.get(id)
@@ -142,7 +147,9 @@ export class Party{
   this.last=performance.now();this.sent=-100;this.n=0;this.queue=[]
   this.ws=new MultiplayerWSClient({room:'VS-'+code,gameType:'vesper',userId:this.uid,workerBase:'wss://relay-do-poc.zuhejbeg.workers.dev'})
   const ws=this.ws
-  ws.onOpen=()=>{if(this.closed)return;this.connected=true;this.last=performance.now()}
+  // After a host outage the old roster may be wrong. Do not let any
+  // attacks land until we know who is still in this room.
+  ws.onOpen=()=>{if(this.closed)return;this.connected=!host;this.last=performance.now()}
   ws.onPreStartFail=()=>{
    if(this.closed)return
    this.connected=false;$('#launch').disabled=true;this.status('연결이 끊겼어 · 다시 연결 중')
@@ -156,6 +163,7 @@ export class Party{
     if(host!==(d.hostUser===this.uid))return this.fail(host?'이미 사용 중인 코드야':'열려 있는 방이 아니야')
     this.owner=d.hostUser
    }
+   this.connected=true
    this.live=new Set(d.players.map(p=>p.user))
    for(let id of this.ready)if(!this.live.has(id)){this.ready.delete(id);this.ctrl.keys.delete(id);if(!this.round)this.mauls.delete(id)}
    if(!host)this.send({hello:1,maul:+maul})
@@ -173,9 +181,13 @@ export class Party{
       if(d.maul===1)this.mauls.add(from)
       else this.mauls.delete(from)
      }
-     this.ready.add(from);this.refresh()
+     this.line?.quit.delete(from);this.ready.add(from);this.refresh()
     }
-    if(d.r===this.round&&this.team.includes(from))this.ctrl.set(from,d,performance.now())
+    if(d.r===this.round&&this.team.includes(from)){
+     if(d.quit)this.line.quit.add(from)
+     const now=performance.now()
+     if(this.ctrl.set(from,d,now)&&Number.isSafeInteger(d.seen))this.line.reply(from,d.seen,now)
+    }
    }else if(from===this.owner){
     if(d.bye)return this.fail('방장이 전투를 종료했어')
     if(d.full===this.uid)return this.fail('이미 출정했거나 자리가 없어')
@@ -185,7 +197,11 @@ export class Party{
     try{b=unpack(d)}catch{return}
     if(!b.players.some(a=>a.id===this.uid))return
     this.last=performance.now();this.status('')
-    if(d.r===this.round&&d.t===this.tick)return
+    if(d.r===this.round&&d.t===this.tick){
+     if(this.pause===b.pause)return
+     b.events=[]
+    }
+    this.pause=b.pause
     const fresh=this.round!==d.r
     this.round=d.r;this.tick=d.t;this.onFrame(b,fresh)
    }
@@ -206,6 +222,7 @@ export class Party{
    }
   },1000)
  }
+ get online(){return !this.closed&&this.connected&&this.ws._ws?.readyState===1}
  status(s){$('#notice').textContent=s;$('#waiting').textContent=s}
  fail(s){this.close();this.status(s);$('#launch').disabled=true}
  send(d){
@@ -223,30 +240,36 @@ export class Party{
  start(){
   if(this.closed||!this.connected||!this.ready.size&&!this.round)return
   if(!this.round)this.team=[this.uid,...this.ready]
-  this.round++;this.ctrl=new Controls();this.queue=[];this.sent=-100
+  this.round++;this.line=new Lifeline(performance.now());this.ctrl=new Controls();this.queue=[];this.sent=-100
+  for(const id of this.team)if(!this.live.has(id))this.line.quit.add(id)
   this.onBegin(this.team)
  }
  transmit(b,events,now,finish){
   this.queue.push(...events)
   if(this.queue.length>512)this.queue.splice(0,this.queue.length-512)
-  if(now-this.sent<(finish?500:50)&&!events.some(e=>e.kill||e.key==='rekindle'||e.key==='stain'||e.key==='quench'||e.key==='unison'||e.key==='perfect'||e.key==='motion'&&e.id!==this.uid)&&b.players.some(a=>a.hp&&!a.away))return
+  if(b.pause&&this.pause===b.pause&&now-this.sent<250)return
+  if(!this.pause&&now-this.sent<(finish?500:50)&&!events.some(e=>e.kill||e.key==='rekindle'||e.key==='stain'||e.key==='quench'||e.key==='unison'||e.key==='perfect'||e.key==='motion'&&e.id!==this.uid)&&b.players.some(a=>a.hp&&!a.away))return
   if(finish&&now-this.sent<500)return
   const d=pack(b,this.queue,this.round)
   d.sync=b.players.map(a=>{
    const ack=this.ctrl.keys.get(a.id)?.ack
    return [ack?.n||0,ack?.tick||0,quant(a.travel||0),a.link||0,a.chain||0,a.buffer||0]
   })
-  if(this.send(d)){this.queue.length=0;this.sent=now}
+  if(this.send(d)){this.pause=b.pause;this.queue.length=0;this.sent=now}
  }
  drive(input,now){
   const turning=Math.abs(input.x-this.x)>.25||Math.abs(input.z-this.z)>.25||
    (Math.hypot(input.x,input.z)>.08)!==(Math.hypot(this.x,this.z)>.08)
   if(!turning&&now-this.sent<40&&!input.rush&&!input.toll&&!input.dodge&&input.attack===this.attack)return
-  if(this.send({...input,r:this.round,n:++this.n})){
+  if(this.send({...input,r:this.round,n:++this.n,...(this.pause?{seen:this.tick}:{})})){
    this.sent=now;this.attack=input.attack;this.x=input.x;this.z=input.z
    return this.n
   }
  }
- close(){if(this.host&&this.owner)this.send({bye:1});this.closed=true;clearTimeout(this.retry);clearInterval(this.timer);this.ws.leaveRoom()}
+ close(){
+  if(!this.host&&this.round)this.send({r:this.round,quit:1})
+  if(this.host&&this.owner)this.send({bye:1})
+  this.closed=true;clearTimeout(this.retry);clearInterval(this.timer);this.ws.leaveRoom()
+ }
 }
 export const newCode=()=>random(6)
