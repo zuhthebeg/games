@@ -35,6 +35,9 @@ export function unpack(d){
  for(const e of d.e){
   if(typeof e.key!=='string'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||e.kill&&(!Number.isFinite(e.a)||!Number.isFinite(e.heading)))throw Error('event')
  }
+ if(d.sync&&(!Array.isArray(d.sync)||d.sync.length!==d.p.length||d.sync.some(a=>
+   !Array.isArray(a)||a.length!==6||!a.every(Number.isSafeInteger)||a.some(n=>n<0)||
+   a[1]>d.t||a[2]>5200||a[3]>42||a[4]>2||a[5]>8)))throw Error('sync')
  if(!validMoon(d))throw Error('moon')
  if(d.run){
   const {stage,since,glass,altar,deadline,passage,lights,site,pulse}=d.run
@@ -49,20 +52,23 @@ export function unpack(d){
    !Array.isArray(d.g)||d.g.length!==d.p.length||d.g.some(a=>!Array.isArray(a)||a.length!==Math.min(stage,2)+1||a.some((x,i)=>!Number.isInteger(x)||x<(i?1:0)||x>gifts.length)))throw Error('relic')
  }
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
- return {moon:d.moon===1,tick:d.t,bound:d.b,events:d.e,run:d.run,
+ return {sync:d.sync,moon:d.moon===1,tick:d.t,bound:d.b,events:d.e,run:d.run,
   players:d.p.map((a,i)=>({...base(a),...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13],maul:!!a[14]})),
   foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9],...(a.length===15?{maxHP:a[12],pattern:a[13],open:a[14]}:{}),lift:a.length>10&&a.length<15?a.at(-1)/1000:0,tx:a[10]/1000||0,tz:a[11]/1000||0}))}
 }
 export class Controls{
  constructor(){this.keys=new Map()}
  set(id,d,now){
-  const old=this.keys.get(id)
-  if(!Number.isSafeInteger(d.n)||d.n<=(old?.n??-1))return
-  this.keys.set(id,{n:d.n,now,pick:d.pick,stage:d.stage,x:clean(d.x),z:clean(d.z),attack:!!d.attack,tap:!!d.attack||!!old?.tap,rush:!!d.rush||!!old?.rush,toll:!!d.toll||!!old?.toll,dodge:!!d.dodge||!!old?.dodge})
+  const prev=this.keys.get(id)
+  if(!Number.isSafeInteger(d.n)||d.n<=(prev?.n??-1))return
+  // A paused tab must not replay an expired tap with the next heartbeat.
+  const old=prev&&now-prev.now<=300?prev:null
+  this.keys.set(id,{n:d.n,now,ack:prev?.ack,pick:d.pick,stage:d.stage,x:clean(d.x),z:clean(d.z),attack:!!d.attack,tap:!!d.attack||!!old?.tap,rush:!!d.rush||!!old?.rush,toll:!!d.toll||!!old?.toll,dodge:!!d.dodge||!!old?.dodge})
  }
- take(id,now){
+ take(id,now,tick){
   const k=this.keys.get(id)
   if(!k||now-k.now>300)return {}
+  if(k.ack?.n!==k.n)k.ack={n:k.n,tick}
   let i={...(k.pick?{pick:k.pick,stage:k.stage}:{}),x:k.x,z:k.z,attack:k.attack||k.tap,dodge:k.dodge,...(k.rush?{rush:true}:{}),...(k.toll?{toll:true}:{})}
   k.tap=k.dodge=k.rush=k.toll=false;return i
  }
@@ -74,6 +80,7 @@ export function blend(prev,next,k){
   if(!old||old.id!==a.id)return a
   let p={...a,x:old.x+(a.x-old.x)*k,z:old.z+(a.z-old.z)*k}
   if(a.kind&&(a.lift||old.lift))p.lift=(old.lift||0)*(1-k)+(a.lift||0)*k
+  if(old.action==='run'&&a.action==='run')p.step=(old.step+((1+a.step-old.step)%1)*k)%1
   if(old.action&&old.action===a.action&&a.age>=old.age)p.age=Math.round(old.age+(a.age-old.age)*k)
   return p
  }
@@ -164,7 +171,11 @@ export class Party{
  }
  status(s){$('#notice').textContent=s;$('#waiting').textContent=s}
  fail(s){this.close();this.status(s);$('#launch').disabled=true}
- send(d){if(this.connected&&!this.closed&&this.ws._ws.bufferedAmount<32768)this.ws.sendRt({v:1,...d})}
+ send(d){
+  const socket=this.ws._ws
+  if(!this.connected||this.closed||socket?.readyState!==1||socket.bufferedAmount>=32768)return false
+  this.ws.sendRt({v:1,...d});return true
+ }
  refresh(){
   if(this.closed||!this.host||!this.owner||!this.connected)return
   if(this.round){this.status('');return}
@@ -181,13 +192,23 @@ export class Party{
  transmit(b,events,now,finish){
   this.queue.push(...events)
   if(this.queue.length>512)this.queue.splice(0,this.queue.length-512)
-  if(now-this.sent<(finish?500:50)&&!events.some(e=>e.kill)&&b.players.some(a=>a.hp&&!a.away))return
+  if(now-this.sent<(finish?500:50)&&!events.some(e=>e.kill||e.key==='motion'&&e.id!==this.uid)&&b.players.some(a=>a.hp&&!a.away))return
   if(finish&&now-this.sent<500)return
-  this.send(pack(b,this.queue.splice(0),this.round));this.sent=now
+  const d=pack(b,this.queue,this.round)
+  d.sync=b.players.map(a=>{
+   const ack=this.ctrl.keys.get(a.id)?.ack
+   return [ack?.n||0,ack?.tick||0,quant(a.travel||0),a.link||0,a.chain||0,a.buffer||0]
+  })
+  if(this.send(d)){this.queue.length=0;this.sent=now}
  }
  drive(input,now){
-  if(now-this.sent<40&&!input.rush&&!input.toll&&!input.dodge&&input.attack===this.attack)return
-  this.send({...input,r:this.round,n:++this.n});this.sent=now;this.attack=input.attack
+  const turning=Math.abs(input.x-this.x)>.25||Math.abs(input.z-this.z)>.25||
+   (Math.hypot(input.x,input.z)>.08)!==(Math.hypot(this.x,this.z)>.08)
+  if(!turning&&now-this.sent<40&&!input.rush&&!input.toll&&!input.dodge&&input.attack===this.attack)return
+  if(this.send({...input,r:this.round,n:++this.n})){
+   this.sent=now;this.attack=input.attack;this.x=input.x;this.z=input.z
+   return this.n
+  }
  }
  close(){if(this.host&&this.owner)this.send({bye:1});this.closed=true;clearTimeout(this.retry);clearInterval(this.timer);this.ws.leaveRoom()}
 }

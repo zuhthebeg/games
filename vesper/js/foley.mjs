@@ -14,6 +14,7 @@ const envelopes={
  hiss:[.85,.98,.73,.14,.13,.4],forge:[1.1,1,.29,1,.04,.9],
  perfect:[.82,.36,.81,.11,.42,.13]
 }
+export const cues=Object.keys(envelopes)
 export function strikeBuffer(key,hz){
  let [duration,air,cut,body,metal,scatter]=envelopes[key]
  let out=new Float32Array(Math.ceil((duration+.17)*hz)),seed=key.charCodeAt(0)*773
@@ -45,6 +46,16 @@ export class Foley{
   this.button=button;this.samples=new Map();this.next=new Map();this.active=0
   try{this.muted=localStorage.getItem('vesper.muted')==='1'}catch{}
   this.update()
+  // Prepare the first few seconds of combat off the render thread. Each
+  // short clip transfers once; no AudioContext before the user's gesture.
+  this.clips=new Map()
+  if(globalThis.AudioContext)try{
+   const worker=new Worker(new URL('./foley-worker.mjs',import.meta.url),{type:'module'})
+   worker.onmessage=({data:[key,clip]})=>{
+    if(!this.samples.has(key))this.clips.set(key,clip)
+   }
+   worker.onerror=e=>{e.preventDefault();worker.terminate()}
+  }catch{}
   button.onclick=()=>{
    this.muted=!this.muted
    try{localStorage.setItem('vesper.muted',this.muted?'1':'0')}catch{}
@@ -77,7 +88,9 @@ export class Foley{
   if(d>10||t<this.next.get(key))return
   this.next.set(key,t+(key==='warn'?.19:key==='bite'?.1:.044))
   if(!this.samples.has(key)){
-   let data=strikeBuffer(key,c.sampleRate),sample=c.createBuffer(1,data.length,c.sampleRate)
+   const warm=this.clips.get(key),hz=warm?44100:c.sampleRate
+   const data=warm||strikeBuffer(key,hz),sample=c.createBuffer(1,data.length,hz)
+   this.clips.delete(key)
    sample.copyToChannel(data,0);this.samples.set(key,sample)
   }
   let src=c.createBufferSource(),gain=c.createGain(),pan=c.createStereoPanner()

@@ -10,6 +10,8 @@ export class Strikes {
   const arcs=a.maul?blows:blade,duration=timing(a)
   let p=this.trails.get(a.id)||[]
   if(!this.trails.has(a.id))this.trails.set(a.id,p)
+  if(p.action===a.action&&p.age===a.age&&p.heading===a.heading)return
+  p.age=a.age;p.heading=a.heading
   if(p.action!==a.action)p.length=0
   p.action=a.action;p.maul=a.maul
   if((a.action==='roll'&&a.age%3===1||a.action==='rush'&&a.age<15)&&this.echoes.length<28)

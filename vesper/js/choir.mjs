@@ -1,4 +1,4 @@
-import {direction,unit,depth} from './sprites.mjs'
+import {sheet,direction,unit,depth} from './sprites.mjs'
 
 export function cel(a,tick){
  if(a.dead)return 28+Math.min(6,Math.floor(a.time*18))
@@ -10,8 +10,7 @@ export function cel(a,tick){
 
 export async function choir(){
  const url=new URL('../assets/choir.json',import.meta.url)
- const image=new Image();image.src=new URL('choir.webp',url)
- const [data]=await Promise.all([fetch(url).then(r=>r.json()),image.decode()])
+ const [data,image]=await Promise.all([fetch(url).then(r=>r.json()),sheet(new URL('choir.webp',url))])
  // Shared scratch tile instead of a second full-size hit flash atlas.
  const tile=document.createElement('canvas');tile.width=tile.height=336
  const q=tile.getContext('2d')

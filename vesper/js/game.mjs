@@ -12,6 +12,8 @@ import {smith,hazard} from './smith.mjs'
 import {foundry} from './foundry.mjs'
 import {altar,waiting,icons,Offering} from './votive.mjs'
 import {drawCantor,sigil,bell,apparition,fracture} from './reliquary.mjs'
+import {badge} from './seals.mjs'
+import {Echo} from './echo.mjs'
 import {Party,newCode,blend} from './party.mjs'
 import {Foley} from './foley.mjs'
 import {choir,foretell} from './choir.mjs'
@@ -30,7 +32,7 @@ function size(){
 size();addEventListener('resize',size)
 let floor=arena(),[blade,drawFoe]=await Promise.all([loadWarden(),choir()])
 let wounded=-1,party,active=false,prev,next,arrival,overAt,stampTick=-1
-let offering,choice=0,praying=false
+let echo,offering,choice=0,praying=false
 let moon=false,maul=false,hammer,loading
 const bladeIcon=$('#attack').innerHTML
 function checkpoint(){
@@ -89,6 +91,7 @@ function openField(){
  $('#attack').innerHTML=hero.maul?$('#maul svg').outerHTML:bladeIcon
  $('#attack').setAttribute('aria-label',hero.maul?'강타 J':'참격 J')
  choice=0;praying=false
+ echo=new Echo()
  offering=new Offering()
  icons(hero)
  wounded=-1;fx=new Strikes();done=false;active=true;acc=0;overAt=0;stampTick=-1
@@ -121,7 +124,7 @@ function input(){
  let out={x:stick?stick.dx/40:x,z:stick?stick.dy/40:z,attack:hit||attackID!=null||held.has('KeyJ'),dodge:press,toll:ring,rush:dash}
  press=dash=ring=hit=false;return out
 }
-addEventListener('keydown',e=>{if(!active||done||battle.run?.altar)return;if(e.code==='Space')e.preventDefault();held.add(e.code);if(e.code==='KeyL'&&!e.repeat)dash=true;if(e.code==='KeyK'&&!e.repeat)ring=true;if(e.code==='Space'&&!e.repeat)press=true})
+addEventListener('keydown',e=>{if(!active||done||battle.run?.altar)return;if(e.code==='Space')e.preventDefault();held.add(e.code);if(e.code==='KeyJ'&&!e.repeat)hit=true;if(e.code==='KeyL'&&!e.repeat)dash=true;if(e.code==='KeyK'&&!e.repeat)ring=true;if(e.code==='Space'&&!e.repeat)press=true})
 addEventListener('keyup',e=>held.delete(e.code))
 addEventListener('blur',()=>{held.clear();attackID=stick=null;hit=dash=ring=press=false})
 canvas.onpointerdown=e=>{if(stick)return;canvas.setPointerCapture(e.pointerId);stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}}
@@ -287,6 +290,7 @@ function paint(elapsed){
   }
   ctx.restore()
   ctx.save()
+  const occupied=hero.hp?[{x:W/2+(hero.x-cx)*u,y:Math.max(17,H/2+(hero.z-cz)*u*depth-u*1.98),r:10}]:[]
   for(const [i,a] of battle.players.entries()){
    if(a.away)continue
    let dx=(a.x-cx)*u,dy=(a.z-cz)*u*depth
@@ -299,9 +303,16 @@ function paint(elapsed){
     const near=a!==hero&&Math.abs(a.x-hero.x)*u<40&&Math.abs(a.z-hero.z)*u*depth<20
     // Put the ally number on the outside of the pair when shoulder
     // to shoulder. Leave the local chevron and warning badge clear.
-    const side=near&&a.x>=hero.x?1:-1
-    const barX=Math.max(28,Math.min(W-28,x+(near?side*13:0)))
-    ctx.save();ctx.translate(a===hero?x:barX,Math.max(17,y-u*1.98))
+    const side=near&&(Math.abs(a.x-hero.x)*u<5?i%2===0:a.x>hero.x)?1:-1
+    const top=Math.max(17,y-u*1.98)
+    const bar=a===hero?{x,y:top}:badge(occupied,x+(near?side*13:0),top,side,W,H)
+    ctx.save()
+    if(Math.abs(bar.x-x)>17||bar.y<top-6){
+     ctx.strokeStyle=colors[i];ctx.globalAlpha=.72;ctx.lineWidth=1
+     ctx.beginPath();ctx.moveTo(bar.x,bar.y-2);ctx.lineTo(x+side*7,top+6);ctx.stroke()
+     ctx.globalAlpha=1
+    }
+    ctx.translate(bar.x,bar.y)
     if(a===hero){
      ctx.fillStyle='#96fff1';ctx.strokeStyle='#112633';ctx.lineWidth=2
      ctx.beginPath();ctx.moveTo(-7,-9);ctx.lineTo(7,-9);ctx.lineTo(0,0);ctx.closePath();ctx.stroke();ctx.fill()
@@ -390,7 +401,8 @@ function results(){
 function play(events){
  for(let a of events){
   if(a.key==='hurt'&&a.id===hero.id)wounded=wall
-  offering.event(a);fx.event(a);foley.play(a,hero)
+  offering.event(a);fx.event(a)
+  if(a.id!==hero.id||!echo.confirmed(a,performance.now()))foley.play(a,hero)
  }
 }
 function stamp(){
@@ -453,10 +465,15 @@ function frame(now){
  frame.drawn=false
  fx.tick(elapsed)
  if(party&&!party.host){
-  if(!done&&!party.closed)party.drive(input(),now)
+  const keys=input(),driving=!done&&!party.closed&&party.connected
+  const n=driving?party.drive(keys,now):undefined
   battle=blend(prev,next,Math.max(0,(now-arrival)/50))
   hero=battle.players.find(a=>a.id===party.uid)
-  stamp()
+  if(driving){
+   hero=echo.draw(next,party.uid,keys,n,now,arrival,e=>foley.play(e,e))
+   battle={...battle,players:battle.players.map(a=>a.id===party.uid?hero:a)}
+  }
+  for(const p of battle.players)if(p.hp&&!p.away)fx.stamp(p,pose(p),wall)
  }else if(!done&&(!party||party.connected)){
   acc+=elapsed*(fx.stop>0?.1:1)
   const pending=[]
@@ -465,7 +482,7 @@ function frame(now){
    const keys={[hero.id]:input()}
    for(let a of battle.players.slice(1)){
     a.away=!party.live.has(a.id)
-    keys[a.id]=party.ctrl.take(a.id,now)
+    keys[a.id]=party.ctrl.take(a.id,now,battle.tick+1)
    }
    const stage=battle.run?.stage,lights=battle.run?.lights
    let events=progress(battle,keys)

@@ -98,6 +98,7 @@ export const reach=6.15,fallRadius=1.48
 // No stun chaining by repeatedly hitting the same mob during the draw.
 function toll(w,p){
  let n=++p.age
+ if(w.preview){if(n>=duration.toll){p.action='idle';p.age=0}return}
  if(n<=30){
   for(let f of w.foes){
    let d=dist(f,p)
@@ -141,6 +142,7 @@ function rush(w,p,s,c){
  let d=p.travel*(cos((n-4)*PI/10)-cos((n-3)*PI/10))*.5
  const x=p.x,z=p.z
  advance(w,p,s*d,c*d)
+ if(w.preview)return
  for(let f of w.foes){
   if(!f.hp||p.victims.includes(f.id))continue
   // Swept edge of the dash from the previous to the current step.
@@ -191,7 +193,7 @@ function control(w,p,inp){
    let step=nearest(p,w.foes,1.02)||!nearest(p,w.foes,3.42)&&!walking?0:p.maul?.057:strong?.095:.076
    advance(w,p,s*step,c*step)
   }
-  if(strong&&p.maul){
+  if(!w.preview&&strong&&p.maul){
    if(q<.45&&l>=.45){
     // Ground contact, sample 36. One impact per target, no separate blade hit.
     const mark=impact(p)
@@ -202,7 +204,7 @@ function control(w,p,inp){
      hit(w,p,f,airborne?118:90,28,airborne?12:8)
     }
    }
-  }else if(l>=.24&&q<=.57){
+  }else if(!w.preview&&l>=.24&&q<=.57){
    for(let f of w.foes){
     if(!f.hp||p.victims.includes(f.id)||!cut(p,f,q*80,l*80))continue
     p.victims.push(f.id)
@@ -219,6 +221,11 @@ function control(w,p,inp){
   if(p.action!=='roll')p.link=22
   p.action='idle';p.age=0
  }
+}
+// Reuse the exact movement, target selection and cancel windows; never run
+// damage, enemy mutation, drops or authority-side progression for this pose.
+export function previewStep(w,p,input){
+ control({preview:true,bound:w.bound,foes:w.foes,tick:w.tick,events:[]},p,input)
 }
 export const perfectWindow=p=>p.action==='roll'&&p.age<=9
 export function wound(w,f,p,damage){
