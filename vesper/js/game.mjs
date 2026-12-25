@@ -1,4 +1,7 @@
-import {populate} from './encounter.mjs'
+import {progress,start,roomName} from './pilgrimage.mjs'
+import {smith,hazard} from './smith.mjs'
+import {foundry} from './foundry.mjs'
+import {altar,waiting,icons,Offering} from './votive.mjs'
 import {drawCantor,sigil,bell,apparition,fracture} from './reliquary.mjs'
 import {Party,newCode,blend} from './party.mjs'
 import {Foley} from './foley.mjs'
@@ -6,7 +9,7 @@ import {choir,foretell} from './choir.mjs'
 import {loadWarden,drawWarden,depth,unit} from './sprites.mjs'
 import {arena} from './court.mjs'
 import {Strikes} from './burst.mjs'
-import {player,world,step,dt,duration,rushCooldown} from './battle.mjs'
+import {player,world,dt,duration,cooldown} from './battle.mjs'
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d')
 const foley=new Foley($('#sound'))
 let W,H,U,D,hero,battle,fx,stick,attackID,hit=false,last=0,acc=0,wall=0,done=false,held=new Set(),press=false,ring=false,dash=false
@@ -17,25 +20,33 @@ function size(){
 size();addEventListener('resize',size)
 let floor=arena(),[sample,drawFoe]=await Promise.all([loadWarden(),choir()])
 let wounded=-1,party,active=false,prev,next,arrival,overAt,stampTick=-1
+let offering,choice=0,praying=false
 function openField(){
+ choice=0;praying=false
+ offering=new Offering()
+ icons(hero)
  wounded=-1;fx=new Strikes();done=false;active=true;acc=0;overAt=0;stampTick=-1
  $('#gate').hidden=$('#over').hidden=true;$('#exit').hidden=false;$('#notice').textContent=''
  held.clear();stick=attackID=null;hit=dash=ring=press=false
+ if(battle.run?.stage&&battle.tick-battle.run.since<16){
+  play([{key:'perfect',id:hero.id,x:hero.x,z:hero.z}])
+ }
 }
 function reset(team=['self']){
  battle=world()
  team.forEach((id,i)=>{player(battle,id).x=(i-(team.length-1)/2)*1.25})
  hero=battle.players[0];openField()
- populate(battle)
+ start(battle)
  $('#over').hidden=true;held.clear();stick=attackID=null;hit=dash=ring=press=false
 }
 function input(){
+ if(battle.run?.altar)return {stage:battle.run.stage,pick:choice}
  let x=(held.has('KeyD')||held.has('ArrowRight'))-(held.has('KeyA')||held.has('ArrowLeft'))
  let z=(held.has('KeyS')||held.has('ArrowDown'))-(held.has('KeyW')||held.has('ArrowUp'))
  let out={x:stick?stick.dx/40:x,z:stick?stick.dy/40:z,attack:hit||attackID!=null||held.has('KeyJ'),dodge:press,toll:ring,rush:dash}
  press=dash=ring=hit=false;return out
 }
-addEventListener('keydown',e=>{if(!active||done)return;if(e.code==='Space')e.preventDefault();held.add(e.code);if(e.code==='KeyL'&&!e.repeat)dash=true;if(e.code==='KeyK'&&!e.repeat)ring=true;if(e.code==='Space'&&!e.repeat)press=true})
+addEventListener('keydown',e=>{if(!active||done||battle.run?.altar)return;if(e.code==='Space')e.preventDefault();held.add(e.code);if(e.code==='KeyL'&&!e.repeat)dash=true;if(e.code==='KeyK'&&!e.repeat)ring=true;if(e.code==='Space'&&!e.repeat)press=true})
 addEventListener('keyup',e=>held.delete(e.code))
 addEventListener('blur',()=>{held.clear();attackID=stick=null;hit=dash=ring=press=false})
 canvas.onpointerdown=e=>{if(stick)return;canvas.setPointerCapture(e.pointerId);stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}}
@@ -62,22 +73,24 @@ function follow(pos,extent,half,limit){
  return Math.sign(pos)*(a-(a>start?Math.min(cap,(a-start)**2/(4*cap)):0))
 }
 const colors=['#ffc978','#82d2ff','#d59aff','#a9ed82']
-function paint(){
+function paint(elapsed){
  const u=U,k=u/unit
  ctx.setTransform(D,0,0,D,0,0)
- const shake=matchMedia('(prefers-reduced-motion: reduce)').matches?0:fx.shake
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,shake=reduced?0:fx.shake
  ctx.translate(Math.sin(201*wall)*shake,Math.cos(148*wall)*shake*.7)
  ctx.fillStyle='#100e1b';ctx.fillRect(0,0,W,H)
  const cx=follow(hero.x*unit,battle.bound*unit,W/(2*k),1200)/unit
  const cz=follow(hero.z*unit*depth,battle.bound*unit*depth,H/(2*k),848)/(unit*depth)
  floor(ctx,cx,cz,W,H,u)
  ctx.save();ctx.translate(W/2-cx*u,H/2-cz*u*depth)
+ if(battle.run?.stage===1)foundry(ctx,battle,u)
  const units=[...fx.fallen,...battle.foes,...battle.players.filter(a=>!a.away)].sort((a,b)=>a.z-b.z)
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
   ellipse(x,y,u*.54,u*.16,'#0d0917a8')
   if(!a.kind&&a.action==='toll')bell(ctx,a,u,a===hero)
   if(a.kind==='cantor')sigil(ctx,a,u)
+  else if(a.kind==='smith')hazard(ctx,a,u)
   else foretell(ctx,a,u)
  }
  for(const w of fx.waves)if(w.key==='peal')fracture(ctx,w,u)
@@ -96,14 +109,15 @@ function paint(){
   }else{
    ctx.save()
    if(a.lift)ctx.translate(0,-a.lift*u)
-   ;(a.kind==='cantor'?drawCantor:drawFoe)(ctx,a,battle.tick,u,hero)
+   ;(a.kind==='cantor'?drawCantor:a.kind==='smith'?smith:drawFoe)(ctx,a,battle.tick,u,hero)
    ctx.restore()
   }
  }
  floor.motes(ctx,cx,cz,u,W,H,wall)
  for(const a of battle.players)if(a.action==='toll'&&!a.away)apparition(ctx,a,u,a===hero)
  fx.paint(ctx,u,wall)
- for(let f of battle.foes)(f.kind==='cantor'?sigil:foretell)(ctx,f,u,true)
+ if(battle.run?.stage===1)foundry(ctx,battle,u,true)
+ for(let f of battle.foes)(f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
  ctx.restore()
  ctx.setTransform(D,0,0,D,0,0)
  let shade=ctx.createRadialGradient(W*.5,H*.5,0,W*.5,H*.5,Math.hypot(W,H)*.57)
@@ -123,13 +137,13 @@ function paint(){
    ctx.restore()
   }
  }
- if(party&&!done){
+ if(party&&!done&&!praying){
   // Keep numbered ally seals visible when a large melee obscures their feet.
   ctx.save();ctx.font='bold 11px system-ui';ctx.textAlign='center'
   let row=0
   for(const [i,a] of battle.players.entries()){
    if(a===hero)continue
-   const x=Math.round(W*.05)+8,y=71+row++*20
+   const x=Math.round(W*.05)+8,y=(a.relics?.length?96:71)+row++*20
    const ink=a.away?'#998e88':!a.hp?'#ff6759':colors[i]
    ctx.fillStyle='#100d19c4';ctx.fillRect(x-8,y-8,63,16)
    ctx.fillStyle=ink;ctx.fillText(i+1,x,y+4)
@@ -183,11 +197,13 @@ function paint(){
  }
  $('#hp').style.width=100*hero.hp/hero.maxHP+'%'
  $('#rush').disabled=!!hero.cool||!hero.hp
- $('#rush').style.setProperty('--fill',(1-hero.cool/rushCooldown)*360+'deg')
+ $('#rush').style.setProperty('--fill',(1-hero.cool/cooldown(hero))*360+'deg')
  $('#toll').disabled=hero.charge<100||!hero.hp
  $('#toll').style.setProperty('--fill',hero.charge*3.6+'deg')
  $('#mana').style.width=hero.charge+'%'
- $('#label').textContent='잔당  '+battle.foes.length
+ $('#label').textContent=roomName(battle)+' · 잔당 '+battle.foes.length
+ $('#glass').textContent=battle.run?.glass?'◆ '+battle.run.glass:''
+ offering.draw(ctx,elapsed,W,H,u,cx,cz,depth,reduced)
  $('#dodge').style.opacity=hero.recover?.46:1
 }
 function menu(tab){
@@ -203,8 +219,16 @@ function finish(){
  done=true;acc=0;overAt=wall+.65
 }
 function results(){
+ if(battle.run?.altar){
+  altar(battle,i=>{
+   if(choice)return
+   choice=i;foley.play({key:'chant',x:hero.x,z:hero.z},hero)
+  })
+  $('#leave').onclick=home
+  return
+ }
  const guest=party&&!party.host
- $('#over').innerHTML='<div><h2>'+(battle.foes.length?'종이 멎었다':'회랑 확보')+'</h2>'+
+ $('#over').innerHTML='<div><h2>'+(!battle.players.some(a=>a.hp&&!a.away)?'종이 멎었다':roomName(battle)+' 확보')+'</h2>'+
   (guest?'<span>방장의 재도전 대기 중</span>':'<button id="again">다시 도전</button>')+
   '<button id="leave">성당 나가기</button></div>'
  $('#over').hidden=false;$('#leave').onclick=home
@@ -213,7 +237,7 @@ function results(){
 function play(events){
  for(let a of events){
   if(a.key==='hurt'&&a.id===hero.id)wounded=wall
-  fx.event(a);foley.play(a,hero)
+  offering.event(a);fx.event(a);foley.play(a,hero)
  }
 }
 function stamp(){
@@ -221,13 +245,18 @@ function stamp(){
  stampTick=battle.tick
  for(let a of battle.players)if(a.hp&&!a.away)fx.stamp(a,pose(a),wall)
 }
-function terminal(){return !battle.players.some(a=>a.hp&&!a.away)||!battle.foes.length}
+function checkRoom(){
+ if(battle.run?.altar){
+  if(!praying){praying=true;overAt=wall+.78}
+ }else if(!done&&(!battle.players.some(a=>a.hp&&!a.away)||!battle.foes.length))finish()
+}
 function receive(b,fresh){
- if(fresh)openField()
+ fresh=fresh||next?.run?.stage!==b.run?.stage
  prev=fresh?null:next;next=b;arrival=performance.now()
  battle=b;hero=b.players.find(a=>a.id===party.uid)
+ if(fresh)openField()
  play(b.events)
- if(!done&&terminal())finish()
+ checkRoom()
 }
 function connect(host,code){
  menu('room');$('#launch').hidden=!host;$('#launch').disabled=true
@@ -279,14 +308,19 @@ function frame(now){
     a.away=!party.live.has(a.id)
     keys[a.id]=party.ctrl.take(a.id,now)
    }
-   let events=step(battle,keys)
+   const stage=battle.run?.stage
+   let events=progress(battle,keys)
+   if(battle.run?.stage!==stage){
+    hero=battle.players[0];openField()
+   }
    play(events);pending.push(...events);stamp()
-   if(terminal())finish()
+   checkRoom()
   }
   party?.transmit(battle,pending,now,false)
  }else if(done&&party)party.transmit(battle,[],now,true)
  if(overAt&&wall>=overAt){overAt=0;results()}
- paint();requestAnimationFrame(frame)
+ if(praying&&!overAt)waiting(battle,hero)
+ paint(elapsed);requestAnimationFrame(frame)
 }
 function ctxWithScale(){ctx.setTransform(D,0,0,D,0,0);return ctx}
 const invite=new URLSearchParams(location.search).get('room')

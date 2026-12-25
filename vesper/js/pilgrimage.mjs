@@ -1,0 +1,81 @@
+// All run state lives on the host. stage changes preserve tick + enemy sequence.
+import {step,player,spawn,wound} from './battle.mjs'
+import {populate} from './encounter.mjs'
+
+export const rooms=['회랑','주조 공방']
+export const gifts=[
+ ['핏빛 장미','참격 피해 +35%','처치 시 체력 +4','#ff8672'],
+ ['매의 깃','돌파 피해 +60%','돌파 대기 −40%','#f7c36b'],
+ ['울림석','공격 충전 +60%','만종 시 체력 +24','#76f1df']
+]
+export const grace=25*60
+export const roomName=w=>rooms[w.run?.stage||0]
+export function start(w){
+ populate(w)
+ if(w.run===undefined)w.run={stage:0,since:0,glass:0,altar:0,deadline:0}
+}
+export function lane(t){
+ // Raise pairs of iron grates in a different direction every second cycle.
+ const i=Math.floor(t/139),v=t%139
+ return {axis:i%2?'z':'x',centers:[[0],[-3,3],[-5,0,5],[-6,-2,2,6]][i%4],v}
+}
+export const width=1.04
+export function furnace(w){
+ const {axis,centers,v}=lane(w.tick-w.run.since)
+ if(v!==34&&v!==105)return
+ const hit=a=>centers.some(x=>Math.abs(a[axis]-x)<=width)
+ const p=w.players[0]
+ w.events.push({key:v===34?'hiss':'forge',id:0,x:p.x,z:p.z})
+ if(v!==105)return
+ for(const a of w.players)if(a.hp&&!a.away&&hit(a))wound(w,{id:0},a,24)
+ for(const f of w.foes)if(f.hp&&hit(f)){
+  f.hp=Math.max(0,f.hp-42)
+  f.stun=24;f.struck=w.tick;f.phase='track';f.wait=0
+  w.events.push({key:'cut',id:f.id,x:f.x,z:f.z,kill:!f.hp,kind:f.kind,a:f.heading,heading:f.heading,action:'fire',amount:42})
+ }
+ w.foes=w.foes.filter(f=>f.hp)
+}
+export const recovery=w=>Math.min(90,48+w.run.glass*9)
+function nextRoom(w){
+ const heal=recovery(w)
+ w.run={stage:w.run.stage+1,since:w.tick,glass:0,altar:0,deadline:0}
+ const team=w.players
+ w.players=[]
+ for(const [i,a] of team.entries()){
+  const p=player(w,a.id)
+  p.away=a.away;p.relics=[...(a.relics||[]),a.pick||1]
+  p.x=(i-(team.length-1)/2)*1.25
+  p.z=2.6;p.hp=Math.min(p.maxHP,a.hp+heal);p.iframes=60;p.charge=a.charge
+ }
+ const count=team.filter(p=>!p.away).length
+ for(const s of [-1,1]){
+  for(let i=0;i<6+count*2;i++){
+   if(i===6||i===2&&count>=3)spawn(w,s*4.8,-4.6+i*.85,'smith').heading=-s*Math.PI/2
+   else spawn(w,s*(3.6+i%3*.9),-4.6+i*.85)
+  }
+  spawn(w,s*3,-4,'cantor').delay=42+(s+1)*14
+ }
+ for(let i=0;i<count;i++)spawn(w,(i-(count-1)/2)*3,8,'cantor').delay=112+i*21
+}
+export function progress(w,inputs){
+ const r=w.run
+ if(r?.altar){
+  w.events=[];w.tick++
+  for(let p of w.players){
+   const {pick,stage}=inputs[p.id]||{}
+   if(!p.away&&!p.pick&&r.stage===stage&&Number.isInteger(pick)&&pick>=1&&pick<=gifts.length)p.pick=pick
+  }
+  if(w.players[0].pick&&!r.deadline)r.deadline=w.tick+grace
+  if(w.players.every(a=>a.away||a.pick)||r.deadline&&w.tick>=r.deadline)nextRoom(w)
+  return w.events
+ }
+ step(w,inputs)
+ if(!r)return w.events
+ if(r.stage===1)furnace(w)
+ for(const e of w.events)if(e.kill&&e.kind==='cantor')r.glass++
+ if(!w.foes.length&&w.players.some(p=>p.hp&&!p.away)&&r.stage<rooms.length-1){
+  r.altar=w.tick
+  for(let a of w.players){a.action='idle';a.age=0;a.revive=0}
+ }
+ return w.events
+}

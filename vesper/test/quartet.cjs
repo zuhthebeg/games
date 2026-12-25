@@ -36,7 +36,7 @@ server.listen(0,'127.0.0.1',async()=>{
    await p.keyboard.down('j')
    await p.waitForFunction(()=>parseFloat(document.querySelector('#mana').style.width)>0)
   }))
-  if(process.env.MIXED){
+  async function fight(){
    // Drive only the public keyboard from each peer's last received positions.
    const keys=squad.map(()=>new Set()),deadline=Date.now()+22000
    const acts=new Set()
@@ -65,7 +65,12 @@ server.listen(0,'127.0.0.1',async()=>{
    }
    console.log('mixed actions',Array.from(acts),'foes',packets[0].f.length)
    assert.equal(packets[0].f.length,0)
+   for(const [i,p] of squad.entries()){
+    await p.keyboard.up('j')
+    for(let k of keys[i])await p.keyboard.up(k)
+   }
   }
+  if(process.env.MIXED)await fight()
   await Promise.all(squad.map(p=>p.waitForSelector('#leave',{timeout:30000})))
   assert.deepEqual(errors,[]);assert.equal(packets.length,4)
   assert.equal(packets[0].p.length,4)
@@ -75,6 +80,35 @@ server.listen(0,'127.0.0.1',async()=>{
    assert.equal(d.f.length,0)
   }
   console.log('quartet clear',packets.map(d=>d.t),packets[0].p.map(a=>[a[4],a[9]]))
+  if(process.env.MIXED){
+   let count=packets[0].run.glass
+   assert.equal(count,5)
+   for(const [i,p] of squad.entries()){
+    assert.equal(packets[i].run.glass,count)
+    await p.keyboard.up('j')
+    if(i!==3)await p.click('[data-gift="'+(i+1)+'"]')
+   }
+   await guests[2].waitForFunction(()=>document.querySelector('#vow').textContent.includes('초'))
+   await host.waitForFunction(()=>document.querySelector('#vow').textContent.includes('3/4'))
+   await guests[2].click('[data-gift="1"]')
+   await Promise.all(squad.map(p=>p.waitForSelector('#seals svg')))
+   for(const d of packets){
+    assert.deepEqual(d.g,[[0,1],[0,2],[0,3],[0,1]])
+    assert.equal(d.run.stage,1)
+    assert.equal(d.f.length,34)
+   }
+   console.log('relics',packets[0].g,'foundry',packets.map(d=>d.run.since))
+   await Promise.all(squad.map(p=>p.keyboard.down('j')))
+   await fight()
+   await Promise.all(squad.map(p=>p.waitForSelector('#leave')))
+   for(let d of packets){
+    assert.deepEqual(d.p,packets[0].p)
+    assert.equal(d.run.glass,6)
+    assert.equal(d.f.length,0)
+   }
+   assert.deepEqual(errors,[])
+   console.log('foundry cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
+  }
  }catch(e){console.error(e.message,errors.slice(0,2));process.exitCode=1}
  finally{if(browser)await browser.close();server.close()}
 })

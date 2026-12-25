@@ -11,7 +11,7 @@ export function player(w,id){
  w.players.push(p);return p
 }
 export function spawn(w,x,z,kind='thrall'){
- const f={id:++w.seq,x,z,kind,heading:0,hp:kind==='anvil'?9999:kind==='cantor'?72:81,radius:.38,phase:'track',wait:0,stun:0,vx:0,vz:0}
+ const f={id:++w.seq,x,z,kind,heading:0,hp:kind==='anvil'?9999:kind==='smith'?198:kind==='cantor'?72:81,radius:kind==='smith'?.56:.38,phase:'track',wait:0,stun:0,vx:0,vz:0}
  w.foes.push(f);return f
 }
 function event(w,key,a,more={}){w.events.push({key,t:w.tick,id:a.id,x:a.x,z:a.z,...more})}
@@ -44,8 +44,22 @@ export function cut(p,f,lo,hi){
 }
 function hit(w,p,f,amount,stun,push){
  let a=face(p,f)
+ if(p.relics?.includes(1)&&combo.includes(p.action))amount=Math.round(amount*1.35)
+ if(p.relics?.includes(2)&&p.action==='rush')amount=Math.round(amount*1.6)
+ if(f.kind==='smith'){
+  const block=!f.stun&&f.phase!=='rest'&&p.action!=='toll'&&cos(face(f,p)-f.heading)>.1
+  if(block){
+   amount=Math.ceil(amount*.22);f.hp=max(0,f.hp-amount);f.struck=w.tick
+   p.charge=min(100,p.charge+(p.relics?.includes(3)?3:2))
+   if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
+   event(w,'guard',f,{by:p.id,amount,kill:!f.hp,kind:f.kind,a,heading:f.heading,action:p.action})
+   return
+  }
+  amount=Math.round(amount*1.3);push*=.35;stun=min(stun,18)
+ }
  f.hp=max(0,f.hp-amount);f.vx=sin(a)*push;f.vz=cos(a)*push;f.struck=w.tick;f.stun=stun;f.phase='track';f.wait=0
- if(p.action!=='toll')p.charge=min(100,p.charge+5)
+ if(p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?8:5))
+ if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
  event(w,'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
 }
 export const reach=6.15,fallRadius=1.48
@@ -56,7 +70,7 @@ function toll(w,p){
  if(n<=30){
   for(let f of w.foes){
    let d=dist(f,p)
-   if(!f.hp||d>reach||f.kind==='anvil')continue
+   if(!f.hp||d>reach||f.kind==='anvil'||f.kind==='smith')continue
    if(f.phase!=='track'||!f.stun)f.struck=w.tick
    f.stun=6;f.wait=0;f.phase='track';f.vx=f.vz=0
    let pull=max(0,d-1.18)*(.055+.005*n)
@@ -64,6 +78,7 @@ function toll(w,p){
    f.lift=sin(PI*n/32)*1.12
   }
  }else if(n===31){
+  if(p.relics?.includes(3))p.hp=min(p.maxHP,p.hp+24)
   event(w,'peal',p)
   for(let f of w.foes){
    if(f.hp&&dist(f,p)<=reach){
@@ -74,6 +89,7 @@ function toll(w,p){
  }else if(n>=duration.toll){p.action='idle';p.age=0}
 }
 export const rushCooldown=148
+export const cooldown=p=>p.relics?.includes(2)?89:rushCooldown
 // Snap a neutral plunge to a chanting enemy; a deliberate stick direction
 // overrides that choice. Leave room for the next basic attack at the far end.
 function plunge(w,p,ang,walking){
@@ -86,7 +102,7 @@ function plunge(w,p,ang,walking){
  }
  p.travel=lock?limit(dist(lock,p)-1,2.3,5.2):5.2
  begin(w,p,'rush',lock?face(p,lock):ang)
- p.cool=rushCooldown;p.iframes=14;p.buffer=0;p.chain=1;p.link=42
+ p.cool=cooldown(p);p.iframes=14;p.buffer=0;p.chain=1;p.link=42
 }
 function rush(w,p,s,c){
  const n=p.age
@@ -101,7 +117,7 @@ function rush(w,p,s,c){
   if(hypot(f.x-x-s*along,f.z-z-c*along)>f.radius+.49)continue
   p.victims.push(f.id)
   hit(w,p,f,39,22,2.4)
-  f.lift=.55
+  if(f.kind!=='smith')f.lift=.55
  }
 }
 function control(w,p,inp){
@@ -158,7 +174,7 @@ function control(w,p,inp){
   p.action='idle';p.age=0
  }
 }
-function wound(w,f,p,damage){
+export function wound(w,f,p,damage){
  if(p.action==='roll'&&p.age<=9&&!p.perfect){
   p.perfect=true;p.recover=10;p.charge=min(100,p.charge+25);event(w,'perfect',p)
  }
@@ -186,6 +202,24 @@ function cantor(w,f,target){
   }else f.phase='track'
  }
 }
+export const hammerReach=1.82,hammerRadius=2.17
+export function hammerPoint(f){return {x:f.x+sin(f.heading)*hammerReach,z:f.z+cos(f.heading)*hammerReach}}
+function smith(w,f,target){
+ if(f.phase==='track'){
+  let turn=face(f,target)-f.heading
+  f.heading+=limit(atan2(sin(turn),cos(turn)),-.054,.054)
+  if(cos(turn)<.95)return
+  if(dist(target,f)>3.04)advance(w,f,sin(f.heading)*dt*2,cos(f.heading)*dt*2)
+  else{f.vx=f.vz=0;f.phase='wind';f.wait=64;event(w,'grind',f)}
+ }else if(--f.wait<=0){
+  if(f.phase==='wind'){
+   const mark=hammerPoint(f)
+   event(w,'slam',{...mark,id:f.id})
+   for(let p of w.players)if(p.hp&&!p.away&&dist(p,mark)<=hammerRadius)wound(w,f,p,32)
+   f.phase='rest';f.wait=86
+  }else f.phase='track'
+ }
+}
 function enemy(w,f){
  if(f.kind==='anvil'||!f.hp)return
  advance(w,f,f.vx*dt,f.vz*dt);f.vx*=.88;f.vz*=.88
@@ -193,6 +227,7 @@ function enemy(w,f){
  if(f.stun>0){f.stun--;return}
  let target=nearest(f,w.players,99)
  if(!target)return
+ if(f.kind==='smith')return smith(w,f,target)
  if(f.kind==='cantor')return cantor(w,f,target)
  if(f.phase==='track'){
   f.heading=face(f,target)
@@ -219,9 +254,10 @@ export function step(w,inputs={}){
   for(let j=0;j<i;j++){
    let b=w.foes[j];if(!b.hp||b.kind==='anvil')continue
    let d=dist(a,b)
-   if(d>=.72)continue
-   let k=(.72-d)*.32,s=sin(face(b,a))*k,c=cos(face(b,a))*k
-   advance(w,a,s,c);advance(w,b,-s,-c)
+   if(d>=a.radius+b.radius-.04)continue
+   let k=(a.radius+b.radius-.04-d)*.32,s=sin(face(b,a))*k,c=cos(face(b,a))*k
+   if(a.kind!=='smith')advance(w,a,s,c)
+   if(b.kind!=='smith')advance(w,b,-s,-c)
   }
  }
  if(w.players.length>1)rescue(w)

@@ -42,13 +42,13 @@ export class Strikes {
  }
  event(e){
   const heavy=e.key==='peal'||e.action==='cleave'||e.key==='slam'
-  if(!['cut','hurt','slam','peal','impale','perfect'].includes(e.key))return
+  if(!['cut','guard','hurt','slam','peal','impale','perfect'].includes(e.key))return
   if(e.kill&&this.fallen.length<40){
    this.fallen.push({...e,time:0,dead:true})
   }
-  const col=e.key==='peal'?'#65fff3':e.key==='impale'||e.key==='hurt'?'#ff4452':e.key==='perfect'?'#7afbf6':'#ffb04d'
+  const col=e.key==='guard'?'#aac8ff':e.key==='peal'?'#65fff3':e.key==='impale'||e.key==='hurt'?'#ff4452':e.key==='perfect'?'#7afbf6':'#ffb04d'
   const y=e.key==='peal'||e.key==='slam'?0:.9
-  this.shake=max(this.shake,heavy?6:2);this.stop=max(this.stop,heavy?.058:.023)
+  if(e.key!=='guard'){this.shake=max(this.shake,heavy?6:2);this.stop=max(this.stop,heavy?.058:.023)}
   if(heavy||e.key==='perfect'||e.key==='impale')this.waves.push({...e,t:0,col})
   for(let i=0;i<(heavy?26:e.action==='toll'?5:12)&&this.bits.length<350;i++){
    let r=Math.random(),a=(e.a||0)+Math.random()*PI*2,b=r*7+1

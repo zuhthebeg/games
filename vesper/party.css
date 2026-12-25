@@ -32,3 +32,38 @@ body:has(#gate:not([hidden])) :is(#keys,#panel,#notice){display:none}
 #attack,#dodge{display:grid;place-items:center;padding:0;background:radial-gradient(closest-side,#201021dc 82%,#986440 85%,#281621 89%);border-color:#dbac72}
 #attack{background:radial-gradient(closest-side,#8d2633cf,#56152ce6 80%,#d18a55 84%,#361525 89%);box-shadow:0 0 14px #db55253d}
 #keys button:active:not(:disabled){transform:scale(.94);border-color:#fff8ca;box-shadow:inset 0 0 22px #eb963f}
+#seals{display:flex;gap:4px;margin-top:4px}
+#seals svg{width:22px;background:#170e19cb;border:1px solid #a67750;transform:skew(-6deg)}
+#altar{width:min(88vw,600px)}
+#altar h2{font:700 24px serif;letter-spacing:.22em;margin:9px 0 15px}
+#altar small,#vow{font:600 13px system-ui;color:#9cfbe5}
+#altar section{display:flex;gap:12px}
+#over #altar button{margin:0}
+#over button[data-gift]{display:flex;align-items:center;flex-direction:column;gap:14px;background:linear-gradient(155deg,#33212b,#100e19 47%,#1a1720);border-color:#8a604d;padding:22px 2px;color:var(--ink);box-shadow:inset 0 0 0 3px #100e19,inset 0 0 0 4px #74513a6b}
+#altar svg{width:58px;filter:drop-shadow(0 0 12px currentColor)}
+#altar strong{display:block;font:bold 18px serif;margin-bottom:10px}
+#altar em{display:block;font:13px/1.65 system-ui;letter-spacing:0;color:#ffedcd}
+#over #altar button:is(:active,.chosen){border-color:var(--ink);box-shadow:inset 0 0 22px #ffbb5566}
+#altar button:disabled:not(.chosen){opacity:.45}
+#vow{margin:16px 0 7px}
+#over #altar #leave{background:none;border:0;box-shadow:none;width:auto;font:13px system-ui;color:#c2ad97}
+body:has(#over:not([hidden])) :is(#keys,#rescue,#exit){visibility:hidden}
+@media(max-width:620px) and (min-height:475px){
+ #altar section{flex-direction:column;gap:8px}
+ #altar{max-width:340px}
+ #over button[data-gift]{flex-direction:row;text-align:left;padding:9px 19px;gap:24px}
+ #altar strong{margin-bottom:4px;font-size:16px}
+ #altar svg{width:47px}
+}
+@media(max-height:474px){
+ #altar h2{margin:2px 0 6px;font-size:20px}
+ #over button[data-gift]{padding:9px 1px;gap:6px}
+ #altar svg{width:35px}
+ #altar strong{font-size:15px;margin-bottom:4px}
+ #altar em{font-size:12px}
+ #vow{margin:10px 0 0}
+}
+body:has(#over:not([hidden])) #panel{visibility:hidden}
+#label{white-space:pre;font:12px system-ui!important}
+#glass{color:#82ffeb;font:700 12px system-ui;margin-left:7px}
+@media(max-width:355px){#panel b{margin-left:5px}}

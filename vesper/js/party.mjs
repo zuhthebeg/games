@@ -1,10 +1,12 @@
 // Vesper uses the common DO's volatile rt channel only. No plugin state or
 // nominal sender in payload. The host simulates; other peers supply controls.
+import {rooms,gifts} from './pilgrimage.mjs'
 const quant=n=>Math.round(n*1000)
 const acts=['idle','run','slash','backhand','cleave','roll','toll','rush'], phases=['track','wind','rest']
 const clean=n=>Number.isFinite(n)?Math.max(-1,Math.min(n,1)):0
 export function pack(b,events,round){
  return {v:1,r:round,t:b.tick,b:b.bound,
+  ...(b.run?{run:{...b.run},g:b.players.map(p=>[p.pick||0,...(p.relics||[])])}:{}),
   p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away,a.cool]),
   f:b.foes.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,phases.indexOf(a.phase),a.wait,a.stun,a.struck??-1,a.kind,...(a.kind==='cantor'?[quant(a.tx||0),quant(a.tz||0),quant(a.lift||0)]:a.lift?[quant(a.lift)]:[])]),
   e:events.map(a=>({...a,x:quant(a.x)/1000,z:quant(a.z)/1000,a:a.a==null?undefined:quant(a.a)/1000,heading:a.heading==null?undefined:quant(a.heading)/1000}))}
@@ -21,9 +23,14 @@ export function unpack(d){
  for(const e of d.e){
   if(typeof e.key!=='string'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||e.kill&&(!Number.isFinite(e.a)||!Number.isFinite(e.heading)))throw Error('event')
  }
+ if(d.run){
+  const {stage,since,glass,altar,deadline}=d.run
+  if(![stage,since,glass,altar,deadline].every(x=>Number.isSafeInteger(x)&&x>=0)||stage>=rooms.length||since>d.t||altar>d.t||altar&&stage===rooms.length-1||
+   !Array.isArray(d.g)||d.g.length!==d.p.length||d.g.some(a=>!Array.isArray(a)||a.length!==stage+1||a.some((x,i)=>!Number.isInteger(x)||x<(i?1:0)||x>gifts.length)))throw Error('relic')
+ }
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
- return {tick:d.t,bound:d.b,events:d.e,
-  players:d.p.map(a=>({...base(a),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13]})),
+ return {tick:d.t,bound:d.b,events:d.e,run:d.run,
+  players:d.p.map((a,i)=>({...base(a),...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13]})),
   foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9],lift:a.length>10?a.at(-1)/1000:0,tx:a[10]/1000||0,tz:a[11]/1000||0}))}
 }
 export class Controls{
@@ -31,18 +38,18 @@ export class Controls{
  set(id,d,now){
   const old=this.keys.get(id)
   if(!Number.isSafeInteger(d.n)||d.n<=(old?.n??-1))return
-  this.keys.set(id,{n:d.n,now,x:clean(d.x),z:clean(d.z),attack:!!d.attack,tap:!!d.attack||!!old?.tap,rush:!!d.rush||!!old?.rush,toll:!!d.toll||!!old?.toll,dodge:!!d.dodge||!!old?.dodge})
+  this.keys.set(id,{n:d.n,now,pick:d.pick,stage:d.stage,x:clean(d.x),z:clean(d.z),attack:!!d.attack,tap:!!d.attack||!!old?.tap,rush:!!d.rush||!!old?.rush,toll:!!d.toll||!!old?.toll,dodge:!!d.dodge||!!old?.dodge})
  }
  take(id,now){
   const k=this.keys.get(id)
   if(!k||now-k.now>300)return {}
-  let i={x:k.x,z:k.z,attack:k.attack||k.tap,dodge:k.dodge,...(k.rush?{rush:true}:{}),...(k.toll?{toll:true}:{})}
+  let i={...(k.pick?{pick:k.pick,stage:k.stage}:{}),x:k.x,z:k.z,attack:k.attack||k.tap,dodge:k.dodge,...(k.rush?{rush:true}:{}),...(k.toll?{toll:true}:{})}
   k.tap=k.dodge=k.rush=k.toll=false;return i
  }
 }
 // Render between two accepted frames. Never mutate the authoritative samples.
 export function blend(prev,next,k){
- if(!prev||k>=1)return next
+ if(!prev||prev.run?.stage!==next.run?.stage||k>=1)return next
  const mix=(old,a)=>{
   if(!old||old.id!==a.id)return a
   let p={...a,x:old.x+(a.x-old.x)*k,z:old.z+(a.z-old.z)*k}
