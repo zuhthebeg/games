@@ -5,7 +5,7 @@
 // tier (one every three tiers), and a resistance stays through armor upgrades.
 // Save: res = { fire: 2, ... }, only written once one is bought. The sim stores the hunt's cut
 // (player.rcut) only when there is one, so saves without it keep their snapshots.
-import { monElem } from './mon-elem.js?v=20261225bh318';
+import { monElem } from './mon-elem.js?v=20261225bh319';
 export const RESIST = Object.freeze({
   max: 5, cut: .04,
   cores: Object.freeze([2, 3, 3, 4, 6]), grade: Object.freeze([1, 1, 2, 2, 3]),

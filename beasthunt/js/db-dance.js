@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261225bh318';
+import { WTYPES } from './data.js?v=20261225bh319';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261225bh318';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261225bh319';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -24,6 +24,10 @@ const X_R = [K(0, GUARD_R, RD), K(.30, [.12, -.48, .30], [.45, -.7, .55]), K(.45
 const V_R = [K(0, GUARD_R, RD), K(.33, [-.20, .42, -.02], [-.12, .45, -.9]), K(.46, [-.16, .14, .50], [-.05, .55, .85]), K(.56, [-.14, -.30, .52], [-.05, -.45, .9]), K(.68, [-.20, -.55, .36], [-.12, -.85, .5]), K(1, GUARD_R, RD)];
 // spin: arms out like blades of a fan, edges leading the turn.
 const S_R = [K(0, GUARD_R, RD), K(.14, [-.40, -.16, .30], [-.75, -.1, .65]), K(.30, [-.50, -.05, .10], [-.95, -.05, -.3], [0, 0, 1]), K(.70, [-.52, .02, .12], [-.95, .05, -.3], [0, 0, 1]), K(1, GUARD_R, RD)];
+// dbLow (#87): the B after the second cut (node 4) used to be the same upright fan spin as the
+// finisher. It is now a low whirl: the hunter sinks and leans in, both blades held out flat at
+// knee height, so the shorter spin reads apart from the tall six-hit finish.
+const LS_R = [K(0, GUARD_R, RD), K(.18, [-.38, -.34, .30], [-.7, -.35, .6]), K(.32, [-.56, -.42, .06], [-.95, -.28, -.1], [0, 0, 1]), K(.68, [-.56, -.40, .06], [-.95, -.25, -.1], [0, 0, 1]), K(1, GUARD_R, RD)];
 const RETURN_R = [K(0, GUARD_R, RD), K(.3,[.33,-.03,.27],[.82,.23,-.52]), K(.5,[0,-.09,.56],[0,.09,1]), K(.72,[-.5,-.21,.11],[-.99,-.09,0]), K(1,GUARD_R,RD)];
 const DRAW_R = [K(0,[.16,-.31,.23],[.29,-.14,-1]),K(.19,[.05,-.28,.38],[.56,-.2,-.77]),K(.35,[-.08,-.09,.56],[.21,.05,1]),K(.62,[-.48,.08,.18],[-1,.26,.04]),K(.79,[-.46,-.01,.12],[-.96,.18,-.2]),K(1,GUARD_R,RD)];
 // The longer cut starts loaded on the left hip. SW is first contact,
@@ -116,6 +120,7 @@ const MOVES = {
   v: { R: V_R, L: mirror(V_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.33, -.28], [.56, .42], [.8, .30], [1, 0]], drop: [[0, 0], [.33, 0], [.6, .2], [.85, .14], [1, 0]] },
   dbThrust: { R: DBT_R, L: mirror(DBT_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.26, -.12], [.42, .24], [.62, .2], [1, 0]], drop: [[0, 0], [.26, .12], [.45, .16], [.7, .08], [1, 0]] },
   dbRush: { R: RUSH_R, L: RUSH_L, yaw: [[0, 0], [.36, -.22], [.42, .2], [.52, -.22], [.58, .2], [.64, -.15], [.72, .12], [1, 0]], pitch: [[0, 0], [.2, RUSH.lean], [.6, RUSH.lean], [.72, .2], [1, 0]], drop: [[0, 0], [.2, RUSH.drop], [.6, RUSH.drop], [.75, .08], [1, 0]] },
+  dbLow: { R: LS_R, L: mirror(LS_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.3, .32], [.7, .3], [1, 0]], drop: [[0, 0], [.3, .24], [.7, .24], [1, 0]] },
   spin: { R: S_R, L: mirror(S_R), yaw: [[0, 0], [1, 0]], pitch: [[0, 0], [.3, .1], [.7, .1], [1, 0]], drop: [[0, 0], [.3, .1], [.7, .1], [1, 0]] },
 };
 // Katana footwork (round 2026-12-21): the cuts used to swing from planted, square feet while
@@ -202,6 +207,7 @@ export function dbMoveName(p) {
   if (p.weapon==='kt' && p.combo===4) return 'ktSweep';
   if (p.weapon==='kt' && p.cur.sw==='h2') return 'returnCut';
   if (p.weapon==='db' && p.combo===3) return 'dbThrust';
+  if (p.weapon==='db' && p.combo===4 && p.cur.sw === 'spin' && !p.counter) return 'dbLow';
   if (p.cur.sw === 'h3') return 'h3';
   if (isDbRush(p)) return 'dbRush';
   if (p.cur.sw === 'spin') return 'spin';

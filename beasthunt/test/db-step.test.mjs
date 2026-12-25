@@ -18,7 +18,7 @@ test('every stepping move peaks through its hit window with the hips trailing', 
   }
 });
 test('the whirl and the flurry keep their feet; every step starts and ends at rest', () => {
-  assert.equal(dbStep('spin', .5), null); assert.equal(name(W.combo.moves[4], 4), 'spin'); assert.equal(name(W.combo.moves[5], 5), 'spin');
+  assert.equal(dbStep('spin', .5), null); assert.equal(name(W.combo.moves[4], 4), 'dbLow'); assert.equal(dbStep('dbLow', .5), null); assert.equal(name(W.combo.moves[5], 5), 'spin');
   for (const n of Object.keys(DB_STEP)) for (const u of [0, 1]) assert.equal(+dbStep(n, u).step.toFixed(6), 0, n);
   const src = fs.readFileSync(new URL('../js/db-dance.js', import.meta.url), 'utf8');
   assert.match(src, /p\.weapon === 'db' && !p\.cur\?\.dance \? dbStep\(name, u\)/);
