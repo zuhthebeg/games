@@ -67,6 +67,7 @@ server.listen(0,'127.0.0.1',async()=>{
   await photo('passage')
   const graves=[[-8,4],[8,4],[0,-8]]
   const order=[],pulses=new Set()
+  let two
   w=await frames(1)
   while(w.tick<8000&&w.players[0].hp&&w.run.lights!==7){
    const r=w.run,a=w.players[0]
@@ -84,6 +85,7 @@ server.listen(0,'127.0.0.1',async()=>{
    for(let k of next)if(!keys.has(k))await p.keyboard.down(k)
    keys=next
    if(r.stage===3){
+    if(r.lights===3&&!two)two=await p.evaluate(()=>localStorage.getItem('vesper.cairn.1.blade'))
     if(!r.site)await photo('roam'+r.lights)
     else{
      if(!order.includes(r.site))order.push(r.site)
@@ -101,10 +103,55 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(w.run.lights,7)
   assert.deepEqual(order,[1,2,3])
   assert.equal(pulses.size,6)
-  await frames(72)
-  assert.equal(await p.textContent('h2',{timeout:1000}),'잿빛 묘지 확보')
+  for(let k of keys)await p.keyboard.up(k)
+  keys.clear()
+  await frames(30);await photo('summit')
+  while(w.tick<12500&&w.players[0].hp&&(w.run.stage===3||w.foes.length)){
+   const a=w.players[0],f=w.foes[0]||{x:0,z:0},next=new Set()
+   const d=Math.hypot(a.x-f.x,a.z-f.z)
+   if(f.kind&&d<2.55)next.add('j')
+   if(!f.kind||d>1.9){
+    if(Math.abs(a.x-f.x)>.46)next.add(a.x<f.x?'d':'a')
+    if(Math.abs(a.z-f.z)>.46)next.add(a.z<f.z?'s':'w')
+   }
+   for(let k of keys)if(!next.has(k))await p.keyboard.up(k)
+   for(let k of next)if(!keys.has(k))await p.keyboard.down(k)
+   keys=next
+   if(f.kind){
+    if(f.phase==='wind'&&f.wait<14&&!a.recover)await p.keyboard.press('Space')
+    else if(a.charge===100&&f.phase==='rest')await p.keyboard.press('k')
+    else if(!a.cool&&d>3.7)await p.keyboard.press('l')
+    if(f.phase==='wind'&&f.wait<23)await photo('bell-wind'+f.pattern)
+    if(f.phase==='rest'&&f.wait>35)await photo('bell-'+f.open+'-'+f.pattern)
+   }
+   w=await frames(5)
+  }
+  console.log('bell',w.tick,w.players[0].hp,w.foes,errors)
+  assert.equal(w.run.stage,4);assert.equal(w.foes.length,0)
+  await frames(18);await photo('shatter');await frames(80)
+  assert.equal(await p.textContent('h2',{timeout:1000}),'만종이 울렸다')
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('vesper.cairn.1.blade')))
-  assert.equal(saved.lights,3)
+  assert.equal(saved.lights,7)
+  await p.evaluate(()=>document.getAnimations().filter(a=>a.animationName==='first-light').forEach(a=>a.finish()))
+  await photo('dawn')
+  await p.reload()
+  await p.waitForFunction(()=>window.observe!==undefined,null,{polling:30})
+  assert.equal(await p.textContent('#resume'),'종탑 계속')
+  await p.evaluate(()=>document.querySelector('#resume').click())
+  w=await frames(10)
+  assert.equal(w.run.stage,4)
+  for(let n=0;n<16&&w.players[0].hp;n++)w=await frames(60)
+  assert.equal(w.players[0].hp,0)
+  await frames(90)
+  assert.equal(await p.textContent('#again'),'종탑에서 재도전')
+  await p.evaluate(()=>document.querySelector('#again').click())
+  w=await frames(3)
+  assert.equal(w.run.stage,4)
+  assert.equal(w.players[0].hp,120)
+  assert.equal(w.foes[0].hp,w.foes[0].maxHP)
+  console.log('tower save → reload → wipe → retry OK')
+  await p.evaluate(s=>localStorage.setItem('vesper.cairn.1.blade',s),two)
+  Object.assign(saved,JSON.parse(two))
   await p.reload()
   await p.waitForFunction(()=>window.observe!==undefined,null,{polling:30})
   await p.evaluate(()=>document.querySelector('#maul').click())
@@ -133,7 +180,7 @@ server.listen(0,'127.0.0.1',async()=>{
   await p.evaluate(()=>document.querySelector('#again').click())
   w=await frames(4)
   assert.equal(w.run.lights,3)
-  assert.equal(w.players[0].hp,saved.hp)
+  assert.equal(w.players[0].hp,120)
   assert.equal(w.foes.length,0)
   console.log('idle death → cairn retry OK')
   assert.deepEqual(errors,[])

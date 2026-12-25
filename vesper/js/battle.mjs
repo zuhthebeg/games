@@ -66,12 +66,15 @@ function hit(w,p,f,amount,stun,push){
  if(isIdol(f)){
   const deflect=f.kind==='verena'&&sealed(w)
   if(deflect)amount=0
-  else if(f.phase==='rest')amount=Math.round(amount*1.5)
+  else if(f.kind==='azrael'){
+   // The bell mouth opens on recoil. Its bronze casing absorbs glancing blows.
+   amount=Math.round(amount*(f.phase==='wind'?.42:f.pattern?1.68:1))
+  }else if(f.phase==='rest')amount=Math.round(amount*1.5)
   f.struck=w.tick;f.hp=max(0,f.hp-amount)
   if(!deflect&&p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?12:8))
   if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
   event(w,deflect?'guard':'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
-  if(!f.hp)event(w,f.kind==='verena'?'peal':'slam',f)
+  if(!f.hp)event(w,f.kind==='censer'?'slam':'peal',f)
   return
  }
  if(f.kind==='smith'){

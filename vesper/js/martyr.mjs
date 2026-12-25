@@ -1,6 +1,7 @@
+import {chime,hymns,judgment} from './carillon.mjs'
 // Verena's two censers shield her heart. All geometry here is in floor space;
 // the client projects exactly these shapes, including in-between snapshot ticks.
-export const isIdol=f=>f.kind==='verena'||f.kind==='censer'
+export const isIdol=f=>f.kind==='verena'||f.kind==='censer'||f.kind==='azrael'
 export const sealed=w=>w.foes.some(a=>a.kind==='censer'&&a.hp)
 export function enthrone(w,spawn,count){
  const factor=1+.77*(count-1)
@@ -18,10 +19,11 @@ export const moves=[
  {name:'십자형',wind:69,rest:85,line:1.05},
  {name:'파문',wind:57,rest:70,r:4.2},
  {name:'불의 장막',wind:56,rest:91,hole:2.54},
- {name:'순교',wind:53,rest:54,line:1.46}
+ {name:'순교',wind:53,rest:54,line:1.46},...hymns
 ]
 export function contains(f,p){
  const m=moves[f.pattern],dx=p.x-f.tx,dz=p.z-f.tz
+ if(f.kind==='azrael')return judgment(f,p,m)
  if(m.line){
   const c=Math.cos(f.heading),s=Math.sin(f.heading)
   return Math.min(Math.abs(dx*c+dz*s),Math.abs(dz*c-dx*s))<=m.line
@@ -30,6 +32,7 @@ export function contains(f,p){
  return m.r?d<=m.r:d>=m.hole
 }
 export function rite(w,f,wound){
+ if(f.kind==='azrael')return chime(w,f,wound)
  const body=f.kind==='verena'
  const emit=key=>w.events.push({key,id:f.id,x:f.tx,z:f.tz})
  if(body&&!f.open&&!sealed(w)){

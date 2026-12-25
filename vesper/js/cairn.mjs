@@ -1,26 +1,50 @@
 // Only an uncontested solo graveyard is a save point. No raw scene or network
 // data is restored. Rebuild neutral controls, timers and entity IDs on entry.
-import {world,player} from './battle.mjs'
+import {ascend} from './carillon.mjs'
+import {world,player,spawn} from './battle.mjs'
 import {enterGarden} from './vigil.mjs'
 
 const slot=maul=>'vesper.cairn.1.'+(maul?'maul':'blade')
 export function mark(w){
  const p=w.players[0],r=w.run
- if(w.players.length!==1||!p.hp||p.away||r?.stage!==3||r.site||w.foes.length||r.lights===7)return
+ if(w.players.length!==1||!p.hp||p.away||r?.stage!==3||r.site||w.foes.length)return
  const {hp,charge,relics}=p
- try{localStorage.setItem(slot(p.maul),JSON.stringify({hp,charge,relics,lights:r.lights}))}catch{}
+ try{localStorage.setItem(slot(p.maul),JSON.stringify({hp,charge,relics,lights:r.lights,tower:r.lights===7}))}catch{}
 }
 export function recall(maul){
  try{
-  const {hp,charge,relics,lights}=JSON.parse(localStorage.getItem(slot(maul)))
-  if(![hp,charge,lights].every(Number.isSafeInteger)||hp<=0||hp>120||charge<0||charge>100||lights<0||lights>6||
+  const {hp,charge,relics,lights,tower}=JSON.parse(localStorage.getItem(slot(maul)))
+  if(![hp,charge,lights].every(Number.isSafeInteger)||hp<=0||hp>120||charge<0||charge>100||lights<0||lights>(tower===true?7:6)||
    !Array.isArray(relics)||relics.length!==2||relics[0]===relics[1]||!relics.every(id=>[1,2,3].includes(id)))return
   const w=world()
   const p=player(w,'self')
   Object.assign(p,{maul,charge,relics})
+  if(lights===7){
+   ascend(w,player,spawn)
+   return w
+  }
   enterGarden(w)
   w.players[0].hp=hp
   w.run.lights=lights
   return w
  }catch{}
+}
+
+// A wipe re-enters at the last safe threshold. Never re-use a dying player
+// or their queued commands. In a party the host starts a fresh round;
+// no party data ever touches a solo slot.
+export function retryCheckpoint(old){
+ const {stage,lights}=old.run||{}
+ if(stage!==3&&stage!==4)return
+ const w=world()
+ for(const oldPlayer of old.players){
+  const p=player(w,oldPlayer.id)
+  Object.assign(p,{maul:oldPlayer.maul,relics:[...oldPlayer.relics],away:oldPlayer.away,charge:50})
+ }
+ if(stage===4)ascend(w,player,spawn)
+ else{
+  enterGarden(w)
+  w.run.lights=lights
+ }
+ return w
 }

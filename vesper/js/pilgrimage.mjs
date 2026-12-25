@@ -4,7 +4,7 @@ import {enthrone} from './martyr.mjs'
 import {vigil} from './vigil.mjs'
 import {populate} from './encounter.mjs'
 
-export const rooms=['회랑','주조 공방','순교자의 제단','잿빛 묘지']
+export const rooms=['회랑','주조 공방','순교자의 제단','잿빛 묘지','종탑 심부']
 export const gifts=[
  ['핏빛 장미','기본 공격 +35%','처치 시 체력 +4','#ff8672'],
  ['매의 깃','돌파 피해 +60%','돌파 대기 −40%','#f7c36b'],

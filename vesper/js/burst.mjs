@@ -45,7 +45,7 @@ export class Strikes {
   p.restore()
  }
  event(e){
-  if(e.kill&&e.kind==='verena')this.glory={...e,t:0}
+  if(e.kill&&['verena','azrael'].includes(e.kind))this.glory={...e,t:0}
   // A finisher has one shock front, regardless of how many bodies it catches.
   const heavy=e.key==='quake'||e.key==='peal'||e.key==='slam'
   if(!['cut','guard','quake','hurt','slam','peal','impale','perfect'].includes(e.key))return
@@ -66,7 +66,7 @@ export class Strikes {
   this.echoes=this.echoes.filter(a=>(a.life-=dt)>0)
   this.fallen=this.fallen.filter(f=>{
    f.time+=dt
-   let d=f.kind==='verena'||f.kind==='censer'?0:dt*(f.action==='toll'?12:f.action==='cleave'?6:3)*max(0,1-f.time*3)
+   let d=f.kind==='verena'||f.kind==='azrael'||f.kind==='censer'?0:dt*(f.action==='toll'?12:f.action==='cleave'?6:3)*max(0,1-f.time*3)
    f.x+=d*sin(f.a);f.z+=d*cos(f.a)
    return f.time<.56
   })

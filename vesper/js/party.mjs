@@ -22,7 +22,9 @@ export function unpack(d){
   if(!Array.isArray(a)||!a.slice(10).every(Number.isFinite)||!a.slice(0,9).every(Number.isFinite)||!phases[a[5]]||typeof a[9]!=='string'||!a[9])throw Error('enemy')
   if(isIdol({kind:a[9]})){
    const [,x,z,,hp,phase,wait,,,,tx,tz,maxHP,pattern,open]=a
-   if(a.length!==15||maxHP<1||hp>maxHP||hp<1||![0,1].includes(open)||
+   const angel=a[9]==='azrael'
+   if(angel?(pattern&&pattern<6||d.run?.stage!==4):pattern>5)throw Error('enemy rite')
+   if(a.length!==15||maxHP<1||hp>maxHP||hp<1||!(angel?[0,1,2]:[0,1]).includes(open)||
       !Number.isInteger(pattern)||pattern<0||pattern>=moves.length||
       !Number.isInteger(wait)||wait<1||wait>116||phase===0||
       phase===1&&(!pattern||wait>moves[pattern].wind)||
@@ -34,6 +36,7 @@ export function unpack(d){
  }
  if(d.run){
   const {stage,since,glass,altar,deadline,passage,lights,site,pulse}=d.run
+  if(stage===4&&(d.f.length>1||d.f.length&&d.f[0][9]!=='azrael'))throw Error('bell')
   if(stage===2&&!d.f.length&&(!Number.isSafeInteger(passage)||passage<since||passage>d.t))throw Error('passage')
   // Last lantern can take the final survivor with it. Keep the site unlit
   // and deliver that terminal frame even though no enemies remain.

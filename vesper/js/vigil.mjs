@@ -1,4 +1,5 @@
 // World coordinates shared by navigation, markers, spawning and capture.
+import {ascend,belfry} from './carillon.mjs'
 import {player,spawn} from './battle.mjs'
 export const crossing={x:0,z:-7,name:'묘지로',ink:'#85ffec'}
 export const tombs=[
@@ -7,11 +8,12 @@ export const tombs=[
  {x:0,z:-8,name:'불의 묘',ink:'#7cedfa'}
 ]
 export const lit=r=>tombs.filter((_,i)=>r.lights&(1<<i)).length
-export const roaming=w=>w.run?.stage===2&&!w.foes.length||w.run?.stage===3&&w.run.lights!==7
+export const roaming=w=>w.run?.stage===2&&!w.foes.length||w.run?.stage===3
 export function paths(w){
  const r=w.run
  if(!roaming(w)||w.foes.length)return []
  if(r.stage===2)return w.tick-r.passage>=60?[crossing]:[]
+ if(r.lights===7)return [belfry]
  return tombs.filter((_,i)=>!(r.lights&(1<<i)))
 }
 function near(w,site){
@@ -52,6 +54,10 @@ export function vigil(w){
   if(w.foes.length)return
   if(!r.passage)r.passage=w.tick
   if(w.tick-r.passage>=72&&near(w,crossing))enterGarden(w)
+  return
+ }
+ if(r.lights===7){
+  if(near(w,belfry))ascend(w,player,spawn)
   return
  }
  if(!r.site){

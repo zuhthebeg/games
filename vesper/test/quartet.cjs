@@ -60,7 +60,7 @@ server.listen(0,'127.0.0.1',async()=>{
      for(let k of keys[i])if(!next.has(k))await p.keyboard.up(k)
      for(let k of next)if(!keys[i].has(k))await p.keyboard.down(k)
      keys[i]=next
-     if(packets[i].run.stage===2&&packets[i].f.some(a=>a[5]===1&&a[6]<=15)&&!player[10])await p.keyboard.press('Space')
+     if([2,4].includes(packets[i].run.stage)&&packets[i].f.some(a=>a[5]===1&&a[6]<=15)&&!player[10])await p.keyboard.press('Space')
      if(player[9]===100)await p.keyboard.press('k')
      else if(!player[13]&&d>3200)await p.keyboard.press('l')
     }))
@@ -153,15 +153,20 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(packets[0].run.lights,lights)
     console.log('vigil',index,packets[0].t,packets[0].p.map(a=>a[4]))
    }
+   await walk(0,0,d=>d.run.stage===4)
+   await Promise.all(squad.map(p=>p.waitForFunction(()=>document.querySelector('#label').textContent.includes('심부'))))
+   console.log('tower',packets.map(d=>d.t),packets[0].f.map(f=>f[4]))
+   await Promise.all(squad.map(p=>p.keyboard.down('j')))
+   await fight()
    await Promise.all(squad.map(p=>p.waitForSelector('#leave:visible')))
    for(const d of packets){
     if(process.env.MAUL)assert.deepEqual(d.p.map(p=>p[14]),[1,0,1,0])
     assert.deepEqual(d.p,packets[0].p)
-    assert.equal(d.run.lights,7)
+    assert.equal(d.run.stage,4)
     assert.equal(d.f.length,0)
    }
    assert.deepEqual(errors,[])
-   console.log('garden cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
+   console.log('tower cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
   }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}
  finally{if(browser)await browser.close();server.close()}

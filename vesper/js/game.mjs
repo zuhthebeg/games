@@ -1,4 +1,6 @@
-import {mark,recall} from './cairn.mjs'
+import {dawn} from './daybreak.mjs'
+import {seraph,sentence,tower} from './seraph.mjs'
+import {mark,recall,retryCheckpoint} from './cairn.mjs'
 import {roaming,lit} from './vigil.mjs'
 import {cemetery,shrines,route,mist,lantern,danger} from './necropolis.mjs'
 import {isIdol} from './martyr.mjs'
@@ -32,7 +34,7 @@ const bladeIcon=$('#attack').innerHTML
 function checkpoint(){
  const save=recall(maul)
  $('#resume').hidden=!save
- $('#resume').textContent=save?'묘지 계속 · '+lit(save.run)+'/3':''
+ $('#resume').textContent=save?.run.stage===4?'종탑 계속':save?'묘지 계속 · '+lit(save.run)+'/3':''
  $('#solo').textContent=save?'처음부터':'홀로 출정'
  $('#solo').classList.toggle('primary',!save)
  delete $('#solo').dataset.label
@@ -84,6 +86,10 @@ function openField(){
  }
 }
 function reset(team=['self']){
+ if(party?.host&&done&&!battle.players.some(a=>a.hp&&!a.away)){
+  const checkpoint=retryCheckpoint(battle)
+  if(checkpoint)return resume(checkpoint)
+ }
  battle=world()
  team.forEach((id,i)=>{
   const p=player(battle,id)
@@ -130,19 +136,20 @@ function follow(pos,extent,half,limit){
 }
 const colors=['#ffc978','#82d2ff','#d59aff','#a9ed82']
 function paint(elapsed){
- const boss=battle.foes.find(f=>f.kind==='verena')
+ const finale=battle.run?.stage===4
+ const boss=battle.foes.find(f=>f.kind==='verena'||f.kind==='azrael')
  const altarView=battle.run?.stage===2,grave=battle.run?.stage===3
  const top=W>740?52:130
  // Hold the boss framing through the shattering, then ease back to exploration.
  const slide=altarView&&!boss?Math.max(0,Math.min(1,(battle.tick-battle.run.passage-38)/38)):0
- const framing=altarView?1-slide*slide*(3-2*slide):0
- const u=U+(Math.min(W/10.2,(H-top)/8.9,65)-U)*framing,k=u/unit
+ const framing=finale?1:altarView?1-slide*slide*(3-2*slide):0
+ const u=U+(Math.min(W/10.2,(H-top)/(finale?9.65:8.9),65)-U)*framing,k=u/unit
  ctx.setTransform(D,0,0,D,0,0)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,shake=reduced?0:fx.shake
  ctx.translate(Math.sin(201*wall)*shake,Math.cos(148*wall)*shake*.7)
  ctx.fillStyle='#100e1b';ctx.fillRect(0,0,W,H)
  // Keep the saint's head below the health bar on a low screen.
- const shift=(top+5.53*u-H/2)/(u*depth)+hero.z
+ const shift=(top+(finale?6.4:5.53)*u-H/2)/(u*depth)+hero.z
  const cameraZ=hero.z-framing*Math.max(0,Math.min(shift,(H*.5-2*u)/(u*depth)))
  const cameraX=hero.x-framing*Math.max(-.76,Math.min(.76,hero.x*.36))
  const cx=follow(cameraX*unit,battle.bound*unit,W/(2*k),1200)/unit
@@ -150,6 +157,7 @@ function paint(elapsed){
  if(grave)cemetery(ctx,cx,cz,W,H,u,wall)
  else floor(ctx,cx,cz,W,H,u)
  ctx.save();ctx.translate(W/2-cx*u,H/2-cz*u*depth)
+ if(finale)tower(ctx,battle,u)
  if(altarView)chapel(ctx,battle,u)
  if(battle.run?.stage===1)foundry(ctx,battle,u)
  if(grave||altarView&&!boss)shrines(ctx,battle,u)
@@ -162,6 +170,7 @@ function paint(elapsed){
   if(a.kind==='wisp')danger(ctx,a,u)
   else if(a.kind==='cantor')sigil(ctx,a,u)
   else if(a.kind==='smith')hazard(ctx,a,u)
+  else if(a.kind==='azrael')sentence(ctx,a,u)
   else if(isIdol(a))warning(ctx,a,u)
   else foretell(ctx,a,u)
  }
@@ -199,9 +208,9 @@ function paint(elapsed){
     ctx.rotate((a.id%2?1:-1)*a.lift*.46)
     ctx.translate(-x,-y+.67*u)
    }
-   ;(isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'?drawCantor:a.kind==='smith'?smith:drawFoe)(ctx,a,battle.tick,u,hero)
+   ;(a.kind==='azrael'?seraph:isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'?drawCantor:a.kind==='smith'?smith:drawFoe)(ctx,a,battle.tick,u,hero)
    ctx.restore()
-   if(a===boss&&!boss.open)tethers(ctx,battle,u)
+   if(!finale&&a===boss&&!boss.open)tethers(ctx,battle,u)
   }
  }
  if(grave)mist(ctx,u,wall)
@@ -209,7 +218,7 @@ function paint(elapsed){
  for(const a of battle.players)if(a.action==='toll'&&!a.away)apparition(ctx,a,u,a===hero)
  fx.paint(ctx,u,wall)
  if(battle.run?.stage===1)foundry(ctx,battle,u,true)
- for(let f of battle.foes)(isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
+ for(let f of battle.foes)(f.kind==='azrael'?sentence:isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
  if(boss){life(ctx,battle,u);doom(ctx,battle,hero,u)}
  ctx.restore()
  ctx.setTransform(D,0,0,D,0,0)
@@ -303,7 +312,7 @@ function paint(elapsed){
  $('#toll').disabled=hero.charge<100||!hero.hp
  $('#toll').style.setProperty('--fill',hero.charge*3.6+'deg')
  $('#mana').style.width=hero.charge+'%'
- $('#label').textContent=grave?'묘지 '+lit(battle.run)+'/3'+(battle.foes.length?' · 잔당 '+battle.foes.length:''):altarView?'순교자의 제단':roomName(battle)+' · 잔당 '+battle.foes.length
+ $('#label').textContent=grave?'묘지 '+lit(battle.run)+'/3'+(battle.foes.length?' · 잔당 '+battle.foes.length:''):finale?'종탑 심부':altarView?'순교자의 제단':roomName(battle)+' · 잔당 '+battle.foes.length
  $('#glass').textContent=battle.run?.glass?'◆ '+battle.run.glass:''
  offering.draw(ctx,elapsed,W,H,u,cx,cz,depth,reduced)
  $('#dodge').style.opacity=hero.recover?.46:1
@@ -320,7 +329,7 @@ function home(){
  history.replaceState(null,'',location.pathname)
 }
 function finish(){
- done=true;acc=0;overAt=wall+(battle.run?.stage===2&&!battle.foes.length?1.14:.65)
+ done=true;acc=0;overAt=wall+([2,4].includes(battle.run?.stage)&&!battle.foes.length?1.14:.65)
 }
 function results(){
  if(battle.run?.altar){
@@ -332,9 +341,14 @@ function results(){
   return
  }
  const guest=party&&!party.host
- const retry=!party&&!hero.hp&&battle.run?.stage===3&&recall(hero.maul)
- $('#over').innerHTML='<div><h2>'+(!battle.players.some(a=>a.hp&&!a.away)?'종이 멎었다':roomName(battle)+' 확보')+'</h2>'+
-  (guest?'<span>방장의 재도전 대기 중</span>':'<button id="again">'+(retry?'묘지에서 재도전':'다시 도전')+'</button>')+
+ const lost=!battle.players.some(a=>a.hp&&!a.away)
+ const retry=lost&&battle.run?.stage>=3&&(party||retryCheckpoint(battle))
+ const again=retry?(battle.run.stage===4?'종탑에서 재도전':'묘지에서 재도전'):'다시 도전'
+ if(!lost&&battle.run?.stage===4){
+  dawn($('#over'),guest)
+  foley.play({key:'peal',x:hero.x,z:hero.z,maul:true},hero)
+ }else $('#over').innerHTML='<div><h2>'+(lost?'종이 멎었다':roomName(battle)+' 확보')+'</h2>'+
+  (guest?'<span>방장의 재도전 대기 중</span>':'<button id="again">'+again+'</button>')+
   '<button id="leave">성당 나가기</button></div>'
  $('#over').hidden=false;$('#leave').onclick=home
  if(!guest)$('#again').onclick=()=>party?party.start():retry?resume(retry):reset()

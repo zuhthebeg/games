@@ -85,7 +85,7 @@ test('pilgrims can clear the graveyard in any of six orders with either weapon',
   enterGarden(w)
   for(const p of w.players)p.maul=maul
   const seen=[]
-  while(w.tick<6000&&roaming(w)&&w.players.some(p=>p.hp)){
+  while(w.tick<6000&&w.run.lights!==7&&roaming(w)&&w.players.some(p=>p.hp)){
    const keys={}
    for(let p of w.players){
     const dist=f=>Math.hypot(p.x-f.x,p.z-f.z)

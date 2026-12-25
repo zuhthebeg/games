@@ -285,12 +285,13 @@ export function life(c,w,u){
 export function title(c,f,W,H){
  const x=W>740?W/2+52:W/2,y=W>740?33:114,a=W>740?min(208,W*.45-227):min(208,W*.32)
  c.save();c.translate(x,y)
- const s=f.phase==='wind'?moves[f.pattern].name:f.open?'심장 노출':'향로 파괴'
+ const angel=f.kind==='azrael'
+ const s=f.phase==='wind'?moves[f.pattern].name:angel?(f.pattern?'종심 노출':'강림'):f.open?'심장 노출':'향로 파괴'
  c.fillStyle='#0c0919e6';c.fillRect(-a-6,-22,a*2+12,32)
  c.textAlign='center';c.font='bold 13px serif';c.fillStyle='#ffe2ac'
- c.fillText('순교자 베레나　·　'+s,0,-6)
+ c.fillText((angel?'아즈라엘　·　':'순교자 베레나　·　')+s,0,-6)
  c.fillStyle='#562132';c.fillRect(-a,0,a*2,5)
- c.fillStyle=f.open?'#ff5646':'#79d2ce';c.fillRect(-a,0,a*2*f.hp/f.maxHP,5)
+ c.fillStyle=angel?(f.phase==='wind'?'#c08a59':'#ff553b'):f.open?'#ff5646':'#79d2ce';c.fillRect(-a,0,a*2*f.hp/f.maxHP,5)
  c.fillStyle='#130f23b0'
  for(let i=-4;i<=4;i++)c.fillRect(i*a/4-1,0,1,5)
  for(let side of [-1,1]){

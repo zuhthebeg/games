@@ -1,3 +1,4 @@
+import {belfry} from './carillon.mjs'
 import {unit,depth} from './sprites.mjs'
 import {paths,tombs,crossing} from './vigil.mjs'
 import {blast,fuse} from './battle.mjs'
@@ -193,7 +194,7 @@ function beacon(c,s,t,lit,locked){
   const a=i*tau/12+t*.007
   shape(c,[77*sin(a),42*cos(a),85*sin(a+.046),46*cos(a+.046),96*sin(a),53*cos(a),85*sin(a-.046),46*cos(a-.046)],ink)
  }
- if(s===crossing){
+ if(s===crossing||s===belfry){
   const stream=c.createLinearGradient(0,-160,0,0)
   stream.addColorStop(0,ink+'00');stream.addColorStop(1,ink+'8a')
   c.fillStyle=stream;c.fillRect(-53,-160,106,160)
@@ -225,7 +226,7 @@ function beacon(c,s,t,lit,locked){
 export function shrines(c,w,u){
  c.save();c.scale(u/unit,u/unit)
  if(w.run.stage===3)tombs.forEach((s,i)=>beacon(c,s,w.tick,w.run.lights&1<<i,!!w.run.site))
- else for(let s of paths(w))beacon(c,s,w.tick,false,false)
+ if(w.run.stage===2||w.run.lights===7)for(let s of paths(w))beacon(c,s,w.tick,false,false)
  c.restore()
 }
 export function route(c,w,cx,cz,u,W,H){
