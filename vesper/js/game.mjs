@@ -4,7 +4,7 @@ import {Prism} from './prism.mjs'
 import {honor,medals} from './honors.mjs'
 import {moonlight,moonSign} from './moonlight.mjs'
 import {dawn} from './daybreak.mjs'
-import {release as drop4,seraph,sentence,tower,lastBell,sunrise} from './seraph.mjs'
+import {release as drop4,scrape,backlash,seraph,sentence,tower,lastBell,sunrise} from './seraph.mjs'
 import {mark,recall,retryCheckpoint} from './cairn.mjs'
 import {roaming,lit} from './vigil.mjs'
 import {release as drop3,cemetery,shrines,route,mist,lantern,danger} from './necropolis.mjs'
@@ -222,6 +222,7 @@ function paint(elapsed){
  if(grave||altarView&&!boss)shrines(ctx,battle,u)
  if(hero.hp&&hero.maul&&hero.action==='cleave')aimQuake(ctx,hero,u)
  if(grave)epitaph(ctx,battle,u,false,reduced)
+ if(finale)backlash(ctx,battle,u,false,reduced)
  moonlight(ctx,battle,u,false,reduced)
  const units=[...fx.fallen,...battle.foes,...battle.players.filter(a=>!a.away)].sort((a,b)=>a.z-b.z)
  for(let a of units){
@@ -237,6 +238,7 @@ function paint(elapsed){
  }
  for(const w of fx.waves)if(w.key==='peal')fracture(ctx,w,u)
  if(fx.glory)absolution(ctx,fx.glory,u,reduced)
+ if(finale)scrape(ctx,battle,u,reduced)
  fx.shadows(ctx,u)
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
@@ -310,6 +312,7 @@ function paint(elapsed){
  if(grave)epitaph(ctx,battle,u,true,reduced)
  moonlight(ctx,battle,u,true,reduced)
  for(let f of battle.foes)(f.kind==='azrael'?sentence:isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true,battle.moon,reduced)
+ if(finale)backlash(ctx,battle,u,true,reduced)
  if(grave)omen(ctx,battle,hero,u)
  moonSign(ctx,battle,hero,u)
  if(boss){life(ctx,battle,u);doom(ctx,battle,hero,u)}

@@ -1,3 +1,4 @@
+import {detonate} from './reverb.mjs'
 import {plating,quench,cooled,cycle,warnAt,blast} from './sluice.mjs'
 // All run state lives on the host. stage changes preserve tick + enemy sequence.
 import {canChoose} from './corona.mjs'
@@ -95,7 +96,9 @@ export function progress(w,inputs){
  if(r.stage===1)furnace(w,inputs)
  if(r.stage===3)strikeTomb(w)
  if(w.moon)eclipse(w)
+ if(r.stage===4)detonate(w,wound)
  retaliate(w)
+ if(!w.foes.length)delete r.scar
  for(const e of w.events)if(e.kill&&e.kind==='cantor')r.glass++
  if(r.stage===2||r.stage===3)vigil(w)
  else if(!w.foes.length&&w.players.some(p=>p.hp&&!p.away)&&r.stage<rooms.length-1){

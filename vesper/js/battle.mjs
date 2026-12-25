@@ -1,3 +1,4 @@
+import {force} from './reverb.mjs'
 import {prime,answer,decay} from './unison.mjs'
 // Fixed-step authority. No renderer, dates, timers, remote coordinates or client damage.
 import {isIdol,sealed,rite} from './martyr.mjs'
@@ -405,6 +406,11 @@ function enemy(w,f){
 export function step(w,inputs={}){
  w.tick++;w.events=[]
  for(let p of w.players){
+  if(p.repel){
+   const a=p.repel,d=a.n*force
+   if(p.hp&&!p.away)advance(w,p,a.x*d,a.z*d)
+   if(!--a.n)delete p.repel
+  }
   control(w,p,inputs[p.id]||{})
   if(p.spark)lightning(w,p)
  }

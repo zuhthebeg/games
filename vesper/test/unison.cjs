@@ -1,11 +1,11 @@
 // Snapshot the same two-keeper response on both bosses on the real canvas.
 // BASE=... substitutes committed modules via Playwright, not a second checkout.
 const {chromium}=require('playwright'),server=require('./serve.cjs'),assert=require('node:assert/strict')
-const folder=process.argv[2]
+const folder=process.argv[2],scar=!!process.env.SCAR
 server.listen(0,'127.0.0.1',async()=>{
  const browser=await chromium.launch()
  try{
-  for(const stage of [2,4])for(const [width,height,moon,reduced] of [[844,390,false,false],[390,844,true,false],[320,568,true,true],[1366,768,false,false]]){
+  for(const stage of scar?[4]:[2,4])for(const [width,height,moon,reduced] of [[844,390,false,false],[390,844,true,false],[320,568,true,true],[1366,768,false,false]]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:reduced?'reduce':'no-preference'})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
@@ -14,7 +14,32 @@ server.listen(0,'127.0.0.1',async()=>{
     if(file!=='game.mjs'&&!process.env.BASE)return route.continue()
     const src=process.env.BASE?require('child_process').execFileSync('git',['show',process.env.BASE+':vesper/js/'+file],{encoding:'utf8'}):await (await route.fetch()).text()
     await route.fulfill({contentType:'text/javascript',body:src+(file==='game.mjs'?`
-window.pulse=([stage,moon])=>{
+window.pulse=([stage,moon,scar,breakSeal])=>{
+ if(scar){
+  reset(['a','b','c','d'])
+  battle.moon=moon
+  for(let p of battle.players)p.relics=[1,3]
+  battle.run.stage=4
+  battle=retryCheckpoint(battle)
+  if(moon&&innerWidth===390)battle.run.nextMoon=103
+  hero=battle.players[0];openField();party={host:true}
+  const f=battle.foes[0]
+  Object.assign(f,{x:0,z:0,tx:0,tz:0,phase:'wind',wait:40,pattern:6,heading:0})
+  for(const [i,p] of battle.players.entries())Object.assign(p,{x:[1.2,-1.2,-.7,1][i],z:[1,1,-1,-1][i]})
+  const events=[]
+  window.walk=n=>{
+   while(battle.tick<n){
+    const t=battle.tick
+    const out=progress(battle,{b:{dodge:breakSeal&&t===34},a:{attack:t===60}})
+    wall+=dt;fx.tick(dt);play(out);stamp()
+    for(let e of out)if(['stain','perfect','unison','hurt','slam'].includes(e.key))events.push([t+1,e.key,e.amount])
+   }
+   paint(dt)
+   return events
+  }
+  window.swap=()=>{hero=battle.players[1];paint(dt)}
+  return
+ }
  reset(['a','b'])
  battle.moon=moon
  for(let p of battle.players)p.relics=[1,3]
@@ -49,9 +74,9 @@ window.pulse=([stage,moon])=>{
    await page.addInitScript(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=fn=>fn.name==='frame'?0:raf(fn)})
    await page.goto('http://127.0.0.1:'+server.address().port+'/vesper/')
    await page.waitForFunction(()=>!!window.pulse)
-   await page.evaluate(m=>pulse(m),[stage,moon])
+   await page.evaluate(m=>pulse(m),[stage,moon,scar,!!process.env.BREAK])
    let trace=[]
-   for(let t of [34,48,58,65,74,88]){
+   for(let t of scar?[45,58,65,74,81,86,94,104]:[34,48,58,65,74,88]){
     trace=await page.evaluate(n=>walk(n),t)
     if(folder)await page.screenshot({path:folder+'/'+stage+'_'+width+'_'+t+'.png'})
    }
@@ -60,7 +85,13 @@ window.pulse=([stage,moon])=>{
     await page.screenshot({path:folder+'/'+stage+'_'+width+'_mate.png'})
    }
    console.log(stage,width,JSON.stringify(trace))
-   if(!process.env.BASE)assert.equal(trace.filter(e=>e[1]==='unison').length,1)
+   if(!process.env.BASE){
+    if(scar){
+     assert.equal(trace.filter(e=>e[1]==='stain').length,width===320?0:1)
+     assert.equal(trace.filter(e=>e[0]===83&&e[1]==='hurt').length,process.env.BREAK||width===320?0:4)
+    }
+    assert.equal(trace.filter(e=>e[1]==='unison').length,scar&&!process.env.BREAK?0:1)
+   }
    assert.deepEqual(errors,[])
    await page.close()
   }

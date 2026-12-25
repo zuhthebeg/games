@@ -18,13 +18,14 @@ const envelopes={
  arc:[.39,.82,1.22,.28,.1,.94],mirror:[.47,.16,1.13,.18,.48,.59],aegis:[.66,.05,.5,.12,.3,.37],
  vespers:[2.84,.16,.1,.52,.56,.03],
  swoop:[.42,1,.39,.11,.12,.21],
+ stain:[.71,.36,.21,.13,.42,.19],
  unison:[1.04,.18,.43,.57,.42,.4],
  perfect:[.82,.36,.81,.11,.42,.13]
 }
 export const cues=Object.keys(envelopes)
 export function strikeBuffer(key,hz){
  let [duration,air,cut,body,metal,scatter]=envelopes[key]
- let out=new Float32Array(Math.ceil((duration+.17+(key==='swoop'?.13:0))*hz)),seed=key.charCodeAt(0)*773
+ let out=new Float32Array(Math.ceil((duration+.17+(key==='stain'?.23:key==='swoop'?.13:0))*hz)),seed=key.charCodeAt(0)*773
  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648-1)
  let lo=0,hi=0,phase=0,crackle=0,swipe=['slash','backhand','cleave','roll','bite','rush'].includes(key)
  for(let i=0;i<duration*hz;i++){
@@ -45,6 +46,11 @@ export function strikeBuffer(key,hz){
   }else if(key==='shear'){
    const a=t*2*PI
    ring=metal*(sin(1317*a)+.53*sin(2247*a)+.34*sin(3944*a))*exp(-t*22)
+  }
+  if(key==='stain'){
+   const a=2*PI*t*(183+183*v*v)
+   ring=metal*(sin(a)+.7*sin(2.38*a)+.4*sin(3.67*a))*(.22+.73*v)
+   wind+=(lo-hi)*v*1.17
   }
   if(key==='vespers'){
    // One heavy cast-bronze strike. The split rim and hum decay independently.
@@ -117,7 +123,13 @@ export class Foley{
  }
  play(e,listener){
   const c=this.ctx
-  if(!c||this.muted||document.hidden||this.active>=16)return
+  if(!c)return
+  // Do not finish the rising cue under a shattered crown.
+  if(this.riser&&(e.key==='unison'||e.key==='stain'||e.kill&&e.kind==='azrael')){
+   this.riser.gain.setTargetAtTime(0,c.currentTime,.019)
+   this.riser=null
+  }
+  if(this.muted||document.hidden||this.active>=16)return
   const key=voice(e,listener)
   const owner=e.key==='cut'||e.key==='guard'?e.by:e.id
   const ally=typeof owner==='string'&&owner!==listener.id
@@ -139,7 +151,11 @@ export class Foley{
   pan.pan.value=max(-.8,min(.8,dx/6))
   gain.gain.value=(ally?.45:key==='warn'?.65:1)/(1+d*.23)
   src.connect(gain).connect(pan).connect(this.bus)
-  this.active++;src.onended=()=>this.active--
+  if(key==='stain')this.riser=gain
+  this.active++;src.onended=()=>{
+   this.active--
+   if(this.riser===gain)this.riser=null
+  }
   src.start(t)
  }
 }

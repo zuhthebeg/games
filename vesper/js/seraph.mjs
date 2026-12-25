@@ -1,3 +1,4 @@
+import {reach,fuse,linger,skid,force} from './reverb.mjs'
 import {free} from './budget.mjs'
 // Repoussé bronze, enamel and cut glass. Painted as articulated pieces, with
 // a single composited cutout for a keeper who slips behind the bell.
@@ -412,4 +413,95 @@ export function lastBell(c,W,H,x,y,t,red,reduced){
   }
  }
  c.restore()
+}
+
+// An iron crown turns inside-out. Red enamel fills the cracks; at the
+// strike, the vanes shear radially outwards in the knockback direction.
+// A successful answer pulls the very same pieces into the bell in blue.
+export function backlash(c,w,u,front,reduced){
+ const s=w.run?.scar
+ if(!s)return
+ const t=w.tick-(s.broken??s.at),cast=t<0,v=cast?max(0,1+t/fuse):1
+ const q=max(0,min(1,t/linger)),linked=s.broken
+ const light=linked?'#9bfff6':t<-12?'#ffc26f':'#fff5ac'
+ const edge=linked?'#31cfdf':'#ff3429'
+ c.save()
+ c.translate(s.x*u,s.z*u*depth)
+ c.scale(u,u*depth)
+ c.globalAlpha=1-q
+ if(!front){
+  const g=c.createRadialGradient(0,0,0,0,0,reach)
+  g.addColorStop(0,cast?'#4708246e':'#fffbdc89')
+  g.addColorStop(.78,linked?'#008dae9e':cast?'#c4100b9e':'#ff9f2999')
+  g.addColorStop(1,linked?'#47f0eee8':'#ff1f21ef')
+  oval(c,0,0,reach,reach,g,ink,.17)
+  for(let i=0;i<12;i++){
+   c.rotate(tau/12)
+   c.save()
+   c.scale(.9,.4+.58*v)
+   path(c,'M0 .16L.23 1.28L.05 1.15L.18 1.74L-.02 2.59L-.14 1.8L-.03 1.32Z',edge,'#2c0b19',.05)
+   path(c,'M0 .18L.12 1.18L0 1L.04 1.81L-.02 2.59L-.04 1.72Z',light,null)
+   c.restore()
+  }
+ }else{
+  oval(c,0,0,reach,reach,null,ink,.13)
+  oval(c,0,0,reach,reach,null,edge,.078)
+  c.beginPath();c.arc(0,0,reach,-PI/2,tau*v-PI/2)
+  c.lineWidth=.064;c.strokeStyle=light;c.stroke()
+  if(!cast&&!reduced){
+   const r=linked?reach*(1-q)**2:reach*(.42+1.08*Math.sqrt(q))
+   oval(c,0,0,r,r,null,light,.1*(1-q))
+  }
+  for(let i=0;i<12;i++){
+   c.rotate(tau/12)
+   c.save()
+   const spread=reduced?0:linked?-2.36*q:1.76*q
+   c.translate(0,reach+spread)
+   if(!cast&&!reduced)c.rotate((i%2?1:-1)*q*2)
+   c.scale(.88,cast?.59+.5*v:1.6-q)
+   path(c,'M0 .01L-.27 -.5L0 -.39L.27 -.5Z',edge,ink,.062)
+   path(c,'M0 .01L0 -.39L.27 -.5Z',light,null)
+   if(!cast&&!reduced)path(c,'M0 -.22L.06 -.55L0 -1.44L-.06 -.55Z',light,null)
+   c.restore()
+  }
+ }
+ c.restore()
+}
+
+// Two tapering grooves in the brass behind each struck boot. Use the
+// same fading impulse as the host, not a screen-distance velocity guess.
+export function scrape(c,w,u,reduced){
+ const s=w.run?.scar
+ if(reduced||!s?.swept)return
+ const age=w.tick-s.at,t=min(skid,age)
+ if(t<=0)return
+ const d=force*t*(2*skid-t+1)*.5
+ for(const [i,p] of w.players.entries()){
+  if(!(s.swept&1<<i)||!p.hp||p.away)continue
+  c.save()
+  c.translate(p.x*u,p.z*depth*u)
+  c.scale(u,u*depth)
+  c.rotate(Math.atan2(p.z-s.z,p.x-s.x))
+  c.globalAlpha=min(1,(linger-age)/10)
+  for(const side of [-1,1]){
+   c.save()
+   c.scale(d,side)
+   path(c,'M0 .06L-1 .26L-.27 .32L0 .25Z','#2d0e22',null)
+   path(c,'M0 .14L-1 .26L-.24 .24L0 .27Z','#ff6424',null)
+   path(c,'M0 .18L-.76 .26L0 .22Z',pale,null)
+   c.restore()
+  }
+  c.restore()
+  for(let j=0;j<6;j++){
+   const a=j*1.61+i*4,dx=cos(a)*.37,dz=sin(a)*.39
+   const h=.15+((age+5*j)%11)*.067
+   c.save()
+   c.translate((p.x+dx)*u,((p.z+dz)*depth-h)*u)
+   c.scale(u,u)
+   c.globalAlpha=(1-h)*min(1,(linger-age)/6)
+   c.rotate(a+age*.26)
+   path(c,'M-.044 -.17L.067 -.03L0 .12L-.06 .02Z',j%2?gold:pale,ink,.015)
+   c.restore()
+  }
+ }
 }

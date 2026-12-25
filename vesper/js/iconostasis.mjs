@@ -1,3 +1,4 @@
+import {fuse,threatened} from './reverb.mjs'
 import {partner,bonus,afterglow,windowTicks} from './unison.mjs'
 import {free} from './budget.mjs'
 import {moves,contains} from './martyr.mjs'
@@ -292,14 +293,16 @@ export function title(c,f,W,H,w,p){
  const link=f.phase==='rest'&&w?.run?.unison
  const source=link?partner(w,p):-1
  const badge=link&&(link.hit?(link.from===link.by?'반격':'협공')+' +'+bonus(link.from,link.by):source<0?'동료 차례':source===w.players.indexOf(p)?'반격 기회':'협공 기회')
- const s=badge||(f.phase==='wind'?moves[f.pattern].name:angel?(f.pattern?'종심 노출':'강림'):f.open?'심장 노출':'향로 파괴')
+ const scar=w?.run?.scar
+ const warning=scar&&!scar.broken&&scar.at>w.tick
+ const s=warning?(link?(source<0?'동료 차례':'협공으로 차단'):'피의 잔향'):badge||(f.phase==='wind'?moves[f.pattern].name:angel?(f.pattern?'종심 노출':'강림'):f.open?'심장 노출':'향로 파괴')
  c.fillStyle='#0c0919e6';c.fillRect(-a-6,-22,a*2+12,32)
  c.textAlign='center';c.font='bold 13px serif';c.fillStyle=badge?link.hit?'#ffd676':blue:'#ffe2ac'
  c.fillText((angel?'아즈라엘　·　':'순교자 베레나　·　')+s,0,-6)
  c.fillStyle='#562132';c.fillRect(-a,0,a*2,5)
  c.fillStyle=angel?(f.phase==='wind'?'#c08a59':'#ff553b'):f.open?'#ff5646':'#79d2ce';c.fillRect(-a,0,a*2*f.hp/f.maxHP,5)
  if(link&&!link.hit){
-  const half=a*max(0,min(1,f.wait/(w.tick-link.at+f.wait),1-(w.tick-link.at)/windowTicks))
+  const half=a*max(0,min(1,f.wait/(w.tick-link.at+f.wait),1-(w.tick-link.at)/(warning?fuse:windowTicks)))
   c.fillStyle=blue;c.fillRect(-half,7,half*2,2)
  }
  c.fillStyle='#130f23b0'
@@ -315,7 +318,9 @@ export function title(c,f,W,H,w,p){
 // or when the censer and the saint cast on the same player.
 export function doom(c,w,p,u){
  if(!p.hp)return
- const f=w.foes.filter(a=>a.phase==='wind'&&contains(a,p)).sort((a,b)=>a.wait-b.wait)[0]
+ const scar=w.run?.scar
+ const f=scar&&!scar.broken&&scar.at>w.tick&&threatened(scar,p)?{wait:scar.at-w.tick}:
+  w.foes.filter(a=>a.phase==='wind'&&contains(a,p)).sort((a,b)=>a.wait-b.wait)[0]
  if(!f)return
  c.save();c.translate(p.x*u,p.z*u*depth);c.scale(u,u*depth)
  // A pair of gold brackets closes with the incoming beat. The teal
@@ -330,7 +335,7 @@ export function doom(c,w,p,u){
  }
  circle(c,0,0,.78,null,'#250414',.16)
  circle(c,0,0,.78,null,'#e72731',.085)
- c.beginPath();c.arc(0,0,.78,-PI/2,tau*f.wait/moves[f.pattern].wind-PI/2)
+ c.beginPath();c.arc(0,0,.78,-PI/2,tau*f.wait/(f.pattern?moves[f.pattern].wind:fuse)-PI/2)
  c.lineWidth=.105;c.strokeStyle=f.wait<16?'#fff8b8':'#ffac64';c.stroke()
  path(c,'M-.15 1.22L0 .92L.15 1.22Z','#fff0ab',ink,.04)
  c.restore()

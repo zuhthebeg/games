@@ -4,6 +4,7 @@ server.listen(0,'127.0.0.1',async()=>{
  let browser,errors=[],packets=[],initial=[]
  const rites=Array.from({length:4},()=>new Map())
  const links=[[],[],[],[]]
+ const scars=[[],[],[],[]]
  const vents=[[],[],[],[]]
  const prism=process.env.PRISM
  const crowns=process.env.CROWNS
@@ -34,6 +35,10 @@ server.listen(0,'127.0.0.1',async()=>{
      if(i<4&&d.run?.unison?.hit){
       const {at,hit,mask,from,by}=d.run.unison
       if(links[i].at(-1)?.[2]!==hit)links[i].push([d.run.stage,at,hit,mask,from,by])
+     }
+     if(i<4&&d.run?.scar){
+      const {at,broken}=d.run.scar
+      if(scars[i].at(-1)?.[0]!==at||scars[i].at(-1)?.[1]!==broken)scars[i].push([at,broken])
      }
      if(i<4&&d.e.some(e=>e.key==='quench'))vents[i].push([d.run.vent,d.run.valves])
      initial[i]??=d;packets[i]=d
@@ -100,13 +105,19 @@ server.listen(0,'127.0.0.1',async()=>{
      for(let k of keys[i])if(!next.has(k))await p.keyboard.up(k)
      for(let k of next)if(!keys[i].has(k))await p.keyboard.down(k)
      keys[i]=next
+     // Let the first bell strike the party together. Only the host rolls,
+     // leaving the others to answer with a basic swing before detonation.
+     if(process.env.SCAR&&f[9]==='azrael'&&f[13]<=6&&!scars[i].length){
+      if(!i&&f[5]===1&&f[6]<=8&&!player[10])await p.keyboard.press('Space')
+      return
+     }
      const e=packets[i].run.eclipse
      if(e&&e.at>=packets[i].t&&e.at-packets[i].t<=11&&!player[10]&&e.marks.some(m=>Math.hypot(m.x-player[1]/1000,m.z-player[2]/1000)<2.1))await p.keyboard.press('Space')
      else if([2,4].includes(packets[i].run.stage)&&packets[i].f.some(a=>a[5]===1&&a[6]<=(process.env.UNISON&&i%2===0?8:15))&&!player[10])await p.keyboard.press('Space')
      if(player[9]===100)await p.keyboard.press('k')
      else if(!player[13]&&d>3200)await p.keyboard.press('l')
     }))
-    await new Promise(r=>setTimeout(r,80))
+    await new Promise(r=>setTimeout(r,process.env.SCAR&&packets[0].run.stage===4&&!scars[0].length?14:80))
    }
    console.log('mixed actions',Array.from(acts),'foes',packets[0].f.length)
    assert.equal(packets[0].f.length,0)
@@ -247,6 +258,12 @@ server.listen(0,'127.0.0.1',async()=>{
    console.log('unison',JSON.stringify(links[0]))
    for(const l of links)assert.deepEqual(l,links[0])
    if(process.env.UNISON)assert.ok(links[0].some(a=>a[4]!==a[5]))
+   if(process.env.SCAR){
+    console.log('scar',scars[0])
+    assert.ok(scars[0].length)
+    for(const rows of scars)assert.deepEqual(rows,scars[0])
+    assert.ok(scars[0].some(([at,broken])=>broken&&broken<=at))
+   }
    console.log('tower cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
   }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}

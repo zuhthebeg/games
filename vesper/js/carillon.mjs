@@ -1,3 +1,4 @@
+import {stain} from './reverb.mjs'
 // At the crown of the cathedral the bronze angel descends. Its dial uses
 // absolute floor coordinates, not screen angles; geometry shared with the HUD.
 const {hypot,atan2,cos,sin,PI}=Math
@@ -63,6 +64,7 @@ export function chime(w,f,wound){
   if(m.leap){f.x=f.tx;f.z=f.tz}
   emit(m.beams?'peal':'slam')
   for(const a of w.players)if(a.hp&&!a.away&&judgment(f,a,m))wound(w,f,a,m.damage)
+  stain(w,f)
   f.phase='rest';f.wait=recovery(m,w.moon)
   return
  }
