@@ -2,7 +2,8 @@
 // nominal sender in payload. The host simulates; other peers supply controls.
 import {isIdol,moves} from './martyr.mjs'
 import {validMoon} from './bloodmoon.mjs'
-import {rooms,gifts} from './pilgrimage.mjs'
+import {canChoose,validBuild} from './corona.mjs'
+import {rooms} from './pilgrimage.mjs'
 const quant=n=>Math.round(n*1000)
 const acts=['idle','run','slash','backhand','cleave','roll','toll','rush'], phases=['track','wind','rest']
 const clean=n=>Number.isFinite(n)?Math.max(-1,Math.min(n,1)):0
@@ -36,6 +37,10 @@ export function unpack(d){
   }else if(a[9]==='cantor'?a.length!==13:![10,11].includes(a.length))throw Error('enemy')
  }
  for(const e of d.e){
+  if(e.key==='mercy'&&(!d.p.some(p=>p[0]===e.id)||!Number.isInteger(e.heal)||e.heal<1||e.heal>14))throw Error('heal')
+  if(['thorn','returning','chalice'].includes(e.key)&&(!d.p.some(p=>p[0]===e.id)||
+    ![e.x,e.z].every(n=>Number.isFinite(n)&&Math.abs(n)<=12)||
+    e.key!=='chalice'&&![e.sx,e.sz].every(n=>Number.isFinite(n)&&Math.abs(n)<=20)))throw Error('crown')
   if(e.edge!==undefined&&(!['cut','guard'].includes(e.key)||!['slash','backhand','cleave'].includes(e.action)||
     !Number.isInteger(e.edge)||e.edge<1||e.edge>32||!Number.isFinite(e.a)||!d.p.some(p=>p[0]===e.by)))throw Error('edge')
   if(e.loft!==undefined&&(!Number.isFinite(e.loft)||e.loft<0||e.loft>2))throw Error('loft')
@@ -65,7 +70,8 @@ export function unpack(d){
   if(stage===3&&(![lights,site,pulse].every(Number.isSafeInteger)||lights<0||lights>7||site<0||site>3||pulse<0||pulse>2||
     !!pulse!==!!site||(!mutual&&!!site!==!!d.f.length)||(site&&(lights&(1<<(site-1))))))throw Error('grave')
   if(![stage,since,glass,altar,deadline].every(x=>Number.isSafeInteger(x)&&x>=0)||stage>=rooms.length||since>d.t||altar>d.t||altar&&stage>=2||
-   !Array.isArray(d.g)||d.g.length!==d.p.length||d.g.some(a=>!Array.isArray(a)||a.length!==Math.min(stage,2)+1||new Set(a).size!==a.length||a.some((x,i)=>!Number.isInteger(x)||x<(i?1:0)||x>gifts.length)))throw Error('relic')
+   !Array.isArray(d.g)||d.g.length!==d.p.length||d.g.some(a=>!Array.isArray(a)||a.length!==Math.min(stage,2)+1||
+    !validBuild(a.slice(1))||a[0]!==0&&(!altar||!canChoose(d.run,a.slice(1),a[0]))))throw Error('relic')
  }
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
  return {sync:d.sync,moon:d.moon===1,tick:d.t,bound:d.b,events:d.e,run:d.run,

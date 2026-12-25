@@ -1,4 +1,6 @@
+import {crowns,canChoose,family} from './corona.mjs'
 import {gifts,rooms,recovery} from './pilgrimage.mjs'
+export const colors=['#ffc978','#82d2ff','#d59aff','#a9ed82']
 const paths=[
  'M24 4L32 13L41 12L39 26L28 33L24 43L19 33L9 26L7 12L16 13Z M7 12L22 27L31 20L25 14L19 18L23 22 M41 12L32 24L24 32L13 24 M16 13L25 14L32 13',
  'M6 42L33 14M10 35L12 24L17 15L23 18L21 12L29 7L43 4L39 20L32 23L36 24L27 32L21 31L23 34L10 38 M18 29L29 27 M20 24L19 20 M27 21L37 16',
@@ -7,17 +9,27 @@ const paths=[
  'M24 3L40 11L36 31L24 38L12 31L8 11Z M24 3L31 14L24 38L17 14Z M8 11L17 14L24 22L31 14L40 11 M13 31L24 22L36 31 M20 36L24 46L28 36',
  'M24 3Q31 10 42 10L39 26Q35 37 24 45Q13 37 9 26L6 10Q17 10 24 3Z M24 10L27 18L35 16L30 22L35 28L27 26L24 35L21 26L13 28L18 22L13 16L21 18Z M24 18L27 22L24 26L21 22Z'
 ]
+paths[10]='M4 13L15 23L15 12L21 18L24 3L27 18L33 12L33 23L44 13L38 33L24 43L10 33Z M10 33L24 35L38 33 M24 19L30 26L24 34L18 26Z M6 25L14 29L13 24 M42 25L34 29L35 24'
+paths[11]='M23 42L14 33L21 34L8 24L17 26L5 16L12 17L2 5Q24 10 24 24Q24 10 46 5L36 17L43 16L31 26L40 24L27 34L34 33L25 42Z M24 24V41 M13 15L21 27 M35 15L27 27'
+paths[12]='M10 15H38Q37 28 26 31L27 38L36 43H12L21 38L22 31Q11 28 10 15Z M10 18H4Q6 28 17 28 M38 18H44Q42 28 31 28 M24 3L27 9L24 14L21 9Z M12 6L16 11 M36 6L32 11 M24 17L28 22L24 27L20 22Z'
 function seal(i){
- return '<svg viewBox="0 0 48 48" aria-hidden="true" style="color:'+gifts[i][3]+'"><path fill="currentColor" fill-opacity=".21" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" d="'+paths[i]+'"/></svg>'
+ return '<svg viewBox="0 0 48 48" aria-hidden="true" style="color:'+(gifts[i]||crowns[i+1])[3]+'"><path fill="currentColor" fill-opacity=".21" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" d="'+paths[i]+'"/></svg>'
 }
 const $=s=>document.querySelector(s)
 export function altar(w,p,choose){
  const r=w.run,over=$('#over')
- over.innerHTML='<div id="altar"><small>◆ '+r.glass+'　 ·　 일행 회복 +'+recovery(w)+'</small><h2>'+rooms[r.stage]+' 확보</h2>'+
- '<section>'+gifts.map(([name,a,b,color],i)=>'<button '+(p.relics?.includes(i+1)?'disabled class="owned"':'data-gift="'+(i+1)+'"')+' style="--ink:'+color+'">'+seal(i)+'<div><strong>'+name+'</strong>'+(p.relics?.includes(i+1)?'<em>✓ 보유 중</em>':'<em>'+a+'</em><em>'+b+'</em>')+'</div></button>').join('')+
- '</section><div id="vow"></div><button id="leave">성당 나가기</button></div>'
+ const first=p.relics?.[0]
+ const cards=gifts.map((gift,i)=>{
+  const owned=i+1===first,rare=owned&&canChoose(r,p.relics,family(first))
+  const id=rare?family(first):i+1
+  const [name,a,b,color]=rare?crowns[id]:gift
+  const attrs=owned&&!rare?'disabled class="owned"':'data-gift="'+id+'" aria-keyshortcuts="'+(i+1)+'"'+(rare?' class="crown"':'')
+  return '<button '+attrs+' style="--ink:'+color+'">'+seal(id-1)+'<div><strong>'+name+'</strong>'+
+   (owned&&!rare?'<em>✓ 보유 중</em>':'<em>'+a+'</em><em>'+b+'</em>')+'</div></button>'
+ }).join('')
+ over.innerHTML='<div id="altar"><small>'+(first?gifts[first-1][0]+' 보유　·　':'')+'◆ '+r.glass+'　 ·　 일행 회복 +'+recovery(w)+'</small><h2>'+rooms[r.stage]+' 확보</h2>'+
+ '<section>'+cards+'</section><div id="vow"></div><footer><div id="council"></div><button id="leave">성당 나가기</button></footer></div>'
  for(const b of over.querySelectorAll('[data-gift]')){
-  b.setAttribute('aria-keyshortcuts',b.dataset.gift)
   b.onclick=()=>choose(+b.dataset.gift)
  }
  over.hidden=false
@@ -25,6 +37,20 @@ export function altar(w,p,choose){
 export function waiting(w,p,choice){
  if(!$('#vow'))return
  const group=w.players.filter(a=>!a.away)
+ // Match the ally numbers and colors drawn at their feet. A delayed input
+ // isn't a choice until the host has included it in a snapshot.
+ if(w.players.length>1){
+  const el=$('#council'),others=w.players.filter(a=>a.id!==p.id&&!a.away)
+  const stamp=others.map(a=>w.players.indexOf(a)+':'+(a.pick||0)).join(',')
+  if(stamp!==el.dataset.picks){
+   el.dataset.picks=stamp
+   el.innerHTML=others.map(a=>{
+    const i=w.players.indexOf(a),id=a.pick
+    const name=id?(gifts[id-1]||crowns[id])[0]:'선택 중'
+    return '<b title="'+(i+1)+'P · '+name+'" style="color:'+colors[i]+'">'+(i+1)+(id?seal(id-1):'<i>…</i>')+'</b>'
+   }).join('')
+  }
+ }
  const count=group.filter(a=>a.pick).length
  const time=w.run.deadline?' · '+Math.ceil((w.run.deadline-w.tick)/60)+'초':''
  const title=rooms[w.run.stage+1]+' → '

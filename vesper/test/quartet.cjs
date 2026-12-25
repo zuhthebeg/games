@@ -4,7 +4,8 @@ server.listen(0,'127.0.0.1',async()=>{
  let browser,errors=[],packets=[],initial=[]
  const rites=Array.from({length:4},()=>new Map())
  const prism=process.env.PRISM
- const picks=prism?[[4,5,3,6],[1,2,6,5]]:[[1,2,3,1],[3,1,1,3]]
+ const crowns=process.env.CROWNS
+ const picks=crowns?[[4,5,3,6],[11,12,13,13]]:prism?[[4,5,3,6],[1,2,6,5]]:[[1,2,3,1],[3,1,1,3]]
  const procs=Array.from({length:4},()=>new Set())
  const url='http://127.0.0.1:'+server.address().port+'/vesper/'
  try{
@@ -29,7 +30,7 @@ server.listen(0,'127.0.0.1',async()=>{
       rites[i].set(site,item)
      }
      initial[i]??=d;packets[i]=d
-     for(const e of d.e)if(['aegis','arc','mirror'].includes(e.key))procs[i].add(e.key)
+     for(const e of d.e)if(['aegis','arc','mirror',...(crowns?['thorn','returning','chalice','mercy']:[])].includes(e.key))procs[i].add(e.key)
     }
    }))
    if(!process.env.MIXED)await require('./melee.cjs')(p)
@@ -128,6 +129,9 @@ server.listen(0,'127.0.0.1',async()=>{
    }
    await guests[2].waitForFunction(()=>document.querySelector('#vow').textContent.includes('초'))
    await host.waitForFunction(()=>document.querySelector('#vow').textContent.includes('3/4'))
+   await guests[2].waitForFunction(()=>document.querySelectorAll('#council svg').length===3)
+   assert.equal(await host.locator('#council svg').count(),2)
+   if(process.argv[2])await guests[2].screenshot({path:process.argv[2]+'/roster.png'})
    await guests[2].click('[data-gift="'+picks[0][3]+'"]')
    await Promise.all(squad.map(p=>p.waitForSelector('#seals svg')))
    for(const d of packets){
@@ -148,7 +152,9 @@ server.listen(0,'127.0.0.1',async()=>{
    assert.deepEqual(errors,[])
    console.log('foundry cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
    for(const [i,p] of squad.entries()){
-    assert.equal(await p.locator('[data-gift]').count(),5)
+    assert.equal(await p.locator('[data-gift]').count(),6)
+    assert.equal(await p.locator('.crown').getAttribute('aria-keyshortcuts'),String(picks[0][i]))
+    if(process.argv[2])await p.screenshot({path:process.argv[2]+'/crown'+i+'.png'})
     await p.click('[data-gift="'+picks[1][i]+'"]')
    }
    await Promise.all(squad.map(p=>p.waitForFunction(()=>document.querySelectorAll('#seals svg').length===2)))
@@ -215,7 +221,8 @@ server.listen(0,'127.0.0.1',async()=>{
     }
    }
    console.log('prism',procs)
-   if(prism)for(const set of procs)assert.deepEqual(set,new Set(['arc','aegis','mirror']))
+   if(crowns)for(const set of procs)for(const name of ['thorn','returning','chalice','mercy'])assert.ok(set.has(name),name)
+   if(prism&&!crowns)for(const set of procs)assert.deepEqual(set,new Set(['arc','aegis','mirror']))
    console.log('tower cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
   }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}

@@ -63,6 +63,9 @@ export function strikeBuffer(key,hz){
  return out
 }
 export function voice(e,listener){
+ if(e.key==='thorn')return 'shear'
+ if(e.key==='returning')return 'swoop'
+ if(e.key==='chalice')return 'perfect'
  if(e.key==='motion')return e.action
  if(e.kill)return 'shatter'
  if(e.key!=='cut'||!e.edge||e.by!==listener.id)return e.key

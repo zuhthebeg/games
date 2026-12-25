@@ -5,15 +5,15 @@ server.listen(0,'127.0.0.1',async()=>{
  try{
   b=await chromium.launch()
   const p=await b.newPage({viewport:{width:390,height:844}})
-  const errors=[]
+  const errors=[],second=process.env.CROWN?11:3
   p.on('pageerror',e=>errors.push(e.message))
   await p.route('**/js/game.mjs',async r=>{
    const original=await (await r.fetch()).text()
    await r.fulfill({contentType:'text/javascript',body:original.replace(' start(battle)',`
     start(battle)
     battle.foes=[]
-    battle.run.stage=1;battle.run.altar=1;hero.relics=[1]
-    progress(battle,{self:{stage:1,pick:3}})
+    battle.run.stage=1;battle.run.altar=1;battle.run.glass=3;hero.relics=[1]
+    progress(battle,{self:{stage:1,pick:${second}}})
     hero=battle.players[0];openField()
     window.observe=()=>battle
    `)})
@@ -132,6 +132,7 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await p.textContent('h2',{timeout:1000}),'만종이 울렸다')
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('vesper.cairn.1.blade')))
   assert.equal(saved.lights,7)
+  assert.deepEqual(saved.relics,[1,second])
   await p.evaluate(()=>document.getAnimations().filter(a=>a.animationName==='first-light').forEach(a=>a.finish()))
   await photo('dawn')
   await p.reload()
@@ -166,7 +167,7 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(w.run.lights,3)
   assert.equal(w.players[0].hp,saved.hp)
   assert.equal(w.players[0].charge,saved.charge)
-  assert.deepEqual(w.players[0].relics,[1,3])
+  assert.deepEqual(w.players[0].relics,[1,second])
   await photo('cairn320')
   console.log('solo save → reload → resume',saved)
   await p.keyboard.down('w')
@@ -182,6 +183,7 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(w.run.lights,3)
   assert.equal(w.players[0].hp,120)
   assert.equal(w.foes.length,0)
+  assert.deepEqual(w.players[0].relics,[1,second])
   console.log('idle death → cairn retry OK')
   assert.deepEqual(errors,[])
  }finally{if(b)await b.close();server.close()}

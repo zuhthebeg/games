@@ -1,4 +1,5 @@
 // All run state lives on the host. stage changes preserve tick + enemy sequence.
+import {canChoose} from './corona.mjs'
 import {eclipse} from './bloodmoon.mjs'
 import {step,player,spawn,wound,retaliate} from './battle.mjs'
 import {enthrone} from './martyr.mjs'
@@ -77,7 +78,7 @@ export function progress(w,inputs){
   w.events=[];w.tick++
   for(let p of w.players){
    const {pick,stage}=inputs[p.id]||{}
-   if(!p.away&&!p.pick&&r.stage===stage&&Number.isInteger(pick)&&pick>=1&&pick<=gifts.length&&!p.relics?.includes(pick))p.pick=pick
+   if(!p.away&&!p.pick&&r.stage===stage&&canChoose(r,p.relics||[],pick))p.pick=pick
   }
   if(w.players[0].pick&&!r.deadline)r.deadline=w.tick+grace
   if(w.players.every(a=>a.away||a.pick)||r.deadline&&w.tick>=r.deadline)nextRoom(w)

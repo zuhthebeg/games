@@ -1,6 +1,6 @@
 // Only an uncontested solo graveyard is a save point. No raw scene or network
 // data is restored. Rebuild neutral controls, timers and entity IDs on entry.
-import {gifts} from './pilgrimage.mjs'
+import {validBuild} from './corona.mjs'
 import {ascend} from './carillon.mjs'
 import {world,player,spawn} from './battle.mjs'
 import {enterGarden} from './vigil.mjs'
@@ -16,7 +16,7 @@ export function recall(maul,moon=false){
  try{
   const {hp,charge,relics,lights,tower,ward=0}=JSON.parse(localStorage.getItem(slot(maul,moon)))
   if(![hp,charge,lights,ward].every(Number.isSafeInteger)||ward<0||ward>18||hp<=0||hp>120||charge<0||charge>100||lights<0||lights>(tower===true?7:6)||
-   !Array.isArray(relics)||relics.length!==2||relics[0]===relics[1]||!relics.every(id=>Number.isInteger(id)&&id>=1&&id<=gifts.length))return
+   !validBuild(relics)||relics.length!==2)return
   const w=world();w.moon=moon
   const p=player(w,'self')
   Object.assign(p,{maul,charge,relics})

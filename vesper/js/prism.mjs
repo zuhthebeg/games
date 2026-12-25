@@ -1,14 +1,17 @@
+import {Filigree} from './filigree.mjs'
 import {depth} from './sprites.mjs'
 const {PI,sin,cos,min,max}=Math
 const colors={arc:'#bb75ff',mirror:'#73cfff',aegis:'#ffca56'}
 // World-space leaded glass: jagged lightning, paired ice lancets and flying shields.
 // Render below hostile indicators. The animation is never the source of a hit.
 export class Prism{
- constructor(){this.rays=[]}
+ constructor(){this.rays=[];this.filigree=new Filigree()}
  event(e){
+  this.filigree.event(e)
   if(Object.hasOwn(colors,e.key)&&this.rays.length<32)this.rays.push({...e,age:0})
  }
  paint(c,w,hero,u,dt,reduced){
+  this.filigree.draw(c,hero,u,dt,reduced)
   c.save()
   for(const p of w.players)if(p.hp&&p.ward&&!p.away){
    c.save()

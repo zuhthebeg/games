@@ -1,3 +1,4 @@
+import {family} from '../js/corona.mjs'
 import {world,player,spawn} from '../js/battle.mjs'
 import {start,progress} from '../js/pilgrimage.mjs'
 import {paths} from '../js/vigil.mjs'
@@ -33,12 +34,12 @@ function act(w,p,pair){
 for(const moon of [false,true])for(const maul of [false,true]){
  const failures=[]
  let low=Infinity,high=0
- for(let i=1;i<=6;i++)for(let j=1;j<=6;j++)if(i!==j){
+ for(let i=1;i<=6;i++)for(let j of [1,2,3,4,5,6,family(i)])if(i!==j){
   const w=setup(1,maul,moon)
   while(w.tick<8000&&w.players[0].hp&&!(w.run.stage===4&&!w.foes.length)){
    progress(w,{s0:act(w,w.players[0],[i,j])})
   }
-  if(w.run.stage!==4||w.foes.length)failures.push([i,j,w.run.stage,w.tick])
+  if(w.run.stage!==4||w.foes.length||w.players[0].relics?.[1]!==j)failures.push([i,j,w.run.stage,w.tick])
   else{low=Math.min(low,w.tick);high=Math.max(high,w.tick)}
  }
  if(failures.length)process.exitCode=1

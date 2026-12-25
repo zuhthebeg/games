@@ -14,7 +14,7 @@ import {progress,start,roomName} from './pilgrimage.mjs'
 import {articulated,clearCels} from './cels.mjs'
 import {hazard} from './smith.mjs'
 import {release as drop1,foundry} from './foundry.mjs'
-import {altar,waiting,icons,Offering} from './votive.mjs'
+import {altar,waiting,icons,Offering,colors} from './votive.mjs'
 import {sigil,bell,apparition,fracture} from './reliquary.mjs'
 import {badge} from './seals.mjs'
 import {Echo} from './echo.mjs'
@@ -156,7 +156,7 @@ function input(){
 addEventListener('keydown',e=>{
  if(!active||done||!praying||overAt||choice||hero.pick||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  const digit=/^(?:Digit|Numpad)([1-6])$/.exec(e.code)?.[1]
- if(digit)$('#altar [data-gift="'+digit+'"]')?.click()
+ if(digit)$('#altar [aria-keyshortcuts="'+digit+'"]')?.click()
 })
 addEventListener('keydown',e=>{if(!active||done||battle.run?.altar)return;if(e.code==='Space')e.preventDefault();held.add(e.code);if(e.code==='KeyJ'&&!e.repeat)hit=true;if(e.code==='KeyL'&&!e.repeat)dash=true;if(e.code==='KeyK'&&!e.repeat)ring=true;if(e.code==='Space'&&!e.repeat)press=true})
 addEventListener('keyup',e=>held.delete(e.code))
@@ -185,7 +185,6 @@ function follow(pos,extent,half,limit){
  const start=Math.max(0,extent-2*cap)
  return Math.sign(pos)*(a-(a>start?Math.min(cap,(a-start)**2/(4*cap)):0))
 }
-const colors=['#ffc978','#82d2ff','#d59aff','#a9ed82']
 let resizePending=false
 function paint(elapsed){
  if(resizePending){size();resizePending=false}

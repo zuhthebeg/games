@@ -69,7 +69,7 @@ function hit(w,p,f,amount,stun,push,spell=false){
  const edge=!spell&&combo.includes(p.action)?{edge:p.age,...(f.lift?{loft:Math.round(f.lift*100)/100}:{})}:null
  let a=face(p,f)
  if(!spell&&p.relics?.includes(1)&&combo.includes(p.action))amount=Math.round(amount*1.35)
- if(p.relics?.includes(2)&&p.action==='rush')amount=Math.round(amount*1.6)
+ if(!spell&&p.relics?.includes(2)&&p.action==='rush')amount=Math.round(amount*1.6)
  if(isIdol(f)){
   const deflect=f.kind==='verena'&&sealed(w)
   if(deflect)amount=0
@@ -101,6 +101,18 @@ function hit(w,p,f,amount,stun,push,spell=false){
  if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
  event(w,'cut',f,{...edge,by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
  if(!f.hp&&f.kind==='smith')protect(w,p,10,f)
+}
+// Only completed gestures release a crown. Trace the actual clamped dash
+// backwards, or project a lance along the planted finishing stroke.
+function pierce(w,p,back){
+ const x=back?p.origin.x:p.x+sin(p.heading)*6.8,z=back?p.origin.z:p.z+cos(p.heading)*6.8
+ const dx=x-p.x,dz=z-p.z
+ event(w,back?'returning':'thorn',p,{sx:x,sz:z})
+ for(const f of w.foes)if(f.hp){
+  const t=limit(((f.x-p.x)*dx+(f.z-p.z)*dz)/max(.001,dx*dx+dz*dz),0,1)
+  if(hypot(f.x-p.x-dx*t,f.z-p.z-dz*t)<=f.radius+(back?1.12:.81))
+   hit(w,p,f,back?72:f.kind==='azrael'?23:46,14,back?0:4,true)
+ }
 }
 function beam(w,p,from,f,ice){
  event(w,ice?'mirror':'arc',f,{by:p.id,sx:from.x,sz:from.z})
@@ -161,6 +173,16 @@ function toll(w,p){
     hit(w,p,f,96,35,12)
    }
   }
+ }else if(n===44&&p.relics?.includes(13)){
+  event(w,'chalice',p)
+  // Inside one bell stroke, synchronized cups share a single heal.
+  // Staggered casts still reward active coordination.
+  for(const a of w.players)if(a.hp&&a.hp<a.maxHP&&!a.away&&!(a.blessedUntil>w.tick)){
+   const heal=min(a.maxHP-a.hp,14)
+   a.hp+=heal;a.blessedUntil=w.tick+duration.toll
+   event(w,'mercy',a,{heal})
+  }
+  for(const f of w.foes)if(f.hp&&dist(f,p)<=reach)hit(w,p,f,48,14,6,true)
  }else if(n>=duration.toll){p.action='idle';p.age=0}
 }
 export const rushCooldown=148
@@ -175,12 +197,14 @@ function plunge(w,p,ang,walking){
   const score=Math.abs(d-5)+(1-align)*(walking?12:.35)-(f.kind==='cantor'?4:0)
   if(score<best){lock=f;best=score}
  }
+ if(!w.preview&&p.relics?.includes(12))p.origin={x:p.x,z:p.z}
  p.travel=lock?limit(dist(lock,p)-1,2.3,5.2):5.2
  begin(w,p,'rush',lock?face(p,lock):ang)
  p.cool=cooldown(p);p.iframes=14;p.buffer=0;p.chain=1;p.link=42
 }
 function rush(w,p,s,c){
  const n=p.age
+ if(n===18&&!w.preview&&p.relics?.includes(12))pierce(w,p,true)
  if(n<4||n>13)return
  let d=p.travel*(cos((n-4)*PI/10)-cos((n-3)*PI/10))*.5
  const x=p.x,z=p.z
@@ -264,6 +288,7 @@ function control(w,p,inp){
    if(strong&&q<.45&&l>=.45)event(w,'slam',{id:p.id,x:p.x+2*s,z:p.z+2*c})
   }
  }
+ if(!w.preview&&p.action==='cleave'&&q<.57&&l>=.57&&p.relics?.includes(11))pierce(w,p,false)
  if(p.age>=len){
   if(p.action!=='roll')p.link=22
   p.action='idle';p.age=0
