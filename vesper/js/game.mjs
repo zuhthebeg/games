@@ -1,3 +1,5 @@
+import {aidMask,channel,reach as aidReach} from './aid.mjs'
+import {shrine,wings,halo,beacon} from './lanterns.mjs'
 import {epitaph,omen} from './epitaph.mjs'
 import {density,Governor} from './budget.mjs'
 import {Prism} from './prism.mjs'
@@ -224,6 +226,13 @@ function paint(elapsed){
  if(grave)epitaph(ctx,battle,u,false,reduced)
  if(finale)backlash(ctx,battle,u,false,reduced)
  moonlight(ctx,battle,u,false,reduced)
+ const helping=a=>party?.host?aidMask(battle,a):a.aid
+ if(party&&!done&&!praying)for(const a of battle.players){
+  // Offscreen bodies keep their compass and raid bar, not the floor art.
+  if(a.away||a.hp||Math.abs(a.x-cx)*u>W/2+aidReach*u+6||
+   Math.abs(a.z-cz)*u*depth>H/2+aidReach*u*depth+6)continue
+  shrine(ctx,battle,a,u,helping(a),reduced)
+ }
  const units=[...fx.fallen,...battle.foes,...battle.players.filter(a=>!a.away)].sort((a,b)=>a.z-b.z)
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
@@ -244,13 +253,13 @@ function paint(elapsed){
   let x=a.x*u,y=a.z*u*depth
   if(!a.kind){
    const mine=a.id===hero.id
-   ctx.strokeStyle=!a.hp?'#ff5343':mine?'#91ffe2e0':colors[battle.players.indexOf(a)];ctx.lineWidth=mine?2:1.4;ctx.beginPath();ctx.ellipse(x,y,u*.59,u*.59*depth,0,0,Math.PI*2);ctx.stroke()
-   if(a.hp){
-    if(!mine&&a.z>=hero.z&&a.z-hero.z<2.6&&Math.abs(a.x-hero.x)<.85)ctx.globalAlpha=.5
-    drawWarden(ctx,pose(fx.pose(a)),x,y,k)
-    ctx.globalAlpha=1
-
-   }
+   if(!a.hp)continue
+   if(a.grace)wings(ctx,a,u,reduced)
+   ctx.strokeStyle=mine?'#91ffe2e0':colors[battle.players.indexOf(a)];ctx.lineWidth=mine?2:1.4;ctx.beginPath();ctx.ellipse(x,y,u*.59,u*.59*depth,0,0,Math.PI*2);ctx.stroke()
+   if(!mine&&a.z>=hero.z&&a.z-hero.z<2.6&&Math.abs(a.x-hero.x)<.85)ctx.globalAlpha=.5
+   drawWarden(ctx,pose(fx.pose(a)),x,y,k)
+   ctx.globalAlpha=1
+   if(a.grace)halo(ctx,a,u)
   }else{
    // Cull only body art. A cantor outside the camera can still lay a
    // lethal circle at the hero's feet, so both warning passes stay live.
@@ -353,11 +362,18 @@ function paint(elapsed){
    const ink=a.away?'#998e88':!a.hp?'#ff6759':colors[i]
    ctx.fillStyle='#100d19c4';ctx.fillRect(x-8,y-8,63,16)
    ctx.fillStyle=ink;ctx.fillText(i+1,x,y+4)
-   if(!a.hp||a.away)ctx.fillText(a.away?'이탈':'구출',x+30,y+4)
+   if(!a.hp||a.away){
+    if(!a.away){
+     ctx.fillStyle=helping(a)?'#77ffdf':'#ffd381'
+     ctx.fillRect(x+10,y+6,40*(a.revive||0)/channel,2)
+    }
+    ctx.fillText(a.away?'이탈':helping(a)?'구출 중':'구출',x+30,y+4)
+   }
    else{ctx.fillStyle='#703333';ctx.fillRect(x+10,y-2,40,4);ctx.fillStyle=ink;ctx.fillRect(x+10,y-2,40*a.hp/a.maxHP,4)}
   }
   ctx.restore()
   ctx.save()
+  const spots=hero.hp?[{x:W/2+(hero.x-cx)*u,y:H/2+(hero.z-cz)*u*depth}]:[]
   const occupied=hero.hp?[{x:W/2+(hero.x-cx)*u,y:Math.max(17,H/2+(hero.z-cz)*u*depth-u*1.98),r:10}]:[]
   if(boss){
    const x=W/2+(boss.x-cx)*u,y=H/2+((boss.z-cz)*depth-1.9)*u
@@ -366,14 +382,14 @@ function paint(elapsed){
    for(let dy=-1.91*u;dy<=.72*u;dy+=15)occupied.push({x,y:y+dy,r:u*.68})
   }
   for(const [i,a] of battle.players.entries()){
-   if(a.away)continue
-   let dx=(a.x-cx)*u,dy=(a.z-cz)*u*depth
+   if(a.away||!a.hp)continue
+   const dx=(a.x-cx)*u,dy=(a.z-cz)*u*depth
    // Classify by the actual sprite, not the padded arrow inset. On a
    // landscape boss camera the keeper's feet sit inside that inset.
    const visible=Math.abs(dx)<W/2-16&&dy>16-H/2&&dy<H/2-5
    const ratio=visible?1:Math.max(1,Math.abs(dx)/(W/2-26),Math.abs(dy)/(H/2-85))
    const x=W/2+dx/ratio,y=H/2+dy/ratio
-   if(a.hp&&ratio===1){
+   if(ratio===1){
     const near=a!==hero&&Math.abs(a.x-hero.x)*u<40&&Math.abs(a.z-hero.z)*u*depth<20
     // Put the ally number on the outside of the pair when shoulder
     // to shoulder. Leave the local chevron and warning badge clear.
@@ -399,26 +415,25 @@ function paint(elapsed){
     }
     ctx.restore()
    }
-   if(!a.hp||ratio>1){
+   if(ratio>1){
+    spots.push({x,y})
     ctx.save();ctx.translate(x,y)
     ellipse(0,0,15,15,'#170f1eef')
-    ctx.strokeStyle=a.hp?colors[i]:'#ff6141';ctx.lineWidth=2
+    ctx.strokeStyle=colors[i];ctx.lineWidth=2
     ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke()
-    if(!a.hp){
-     ctx.beginPath();ctx.arc(0,0,16,-Math.PI/2,Math.PI*2*(a.revive||0)/72-Math.PI/2);ctx.lineWidth=4;ctx.strokeStyle='#7fffea';ctx.stroke()
-     ctx.fillStyle='#ffdf9d';ctx.fillRect(-8,-2,16,4);ctx.fillRect(-2,-8,4,16)
-    }else{
-     ctx.font='bold 12px system-ui';ctx.fillStyle='#ffdf9d';ctx.textAlign='center';ctx.fillText(i+1,0,4)
-    }
-    if(ratio>1){
-     ctx.rotate(Math.atan2(dy,dx));ctx.fillStyle=a.hp?colors[i]:'#ff6141'
-     ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(18,-5);ctx.lineTo(18,5);ctx.fill()
-    }
+    ctx.font='bold 12px system-ui';ctx.fillStyle='#ffdf9d';ctx.textAlign='center';ctx.fillText(i+1,0,4)
+    ctx.rotate(Math.atan2(dy,dx));ctx.fillStyle=colors[i]
+    ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(18,-5);ctx.lineTo(18,5);ctx.fill()
     ctx.restore()
    }
   }
+  for(const [i,a] of battle.players.entries())if(!a.away&&!a.hp){
+   beacon(ctx,W,H,spots,(a.x-cx)*u,(a.z-cz)*u*depth,boss&&W<=740?143:85,
+    (boss&&W<=740?137:a.relics?.length?103:71)+row*20+11,a,i,helping(a))
+  }
   ctx.restore()
-  $('#rescue').textContent=hero.hp?'':hero.revive?'구출 중':'동료의 구출을 기다리는 중'
+  const hint=hero.hp?'':helping(hero)?'구출 중':hero.revive?'구출 중단':'동료의 구출을 기다리는 중'
+  if($('#rescue').textContent!==hint)$('#rescue').textContent=hint
  }else $('#rescue').textContent=''
  if(stick){
   let d=Math.max(1,Math.hypot(stick.dx,stick.dy)/40)
@@ -443,6 +458,7 @@ function paint(elapsed){
  if($('#glass').textContent!==glass)$('#glass').textContent=glass
  offering.draw(ctx,elapsed,W,H,u,cx,cz,depth,reduced)
  $('#dodge').style.opacity=hero.recover?.46:1
+ if(paint.down!==!hero.hp){paint.down=!hero.hp;$('#keys').classList.toggle('down',paint.down)}
  if(!done&&!praying&&governor.sample(performance.now()-before,D))resizePending=true
 }
 function menu(tab){

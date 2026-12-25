@@ -6,6 +6,7 @@ server.listen(0,'127.0.0.1',async()=>{
  const links=[[],[],[],[]]
  const scars=[[],[],[],[]]
  const vents=[[],[],[],[]]
+ const rescues=[[],[],[],[]]
  const prism=process.env.PRISM
  const crowns=process.env.CROWNS
  const picks=crowns?[[4,5,3,6],[11,12,13,13]]:prism?[[4,5,3,6],[1,2,6,5]]:[[1,2,3,1],[3,1,1,3]]
@@ -40,6 +41,7 @@ server.listen(0,'127.0.0.1',async()=>{
       const {at,broken}=d.run.scar
       if(scars[i].at(-1)?.[0]!==at||scars[i].at(-1)?.[1]!==broken)scars[i].push([at,broken])
      }
+     if(i<4)for(const e of d.e)if(e.key==='rekindle')rescues[i].push([e.t,d.p.findIndex(p=>p[0]===e.id),d.aid])
      if(i<4&&d.e.some(e=>e.key==='quench'))vents[i].push([d.run.vent,d.run.valves])
      initial[i]??=d;packets[i]=d
      for(const e of d.e)if(['aegis','arc','mirror',...(crowns?['thorn','returning','chalice','mercy']:[])].includes(e.key))procs[i].add(e.key)
@@ -264,6 +266,8 @@ server.listen(0,'127.0.0.1',async()=>{
     for(const rows of scars)assert.deepEqual(rows,scars[0])
     assert.ok(scars[0].some(([at,broken])=>broken&&broken<=at))
    }
+   console.log('rescues',JSON.stringify(rescues[0]))
+   for(const log of rescues)assert.deepEqual(log,rescues[0])
    console.log('tower cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
   }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}

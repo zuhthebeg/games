@@ -1,3 +1,4 @@
+import {reach as aidReach,channel,shelter} from './aid.mjs'
 import {force} from './reverb.mjs'
 import {prime,answer,decay} from './unison.mjs'
 // Fixed-step authority. No renderer, dates, timers, remote coordinates or client damage.
@@ -38,7 +39,7 @@ function nearest(point,list,reach){
 function advance(w,p,x,z){p.x=limit(p.x+x,-w.bound,w.bound);p.z=limit(p.z+z,-w.bound,w.bound)}
 function begin(w,p,action,angle){
  p.action=action;p.age=0;p.arcSpent=false;p.victims=[];p.heading=angle
- if(action==='roll'){p.recover=48;p.iframes=19;p.perfect=false;p.buffer=0}
+ if(action==='roll'){p.recover=48;p.iframes=max(p.grace||0,19);p.perfect=false;p.buffer=0}
  event(w,'motion',p,{action,...(p.maul&&combo.includes(action)?{maul:1}:{})})
 }
 // Y-up capsule vs sampled blade segment. Millimetres are converted once per swing tick.
@@ -204,7 +205,7 @@ function plunge(w,p,ang,walking){
  if(!w.preview&&p.relics?.includes(12))p.origin={x:p.x,z:p.z}
  p.travel=lock?limit(dist(lock,p)-1,2.3,5.2):5.2
  begin(w,p,'rush',lock?face(p,lock):ang)
- p.cool=cooldown(p);p.iframes=14;p.buffer=0;p.chain=1;p.link=42
+ p.cool=cooldown(p);p.iframes=max(p.grace||0,14);p.buffer=0;p.chain=1;p.link=42
 }
 function rush(w,p,s,c){
  const n=p.age
@@ -229,12 +230,12 @@ function rush(w,p,s,c){
 const inbound=f=>f?.kind==='azrael'&&f.phase==='wind'&&[6,9].includes(f.pattern)&&f.wait<=launch
 function control(w,p,inp){
  if(!p.hp||p.away)return
- for(const k of ['iframes','recover','cool','link','buffer'])if(p[k]>0)p[k]--
+ for(const k of ['grace','iframes','recover','cool','link','buffer'])if(p[k]>0)p[k]--
  let x=Number.isFinite(inp.x)?limit(inp.x,-1,1):0,z=Number.isFinite(inp.z)?limit(inp.z,-1,1):0
  let norm=hypot(x,z),walking=norm>.08,ang=walking?atan2(x,z):p.heading
  if(inp.attack)p.buffer=8
  if(inp.toll&&p.charge>=100&&p.action!=='toll'){
-  p.charge=0;p.iframes=46;p.link=0;p.buffer=0
+  p.charge=0;p.iframes=max(p.grace||0,46);p.link=0;p.buffer=0
   begin(w,p,'toll',ang)
  }
  if(p.action==='toll')return toll(w,p)
@@ -266,7 +267,10 @@ function control(w,p,inp){
   if(l>.22&&l<.42){
    const planted=!walking&&(inbound(w.foes[0])||!nearest(p,w.foes,3.42))
    const step=planted||nearest(p,w.foes,1.02)?0:p.maul?.057:strong?.095:.076
-   advance(w,p,s*step,c*step)
+   // A neutral swing must not drag the rescuer across a seal.
+   // Walk-attack, rush, recoil and roll still commit to their full travel.
+   if(step&&(walking||!w.players?.some(a=>!a.hp&&!a.away&&dist(p,a)<aidReach&&
+      hypot(p.x+s*step-a.x,p.z+c*step-a.z)>=aidReach)))advance(w,p,s*step,c*step)
   }
   if(!w.preview&&strong&&p.maul){
    if(q<.45&&l>=.45){
@@ -301,7 +305,7 @@ function control(w,p,inp){
 // Reuse the exact movement, target selection and cancel windows; never run
 // damage, enemy mutation, drops or authority-side progression for this pose.
 export function previewStep(w,p,input){
- control({preview:true,bound:w.bound,foes:w.foes,tick:w.tick,events:[]},p,input)
+ control({preview:true,players:w.players,bound:w.bound,foes:w.foes,tick:w.tick,events:[]},p,input)
 }
 export const perfectWindow=p=>p.action==='roll'&&p.age<=9
 export function wound(w,f,p,damage){
@@ -436,12 +440,14 @@ export function step(w,inputs={}){
 // A conscious ally stays within the seal for 1.2 s. Progress decays if separated.
 export function rescue(w){
  for(let p of w.players){
-  if(p.hp||p.away)continue
-  let aid=w.players.some(a=>a.hp&&!a.away&&dist(a,p)<1.65)
+  if(p.hp)continue
+  if(p.away){p.revive=0;continue}
+  let aid=w.players.some(a=>a.hp&&!a.away&&a.grace!==shelter&&dist(a,p)<aidReach)
   p.revive=max(0,(p.revive||0)+(aid?1:-2))
-  if(p.revive>=72){
-   p.revive=0;p.hp=Math.ceil(p.maxHP*.45);p.iframes=100;p.action='idle';p.age=0;p.buffer=0
-   event(w,'perfect',p)
+  if(p.revive>=channel){
+   p.revive=0;p.hp=Math.ceil(p.maxHP*.45);p.iframes=p.grace=shelter;p.action='idle'
+   p.age=p.buffer=0
+   event(w,'rekindle',p)
   }
  }
 }

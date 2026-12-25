@@ -194,3 +194,4 @@ body.sunrise #over:has(#dawn){background:transparent}
  #council:not(:empty){padding-right:6px}
  #council svg,#council i{width:21px}
 }
+#keys.down{opacity:.32;pointer-events:none}

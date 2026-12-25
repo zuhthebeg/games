@@ -23,7 +23,7 @@ test('rescue needs a present helper, decays when separated and gives temporary p
  step(w);assert.equal(a.revive,38);b.x=0
  for(let i=0;i<34;i++)step(w)
  assert.equal(a.hp,54);assert.equal(a.iframes,100)
- assert.equal(w.events[0].key,'perfect')
+ assert.equal(w.events[0].key,'rekindle')
 })
 test('four-way input, compact snapshots and interpolation never rewrite host state',()=>{
  const w=world()

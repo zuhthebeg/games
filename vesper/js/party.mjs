@@ -1,3 +1,4 @@
+import {aidMask,validAid} from './aid.mjs'
 import {validScar} from './reverb.mjs'
 import {validUnison} from './unison.mjs'
 import {validSluice} from './sluice.mjs'
@@ -13,6 +14,7 @@ const clean=n=>Number.isFinite(n)?Math.max(-1,Math.min(n,1)):0
 export function pack(b,events,round){
  return {v:1,...(b.moon?{moon:1}:{}),r:round,t:b.tick,b:b.bound,
   ...(b.run?{run:{...b.run},g:b.players.map(p=>[p.pick||0,...(p.relics||[])])}:{}),
+  ...(b.players.some(p=>p.grace||p.revive)?{aid:b.players.map(p=>p.grace||-aidMask(b,p))}:{}),
   ...(b.players.some(p=>p.ward)?{ward:b.players.map(p=>p.ward||0)}:{}),
   p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away,a.cool,+!!a.maul]),
   f:b.foes.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,phases.indexOf(a.phase),a.wait,a.stun,a.struck??-1,a.kind,...(isIdol(a)?[quant(a.tx),quant(a.tz),a.maxHP,a.pattern,a.open||0]:a.kind==='cantor'?[quant(a.tx||0),quant(a.tz||0),quant(a.lift||0)]:a.lift?[quant(a.lift)]:[])]),
@@ -26,6 +28,7 @@ export function unpack(d){
  for(const a of d.p){
   if(typeof a[0]!=='string'||a.length!==15||![0,1].includes(a[14])||!a.slice(1).every(Number.isFinite)||!acts[a[6]]||a[5]<=0)throw Error('player')
  }
+ if(!validAid(d))throw Error('aid')
  for(const a of d.f){
   if(!Array.isArray(a)||!a.slice(10).every(Number.isFinite)||!a.slice(0,9).every(Number.isFinite)||!phases[a[5]]||typeof a[9]!=='string'||!a[9])throw Error('enemy')
   if(isIdol({kind:a[9]})){
@@ -81,7 +84,7 @@ export function unpack(d){
  }
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
  return {sync:d.sync,moon:d.moon===1,tick:d.t,bound:d.b,events:d.e,run:d.run,
-  players:d.p.map((a,i)=>({...base(a),ward:d.ward?.[i]||0,...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13],maul:!!a[14]})),
+  players:d.p.map((a,i)=>({...base(a),aid:Math.max(0,-(d.aid?.[i]||0)),grace:Math.max(0,d.aid?.[i]||0),ward:d.ward?.[i]||0,...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13],maul:!!a[14]})),
   foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9],...(a.length===15?{maxHP:a[12],pattern:a[13],open:a[14]}:{}),lift:a.length>10&&a.length<15?a.at(-1)/1000:0,tx:a[10]/1000||0,tz:a[11]/1000||0}))}
 }
 export class Controls{
@@ -226,7 +229,7 @@ export class Party{
  transmit(b,events,now,finish){
   this.queue.push(...events)
   if(this.queue.length>512)this.queue.splice(0,this.queue.length-512)
-  if(now-this.sent<(finish?500:50)&&!events.some(e=>e.kill||e.key==='stain'||e.key==='quench'||e.key==='unison'||e.key==='perfect'||e.key==='motion'&&e.id!==this.uid)&&b.players.some(a=>a.hp&&!a.away))return
+  if(now-this.sent<(finish?500:50)&&!events.some(e=>e.kill||e.key==='rekindle'||e.key==='stain'||e.key==='quench'||e.key==='unison'||e.key==='perfect'||e.key==='motion'&&e.id!==this.uid)&&b.players.some(a=>a.hp&&!a.away))return
   if(finish&&now-this.sent<500)return
   const d=pack(b,this.queue,this.round)
   d.sync=b.players.map(a=>{
