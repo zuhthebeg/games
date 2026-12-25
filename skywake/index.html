@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#071a28">
+<title>천해 : 잔광의 날개 — SKYWAKE</title>
+<meta name="description" content="태양을 삼킨 해룡을 추격하라. 세 바다를 가로지르는 3D 공중전, 천해: 잔광의 날개.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world"></canvas><div id="grade"></div><canvas id="fx"></canvas>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="wing" viewBox="0 0 100 55"><path d="M50 52 41 30 50 2 59 30ZM39 23 1 4 9 17 41 31ZM39 34 13 22 22 34 45 41ZM61 23 99 4 91 17 59 31ZM61 34 87 22 78 34 55 41Z" fill="currentColor"/></symbol>
+<symbol id="bolt" viewBox="0 0 40 40"><path d="M19 38 13 24 18 3 20 0 23 22ZM12 21 5 14 9 26 16 33ZM25 21 35 14 30 26 22 34Z" fill="currentColor"/></symbol>
+<symbol id="roll" viewBox="0 0 40 40"><path d="M26 10C4 9 -4 28 14 30S44 18 30 13M19 4 27 10 18 16M18 21 22 21" stroke="currentColor" fill="none" stroke-width="3"/></symbol>
+</defs></svg>
+<header><button class="icon" id="sound" aria-label="소리 전환"><svg viewBox="0 0 24 24"><path d="M4 9H8L13 5V19L8 15H4Z" fill="currentColor"/><path id="waves" d="M16 9Q19 12 16 15M19 6Q24 12 19 18" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+<button class="icon" id="pause" hidden aria-label="일시 정지">Ⅱ</button>
+<button class="icon" id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M9 4H4V9 M15 4H20V9 M4 15V20H9 M20 15V20H15" stroke="currentColor" stroke-width="2" fill="none"/></svg></button></header>
+<main id="home">
+ <div class="brand"><svg><use href="#wing"/></svg> SKYWAKE <span>/</span> 01</div>
+ <button id="hangar" hidden aria-label="기체 교체"></button><div class="mast"><div class="over">THE LAST SUN</div><h1>천해</h1><div class="subtitle">잔광의 날개</div></div>
+ <div class="launch"><p id="best">태양을 삼킨 해룡을 추격하라</p>
+ <button class="cta" id="start">출격하기</button><div class="pair"><button id="mode">일반 비행</button><button id="guide">조작법</button><button id="reset" hidden>처음부터</button></div></div>
+</main>
+<div id="hud" hidden>
+ <div id="pilot"><div><svg><use href="#wing"/></svg> <span id="act">01 / 03</span> &nbsp; <b id="points">000000</b></div><div class="bar"><i id="life"></i></div><small id="streak"></small></div>
+ <div id="enemy" hidden><small id="threat"></small><div class="bar"><i id="armor"></i></div></div>
+ <div id="banner"></div>
+ <div id="radio"></div>
+ <div class="action" id="actions">
+  <button id="pulse"><svg><use href="#bolt"/></svg><strong id="energy">0%</strong><label>잔광포 <kbd>Shift</kbd></label></button>
+  <button id="dodge"><svg><use href="#roll"/></svg><strong id="cool"></strong><label>회피 <kbd>Space</kbd></label></button>
+ </div>
+</div>
+<div id="modal" hidden><article><div class="over" id="eyebrow"></div><h2 id="heading"></h2><div id="content"></div><div id="options"></div></article></div>
+<span id="loading">비행 준비 중…</span>
+<script src="../billiards3d/three.min.js"></script>
+<script src="world.js"></script><script src="models.js"></script><script src="flight.js"></script><script src="combat.js"></script><script src="pursuit.js"></script><script src="tide.js"></script><script src="display.js"></script>
+</body></html>

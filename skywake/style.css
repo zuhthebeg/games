@@ -1,0 +1,89 @@
+:root{--gold:#ffdd92;--sea:#76fff4;--inset:max(18px,env(safe-area-inset-top));--base:max(22px,env(safe-area-inset-bottom));--side:max(21px,env(safe-area-inset-left),env(safe-area-inset-right));color:#f5f6ee;font:16px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+html,body{margin:0;background:#061423;position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavior:none}
+canvas,#grade,main,#hud,#modal{position:absolute;inset:0;width:100%;height:100%}
+#grade{background:radial-gradient(ellipse at 50% 49%,transparent 45%,#03132640 80%,#02102288),linear-gradient(#0214257a,transparent 19%,transparent 76%,#00162675)}
+#grade,#fx,#hud{pointer-events:none}
+button{font:inherit;cursor:pointer;touch-action:none;color:inherit;background:transparent;border:0;padding:0;min-height:44px;transition:filter .2s;position:relative}
+button:hover{filter:brightness(1.19)}button:active{transform:scale(.97)}
+header{position:absolute;z-index:6;top:var(--inset);right:var(--side);display:flex;gap:6px}
+.icon{background:#061a2b80;border:1px solid #ecfcff45;border-radius:50%;display:grid;place-content:center;width:44px;height:44px;font:bold 19px Arial}
+.icon svg{width:22px;height:22px}
+main{background:linear-gradient(90deg,#041423ce,#04142380 32%,transparent 63%),linear-gradient(0deg,#0012249c,transparent 29%);text-align:center}
+.mast,.launch{position:absolute;left:22%;transform:translateX(-50%);width:clamp(280px,31vw,430px)}
+.mast{top:23%}
+.brand{position:absolute;top:calc(var(--inset) + 7px);left:var(--side);letter-spacing:4px;font:650 12px/26px Arial;letter-spacing:.29em;display:flex;align-items:center;gap:10px}
+.brand svg{height:25px;width:42px;color:var(--gold)}.brand span{color:#ffdb9799}
+.over{font:bold 12px/1.4 Georgia,serif;letter-spacing:.42em;color:var(--gold);text-indent:.42em;display:flex;align-items:center;justify-content:center;gap:15px}
+.over:after,.over:before{content:"";display:inline-block;width:46px;height:1px;background:linear-gradient(90deg,#ffdc8e,transparent)}
+.over:before{transform:scaleX(-1)}
+h1{font:900 min(20vh,13vw)/1.2 "Noto Serif CJK KR","Batang","AppleMyungjo",serif;letter-spacing:-.13em;margin:.025em 0 .07em -.13em;color:#fff8e3;text-shadow:0 4px 24px #0516265e;transform:skew(-7deg)}
+.subtitle{font:600 clamp(17px,3vh,29px)/1.4 serif;letter-spacing:.48em;padding-left:.48em}
+.launch{bottom:10%;width:min(32%,350px)}
+.launch p{font-size:14px;letter-spacing:.04em;color:#ffeaca;text-shadow:0 1px 4px #001118}
+.cta{background:linear-gradient(100deg,#dfab58,#fff0bd 50%,#efbe73);color:#132335;font-size:18px;font-weight:850;letter-spacing:.1em;min-height:60px;width:100%;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
+.cta:after{position:absolute;content:"›";right:10%;font:25px/1 Arial}
+.pair{display:flex;justify-content:center;margin-top:8px;font-size:14px;gap:4px}
+.pair button{padding:0 13px;text-shadow:0 1px 6px #001926}
+.pair button+button:before{content:"";width:1px;position:absolute;left:-2px;top:35%;bottom:35%;background:#ffde8380}
+#pilot,#enemy{position:absolute;top:var(--inset);text-shadow:0 1px 5px #001425;letter-spacing:.06em}
+#pilot{left:var(--side);width:clamp(165px,21vw,255px);font:700 14px/27px monospace}
+#pilot svg{height:17px;width:30px;color:var(--gold);vertical-align:middle}
+#pilot b{float:right}#act{color:#fff2cc}
+#enemy{left:50%;transform:translateX(-50%);width:min(35%,440px);text-align:center;font-weight:bold}
+#threat{font-size:15px;line-height:27px}
+.bar{height:7px;transform:skew(-20deg);background:#040f1bb0;box-shadow:0 1px 6px #07132261}
+.bar i{height:100%;background:var(--sea);display:block;transform-origin:left}
+#armor{background:linear-gradient(90deg,#ffc87d,#ff6547)}
+#streak{display:block;height:25px;color:#ffe59c;font-size:15px}
+#banner{position:absolute;top:27%;left:0;right:0;text-align:center;transition:opacity .24s;text-shadow:0 2px 14px #062136,0 1px 2px #0008}
+#banner span{font:bold 12px Georgia;letter-spacing:.4em;color:#ffe3a5}
+#banner b{display:block;font:bold clamp(28px,6vh,58px)/1.55 serif;letter-spacing:.11em}
+#radio{position:absolute;left:50%;bottom:calc(var(--base) + 11px);transform:translateX(-50%);width:max-content;max-width:72%;text-align:center;line-height:1.5;padding:8px 24px;font-size:15px;text-shadow:0 2px 6px #001222;background:linear-gradient(90deg,transparent,#021925ce 16%,#021925ce 84%,transparent);font-weight:650}
+#radio:empty{display:none}
+.action{pointer-events:auto;position:absolute;display:flex;gap:20px;bottom:calc(var(--base) + 25px);right:var(--side)}
+.action button{--tone:var(--sea);display:grid;place-content:center;border:1px solid #feffff50;border-radius:50%;width:76px;height:76px;background:radial-gradient(#041627d9 61%,#071829af 62%,transparent 64%),conic-gradient(var(--tone) var(--charge,100%),#001e3160 0);color:var(--tone);box-shadow:0 4px 12px #0013244d}
+#pulse{--tone:var(--gold)}
+.action label{position:absolute;bottom:-25px;left:-12px;right:-12px;color:white;font-size:13px;font-weight:bold;text-shadow:0 1px 3px #000;pointer-events:none}
+kbd{font:12px monospace;opacity:.8}
+.action svg{height:38px;width:38px;margin:auto}.action strong{font:bold 13px/1.1 monospace}
+.ready{box-shadow:0 0 24px #ffe389!important;animation:burn 1s alternate infinite}
+@keyframes burn{to{filter:brightness(1.45)}}
+#modal{display:flex;align-items:center;justify-content:center;background:linear-gradient(#03152b7a,#041325ed);backdrop-filter:blur(7px);z-index:5;overflow:auto;touch-action:pan-y}
+article{width:min(480px,92%);text-align:center;margin:auto;padding:50px 0 18px;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(15px)}}
+h2{font:700 clamp(28px,5vh,42px)/1.25 serif;color:#fff8e8;margin:12px auto 16px}
+#content{font-size:15px;line-height:1.7;color:#ccdfed}#content b{color:var(--gold)}
+#content p{margin:6px}
+#content em{font:italic bold 65px Georgia;color:var(--gold);display:block}
+#options{margin:20px auto 0;display:grid;gap:9px}
+#options button{font-weight:bold}
+.pick{display:grid;grid-template-columns:50px 1fr;column-gap:8px;align-items:center;text-align:left;padding:14px;background:linear-gradient(100deg,#1452659c,#0c23399e);border:1px solid #94d9e35e;border-left:3px solid var(--sea)}
+.pick i{grid-row:1 / 3;font:italic bold 27px Georgia;color:var(--gold);text-align:center}
+.pick small{font-size:14px;color:#c4dbe4;font-weight:400}
+.pick:hover{border-color:var(--gold)}
+#loading{position:absolute;bottom:2%;width:100%;text-align:center;pointer-events:none}
+@media(max-aspect-ratio:1/1){
+ main{background:linear-gradient(#031021a6,transparent 53%,#02192a44 65%,#001121ef)}
+ .mast,.launch{left:50%;width:min(86%,390px)}
+ .mast{top:13%}h1{font-size:min(24vw,12vh)}.subtitle{font-size:min(2.5vh,21px)}.over{font-size:10px}
+ .launch{bottom:var(--base)}.launch p{margin:8px 0}
+ #enemy{top:calc(var(--inset) + 67px);width:66%}#threat{font-size:13px}
+ .action{gap:14px}.action button{width:66px;height:66px}
+ #radio{bottom:var(--base);left:9px;width:calc(100% - 174px);transform:none;font-size:13px;padding:6px}
+ #banner{top:30%}
+}
+@media(max-height:565px) and (orientation:landscape){
+ .mast{top:19%}.launch{bottom:3%;width:38%}.cta{min-height:45px}
+ .launch p{margin:6px 0;font-size:12px}.over{font-size:9px}.pair{margin-top:0;font-size:12px}
+ .brand{top:9px;font-size:10px}article{padding:12px 0}h2{margin:5px auto}#options{margin-top:10px;gap:4px}
+ .pick{padding:8px}#content{font-size:13px}.action button{width:58px;height:58px}.action{bottom:30px;gap:10px}#radio{font-size:12px;bottom:9px;max-width:48%}
+ header,#pilot,#enemy{top:8px}
+}
+@media(pointer:coarse),(max-width:820px){kbd{display:none}}
+@media(max-width:380px){.brand{font-size:10px;gap:4px}.action{gap:10px}#pilot{width:146px;font-size:12px}.pair button{padding:0 9px}.launch p{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#hangar{position:absolute;left:var(--side);top:calc(var(--inset) + 43px);font:600 14px system-ui;color:#ffe3a4;padding:0 10px;min-width:76px;background:#091b30a3;border:1px solid #dfbf787a;border-radius:5px}
+@media(max-height:565px) and (orientation:landscape){#hangar{left:202px;top:7px}}
+@media(orientation:portrait) and (max-height:700px){.mast{top:15%}h1{font-size:min(21vw,11vh)}.launch{bottom:12px}.launch .cta{min-height:52px}.launch p{margin:5px 0}.pair{margin-top:1px}}
