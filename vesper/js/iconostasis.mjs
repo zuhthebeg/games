@@ -1,3 +1,4 @@
+import {free} from './budget.mjs'
 import {moves,contains} from './martyr.mjs'
 import {depth} from './sprites.mjs'
 const {sin,cos,PI,min,max}=Math, tau=PI*2
@@ -392,4 +393,9 @@ export function absolution(c,b,u,reduced){
   }
  }
  c.restore()
+}
+
+export function release(){
+ free(layer,dial)
+ layer=dial=null
 }

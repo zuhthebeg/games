@@ -1,3 +1,4 @@
+import {free} from './budget.mjs'
 import {belfry} from './carillon.mjs'
 import {unit,depth} from './sprites.mjs'
 import {paths,tombs,crossing} from './vigil.mjs'
@@ -289,4 +290,9 @@ export function lantern(c,a,t,u){
  shape(c,[0,17,6,23,0,38,-6,23],ink,'#ffcb79')
  if(hot)glow(c,0,3,35,'#ff4814b8')
  c.restore()
+}
+
+export function release(){
+ free(garden)
+ garden=null
 }

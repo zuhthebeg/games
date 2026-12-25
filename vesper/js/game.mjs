@@ -1,37 +1,56 @@
+import {density,Governor} from './budget.mjs'
 import {Prism} from './prism.mjs'
 import {honor,medals} from './honors.mjs'
 import {moonlight,moonSign} from './moonlight.mjs'
 import {dawn} from './daybreak.mjs'
-import {seraph,sentence,tower} from './seraph.mjs'
+import {release as drop4,seraph,sentence,tower} from './seraph.mjs'
 import {mark,recall,retryCheckpoint} from './cairn.mjs'
 import {roaming,lit} from './vigil.mjs'
-import {cemetery,shrines,route,mist,lantern,danger} from './necropolis.mjs'
+import {release as drop3,cemetery,shrines,route,mist,lantern,danger} from './necropolis.mjs'
 import {isIdol} from './martyr.mjs'
-import {effigy,warning,tethers,life,title,doom,chapel,absolution} from './iconostasis.mjs'
+import {release as drop2,effigy,warning,tethers,life,title,doom,chapel,absolution} from './iconostasis.mjs'
 import {progress,start,roomName} from './pilgrimage.mjs'
-import {smith,hazard} from './smith.mjs'
-import {foundry} from './foundry.mjs'
+import {articulated,clearCels} from './cels.mjs'
+import {hazard} from './smith.mjs'
+import {release as drop1,foundry} from './foundry.mjs'
 import {altar,waiting,icons,Offering} from './votive.mjs'
-import {drawCantor,sigil,bell,apparition,fracture} from './reliquary.mjs'
+import {sigil,bell,apparition,fracture} from './reliquary.mjs'
 import {badge} from './seals.mjs'
 import {Echo} from './echo.mjs'
 import {Party,newCode,blend} from './party.mjs'
 import {Foley} from './foley.mjs'
 import {choir,foretell} from './choir.mjs'
-import {loadWarden,drawWarden,depth,unit} from './sprites.mjs'
-import {arena} from './court.mjs'
+import {loadWarden,drawWarden,emerge,depth,unit} from './sprites.mjs'
+import {loadCourt} from './court.mjs'
 import {Strikes,aimQuake} from './burst.mjs'
 import {player,world,dt,timing,cooldown} from './battle.mjs'
-const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d')
+const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false})
 const foley=new Foley($('#sound'))
 let W,H,U,D,hero,battle,fx,stick,attackID,hit=false,last=0,acc=0,wall=0,done=false,held=new Set(),press=false,ring=false,dash=false
+const governor=new Governor()
 function size(){
- W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio);U=Math.max(37,Math.min(W/9.6,H/7.5,74))
+ W=innerWidth;H=innerHeight;D=density(W,H,Math.min(devicePixelRatio,governor.cap));U=Math.max(37,Math.min(W/9.6,H/7.5,74))
  if(canvas.width!==Math.floor(W*D))canvas.width=W*D
  if(canvas.height!==Math.floor(H*D))canvas.height=H*D
 }
 size();addEventListener('resize',size)
-let floor=arena(),[blade,drawFoe]=await Promise.all([loadWarden(),choir()])
+async function load(){
+ const panel=$('#over')
+ // Keep successful decodes across a failed transfer. Retrying the entire
+ // batch can double the peak atlas allocation on low-memory devices.
+ const jobs=[loadCourt,loadWarden,choir],ready=[]
+ for(;;){
+  try{
+   return await Promise.all(jobs.map((job,i)=>ready[i]??=job().catch(e=>{ready[i]=null;throw e})))
+  }
+  catch{
+   panel.innerHTML='<div><p>성당을 불러오지 못했어</p><button id="retry">다시 연결</button></div>'
+   await new Promise(ok=>$('#retry').onclick=ok)
+   panel.textContent='성당에 들어가는 중'
+  }
+ }
+}
+let [floor,blade,drawFoe]=await load()
 let wounded=-1,party,active=false,prev,next,arrival,overAt,stampTick=-1
 let echo,prism,offering,choice=0,praying=false
 let moon=false,maul=false,hammer,loading
@@ -87,6 +106,9 @@ async function prepare(button,go,coop=true){
  button.textContent=label;go()
 }
 function openField(){
+ clearCels()
+ // Also runs on a remote checkpoint, retry or an early exit to title.
+ ;[drop1,drop2,drop3,drop4].forEach((drop,i)=>{if(battle.run?.stage!==i+1)drop()})
  $('#brand').textContent=battle.moon?'혈월':'만 종'
  $('#brand').style.color=battle.moon?'#ff8b8a':''
  $('#attack').innerHTML=hero.maul?$('#maul svg').outerHTML:bladeIcon
@@ -159,7 +181,10 @@ function follow(pos,extent,half,limit){
  return Math.sign(pos)*(a-(a>start?Math.min(cap,(a-start)**2/(4*cap)):0))
 }
 const colors=['#ffc978','#82d2ff','#d59aff','#a9ed82']
+let resizePending=false
 function paint(elapsed){
+ if(resizePending){size();resizePending=false}
+ const before=performance.now()
  const finale=battle.run?.stage===4
  const boss=battle.foes.find(f=>f.kind==='verena'||f.kind==='azrael')
  const altarView=battle.run?.stage===2,grave=battle.run?.stage===3
@@ -214,6 +239,11 @@ function paint(elapsed){
 
    }
   }else{
+   // Cull only body art. A cantor outside the camera can still lay a
+   // lethal circle at the hero's feet, so both warning passes stay live.
+   const margin=a.kind==='smith'?4.5:3.5
+   if(!isIdol(a)&&(Math.abs(x-cx*u)>W/2+margin*u+14||
+      Math.abs(y-cz*u*depth)>H/2+(margin+(a.lift||0))*u+14))continue
    ctx.save()
    if(a.lift){
     const h=a.lift*u
@@ -233,24 +263,21 @@ function paint(elapsed){
     ctx.rotate((a.id%2?1:-1)*a.lift*.46)
     ctx.translate(-x,-y+.67*u)
    }
-   ;(a.kind==='azrael'?seraph:isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'?drawCantor:a.kind==='smith'?smith:drawFoe)(ctx,a,battle.tick,u,hero)
+   ;(a.kind==='azrael'?seraph:isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'||a.kind==='smith'?articulated:drawFoe)(ctx,a,battle.tick,u,hero)
    ctx.restore()
    if(!finale&&a===boss&&!boss.open)tethers(ctx,battle,u)
   }
- }
- // Several translucent mobs can still fully cover the player in a pile.
- // Composite the real pose once more, below ability and hazard telegraphs.
- if(hero.hp&&units.some(a=>a!==hero&&a.z>=hero.z&&a.z-hero.z<2.84&&Math.abs(a.x-hero.x)<.91)){
-  ctx.save()
-  ctx.globalAlpha=.74
-  drawWarden(ctx,pose(hero),hero.x*u,hero.z*u*depth,k)
-  ctx.restore()
  }
  if(grave)mist(ctx,u,wall)
  else floor.motes(ctx,cx,cz,u,W,H,wall)
  for(const a of battle.players)if(a.action==='toll'&&!a.away)apparition(ctx,a,u,a===hero)
  fx.paint(ctx,u,wall)
  prism.paint(ctx,battle,hero,u,elapsed,reduced)
+ // Re-establish the local silhouette after stacked body art and flashes,
+ // but below every warning edge, countdown and health marker.
+ if(hero.hp&&(battle.run?.eclipse||units.some(a=>a!==hero&&a.z>=hero.z-.45&&a.z-hero.z<2.84&&Math.abs(a.x-hero.x)<1.08))){
+  emerge(ctx,pose(hero),hero.x*u,hero.z*u*depth,k)
+ }
  if(battle.run?.stage===1)foundry(ctx,battle,u,true)
  moonlight(ctx,battle,u,true,reduced)
  for(let f of battle.foes)(f.kind==='azrael'?sentence:isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
@@ -367,10 +394,13 @@ function paint(elapsed){
  $('#toll').disabled=hero.charge<100||!hero.hp
  $('#toll').style.setProperty('--fill',hero.charge*3.6+'deg')
  $('#mana').style.width=hero.charge+'%'
- $('#label').textContent=grave?'묘지 '+lit(battle.run)+'/3'+(battle.foes.length?' · 잔당 '+battle.foes.length:''):finale?'종탑 심부':altarView?'순교자의 제단':roomName(battle)+' · 잔당 '+battle.foes.length
- $('#glass').textContent=battle.run?.glass?'◆ '+battle.run.glass:''
+ const label=grave?'묘지 '+lit(battle.run)+'/3'+(battle.foes.length?' · 잔당 '+battle.foes.length:''):finale?'종탑 심부':altarView?'순교자의 제단':roomName(battle)+' · 잔당 '+battle.foes.length
+ if($('#label').textContent!==label)$('#label').textContent=label
+ const glass=battle.run?.glass?'◆ '+battle.run.glass:''
+ if($('#glass').textContent!==glass)$('#glass').textContent=glass
  offering.draw(ctx,elapsed,W,H,u,cx,cz,depth,reduced)
  $('#dodge').style.opacity=hero.recover?.46:1
+ if(!done&&!praying&&governor.sample(performance.now()-before,D))resizePending=true
 }
 function menu(tab){
  if(tab==='home')checkpoint()
@@ -508,6 +538,13 @@ function frame(now){
  }else if(done&&party)party.transmit(battle,[],now,true)
  if(overAt&&wall>=overAt){overAt=0;results()}
  if(praying&&!overAt)waiting(battle,hero,choice)
+ // Let the obscured field idle behind a choice/result sheet. Network,
+ // readiness, keyboard and replay polling above retain their cadence.
+ if((done||praying)&&!overAt&&now-frame.shaded<80&&frame.w===W&&frame.h===H){
+  requestAnimationFrame(frame);return
+ }
+ frame.shaded=(done||praying)&&!overAt?now:-100
+ frame.w=W;frame.h=H
  paint(elapsed);requestAnimationFrame(frame)
 }
 function ctxWithScale(){ctx.setTransform(D,0,0,D,0,0);return ctx}

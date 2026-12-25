@@ -1,7 +1,7 @@
 // Four isolated storage partitions share only the live relay, fifth must not join.
 const assert=require('node:assert/strict'),{chromium}=require('playwright'),server=require('./serve.cjs')
 server.listen(0,'127.0.0.1',async()=>{
- let browser,errors=[],packets=[]
+ let browser,errors=[],packets=[],initial=[]
  const prism=process.env.PRISM
  const picks=prism?[[4,5,3,6],[1,2,6,5]]:[[1,2,3,1],[3,1,1,3]]
  const procs=Array.from({length:4},()=>new Set())
@@ -10,12 +10,15 @@ server.listen(0,'127.0.0.1',async()=>{
   browser=await chromium.launch()
   const pages=await Promise.all([320,390,844,390,320].map(async(width,i)=>{
    const p=await browser.newPage({viewport:{width,height:width===844?390:640}})
+   if(process.env.POCKET)await p.addInitScript(ram=>{
+    Object.defineProperty(navigator,'deviceMemory',{value:ram})
+   },[2,8,8,4,2][i])
    p.setDefaultTimeout(13000)
    p.on('pageerror',e=>errors.push(e.message))
    p.on('websocket',ws=>ws.on(i?'framereceived':'framesent',({payload})=>{
     let d=JSON.parse(payload).data
     if(d?.p){
-     packets[i]=d
+     initial[i]??=d;packets[i]=d
      for(const e of d.e)if(['aegis','arc','mirror'].includes(e.key))procs[i].add(e.key)
     }
    }))
@@ -50,6 +53,13 @@ server.listen(0,'127.0.0.1',async()=>{
    await p.keyboard.down('j')
    await p.waitForFunction(()=>parseFloat(document.querySelector('#mana').style.width)>0)
   }))
+  for(const d of initial)assert.ok(d.f.length&&d.p.length===4)
+  console.log('first snapshots',initial.map(d=>[d.t,d.f.length]))
+  if(process.env.POCKET){
+   const sheets=await Promise.all(squad.map(p=>p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('/pocket/')&&r.name.endsWith('.webp')).length)))
+   assert.deepEqual(sheets,[8,0,0,8])
+   console.log('pocket assets',sheets)
+  }
   async function fight(){
    // Drive only the public keyboard from each peer's last received positions.
    const keys=squad.map(()=>new Set()),deadline=Date.now()+45000

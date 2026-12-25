@@ -45,6 +45,9 @@ export function unpack(d){
  if(!validMoon(d))throw Error('moon')
  if(d.run){
   const {stage,since,glass,altar,deadline,passage,lights,site,pulse}=d.run
+  // A campaign cannot end on an empty corridor or foundry frame.
+  // Never show a phantom victory before the first populated scene arrives.
+  if((stage===0||stage===1)&&!altar&&!d.f.length&&d.p.some(p=>p[4]&&!p[12]))throw Error('incomplete room')
   if(stage===4&&(d.f.length>1||d.f.length&&d.f[0][9]!=='azrael'))throw Error('bell')
   if(stage===2&&!d.f.length&&(!Number.isSafeInteger(passage)||passage<since||passage>d.t))throw Error('passage')
   // Last lantern can take the final survivor with it. Keep the site unlit

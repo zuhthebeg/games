@@ -1,3 +1,4 @@
+import {assets} from './budget.mjs'
 // Canvas-only runtime. Pack descriptors contain [sx,sy,width,height,offsetX,offsetY,bladeAX,bladeAY,bladeBX,bladeBY].
 export const unit=54, tilt=.58, depth=Math.sin(tilt)
 export function direction(angle){return ((Math.round(angle*4/Math.PI)%8)+8)%8}
@@ -11,7 +12,7 @@ export async function sheet(url){
  const image=new Image();image.src=url;await image.decode();return image
 }
 export async function loadWarden(name='warden'){
- const url=new URL('../assets/'+name+'.json',import.meta.url)
+ const url=new URL(name+'.json',assets)
  const actions=await (await fetch(url)).json(),sheets={}
  await Promise.all([...new Set(Object.values(actions).map(x=>x.file))].map(async file=>{
   sheets[file]=await sheet(new URL(file,url))
@@ -23,7 +24,38 @@ export async function loadWarden(name='warden'){
  }
 }
 export function drawWarden(ctx,sample,x,y,s=1){
- const {image,f:[u,v,w,h,ox,oy,ax,ay,bx,by]}=sample
- ctx.drawImage(image,u,v,w,h,x+ox*s,y+oy*s,w*s,h*s)
+ const {image,f:[u,v,w,h,ox,oy,ax,ay,bx,by,sx=u,sy=v,sw=w,sh=h]}=sample
+ ctx.drawImage(image,sx,sy,sw,sh,x+ox*s,y+oy*s,w*s,h*s)
  return {ax:x+ax*s,ay:y+ay*s,bx:x+bx*s,by:y+by*s}
+}
+
+// A thin cold rim separates the local keeper from red hazard pools. Reuse a
+// single alpha stamp across repeated frames; never tint the atlas itself.
+let rim,last
+export function emerge(ctx,sample,x,y,s){
+ const {image,f}=sample
+ const [u,v,w,h,ox,oy,,,,,sx=u,sy=v,sw=w,sh=h]=f
+ if(!rim){
+  rim=document.createElement('canvas')
+  rim.width=rim.height=224
+ }
+ if(last!==f){
+  const c=rim.getContext('2d')
+  c.clearRect(0,0,224,224)
+  c.drawImage(image,sx,sy,sw,sh,0,0,w,h)
+  c.globalCompositeOperation='source-in'
+  c.fillStyle='#85fff3';c.fillRect(0,0,w,h)
+  c.globalCompositeOperation='source-over'
+  last=f
+ }
+ ctx.save()
+ const a=x+ox*s,b=y+oy*s,d=Math.max(1.25,s*1.55)
+ ctx.globalAlpha=.73
+ for(const sign of [-1,1]){
+  ctx.drawImage(rim,0,0,w,h,a+d*sign,b,w*s,h*s)
+  ctx.drawImage(rim,0,0,w,h,a,b+d*sign,w*s,h*s)
+ }
+ ctx.globalAlpha=1
+ drawWarden(ctx,sample,x,y,s)
+ ctx.restore()
 }

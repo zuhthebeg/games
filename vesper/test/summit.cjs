@@ -8,6 +8,7 @@ server.listen(0,'127.0.0.1',async()=>{
   b=await chromium.launch()
   const pages=await Promise.all([0,1].map(async i=>{
    const p=await b.newPage({viewport:i?{width:320,height:568}:{width:844,height:390}})
+   if(process.env.POCKET&&i)await p.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:2}))
    p.setDefaultTimeout(18000)
    p.on('pageerror',e=>errors.push(e.message))
    p.on('websocket',ws=>ws.on(i?'framereceived':'framesent',({payload})=>{

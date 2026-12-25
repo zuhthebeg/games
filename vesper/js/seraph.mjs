@@ -1,3 +1,4 @@
+import {free} from './budget.mjs'
 // Repoussé bronze, enamel and cut glass. Painted as articulated pieces, with
 // a single composited cutout for a keeper who slips behind the bell.
 import {depth} from './sprites.mjs'
@@ -269,4 +270,9 @@ export function tower(c,w,u){
   glow(c,0,10.9,2+.47*sin(i*16+w.tick*.051),phase===2?'#fe4b1acc':'#fea24780')
  }
  c.restore()
+}
+
+export function release(){
+ free(body,layer,clock,...plates)
+ body=layer=clock=null;plates.length=0
 }

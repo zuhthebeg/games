@@ -1,6 +1,7 @@
 import {abbey,motes} from './abbey.mjs'
 // Bronze inlay on individually cut basalt pavers. Bake once; draw cropped region only.
-import {unit,depth} from './sprites.mjs'
+import {assets} from './budget.mjs'
+import {unit,depth,sheet} from './sprites.mjs'
 const {sin,cos,PI}=Math, TAU=2*PI
 export function arena(seed=70){
  const canvas=document.createElement('canvas'),w=canvas.width=2400,h=canvas.height=1696
@@ -80,6 +81,20 @@ export function arena(seed=70){
   for(let k=0;k<3;k++)pix.data[i+k]=pix.data[i+k]*v+noise
  }
  p.putImageData(pix,0,0)
+ return {canvas,flames}
+}
+export async function loadCourt(){
+ let canvas,flames
+ try{
+  ;[canvas,flames]=await Promise.all([
+   sheet(new URL('court.webp',assets)),
+   fetch(new URL('../assets/flames.json',import.meta.url)).then(r=>r.json())
+  ])
+ }catch{
+  // Keep the original deterministic painter as an offline bake and fallback.
+  ;({canvas,flames}=arena())
+ }
+ const w=2400,h=1696
  const draw=(ctx,x,z,W,H,u)=>{
   const f=u/unit
   let dx=W/2-x*u-w*.5*f,dy=H/2-z*u*depth-h*.5*f

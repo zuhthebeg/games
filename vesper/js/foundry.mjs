@@ -1,3 +1,4 @@
+import {free} from './budget.mjs'
 import {lane,width} from './pilgrimage.mjs'
 import {depth,unit} from './sprites.mjs'
 const {sin,cos,PI}=Math
@@ -115,4 +116,9 @@ export function foundry(c,w,u,front=false){
   c.restore()
  }
  c.restore()
+}
+
+export function release(){
+ free(plate)
+ plate=null
 }

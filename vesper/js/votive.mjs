@@ -28,7 +28,8 @@ export function waiting(w,p,choice){
  const count=group.filter(a=>a.pick).length
  const time=w.run.deadline?' · '+Math.ceil((w.run.deadline-w.tick)/60)+'초':''
  const title=rooms[w.run.stage+1]+' → '
- $('#vow').textContent=title+(p.pick?'동료 대기 '+count+'/'+group.length:choice?'선택 중…':'축복 선택')+time
+ const label=title+(p.pick?'동료 대기 '+count+'/'+group.length:choice?'선택 중…':'축복 선택')+time
+ if($('#vow').textContent!==label)$('#vow').textContent=label
  for(const b of document.querySelectorAll('[data-gift]')){
   b.disabled=!!(p.pick||choice)
   b.classList.toggle('chosen',+b.dataset.gift===(p.pick||choice))
