@@ -135,7 +135,8 @@ const $=s=>document.querySelector(s)
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const random=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>alphabet[x%32]).join('')
 export class Party{
- constructor(host,code,onFrame,onBegin,maul=false,moon=false){
+ constructor(host,code,onFrame,onBegin,maul=false,moon=false,company=()=>{}){
+  this.company=company
   this.moon=host&&moon
   this.mauls=new Set()
   this.host=host;this.code=code;this.round=0;this.onFrame=onFrame;this.onBegin=onBegin
@@ -154,7 +155,7 @@ export class Party{
   ws.onOpen=()=>{if(this.closed)return;this.connected=!host;this.last=performance.now()}
   ws.onPreStartFail=()=>{
    if(this.closed)return
-   this.connected=false;$('#launch').disabled=true;this.status('연결이 끊겼어 · 다시 연결 중')
+   this.connected=false;this.company();$('#launch').disabled=true;this.status('연결이 끊겼어 · 다시 연결 중')
    clearTimeout(this.retry);this.retry=setTimeout(()=>{this.retry=null;ws.connect()},900)
   }
   ws.onRoomClosed=()=>this.fail('방이 닫혔어')
@@ -193,7 +194,17 @@ export class Party{
    }else if(from===this.owner){
     if(d.bye)return this.fail('방장이 전투를 종료했어')
     if(d.full===this.uid)return this.fail('이미 출정했거나 자리가 없어')
-    if(d.wait){this.last=performance.now();this.moon=d.moon===1;this.status((this.moon?'혈월 · ':'')+d.wait+' / 4 · 방장이 출정을 결정해');return}
+    if(d.wait){
+     if(this.round||!Number.isInteger(d.wait)||d.wait<1||d.wait>4)return
+     this.last=performance.now();this.moon=d.moon===1
+     const team=d.team
+     if(Array.isArray(team)&&team.length===d.wait&&team[0]===this.owner&&new Set(team).size===team.length&&
+        team.includes(this.uid)&&Number.isInteger(d.arms)&&d.arms>=0&&d.arms<16){
+      company(team.map((_,i)=>d.arms>>i&1),team.indexOf(this.uid))
+     }
+     this.status((this.moon?'혈월 · ':'')+d.wait+' / 4 · 방장이 출정을 결정해')
+     return
+    }
     if(d.r<this.round||d.r===this.round&&d.t<this.tick)return
     let b
     try{b=unpack(d)}catch{return}
@@ -226,7 +237,7 @@ export class Party{
  }
  get online(){return !this.closed&&this.connected&&this.ws._ws?.readyState===1}
  status(s){$('#notice').textContent=s;$('#waiting').textContent=s}
- fail(s){this.close();this.status(s);$('#launch').disabled=true}
+ fail(s){if(this.closed)return;this.close();this.status(s);$('#launch').disabled=true}
  send(d){
   const socket=this.ws._ws
   if(!this.connected||this.closed||socket?.readyState!==1||socket.bufferedAmount>=32768)return false
@@ -235,8 +246,11 @@ export class Party{
  refresh(){
   if(this.closed||!this.host||!this.owner||!this.connected)return
   if(this.round){this.status('');return}
-  let n=this.ready.size+1
-  this.send({wait:n,moon:+this.moon});this.status((this.moon?'혈월 · ':'')+n+' / 4 · '+(n>1?'출정 가능':'동료를 기다리는 중'))
+  const team=[this.uid,...this.ready],n=team.length
+  const weapons=team.map(id=>+this.mauls.has(id))
+  this.company(weapons,0)
+  this.send({wait:n,moon:+this.moon,team,arms:weapons.reduce((m,v,i)=>m|v<<i,0)})
+  this.status((this.moon?'혈월 · ':'')+n+' / 4 · '+(n>1?'출정 가능':'동료를 기다리는 중'))
   $('#launch').disabled=n<2
  }
  start(){
@@ -271,7 +285,7 @@ export class Party{
  close(){
   if(!this.host&&this.round)this.send({r:this.round,quit:1})
   if(this.host&&this.owner)this.send({bye:1})
-  this.closed=true;clearTimeout(this.retry);clearInterval(this.timer);this.ws.leaveRoom()
+  this.company();this.closed=true;clearTimeout(this.retry);clearInterval(this.timer);this.ws.leaveRoom()
  }
 }
 export const newCode=()=>random(6)

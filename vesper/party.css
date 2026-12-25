@@ -215,3 +215,44 @@ body:has(#over:not([hidden]) span#dismissed) #notice{display:none}
 #dodge[data-beat]{color:#ffe2aa;border-color:#ffd083;box-shadow:0 0 0 2px #481322,0 0 0 4px #ffb55b,inset 0 0 17px #f05018}
 #dodge[data-beat=parry]{color:#ebfffa;border-color:white;background:#106666;box-shadow:0 0 0 2px #082932,0 0 0 4px #74ffef,0 0 19px #59ffed,inset 0 0 16px #6affdd}
 #dodge[data-beat=parry] svg path:first-child{fill:#48dbc2}
+#gate aside span{font:inherit;margin:0}
+#gate .pad{display:none}
+@media(pointer:coarse){
+ #gate .pc{display:none}
+ #gate .pad{display:block}
+ /* Keep the actions in the top part of the layout viewport. Do not move
+    them back on blur: that would swallow the tap that submits the form. */
+ #gate.editing{align-items:flex-start;padding-top:max(9px,env(safe-area-inset-top));background:linear-gradient(#080818ee,#10121dbb)}
+ #gate.editing article:has(#arms:not([hidden])){width:min(330px,94vw);display:flex;flex-direction:column;align-items:stretch}
+ #gate.editing #invited{order:-1;margin:0;align-self:stretch}
+ #gate.editing header,#gate.editing #portrait{display:none}
+ #gate.editing #hint{margin-top:0}
+ #gate.editing #arms{align-self:stretch}
+ body:has(#gate.editing:not([hidden])) #sound{display:none}
+}
+#gate #code{letter-spacing:.25em;color:#85ffe0;font:700 22px/1 monospace;padding:8px}
+#gate #code::placeholder{font:15px system-ui;letter-spacing:.04em;color:#b9ae99}
+#gate #code[aria-invalid=true]{outline:2px solid #fc7769}
+#code[aria-invalid=true]~#hint{color:#ffb79b}
+#keys{pointer-events:none}
+#keys:not(.down) button{pointer-events:auto}
+@media(hover:hover) and (pointer:fine) and (min-width:680px) and (min-height:470px){
+ #attack,#dodge{position:relative}
+ #keys button:after{content:attr(aria-keyshortcuts);position:absolute;bottom:-5px;right:-2px;border:1px solid #977551;background:#151320;color:#ffe8c2;font:bold 12px/17px system-ui;border-radius:4px;min-width:17px;padding:0 2px;pointer-events:none}
+ #keys #dodge:after{right:6px}
+}
+/* Cut pennants match the four field colours. The bottom notch is mine. */
+#company{display:flex;gap:12px;justify-content:center;margin:8px auto 19px}
+#company div{width:50px;height:53px;position:relative;background:#100f18bb;border:1px dashed #69564c;color:var(--thread);display:grid;place-items:center}
+#company div:not([data-seat]):before{content:'+';color:#9e866e}
+#company div[data-seat]{border:1px solid currentColor;background:linear-gradient(142deg,#392c2c,#0c0c19 65%);box-shadow:inset 0 -3px currentColor}
+#company div[data-seat]:before{content:attr(data-seat);position:absolute;top:1px;left:3px;font:bold 11px serif}
+#company svg{width:31px}
+#company div[aria-current]:after{content:'';position:absolute;bottom:-12px;border:6px solid transparent;border-bottom:0;border-top:7px solid #94ffec}
+@media(max-height:455px){
+ #gate article:has(#room:not([hidden])) header{display:none}
+ #company{margin:5px auto 14px}
+ #company div{height:43px}
+ #gate #waiting{margin-top:3px}
+}
+:root{--vesper-ready:1}

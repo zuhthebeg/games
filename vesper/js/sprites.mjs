@@ -11,12 +11,22 @@ export async function sheet(url){
  }catch{}
  const image=new Image();image.src=url;await image.decode();return image
 }
-export async function loadWarden(name='warden'){
+// Retain sibling transfers *within* a partially failed weapon. Both a
+// decoded bitmap and one still in flight belong to the next retry.
+const batches=new Map()
+export async function loadWarden(name='warden',lit=()=>{}){
+ let batch=batches.get(name)
+ if(!batch)batches.set(name,batch=new Map())
  const url=new URL(name+'.json',assets)
  const actions=await (await fetch(url)).json(),sheets={}
  await Promise.all([...new Set(Object.values(actions).map(x=>x.file))].map(async file=>{
-  sheets[file]=await sheet(new URL(file,url))
+  if(!batch.has(file))batch.set(file,sheet(new URL(file,url)).catch(err=>{
+   batch.delete(file);throw err
+  }))
+  sheets[file]=await batch.get(file)
+  lit(file)
  }))
+ batches.delete(name)
  return ({action='idle',phase=0,heading=0})=>{
  const {file,frames}=actions[action],n=frames.length/8
  const i=n*direction(heading)+Math.min(n-1,Math.max(0,Math.round(phase*(n-1))))

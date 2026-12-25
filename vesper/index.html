@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ko"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no"><title>만종 · 침묵의 성당</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no"><link rel="modulepreload" href="js/portico.mjs"><link rel="modulepreload" href="js/sprites.mjs">
+<link rel="modulepreload" href="js/court.mjs"><link rel="modulepreload" href="js/choir.mjs">
+<link rel="preload" href="../lib/multiplayer.js" as="script"><title>만종 · 침묵의 성당</title>
 <style>
 *{box-sizing:border-box;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;background:#0a0b12;color:#ffecbd;font-family:system-ui}
@@ -18,14 +20,52 @@ button:active{background:#bd704d}
 #over[hidden]{display:none}
 #sound{position:fixed;top:max(12px,env(safe-area-inset-top));right:5vw;width:44px;height:44px;min-width:44px;display:grid;place-items:center}
 #sound[aria-pressed=true] .waves,#sound[aria-pressed=false] .cross{display:none}
+/* Keep the way back independent of the game module graph and party.css. */
+[hidden]{display:none!important}
+#over:has(#portico){z-index:3;background:radial-gradient(ellipse at 50% 43%,#153136,#100e1c 51%,#080810)}
+#portico{width:min(300px,88vw);font:14px system-ui;text-align:center}
+#portico svg{width:min(212px,45vh);display:block;margin:auto}
+#portico strong{font:600 13px serif;letter-spacing:.53em;padding-left:.53em;color:#ffd08f}
+#portico p{margin:10px auto;color:#d4d2bf}
+#portico button{border-radius:3px;width:76%;height:46px;padding:0}
+#lamps{display:flex;align-items:center;justify-content:center;gap:13px;margin:18px auto}
+#lamps:before,#lamps:after{content:'';width:36px;height:1px;background:#a0754a}
+#lamps b{width:9px;height:9px;transform:rotate(45deg);border:1px solid #b18a52;background:#0b1418}
+#lamps b.lit{background:#baffea;border-color:#ffefac;box-shadow:0 0 10px #44ffdf}
+@media(prefers-reduced-motion:no-preference){
+ #chime{transform-origin:0 -44px;animation:sway 3.4s ease-in-out infinite alternate}
+ @keyframes sway{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+}
+@media(max-height:360px){#portico svg{width:32vh}#lamps{margin:10px auto}}
 </style>
-<link rel=stylesheet href="party.css"></head><body>
+<link rel=stylesheet href="party.css" id="style"></head><body>
 <canvas></canvas>
 <div id="panel"><strong id="brand">만 종</strong> <b id="label"></b><span id="glass"></span><div class="val"><i id="hp"></i></div><div class="val"><i id="mana"></i></div><div id="loadout"><div id="seals"></div><output id="ward" aria-label="보호막"></output></div></div>
 <button id="sound" aria-label="음소거"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path class="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/><path class="cross" d="M16 9L22 15M16 15L22 9"/></svg></button>
-<div id="keys"><button id="toll" disabled aria-label="만종 K"><svg width="34" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 0v10M13 5h8M6 25C12 23 6 10 17 10S22 23 28 25v2H6zM14 30q3 6 6 0M5 12l-3 7M29 12l3 7"/><path fill="currentColor" d="M17 14l2 5-2 4-2-4z"/></svg></button><button id="rush" aria-label="돌파 L"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 29L18 7l-1 8L28 4l-5 12 6-3L12 29l4-8zM3 19L9 9M11 6l2-3"/></svg></button><button id="dodge" aria-label="회피 Space"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 27Q13 6 32 8Q21 10 18 25L12 21Z" fill="#906138"/><path d="M3 15L16 8M2 21L9 17M18 30L24 24M25 18L32 13"/></svg></button>
-<button id="attack" aria-label="참격 J"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 27L30 8L40 4L36 15L17 32Z" fill="#d7a268"/><path d="M12 27L30 8L40 4L14 30Z" fill="#ffebc3"/><path d="M5 38L15 28M7 25L20 38M5 22L8 24M21 37L23 40" stroke-width="3"/><path d="M11 10V20M6 15H16M17 6V12M14 9H20"/></svg></button></div>
-<div id="over">성당에 들어가는 중</div>
+<div id="keys"><button id="toll" aria-keyshortcuts="K" disabled aria-label="만종 K"><svg width="34" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 0v10M13 5h8M6 25C12 23 6 10 17 10S22 23 28 25v2H6zM14 30q3 6 6 0M5 12l-3 7M29 12l3 7"/><path fill="currentColor" d="M17 14l2 5-2 4-2-4z"/></svg></button><button id="rush" aria-keyshortcuts="L" aria-label="돌파 L"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 29L18 7l-1 8L28 4l-5 12 6-3L12 29l4-8zM3 19L9 9M11 6l2-3"/></svg></button><button id="dodge" aria-keyshortcuts="Space" aria-label="회피 Space"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 27Q13 6 32 8Q21 10 18 25L12 21Z" fill="#906138"/><path d="M3 15L16 8M2 21L9 17M18 30L24 24M25 18L32 13"/></svg></button>
+<button id="attack" aria-keyshortcuts="J" aria-label="참격 J"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 27L30 8L40 4L36 15L17 32Z" fill="#d7a268"/><path d="M12 27L30 8L40 4L14 30Z" fill="#ffebc3"/><path d="M5 38L15 28M7 25L20 38M5 22L8 24M21 37L23 40" stroke-width="3"/><path d="M11 10V20M6 15H16M17 6V12M14 9H20"/></svg></button></div>
+<div id="over"><div id="portico">
+<svg aria-hidden="true" viewBox="-100 -105 200 200" fill="none" stroke="#c79552">
+<defs>
+<linearGradient id="ore"><stop stop-color="#592931"/><stop offset=".24" stop-color="#e0a562"/><stop offset=".38" stop-color="#754037"/><stop offset=".7" stop-color="#2a1721"/><stop offset="1" stop-color="#b47a43"/></linearGradient>
+<path id="spire" d="M0-91 7-63 0-51-7-63Z M0-80V-63 M10-65 24-59 13-59Z"/>
+<g id="rose"><use href="#spire"/><use href="#spire" transform="rotate(22.5)"/><use href="#spire" transform="rotate(45)"/><use href="#spire" transform="rotate(67.5)"/></g>
+</defs>
+<g stroke="#a78653" stroke-width=".75" fill="#163239">
+<use href="#rose"/><use href="#rose" transform="rotate(90)"/><use href="#rose" transform="rotate(180)"/><use href="#rose" transform="rotate(270)"/>
+<circle r="59" fill="none"/><circle r="56" fill="none" stroke-dasharray="1 3"/><circle r="50" fill="#0a141e"/>
+</g>
+<g id="chime" fill="url(#ore)" stroke="#ffc67d">
+<circle cy="-35" r="6"/><circle cy="32" r="7"/>
+<path d="M-33 28V23C-10 10-31-27 0-30C31-27 10 10 33 23V28Z"/>
+<path d="M-28 19H28M-33 24H33M-17-15H17M-18-12H18M0-10 7 1 0 15-7 1Z" fill="#501c2a"/>
+<path d="M0-6 2 1 0 9-2 1Z" fill="#acfff0" stroke="none"/>
+</g></svg>
+<strong>VESPER</strong>
+<div id="lamps" role="progressbar" aria-label="성당 준비" aria-valuenow="0" aria-valuemin="0" aria-valuemax="5"><b></b><b></b><b></b><b></b><b></b></div>
+<p role="status">성당에 들어가는 중</p>
+<button id="retry" hidden>다시 연결</button><button id="reload" hidden>새로고침</button>
+</div></div>
 <button id="exit" aria-label="성당 나가기" hidden>×</button>
 <div id="rescue"></div><div id="notice"></div>
 <section id="gate" hidden><article>
@@ -43,15 +83,41 @@ button:active{background:#bd704d}
 </div>
 <div id="expedition"><button id="solo" class="primary">홀로 출정</button><button id="resume" hidden></button></div>
 <div class="row"><button id="create">협동 방 열기</button><button id="join">코드로 참가</button></div>
-<aside>2–4인 협동 · 방장이 떠나면 전투 종료<br>이동 WASD · 공격 J · 돌파 L<br>회피 Space · 만종 K</aside>
+<aside>2–4인 협동 · 방장이 떠나면 전투 종료<span class="pc">이동 WASD · 연속 공격 J 꾹 · 돌파 L<br>회피 Space · 만종 K</span><span class="pad">왼손으로 끌어 이동 · 공격은 길게<br>회피 문양이 청록빛일 때 완벽 회피</span></aside>
 </div>
-<div id="invited" hidden><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="초대 코드 6자리" aria-label="초대 코드">
+<div id="invited" hidden><input id="code" maxlength="6" enterkeyhint="go" autocorrect="off" aria-describedby="hint" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="초대 코드 또는 링크" aria-label="초대 코드">
 <div class="row"><button class="back">돌아가기</button><button class="primary" id="enter">참가</button></div>
-<aside id="hint">동료 곁에 머물면 쓰러진 동료를 구할 수 있어</aside></div>
-<div id="room" hidden><output id="number"></output><button id="launch" class="primary" disabled>함께 출정</button>
+<aside id="hint" role="status">방장이 떠나면 전투 종료 · 곁에 서서 동료 구출</aside></div>
+<div id="room" hidden><output id="number"></output><div id="company" role="list" aria-label="출정 순서" hidden></div><button id="launch" class="primary" disabled>함께 출정</button>
 <div class="row"><button class="back">나가기</button><button id="copy">초대 링크 복사</button></div>
 <span id="waiting"></span></div>
 </article></section>
-<script src="../lib/multiplayer.js"></script>
-<script type=module src="js/game.mjs"></script>
+<script>
+{
+ const reload=document.querySelector('#reload')
+ reload.onclick=()=>location.reload()
+ // A rejected ES module is cached for the life of the document. Reload
+ // preserves the invitation URL; asset failures instead retry in place.
+ const retry=document.querySelector('#retry')
+ let stalled
+ function watch(){
+  clearTimeout(stalled)
+  stalled=setTimeout(()=>{if(retry.hidden)reload.hidden=false},18000)
+ }
+ watch()
+ retry.addEventListener('click',watch)
+ const fail=()=>{
+  clearTimeout(stalled)
+  const portico=document.querySelector('#portico')
+  if(!portico)return
+  portico.dataset.failed='true'
+  retry.hidden=true
+  portico.querySelector('p').textContent='성당을 불러오지 못했어'
+  reload.hidden=false
+ }
+ if(getComputedStyle(document.documentElement).getPropertyValue('--vesper-ready').trim()!=='1')fail()
+ else Promise.all([import('./js/portico.mjs'),import('./js/game.mjs')]).then(()=>clearTimeout(stalled),fail)
+}
+</script>
+
 </body></html>

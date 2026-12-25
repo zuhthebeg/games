@@ -71,6 +71,14 @@ server.listen(0,'127.0.0.1',async()=>{
   }
   console.log('lobby full, fifth rejected')
   const squad=pages.slice(0,4)
+  const formation=process.env.MAUL?'1010':'0000'
+  await Promise.all(squad.map(async(p,i)=>{
+   await p.waitForFunction(order=>document.querySelector('#company').dataset.order===order,formation+':'+i)
+   assert.equal(await p.getAttribute('#company [aria-current]','data-seat'),String(i+1))
+   assert.equal(await p.isEnabled('#copy'),true)
+  }))
+  assert.equal(await pages[4].isEnabled('#copy'),false)
+  console.log('lobby seats 1–4',formation)
   if(process.env.MOON)await Promise.all(squad.map(p=>p.waitForFunction(()=>document.querySelector('#waiting').textContent.includes('혈월'))))
   await host.click('#launch')
   await Promise.all(squad.map(async p=>{

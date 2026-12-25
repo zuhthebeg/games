@@ -1,3 +1,4 @@
+import {compass,reach} from './compass.mjs'
 import {aidMask,channel,reach as aidReach} from './aid.mjs'
 import {afterglass} from './afterglass.mjs'
 import {instinct} from './instinct.mjs'
@@ -24,9 +25,9 @@ import {badge} from './seals.mjs'
 import {Echo} from './echo.mjs'
 import {Party,newCode,blend} from './party.mjs'
 import {Foley} from './foley.mjs'
-import {choir,foretell} from './choir.mjs'
+import {foretell} from './choir.mjs'
 import {loadWarden,drawWarden,emerge,depth,unit} from './sprites.mjs'
-import {loadCourt} from './court.mjs'
+import {entrance} from './portico.mjs'
 import {strokes} from './tempera.mjs'
 import {Strikes,aimQuake} from './burst.mjs'
 import {player,world,dt,timing,cooldown} from './battle.mjs'
@@ -40,23 +41,22 @@ function size(){
  if(canvas.height!==Math.floor(H*D))canvas.height=H*D
 }
 size();addEventListener('resize',size)
-async function load(){
- const panel=$('#over')
- // Keep successful decodes across a failed transfer. Retrying the entire
- // batch can double the peak atlas allocation on low-memory devices.
- const jobs=[loadCourt,loadWarden,choir],ready=[]
- for(;;){
-  try{
-   return await Promise.all(jobs.map((job,i)=>ready[i]??=job().catch(e=>{ready[i]=null;throw e})))
-  }
-  catch{
-   panel.innerHTML='<div><p>성당을 불러오지 못했어</p><button id="retry">다시 연결</button></div>'
-   await new Promise(ok=>$('#retry').onclick=ok)
-   panel.textContent='성당에 들어가는 중'
-  }
- }
+// Optional relay script must not prevent solo boot. A failed download
+// can be retried without invalidating already decoded characters.
+let client,arming
+function relay(){
+ if(window.MultiplayerWSClient)return Promise.resolve()
+ if(!client)client=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src='../lib/multiplayer.js'
+  script.onload=()=>window.MultiplayerWSClient?resolve():reject()
+  script.onerror=reject
+  document.head.append(script)
+ }).catch(err=>{client=null;throw err})
+ return client
 }
-let [floor,blade,drawFoe]=await load()
+relay().catch(()=>{})
+let [floor,blade,drawFoe]=await entrance
 let wounded=-1,party,active=false,prev,next,arrival,overAt,stampTick=-1
 let echo,prism,offering,choice=0,praying=false
 let moon=false,maul=false,hammer,loading
@@ -93,25 +93,40 @@ try{if(localStorage.getItem('vesper.maul')==='1')arm(true)}catch{}
 // All co-op clients must be able to render both weapons, even on rejoin.
 // Sword solo never fetches the additional sprite sheets.
 async function prepare(button,go,coop=true){
- if(hammer||!coop&&!maul){
-  if(button.dataset.label)button.textContent=button.dataset.label
-  return go()
- }
  if(loading)return
  const label=button.dataset.label??=button.textContent
+ if((hammer||!coop&&!maul)&&(!coop||window.MultiplayerWSClient)){
+  button.textContent=label
+  return go()
+ }
  button.textContent='준비 중…'
  const controls=[...document.querySelectorAll('#gate button:not(:disabled),#gate input')]
  controls.forEach(b=>b.disabled=true)
  loading=true
- try{hammer=await loadWarden('maul')}
- catch{
+ let timer
+ try{
+  const arms=arming??=loadWarden('maul').then(h=>hammer=h).catch(e=>{arming=null;throw e})
+  await Promise.race([
+   Promise.all([arms,coop&&relay()]),
+   new Promise((_,reject)=>timer=setTimeout(reject,20000))
+  ])
+ }catch{
   button.textContent=label+' · 재시도'
   return
+ }finally{
+  clearTimeout(timer)
+  controls.forEach(b=>b.disabled=false)
+  loading=false
  }
- finally{controls.forEach(b=>b.disabled=false);loading=false}
  button.textContent=label;go()
 }
-let sunriseAt=null
+let sunriseAt=null,guide=true
+try{guide=!localStorage.getItem('vesper.drag')}catch{}
+function learned(){
+ if(!guide)return
+ guide=false
+ try{localStorage.setItem('vesper.drag','1')}catch{}
+}
 function openField(walking=false){
  sunriseAt=null
  document.body.classList.remove('sunrise')
@@ -160,7 +175,7 @@ function input(){
  // Limit the vector before per-axis input sanitization on both peers.
  // Otherwise an overshot stick snaps toward 45° while the knob does not.
  if(stick){
-  const norm=Math.max(40,Math.hypot(stick.dx,stick.dy))
+  const norm=Math.max(reach,Math.hypot(stick.dx,stick.dy))
   x=stick.dx/norm;z=stick.dy/norm
  }
  let out={x,z,attack:hit||attackID!=null||held.has('KeyJ'),dodge:press,toll:ring,rush:dash}
@@ -185,7 +200,9 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>held.delete(e.code))
 addEventListener('blur',()=>{held.clear();attackID=stick=null;hit=dash=ring=press=false})
 canvas.onpointerdown=e=>{if(stick)return;canvas.setPointerCapture(e.pointerId);stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}}
-canvas.onpointermove=e=>{if(stick?.id!==e.pointerId)return;stick.dx=e.clientX-stick.x;stick.dy=e.clientY-stick.y}
+canvas.onpointermove=e=>{if(stick?.id!==e.pointerId)return;stick.dx=e.clientX-stick.x;stick.dy=e.clientY-stick.y
+ if(Math.hypot(stick.dx,stick.dy)>10)learned()
+}
 canvas.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null}
 $('#attack').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);hit=true;attackID=e.pointerId}
 $('#attack').onlostpointercapture=e=>{if(attackID===e.pointerId)attackID=null}
@@ -481,9 +498,12 @@ function paint(elapsed){
   moonSign(ctx,battle,hero,u)
   ctx.restore()
  }
- if(stick){
-  let d=Math.max(1,Math.hypot(stick.dx,stick.dy)/40)
-  ellipse(stick.x,stick.y,44,44,'#fff2d527');ellipse(stick.x+stick.dx/d,stick.y+stick.dy/d,17,17,'#fff2d586')
+ if(stick)compass(ctx,stick.x,stick.y,stick.dx,stick.dy)
+ else if(guide&&battle.tick<168&&!battle.run?.stage&&!done&&!praying&&!beat&&hero.hp&&
+   matchMedia('(pointer:coarse)').matches&&!held.size){
+  const t=battle.tick/168
+  const r=reduced?24:8+24*Math.sin(t*2*Math.PI)**2
+  compass(ctx,Math.min(100,W*.22),H-Math.min(96,H*.25),r*.6,-r*.8,Math.min(.8,(1-t)*5))
  }
  if(sunriseAt){
   const x=W/2+(sunriseAt.x-cx)*u,y=H/2+((sunriseAt.z-cz)*depth-2)*u
@@ -508,6 +528,8 @@ function paint(elapsed){
  if(!done&&!praying&&governor.sample(performance.now()-before,D))resizePending=true
 }
 function menu(tab){
+ $('#gate').classList.remove('editing')
+ $('#gate').scrollTop=0
  if(tab==='home')checkpoint()
  $('#arms').hidden=tab==='room'
  for(let id of ['home','invited','room'])$('#'+id).hidden=tab!==id
@@ -591,7 +613,32 @@ function receive(b,fresh){
  play(b.events)
  checkRoom()
 }
+// Same order, colour and weapon as the host's next start(). Do not
+// rebuild badges on every heartbeat or render identifiers from the wire.
+function company(weapons=[],seat=-1){
+ const row=$('#company'),key=weapons.join('')+':'+seat
+ if(row.dataset.order===key)return
+ row.dataset.order=key
+ row.hidden=!weapons.length
+ $('#copy').disabled=row.hidden
+ row.replaceChildren()
+ if(row.hidden)return
+ for(let i=0;i<4;i++){
+  const banner=document.createElement('div')
+  banner.setAttribute('role','listitem')
+  if(i<weapons.length){
+   const arm=weapons[i]?'maul':'sword'
+   banner.style.setProperty('--thread',colors[i])
+   banner.setAttribute('aria-label',(i===seat?'나 · ':'')+(i?'동료 '+(i+1):'방장')+' · '+(weapons[i]?'향로추':'성흔검'))
+   banner.append($('#'+arm+' svg').cloneNode(true))
+   banner.dataset.seat=i+1
+   if(i===seat)banner.setAttribute('aria-current','true')
+  }else banner.setAttribute('aria-label','빈자리')
+  row.append(banner)
+ }
+}
 function connect(host,code){
+ company()
  menu('room');$('#launch').hidden=!host;$('#launch').disabled=true
  $('#waiting').textContent='연결 중…';$('#number').value=code;$('#copy').textContent='초대 링크 복사'
  const url=new URL(location.pathname,location.origin);url.searchParams.set('room',code)
@@ -602,7 +649,7 @@ function connect(host,code){
  if(!window.MultiplayerWSClient?.relayDefaultOn(true)){
   $('#waiting').textContent='현재 협동 연결을 사용할 수 없어';return
  }
- party=new Party(host,code,receive,reset,maul,moon)
+ party=new Party(host,code,receive,reset,maul,moon,company)
  $('#launch').onclick=()=>party.start()
 }
 $('#exit').onclick=()=>{if(party?.closed||confirm('전투를 끝내고 나갈까?'))home()}
@@ -614,13 +661,38 @@ function resume(save){
 $('#resume').onclick=e=>prepare(e.currentTarget,()=>resume(recall(maul,moon)),false)
 $('#solo').onclick=e=>prepare(e.currentTarget,()=>reset(),false)
 $('#create').onclick=e=>prepare(e.currentTarget,()=>connect(true,newCode()))
-$('#join').onclick=()=>{menu('invited');$('#code').focus()}
+const field=$('#code'),hint=$('#hint').textContent
+function feedback(invalid=false){
+ field.setAttribute('aria-invalid',String(invalid))
+ $('#hint').textContent=invalid?'초대 코드 6자리를 확인해 줘':hint
+}
+function roomCode(input){
+ const code=input.trim().replace(/[ -]/g,'').toUpperCase()
+ return /^[A-HJ-NP-Z2-9]{6}$/.test(code)?code:''
+}
+$('#join').onclick=()=>{menu('invited');feedback();field.focus();field.select()}
+field.onfocus=()=>$('#gate').classList.add('editing')
+field.oninput=()=>feedback()
+field.onpaste=e=>{
+ if(!e.clipboardData)return
+ e.preventDefault()
+ let input=e.clipboardData.getData('text/plain').trim()
+ if(/^https?:/i.test(input)){
+  try{
+   const link=new URL(input)
+   input=link.origin===location.origin&&link.pathname===location.pathname?link.searchParams.get('room')||'':''
+  }catch{input=''}
+ }
+ field.value=roomCode(input)
+ feedback(!field.value)
+}
 $('#enter').onclick=()=>{
- let code=$('#code').value.trim().toUpperCase()
- if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){$('#hint').textContent='초대 코드 6자리를 확인해 줘';return}
+ const code=roomCode(field.value)
+ if(!code){feedback(true);return}
+ field.value=code;field.blur()
  prepare($('#enter'),()=>connect(false,code))
 }
-$('#code').onkeydown=e=>{if(e.key==='Enter')$('#enter').click()}
+field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#enter').click()}
 for(let b of document.querySelectorAll('.back'))b.onclick=home
 // A terminal relay notice is not a reconnect. Do not leave a frozen
 // touchscreen, a votable altar or a promise of another round behind it.
@@ -711,5 +783,5 @@ function frame(now){
 function ctxWithScale(){ctx.setTransform(D,0,0,D,0,0);return ctx}
 const invite=new URLSearchParams(location.search).get('room')
 reset();active=false;menu(invite?'invited':'home')
-if(invite)$('#code').value=invite.slice(0,6)
+if(invite){field.value=roomCode(invite);feedback(!field.value)}
 requestAnimationFrame(frame)
