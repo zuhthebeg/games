@@ -1678,3 +1678,7 @@ Object.assign(D['zh-TW'], { rec_hit: '最大一擊', rec_chain: '連續命中', 
 Object.assign(D.ko, { lock_beat: '{m} 토벌', lock_rank: '또는 {n}단계 무기', lock_elite: '본편에서 먼저 토벌' });
 Object.assign(D.en, { lock_beat: 'Beat {m}', lock_rank: 'or own a rank {n} weapon', lock_elite: 'Beat it in the story first' });
 Object.assign(D['zh-TW'], { lock_beat: '討伐{m}', lock_rank: '或持有{n}階武器', lock_elite: '先在主線討伐' });
+// Win streak (#89).
+Object.assign(D.ko, { strk_row: '연승', strk_now: '{n}연승', strk_next: '다음 승리 +{p}%', strk_broke: '연승 끝 ({n}연승)' });
+Object.assign(D.en, { strk_row: 'Win streak', strk_now: '{n} in a row', strk_next: 'next win +{p}%', strk_broke: 'Streak ended ({n} in a row)' });
+Object.assign(D['zh-TW'], { strk_row: '連勝', strk_now: '{n}連勝', strk_next: '下次勝利 +{p}%', strk_broke: '連勝中斷（{n}連勝）' });
