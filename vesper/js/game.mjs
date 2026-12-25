@@ -150,7 +150,13 @@ function input(){
  if(battle.run?.altar)return {stage:battle.run.stage,pick:choice}
  let x=(held.has('KeyD')||held.has('ArrowRight'))-(held.has('KeyA')||held.has('ArrowLeft'))
  let z=(held.has('KeyS')||held.has('ArrowDown'))-(held.has('KeyW')||held.has('ArrowUp'))
- let out={x:stick?stick.dx/40:x,z:stick?stick.dy/40:z,attack:hit||attackID!=null||held.has('KeyJ'),dodge:press,toll:ring,rush:dash}
+ // Limit the vector before per-axis input sanitization on both peers.
+ // Otherwise an overshot stick snaps toward 45° while the knob does not.
+ if(stick){
+  const norm=Math.max(40,Math.hypot(stick.dx,stick.dy))
+  x=stick.dx/norm;z=stick.dy/norm
+ }
+ let out={x,z,attack:hit||attackID!=null||held.has('KeyJ'),dodge:press,toll:ring,rush:dash}
  press=dash=ring=hit=false;return out
 }
 addEventListener('keydown',e=>{
@@ -212,7 +218,7 @@ function paint(elapsed){
  ctx.save();ctx.translate(W/2-cx*u,H/2-cz*u*depth)
  if(finale)tower(ctx,battle,u)
  if(altarView)chapel(ctx,battle,u)
- if(battle.run?.stage===1)foundry(ctx,battle,u)
+ if(battle.run?.stage===1)foundry(ctx,battle,u,false,reduced)
  if(grave||altarView&&!boss)shrines(ctx,battle,u)
  if(hero.hp&&hero.maul&&hero.action==='cleave')aimQuake(ctx,hero,u)
  if(grave)epitaph(ctx,battle,u,false,reduced)
@@ -284,7 +290,7 @@ function paint(elapsed){
   emerge(ctx,pose(fx.pose(hero)),hero.x*u,hero.z*u*depth,k)
  }
  strokes(ctx,fx.marks,u,reduced)
- if(battle.run?.stage===1)foundry(ctx,battle,u,true)
+ if(battle.run?.stage===1)foundry(ctx,battle,u,true,reduced)
  if(grave)epitaph(ctx,battle,u,true,reduced)
  moonlight(ctx,battle,u,true,reduced)
  for(let f of battle.foes)(f.kind==='azrael'?sentence:isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true,battle.moon,reduced)
@@ -390,7 +396,7 @@ function paint(elapsed){
   $('#rescue').textContent=hero.hp?'':hero.revive?'구출 중':'동료의 구출을 기다리는 중'
  }else $('#rescue').textContent=''
  if(stick){
-  let d=Math.max(1,Math.hypot(stick.dx,stick.dy)/44)
+  let d=Math.max(1,Math.hypot(stick.dx,stick.dy)/40)
   ellipse(stick.x,stick.y,44,44,'#fff2d527');ellipse(stick.x+stick.dx/d,stick.y+stick.dy/d,17,17,'#fff2d586')
  }
  if(sunriseAt){

@@ -1,3 +1,4 @@
+import {plating,quench,cooled,cycle,warnAt,blast} from './sluice.mjs'
 // All run state lives on the host. stage changes preserve tick + enemy sequence.
 import {canChoose} from './corona.mjs'
 import {eclipse} from './bloodmoon.mjs'
@@ -29,33 +30,38 @@ export function start(w){
 }
 export function lane(t){
  // Raise pairs of iron grates in a different direction every second cycle.
- const i=Math.floor(t/139),v=t%139
+ const i=Math.floor(t/cycle),v=t%cycle
  return {axis:i%2?'z':'x',centers:[[0],[-3,3],[-5,0,5],[-6,-2,2,6]][i%4],v}
 }
 export const width=1.04
-export function furnace(w){
+export const span=(cold,centers)=>cold?(centers.length===1?2.18:1.42):width
+export function furnace(w,inputs={}){
+ quench(w,inputs)
+ const cold=cooled(w.run,w.tick),damage=cold?84:42
  const {axis,centers,v}=lane(w.tick-w.run.since)
- if(v!==34&&v!==105)return
- const hit=a=>centers.some(x=>Math.abs(a[axis]-x)<=width)
+ if(v!==warnAt&&v!==blast)return
+ const reach=span(cold,centers)
+ const hit=a=>centers.some(x=>Math.abs(a[axis]-x)<=reach)
  const p=w.players[0]
- w.events.push({key:v===34?'hiss':'forge',id:0,x:p.x,z:p.z})
- if(v!==105)return
- for(const a of w.players)if(a.hp&&!a.away&&hit(a))wound(w,{id:0},a,24)
+ w.events.push({key:cold?(v===warnAt?'aegisTone':'crystal'):v===warnAt?'hiss':'forge',id:0,x:p.x,z:p.z})
+ if(v!==blast)return
+ for(const a of w.players)if(!cold&&a.hp&&!a.away&&hit(a))wound(w,{id:0},a,24)
  for(const f of w.foes)if(f.hp&&hit(f)){
-  f.hp=Math.max(0,f.hp-42)
-  f.stun=24;f.struck=w.tick;f.phase='track';f.wait=0
-  w.events.push({key:'cut',id:f.id,x:f.x,z:f.z,kill:!f.hp,kind:f.kind,a:f.heading,heading:f.heading,action:'fire',amount:42})
+  f.hp=Math.max(0,f.hp-damage)
+  f.stun=Math.max(f.stun,24);f.struck=w.tick;f.phase='track';f.wait=0
+  w.events.push({key:'cut',id:f.id,x:f.x,z:f.z,kill:!f.hp,kind:f.kind,a:f.heading,heading:f.heading,action:cold?'frost':'fire',amount:damage})
  }
  w.foes=w.foes.filter(f=>f.hp)
 }
 export const recovery=w=>w.moon?Math.min(58,26+w.run.glass*6):Math.min(90,48+w.run.glass*9)
 function nextRoom(w){
- const heal=recovery(w)
+ const heal=recovery(w),ward=plating(w.run)
  w.run={stage:w.run.stage+1,since:w.tick,glass:0,altar:0,deadline:0}
  const team=w.players
  w.players=[]
  for(const [i,a] of team.entries()){
   const p=player(w,a.id)
+  if(ward)p.ward=ward
   p.maul=a.maul;p.away=a.away;p.relics=[...(a.relics||[]),a.pick||gifts.findIndex((_,i)=>!a.relics?.includes(i+1))+1]
   p.x=(i-(team.length-1)/2)*1.25
   p.z=2.6;p.hp=Math.min(p.maxHP,a.hp+heal);p.iframes=60;p.charge=a.charge
@@ -70,7 +76,7 @@ function nextRoom(w){
   spawn(w,s*3,-4,'cantor').delay=42+(s+1)*14
  }
  if(w.moon)for(const s of [-1,1])for(const z of [-7,7])spawn(w,s*7,z,'wisp').hp=55
- for(let i=0;i<count;i++)spawn(w,(i-(count-1)/2)*3,8,'cantor').delay=112+i*21
+ for(let i=0;i<count;i++)spawn(w,(i-(count-1)/2)*3,8,'cantor').delay=(count===4?74:112)+i*21
 }
 export function progress(w,inputs){
  const r=w.run
@@ -86,7 +92,7 @@ export function progress(w,inputs){
  }
  step(w,inputs)
  if(!r)return w.events
- if(r.stage===1)furnace(w)
+ if(r.stage===1)furnace(w,inputs)
  if(r.stage===3)strikeTomb(w)
  if(w.moon)eclipse(w)
  retaliate(w)

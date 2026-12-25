@@ -74,9 +74,9 @@ export class Strikes {
   if(e.kill&&this.fallen.length<40){
    this.fallen.push({...e,time:0,dead:true})
   }
-  const col=e.key==='guard'?'#aac8ff':e.key==='peal'?'#65fff3':e.key==='impale'||e.key==='hurt'?'#ff4452':e.key==='perfect'?'#7afbf6':'#ffb04d'
+  const col=e.action==='frost'?'#65f5ff':e.key==='guard'?'#aac8ff':e.key==='peal'?'#65fff3':e.key==='impale'||e.key==='hurt'?'#ff4452':e.key==='perfect'?'#7afbf6':'#ffb04d'
   const y=e.key==='quake'||e.key==='peal'||e.key==='slam'?0:.9
-  if(e.key!=='guard'&&near&&!ally){
+  if(e.key!=='guard'&&near&&!ally&&e.action!=='frost'){
    this.shake=max(this.shake,heavy?6:e.edge&&hero?.maul?3:2)
    if(!this.shared)this.stop=max(this.stop,e.key==='quake'?.086:heavy?.058:.023)
   }

@@ -63,6 +63,9 @@ export function strikeBuffer(key,hz){
  return out
 }
 export function voice(e,listener){
+ if(e.key==='quench')return 'perfect'
+ if(e.key==='aegisTone')return 'aegis'
+ if(e.key==='crystal')return 'mirror'
  if(e.key==='thorn')return 'shear'
  if(e.key==='returning')return 'swoop'
  if(e.key==='chalice')return 'perfect'

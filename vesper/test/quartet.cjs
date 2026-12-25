@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),serv
 server.listen(0,'127.0.0.1',async()=>{
  let browser,errors=[],packets=[],initial=[]
  const rites=Array.from({length:4},()=>new Map())
+ const vents=[[],[],[],[]]
  const prism=process.env.PRISM
  const crowns=process.env.CROWNS
  const picks=crowns?[[4,5,3,6],[11,12,13,13]]:prism?[[4,5,3,6],[1,2,6,5]]:[[1,2,3,1],[3,1,1,3]]
@@ -29,6 +30,7 @@ server.listen(0,'127.0.0.1',async()=>{
       if(d.t>=chime+62)item.impacts++
       rites[i].set(site,item)
      }
+     if(i<4&&d.e.some(e=>e.key==='quench'))vents[i].push([d.run.vent,d.run.valves])
      initial[i]??=d;packets[i]=d
      for(const e of d.e)if(['aegis','arc','mirror',...(crowns?['thorn','returning','chalice','mercy']:[])].includes(e.key))procs[i].add(e.key)
     }
@@ -140,17 +142,30 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(d.f.length,process.env.MOON?38:34)
    }
    console.log('relics',packets[0].g,'foundry',packets.map(d=>d.run.since))
+   if(process.env.SLUICE){
+    const runner=guests[2]
+    await runner.keyboard.down('d')
+    await runner.waitForFunction(()=>document.querySelector('#glass').textContent==='◆ 1',{timeout:4000})
+    await runner.keyboard.up('d')
+   }
    await Promise.all(squad.map(p=>p.keyboard.down('j')))
    await fight()
    await Promise.all(squad.map(p=>p.waitForSelector('#leave')))
    for(let d of packets){
     if(process.env.MAUL)assert.deepEqual(d.p.map(p=>p[14]),[1,0,1,0])
     assert.deepEqual(d.p,packets[0].p)
-    assert.equal(d.run.glass,6)
+    assert.equal(d.run.glass,6+[1,2,4].filter(bit=>d.run.valves&bit).length)
+    assert.deepEqual(d.run,packets[0].run)
     assert.equal(d.f.length,0)
    }
    assert.deepEqual(errors,[])
-   console.log('foundry cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
+   if(process.env.SLUICE){
+    assert.equal(vents[0][0][1],2)
+    for(const logs of vents)assert.deepEqual(logs,vents[0])
+    console.log('valves',vents[0])
+   }
+   const ward=(packets[0].run.glass-6)*6
+   console.log('foundry cleared',packets[0].run.valves,packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
    for(const [i,p] of squad.entries()){
     assert.equal(await p.locator('[data-gift]').count(),6)
     assert.equal(await p.locator('.crown').getAttribute('aria-keyshortcuts'),String(picks[0][i]))
@@ -159,6 +174,7 @@ server.listen(0,'127.0.0.1',async()=>{
    }
    await Promise.all(squad.map(p=>p.waitForFunction(()=>document.querySelectorAll('#seals svg').length===2)))
    for(const d of packets){
+    if(ward)assert.deepEqual(d.ward,[ward,ward,ward,ward])
     assert.equal(d.run.stage,2)
     assert.deepEqual(d.f.map(a=>a[9]),['verena','censer','censer'])
     assert.deepEqual(d.g,picks[0].map((v,i)=>[0,v,picks[1][i]]))

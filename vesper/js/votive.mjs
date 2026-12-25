@@ -1,3 +1,4 @@
+import {plating} from './sluice.mjs'
 import {crowns,canChoose,family} from './corona.mjs'
 import {gifts,rooms,recovery} from './pilgrimage.mjs'
 export const colors=['#ffc978','#82d2ff','#d59aff','#a9ed82']
@@ -27,7 +28,7 @@ export function altar(w,p,choose){
   return '<button '+attrs+' style="--ink:'+color+'">'+seal(id-1)+'<div><strong>'+name+'</strong>'+
    (owned&&!rare?'<em>✓ 보유 중</em>':'<em>'+a+'</em><em>'+b+'</em>')+'</div></button>'
  }).join('')
- over.innerHTML='<div id="altar"><small>'+(first?gifts[first-1][0]+' 보유　·　':'')+'◆ '+r.glass+'　 ·　 일행 회복 +'+recovery(w)+'</small><h2>'+rooms[r.stage]+' 확보</h2>'+
+ over.innerHTML='<div id="altar"><small>'+(plating(r)?'방벽 +'+plating(r)+'　·　':first?gifts[first-1][0]+' 보유　·　':'')+'◆ '+r.glass+'　 ·　 일행 회복 +'+recovery(w)+'</small><h2>'+rooms[r.stage]+' 확보</h2>'+
  '<section>'+cards+'</section><div id="vow"></div><footer><div id="council"></div><button id="leave">성당 나가기</button></footer></div>'
  for(const b of over.querySelectorAll('[data-gift]')){
   b.onclick=()=>choose(+b.dataset.gift)
@@ -70,7 +71,7 @@ export function icons(p){
 export class Offering{
  constructor(){this.drops=[]}
  event(e){
-  if(e.kill&&e.kind==='cantor')this.drops.push({x:e.x,z:e.z,age:0})
+  if(e.key==='quench'||e.kill&&e.kind==='cantor')this.drops.push({x:e.x,z:e.z,age:0,high:e.key==='quench'})
  }
  draw(c,elapsed,w,h,u,cx,cz,depth,reduced){
   if(!this.drops.length)return
@@ -79,7 +80,7 @@ export class Offering{
   for(let d of this.drops){
    d.age+=elapsed
    if(d.age>.74)continue
-   let x=w*.5+(d.x-cx)*u,y=h*.5+((d.z-cz)*depth-.8)*u
+   let x=w*.5+(d.x-cx)*u,y=h*.5+((d.z-cz)*depth-(d.high?2.34:.8))*u
    x=Math.max(20,Math.min(w-20,x));y=Math.max(60,Math.min(h-20,y))
    c.save()
    let t=Math.max(0,(d.age-.23)/.51)
