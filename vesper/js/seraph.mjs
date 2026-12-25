@@ -2,6 +2,7 @@ import {free} from './budget.mjs'
 // Repoussé bronze, enamel and cut glass. Painted as articulated pieces, with
 // a single composited cutout for a keeper who slips behind the bell.
 import {depth} from './sprites.mjs'
+import {launch,recovery} from './carillon.mjs'
 import {moves} from './martyr.mjs'
 const {PI,sin,cos,max,min}=Math,tau=PI*2
 const ink='#0d0a19',gold='#f9c56e',pale='#fff3c3',brass='#a66138',ox='#276566',red='#be2335'
@@ -101,16 +102,58 @@ function chasuble(){
  return img
 }
 let body,layer
-function angel(c,f,t){
+// Airborne pose and wake use the host's cast clock. The bronze shell
+// compresses before launch and the clapper stays close to the shadow.
+function flight(f,reduced){
+ if(f.phase!=='wind'||!moves[f.pattern]?.leap)return 0
+ const t=f.stroke??f.wait
+ if(t>=launch)return 0
+ const h=t>10?1-((t-10)/(launch-10))**2:1-((10-t)/10)**2
+ return h*(reduced?.24:1)
+}
+function wake(c,f,u,h){
+ const t=f.stroke??f.wait
+ const a=f.heading,dx=cos(a),dz=sin(a)*depth
+ c.save();c.translate(f.x*u,f.z*u*depth);c.scale(u,u)
+ // Needle tips shed from the enamel, then fall away in the slipstream.
+ for(let i=0;i<20;i++){
+  const v=((launch-t)*.069+i*.618)%1,side=i%2?-1:1
+  const x=(.55+1.6*v)*side-dx*v*1.74
+  const y=-h-1.9+v*v*1.86-dz*v
+  c.save();c.translate(x,y)
+  c.globalAlpha=.89*h*(1-v)
+  c.rotate(-side*(.48+v*.61)-dx*.3)
+  c.scale(.7+sin(i)*.35,.86+cos(i)*.45)
+  path(c,'M0 -.48L.091 -.12L.04 .15L0 .53L-.055 .09L-.08 -.18Z',i%3?gold:'#ff4a29',ink,.026)
+  path(c,'M0 -.48L0 .24L-.055 .09L-.08 -.18Z',pale,null)
+  c.restore()
+ }
+ if(t<11){
+  for(const s of [-1,1]){
+   c.save();c.scale(s,1)
+   c.globalAlpha=.74*sin(t*PI/11)
+   for(let i=0;i<5;i++){
+    c.translate(.44,-.13)
+    path(c,'M0 -.6L-.044 -2.3L.28 -6.4L.057 -2.3Z',i%2?gold:'#ff6938',null)
+   }
+   c.restore()
+  }
+ }
+ c.restore()
+}
+function angel(c,f,t,h,moon,bloom){
  const q=f.dead?f.time/.56:0,cast=f.phase==='wind',m=moves[f.pattern]
  const v=cast?1-f.wait/m.wind:0,heat=f.open||0,leap=cast&&m.leap
  const flare=heat===2?'#ff4427':heat?'#ffb837':'#71ffe1'
  const open=!cast&&f.pattern
  if(!body)body=chasuble()
- const drop=leap?min(1,v*2):0
- const recoil=open?max(0,1-(m.rest-f.wait)/20):0
+ const clock=f.stroke??f.wait
+ const drop=leap?min(1,v*2,clock/9):0
+ const fold=leap?min(1,(launch+6-clock)/10)*min(1,clock/6):0
+ const tuck=max(0,fold)
+ const recoil=open?max(0,1-(recovery(m,moon)-clock)/20):0
  c.translate(t-f.struck<4&&f.struck>0?sin(t*3)*3:0,-18+4*sin(t*.063)-drop*29+recoil*14)
- c.scale(1+.18*q,1-.6*q)
+ c.scale(1+.18*q+.06*recoil-.06*h,1-.6*q-.13*recoil-.13*h)
  glow(c,0,-142,170,flare+'72')
  c.save();c.translate(0,-148);c.rotate(t*.004*(heat+1))
  for(const r of [57,61,70,78])oval(c,0,0,r,r,null,r===70?flare:gold,r===61?3:1)
@@ -123,11 +166,18 @@ function angel(c,f,t){
  for(const side of [-1,1]){
   c.save();c.scale(side,1);c.translate(36,-135)
   for(let i=2;i>=0;i--){
-   if(i>heat&&!q)continue
+   if(i>heat)continue
    c.save()
-   c.rotate(.23+sin(.045*t+i)*.117+i*.55-v*.55+recoil*.35+q*i)
+   if(i===heat&&bloom<1){
+    // A new pair unfolds from the shoulder, overshoots and settles.
+    const snap=1-(1-bloom)**3+sin(bloom*PI)*.15
+    c.globalAlpha=min(1,bloom*4)
+    c.rotate(.9*(1-snap))
+    c.scale(.09+.91*snap,.46+.54*snap)
+   }
+   c.rotate(.23+sin(.045*t+i)*.117+i*.72-v*.48+recoil*.35+q*i-tuck*(.46+.15*i))
    c.translate(q*170,0)
-   c.scale(1-i*.18,1-i*.1)
+   c.scale((1-i*.12)*(1-.27*tuck),1-i*.1)
    const n=+(heat===2||i===1)
    plates[n]??=wing(n)
    c.drawImage(plates[n],-15,-135,210,180)
@@ -135,12 +185,15 @@ function angel(c,f,t){
   }
   c.restore()
  }
- c.rotate(sin(t*.04)*(.026+v*.11)+q*.4)
+ c.rotate(sin(t*.04)*(.026+v*.11)+q*.4+h*cos(f.heading)*.18)
  c.drawImage(body,-90,-230,180,240)
  // Suspended clapper and aperture move in opposite directions on impact.
- const x=sin(t*.09)*17
- path(c,'M0 -51V-15',null,ink,7)
- c.save();c.translate(x,-6+10*recoil)
+ const x=sin(t*.09)*17-h*cos(f.heading)*18
+ const bob=-6+10*recoil+h*40
+ c.beginPath();c.moveTo(0,-51);c.lineTo(x,bob)
+ c.lineWidth=6;c.strokeStyle=ink;c.stroke()
+ c.lineWidth=2;c.strokeStyle=gold;c.stroke()
+ c.save();c.translate(x,bob)
  oval(c,0,0,11,12,metal(c,11),ink,2)
  oval(c,-3,-1,4,6,pale)
  c.restore()
@@ -153,31 +206,35 @@ function angel(c,f,t){
  if(cast)glow(c,0,-149,19+v*21,'#ff4227cd')
  if(t-f.struck<5&&f.struck>0)glow(c,0,-52,88,'#fffec7ea')
 }
-export function seraph(c,f,t,u,hero){
+export function seraph(c,f,t,u,hero,moon,reduced,wings){
+ const h=flight(f,reduced),lift=h*1.13
+ if(h&&!reduced)wake(c,f,u,h)
  if(!layer){
   layer=document.createElement('canvas')
-  layer.width=820;layer.height=640
+  layer.width=820;layer.height=680
  }
  const g=layer.getContext('2d')
- g.clearRect(0,0,820,640)
- g.save();g.translate(410,570);g.scale(1.65,1.65)
- angel(g,f,t);g.restore()
- const x=410+(hero.x-f.x)*50*1.65,y=570+((hero.z-f.z)*depth-.9)*50*1.65
- if(x>-100&&x<920&&y>-100&&y<710){
+ g.clearRect(0,0,820,680)
+ g.save();g.translate(410,610);g.scale(1.65,1.65)
+ const bloom=!reduced&&!f.dead&&wings?min(1,max(0,t-wings)/24):1
+ angel(g,f,t,h,moon,bloom);g.restore()
+ const x=410+(hero.x-f.x)*50*1.65,y=610+((hero.z-f.z)*depth-.9+lift)*50*1.65
+ if(x>-100&&x<920&&y>-100&&y<750){
   const fade=g.createRadialGradient(x,y,37,x,y,138)
   fade.addColorStop(0,'#000e');fade.addColorStop(.58,'#0009');fade.addColorStop(1,'#0000')
-  g.save();g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(0,0,820,640);g.restore()
+  g.save();g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(0,0,820,680);g.restore()
  }
  const k=u/(50*1.65)
  c.save();c.globalAlpha=f.dead?max(0,1-f.time/.56):1
- c.drawImage(layer,f.x*u-410*k,f.z*u*depth-570*k,820*k,640*k)
+ c.drawImage(layer,f.x*u-410*k,(f.z*depth-lift)*u-610*k,820*k,680*k)
  c.restore()
 }
-export function sentence(c,f,u,above=false){
+export function sentence(c,f,u,above=false,moon=false,reduced=false){
  if(f.dead||!f.pattern)return
  const m=moves[f.pattern],cast=f.phase==='wind'
- const elapsed=m.rest-f.wait
- if(!cast&&(elapsed>=19||!above))return
+ const elapsed=recovery(m,moon)-f.wait
+ // Leap shock fronts pass underneath the keeper; lanes stay over the wings.
+ if(!cast&&(elapsed>=19||(m.leap?above:!above)))return
  const v=cast?1-f.wait/m.wind:1
  c.save();c.translate(f.tx*u,f.tz*u*depth);c.scale(u,u*depth)
  c.globalAlpha=cast?1:1-elapsed/19
@@ -194,7 +251,7 @@ export function sentence(c,f,u,above=false){
   p.arc(0,0,m.r,0,tau)
   if(m.inner){p.moveTo(m.inner,0);p.arc(0,0,m.inner,0,tau,true)}
  }
- if(!above){
+ if(!above&&cast){
   c.fillStyle='#37071cbe';c.fill(p)
   c.strokeStyle='#48071b';c.lineWidth=.17;c.stroke(p)
   c.globalAlpha=.25+.47*v
@@ -209,7 +266,21 @@ export function sentence(c,f,u,above=false){
  }else{
   c.strokeStyle=cast&&f.wait>13?'#ff6151':'#fff4a0';c.lineWidth=cast?.056:.21;c.stroke(p)
   if(!cast){
-   c.fillStyle='#ff8c4659';c.fill(p)
+   c.fillStyle='#ff8c463d';c.fill(p)
+   if(m.leap&&!reduced){
+    const k=elapsed/19
+    c.save()
+    for(let i=0;i<18;i++){
+     c.rotate(tau/18)
+     c.save()
+     c.translate(0,-m.r*(.46+.5*Math.sqrt(k)))
+     c.scale(.87+.25*cos(i*7),(.61+.4*sin(i*5))*(1-k))
+     path(c,'M0 -.86L.18 -.29L0 .24L-.12 -.33Z','#ef5929',ink,.035)
+     path(c,'M0 -.86L0 .24L-.12 -.33Z',pale,null)
+     c.restore()
+    }
+    c.restore()
+   }
    c.strokeStyle='#ffffb4';c.lineWidth=.08
    if(m.beams){
     for(let i=0;i<m.beams;i++){
@@ -217,7 +288,13 @@ export function sentence(c,f,u,above=false){
     }
    }else oval(c,0,0,m.r*.88,m.r*.88,null,pale,.065)
   }else if(m.leap){
-   c.rotate(v*PI)
+   if(f.wait<=launch){
+    c.save()
+    c.globalAlpha=.32+.58*(1-f.wait/launch)
+    oval(c,0,0,m.r+.1,m.r+.1,null,gold,.035)
+    c.restore()
+   }
+   c.rotate(reduced?0:v*PI)
    for(let i=0;i<6;i++){
     c.rotate(tau/6);path(c,'M0 2.1L-.22 2.59L0 2.42L.22 2.59Z',gold,ink,.04)
    }
@@ -275,4 +352,64 @@ export function tower(c,w,u){
 export function release(){
  free(body,layer,clock,...plates)
  body=layer=clock=null;plates.length=0
+}
+
+// The dial breaks free of the floor and the sun rises through the aperture.
+// All peers run the transition locally, including a keeper outside the tower
+// camera and a late peer who received only the terminal snapshot.
+export const sunrise=1.75
+export function lastBell(c,W,H,x,y,t,red,reduced){
+ const ramp=(lo,hi)=>{
+  const k=max(0,min(1,(t-lo)/(hi-lo)))
+  return k*k*(3-2*k)
+ }
+ const light=ramp(.12,1.54),fade=ramp(.22,1.1),lift=reduced?1:ramp(.24,1.42)
+ const cx=x+(W*.5-x)*lift,cy=y+(H*.41-y)*lift
+ const r=min(W,H)*(.025+.114*light)
+ const tone=red?'#fc664f':'#ffc167'
+ c.save()
+ c.globalAlpha=fade*(reduced?.56:.89)
+ const sky=c.createLinearGradient(0,0,0,H)
+ for(const [k,v] of [[0,'#130e24'],[.31,red?'#8b143c':'#9b3847'],[.46,tone],[.68,'#421f38'],[1,ink]])sky.addColorStop(k,v)
+ c.fillStyle=sky;c.fillRect(0,0,W,H)
+ c.translate(cx,cy)
+ c.globalAlpha=light
+ glow(c,0,0,r*4,tone)
+ c.save()
+ c.rotate(reduced?0:-.6+.6*lift)
+ for(let i=0;i<48;i++){
+  c.rotate(PI/24)
+  const edge=r*(i%4?1.4:2.55)
+  c.fillStyle=i%4?'#fff5b3b0':'#fff5ca'
+  c.beginPath();c.moveTo(-.026*r,-r*1.13);c.lineTo(0,-edge);c.lineTo(.026*r,-r*1.13);c.fill()
+ }
+ c.restore()
+ for(const k of [1.065,1.12])oval(c,0,0,r*k,r*k,null,pale,1)
+ oval(c,0,0,r,r,pale)
+ if(!reduced){
+  // Broken hour marks turn into silhouettes of a departing flock.
+  for(let i=0;i<22;i++){
+   const u=ramp(.08+.024*i,1.55+.018*i)
+   const a=i*2.4,dx=cos(a),dy=sin(a)
+   c.save()
+   c.globalAlpha=fade
+   c.translate(dx*(r*1.4+W*.37*u),dy*r*1.45-H*u*u*(.08+.14*sin(i*3)**2))
+   c.rotate(dx*.22+dy*(1-u)*3)
+   const k=.45+u*.45+.19*cos(a)
+   c.scale(k,k)
+   if(u<.37)path(c,'M0 -12L4 -3L0 6L-3 -3Z',gold,ink,1)
+   else{
+    const flap=sin(t*13+i)
+    for(const s of [-1,1]){
+     c.save();c.scale(s,1)
+     c.beginPath();c.moveTo(-1,3)
+     c.quadraticCurveTo(5,-6,15,-6*flap)
+     c.quadraticCurveTo(6,-1-2*flap,0,6)
+     c.fillStyle=ink;c.fill();c.restore()
+    }
+   }
+   c.restore()
+  }
+ }
+ c.restore()
 }

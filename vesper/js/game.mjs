@@ -3,7 +3,7 @@ import {Prism} from './prism.mjs'
 import {honor,medals} from './honors.mjs'
 import {moonlight,moonSign} from './moonlight.mjs'
 import {dawn} from './daybreak.mjs'
-import {release as drop4,seraph,sentence,tower} from './seraph.mjs'
+import {release as drop4,seraph,sentence,tower,lastBell,sunrise} from './seraph.mjs'
 import {mark,recall,retryCheckpoint} from './cairn.mjs'
 import {roaming,lit} from './vigil.mjs'
 import {release as drop3,cemetery,shrines,route,mist,lantern,danger} from './necropolis.mjs'
@@ -105,7 +105,10 @@ async function prepare(button,go,coop=true){
  finally{controls.forEach(b=>b.disabled=false);loading=false}
  button.textContent=label;go()
 }
+let sunriseAt=null
 function openField(){
+ sunriseAt=null
+ document.body.classList.remove('sunrise')
  clearCels()
  // Also runs on a remote checkpoint, retry or an early exit to title.
  ;[drop1,drop2,drop3,drop4].forEach((drop,i)=>{if(battle.run?.stage!==i+1)drop()})
@@ -220,8 +223,8 @@ function paint(elapsed){
   if(a.kind==='wisp')danger(ctx,a,u)
   else if(a.kind==='cantor')sigil(ctx,a,u)
   else if(a.kind==='smith')hazard(ctx,a,u)
-  else if(a.kind==='azrael')sentence(ctx,a,u)
-  else if(isIdol(a))warning(ctx,a,u)
+  else if(a.kind==='azrael')sentence(ctx,a,u,false,battle.moon,reduced)
+  else if(isIdol(a))warning(ctx,a,u,false,battle.moon)
   else foretell(ctx,a,u)
  }
  for(const w of fx.waves)if(w.key==='peal')fracture(ctx,w,u)
@@ -263,7 +266,7 @@ function paint(elapsed){
     ctx.rotate((a.id%2?1:-1)*a.lift*.46)
     ctx.translate(-x,-y+.67*u)
    }
-   ;(a.kind==='azrael'?seraph:isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'||a.kind==='smith'?articulated:drawFoe)(ctx,a,battle.tick,u,hero)
+   ;(a.kind==='azrael'?seraph:isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'||a.kind==='smith'?articulated:drawFoe)(ctx,a,battle.tick,u,hero,battle.moon,reduced,battle.run?.wings)
    ctx.restore()
    if(!finale&&a===boss&&!boss.open)tethers(ctx,battle,u)
   }
@@ -280,7 +283,7 @@ function paint(elapsed){
  }
  if(battle.run?.stage===1)foundry(ctx,battle,u,true)
  moonlight(ctx,battle,u,true,reduced)
- for(let f of battle.foes)(f.kind==='azrael'?sentence:isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
+ for(let f of battle.foes)(f.kind==='azrael'?sentence:isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true,battle.moon,reduced)
  moonSign(ctx,battle,hero,u)
  if(boss){life(ctx,battle,u);doom(ctx,battle,hero,u)}
  ctx.restore()
@@ -385,6 +388,10 @@ function paint(elapsed){
   let d=Math.max(1,Math.hypot(stick.dx,stick.dy)/44)
   ellipse(stick.x,stick.y,44,44,'#fff2d527');ellipse(stick.x+stick.dx/d,stick.y+stick.dy/d,17,17,'#fff2d586')
  }
+ if(sunriseAt){
+  const x=W/2+(sunriseAt.x-cx)*u,y=H/2+((sunriseAt.z-cz)*depth-2)*u
+  lastBell(ctx,W,H,x,y,Math.min(sunrise,wall-sunriseAt.start),battle.moon,reduced)
+ }
  if(boss)title(ctx,boss,W,H)
  const ward=hero.ward?String(hero.ward):''
  if($('#ward').textContent!==ward)$('#ward').textContent=ward
@@ -414,7 +421,15 @@ function home(){
  history.replaceState(null,'',location.pathname)
 }
 function finish(){
- done=true;acc=0;overAt=wall+([2,4].includes(battle.run?.stage)&&!battle.foes.length?1.14:.65)
+ done=true;acc=0
+ if(battle.run?.stage===4&&!battle.foes.length&&battle.players.some(p=>p.hp&&!p.away)){
+  const origin=fx.glory||hero
+  // Commit the seal on confirmed victory, before a fast rematch can interrupt the reveal.
+  sunriseAt={x:origin.x,z:origin.z,start:wall,first:honor(hero.maul,battle.moon)}
+  document.body.classList.add('sunrise')
+  stick=attackID=null
+  overAt=wall+sunrise
+ }else overAt=wall+(battle.run?.stage===2&&!battle.foes.length?1.14:.65)
 }
 function results(){
  if(battle.run?.altar){
@@ -430,9 +445,9 @@ function results(){
  const retry=lost&&battle.run?.stage>=3&&(party||retryCheckpoint(battle))
  const again=retry?(battle.run.stage===4?'종탑에서 재도전':'묘지에서 재도전'):'다시 도전'
  if(!lost&&battle.run?.stage===4){
-  const first=honor(hero.maul,battle.moon)
+  const first=sunriseAt.first
   dawn($('#over'),guest,battle.moon,first)
-  foley.play({key:'peal',x:hero.x,z:hero.z,maul:true},hero)
+  foley.play({key:'vespers',x:hero.x,z:hero.z},hero)
  }else $('#over').innerHTML='<div><h2>'+(lost?'종이 멎었다':roomName(battle)+' 확보')+'</h2>'+
   (guest?'<span>방장의 재도전 대기 중</span>':'<button id="again">'+again+'</button>')+
   '<button id="leave">성당 나가기</button></div>'

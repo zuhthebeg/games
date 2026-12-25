@@ -204,10 +204,10 @@ export function tethers(c,w,u){
  c.restore()
 }
 // Keep a fine lethal edge over the party's own ribbons. Never re-target a cast.
-export function warning(c,f,u,over=false){
+export function warning(c,f,u,over=false,moon=false){
  const m=moves[f.pattern]
  if(!m||f.dead)return
- const wind=f.phase==='wind',q=wind?1-f.wait/m.wind:(m.rest-f.wait)/22
+ const wind=f.phase==='wind',q=wind?1-f.wait/m.wind:((moon?Math.ceil(.78*m.rest):m.rest)-f.wait)/22
  if(!wind&&q>=1)return
  c.save()
  c.translate(f.tx*u,f.tz*u*depth);c.scale(u,u*depth)

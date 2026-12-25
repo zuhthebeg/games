@@ -36,6 +36,7 @@ export function unpack(d){
   }else if(a[9]==='cantor'?a.length!==13:![10,11].includes(a.length))throw Error('enemy')
  }
  for(const e of d.e){
+  if(e.open!==undefined&&![0,1,2].includes(e.open))throw Error('wings')
   if(['arc','mirror','aegis'].includes(e.key)&&![e.sx,e.sz].every(x=>Number.isFinite(x)&&Math.abs(x)<=12))throw Error('beam')
   if(typeof e.key!=='string'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||e.kill&&(!Number.isFinite(e.a)||!Number.isFinite(e.heading)))throw Error('event')
  }
@@ -45,6 +46,8 @@ export function unpack(d){
  if(!validMoon(d))throw Error('moon')
  if(d.run){
   const {stage,since,glass,altar,deadline,passage,lights,site,pulse}=d.run
+  const {wings}=d.run
+  if(wings!==undefined&&(stage!==4||!Number.isSafeInteger(wings)||wings<since||wings>d.t))throw Error('wings')
   // A campaign cannot end on an empty corridor or foundry frame.
   // Never show a phantom victory before the first populated scene arrives.
   if((stage===0||stage===1)&&!altar&&!d.f.length&&d.p.some(p=>p[4]&&!p[12]))throw Error('incomplete room')
@@ -86,6 +89,12 @@ export function blend(prev,next,k){
  const mix=(old,a)=>{
   if(!old||old.id!==a.id)return a
   let p={...a,x:old.x+(a.x-old.x)*k,z:old.z+(a.z-old.z)*k}
+  // Smooth the wing stroke without delaying damage, the locked decal or
+  // the instant the bell lands. Never drift toward a finished cast.
+  if(a.kind==='azrael'){
+   if(a.phase!==old.phase||a.pattern!==old.pattern)return a
+   if(old.wait>=a.wait)p.stroke=old.wait+(a.wait-old.wait)*k
+  }
   if(a.kind&&(a.lift||old.lift))p.lift=(old.lift||0)*(1-k)+(a.lift||0)*k
   if(old.action==='run'&&a.action==='run')p.step=(old.step+((1+a.step-old.step)%1)*k)%1
   if(old.action&&old.action===a.action&&a.age>=old.age)p.age=Math.round(old.age+(a.age-old.age)*k)

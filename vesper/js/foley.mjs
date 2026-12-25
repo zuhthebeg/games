@@ -13,17 +13,19 @@ const envelopes={
  guard:[.51,.19,.92,.27,.76,.16],grind:[1,.84,.14,.48,.15,.38],
  hiss:[.85,.98,.73,.14,.13,.4],forge:[1.1,1,.29,1,.04,.9],
  arc:[.39,.82,1.22,.28,.1,.94],mirror:[.47,.16,1.13,.18,.48,.59],aegis:[.66,.05,.5,.12,.3,.37],
+ vespers:[2.84,.16,.1,.52,.56,.03],
+ swoop:[.42,1,.39,.11,.12,.21],
  perfect:[.82,.36,.81,.11,.42,.13]
 }
 export const cues=Object.keys(envelopes)
 export function strikeBuffer(key,hz){
  let [duration,air,cut,body,metal,scatter]=envelopes[key]
- let out=new Float32Array(Math.ceil((duration+.17)*hz)),seed=key.charCodeAt(0)*773
+ let out=new Float32Array(Math.ceil((duration+.17+(key==='swoop'?.13:0))*hz)),seed=key.charCodeAt(0)*773
  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648-1)
  let lo=0,hi=0,phase=0,crackle=0,swipe=['slash','backhand','cleave','roll','bite','rush'].includes(key)
  for(let i=0;i<duration*hz;i++){
   let t=i/hz,v=t/duration,n=noise()
-  let q=swipe?exp(-(((v-.38)/.21)**2)):exp(-t*17)
+  let q=key==='swoop'?exp(-(((v-.69)/.25)**2)):swipe?exp(-(((v-.38)/.21)**2)):exp(-t*17)
   let band=1-exp(-cut*(.092+.52*q)*44100/hz)
   lo+=band*(n-lo);hi+=band*.22*(lo-hi)
   let wind=(lo-hi)*air*q*1.5
@@ -31,6 +33,13 @@ export function strikeBuffer(key,hz){
   let thud=body*(sin(phase)+.51*lo)*exp(-v*8)
   let f=(key==='omen'?413:key==="peal"?262:key==='perfect'?1823:key==='warn'?967:657+1301*cut)*2*PI*t
   let ring=metal*(sin(f)+.63*sin(f*1.497)+.41*sin(f*2.427))*exp(-v*5)
+  if(key==='vespers'){
+   // One heavy cast-bronze strike. The split rim and hum decay independently.
+   const a=2*PI*t
+   ring=.23*(sin(116*a)+.58*sin(116.7*a))*exp(-t*1.57)
+    +.25*(sin(233.8*a)+.66*sin(236*a))*exp(-t*2)
+    +.19*(sin(284*a)+sin(468*a)+sin(627*a))*exp(-t*3.7)
+  }
   if(noise()>.999)crackle=1
   crackle*=exp(-300/hz)
   let debris=scatter*n*(crackle+.4)*exp(-v*4)

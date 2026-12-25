@@ -99,3 +99,48 @@ test('the cast locks one keeper’s footprints, skips disconnected targets, and 
  assert.equal(f.wait,1)
  assert.deepEqual(unpack(wire(w)).foes.map(a=>a.pattern),[7])
 })
+
+test('diving shell follows the same smoothstep after a snapshot; damage only on impact',async()=>{
+ const {blend}=await import('../js/party.mjs')
+ for(const pattern of [6,9])for(const moon of [false,true]){
+  const w=setup(),p=w.players[0],f=w.foes[0]
+  w.moon=moon
+  Object.assign(f,{pattern,x:-10,z:11,phase:'wind',tx:p.x,tz:p.z,wait:26})
+  let prev=unpack(wire(w)),audio=0
+  for(let t=25;t>=0;t--){
+   progress(w,{})
+   audio+=w.events.filter(e=>e.key==='swoop').length
+   const next=unpack(wire(w)),peer=next.foes[0],pose=blend(prev,next,.5).foes[0]
+   const k=Math.max(0,Math.min(1,(t-4)/20)),r=k*k*(3-2*k)
+   assert.ok(Math.abs(peer.x+10*r)<.001&&Math.abs(peer.z-(p.z+(11-p.z)*r))<.001)
+   assert.equal(peer.tx,0)
+   assert.equal(p.hp===120,t!==0)
+   if(t===0){
+    assert.equal(pose.stroke,undefined)
+    assert.equal(pose.wait,Math.ceil((moon?.76:1)*moves[pattern].rest))
+   }else assert.equal(pose.stroke,t+.5)
+   prev=next
+  }
+  assert.equal(audio,1)
+ }
+})
+test('an incoming attack does not lunge a stationary keeper into the red circle',()=>{
+ const w=setup(),f=w.foes[0],p=w.players[0]
+ Object.assign(f,{pattern:9,x:2.2,z:p.z,phase:'wind',tx:3.05,tz:p.z,wait:24})
+ for(let i=0;i<24;i++)progress(w,{p0:{attack:true}})
+ assert.equal(p.x,0)
+ assert.equal(p.hp,120)
+})
+test('phase change and the last bronze wings are available on both sides of the wire',()=>{
+ const w=setup(),f=w.foes[0]
+ f.hp=1;f.wait=1;f.z=2
+ progress(w,{})
+ assert.equal(f.open,2)
+ assert.equal(unpack(wire(w)).run.wings,w.tick)
+ const d=wire(w)
+ d.run.wings++
+ assert.throws(()=>unpack(d),/wings/)
+ for(let i=0;i<30&&w.foes.length;i++)progress(w,{p0:{attack:true}})
+ const event=unpack(wire(w)).events.find(e=>e.kill)
+ assert.equal(event.open,2)
+})

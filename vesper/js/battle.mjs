@@ -1,5 +1,6 @@
 // Fixed-step authority. No renderer, dates, timers, remote coordinates or client damage.
 import {isIdol,sealed,rite} from './martyr.mjs'
+import {launch} from './carillon.mjs'
 import arcs from './arcs.mjs'
 import blows from './maul-arcs.mjs'
 const {sin,cos,hypot,min,max,atan2,PI}=Math
@@ -78,7 +79,8 @@ function hit(w,p,f,amount,stun,push,spell=false){
   f.struck=w.tick;f.hp=max(0,f.hp-amount)
   if(!spell&&!deflect&&p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?12:8))
   if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
-  event(w,deflect?'guard':'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
+  event(w,deflect?'guard':'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action,
+   ...(!f.hp&&f.kind==='azrael'?{open:f.open}:{})})
   if(!f.hp)event(w,f.kind==='censer'?'slam':'peal',f)
   return
  }
@@ -193,6 +195,9 @@ function rush(w,p,s,c){
   if(f.kind!=='smith'&&!isIdol(f))f.lift=.55
  }
 }
+// Don't pull a stationary keeper toward the incoming danger circle.
+// Directed attacks, pursuit skills and blade contact still work in flight.
+const inbound=f=>f?.kind==='azrael'&&f.phase==='wind'&&[6,9].includes(f.pattern)&&f.wait<=launch
 function control(w,p,inp){
  if(!p.hp||p.away)return
  for(const k of ['iframes','recover','cool','link','buffer'])if(p[k]>0)p[k]--
@@ -230,7 +235,8 @@ function control(w,p,inp){
  }else{
   const strong=p.action==='cleave'
   if(l>.22&&l<.42){
-   let step=nearest(p,w.foes,1.02)||!nearest(p,w.foes,3.42)&&!walking?0:p.maul?.057:strong?.095:.076
+   const planted=!walking&&(inbound(w.foes[0])||!nearest(p,w.foes,3.42))
+   const step=planted||nearest(p,w.foes,1.02)?0:p.maul?.057:strong?.095:.076
    advance(w,p,s*step,c*step)
   }
   if(!w.preview&&strong&&p.maul){

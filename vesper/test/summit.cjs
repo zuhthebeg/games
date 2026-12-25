@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),{chromium}=require('playwright'),server=require('./serve.cjs')
 server.listen(0,'127.0.0.1',async()=>{
  let b
- const errors=[],packets=[]
+ const errors=[],packets=[],dive=[[],[]],wing=[0,0],cue=[0,0]
  try{
   b=await chromium.launch()
   const pages=await Promise.all([0,1].map(async i=>{
@@ -13,7 +13,13 @@ server.listen(0,'127.0.0.1',async()=>{
    p.on('pageerror',e=>errors.push(e.message))
    p.on('websocket',ws=>ws.on(i?'framereceived':'framesent',({payload})=>{
     const d=JSON.parse(payload).data
-    if(d?.p)packets[i]=d
+    if(d?.p){
+     packets[i]=d
+     const f=d.f[0]
+     if(d.r===1&&f?.[13]===6&&f[5]===1&&f[6]<24&&f[6]>4)dive[i].push([d.t,f[1],f[2]])
+     if(d.run.wings)wing[i]=d.run.wings
+     if(d.e.some(e=>e.key==='swoop'))cue[i]++
+    }
    }))
    await p.route('**/js/game.mjs',async route=>{
     const original=await (await route.fetch()).text()
@@ -51,7 +57,9 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.deepEqual(packets[0].p,packets[1].p)
   assert.ok(packets[1].p.every(p=>!p[4]))
   assert.equal(await h.textContent('#again'),'종탑에서 재도전')
-  console.log('wipe',packets[1].t)
+  console.log('wipe',packets[1].t,'dive',JSON.stringify(dive))
+  assert.deepEqual(dive[0],dive[1])
+  assert.ok(new Set(dive[0].map(a=>a[2])).size>=2)
   await h.click('#again')
   await g.waitForSelector('#over',{state:'hidden'})
   assert.equal(packets[1].r,2)
@@ -81,8 +89,11 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.deepEqual(packets[0].p,packets[1].p)
   assert.deepEqual(errors,[])
   console.log('tower retry → dawn',packets.map(p=>p.t),packets[0].p.map(a=>a[4]))
+  console.log('wings',wing,'swoop',cue)
+  assert.ok(wing[0]>0&&wing[0]===wing[1]&&cue[0]>0&&cue[0]===cue[1])
   await h.click('#again')
   await g.waitForSelector('#over',{state:'hidden'})
+  for(const p of pages)assert.equal(await p.isVisible('#attack'),true)
   assert.equal(packets[1].r,3)
   assert.equal(!!packets[1].moon,!!process.env.MOON)
   for(const [i,p] of pages.entries()){

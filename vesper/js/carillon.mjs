@@ -36,15 +36,34 @@ export function judgment(f,p,m){
  return d<=m.r&&d>=(m.inner||0)
 }
 const sequences=[[6,7,6,8],[7,9,8,9,7],[10,9,9,8,10,9]]
+// Smoothstep on the remaining displacement: a mid-flight snapshot contains
+// everything needed to continue the dive, even if the keeper disconnects.
+export const launch=24,vertical=4
+function remaining(t){
+ const v=(t-vertical)/(launch-vertical)
+ return v*v*(3-2*v)
+}
+export const recovery=(m,moon)=>moon?Math.ceil(.76*m.rest):m.rest
 export function chime(w,f,wound){
- if(--f.wait>0)return
  const emit=key=>w.events.push({key,id:f.id,x:f.tx,z:f.tz})
+ if(--f.wait>0){
+  if(f.phase==='wind'&&hymns[f.pattern-6].leap&&f.wait<=launch){
+   if(f.wait===launch)emit('swoop')
+   else if(f.wait<=vertical){f.x=f.tx;f.z=f.tz}
+   else{
+    const k=remaining(f.wait)/remaining(f.wait+1)
+    f.x=f.tx+(f.x-f.tx)*k
+    f.z=f.tz+(f.z-f.tz)*k
+   }
+  }
+  return
+ }
  if(f.phase==='wind'){
   const m=hymns[f.pattern-6]
   if(m.leap){f.x=f.tx;f.z=f.tz}
   emit(m.beams?'peal':'slam')
   for(const a of w.players)if(a.hp&&!a.away&&judgment(f,a,m))wound(w,f,a,m.damage)
-  f.phase='rest';f.wait=w.moon?Math.ceil(.76*m.rest):m.rest
+  f.phase='rest';f.wait=recovery(m,w.moon)
   return
  }
  const prey=w.players.filter(p=>p.hp&&!p.away)
@@ -52,6 +71,7 @@ export function chime(w,f,wound){
  const phase=+(f.hp<=f.maxHP*.67)+(f.hp<=f.maxHP*.34)
  if(phase>f.open){
   f.open=phase;f.cycle=0
+  w.run.wings=w.tick
   emit('peal')
  }
  const seq=sequences[f.open],p=prey[f.target%prey.length]||prey[0]

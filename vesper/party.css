@@ -171,3 +171,8 @@ body:has(#over:not([hidden])) #panel{visibility:hidden}
 @media(min-width:615px),(min-height:491px){
  #gate.moon:has(#home:not([hidden])) .counter{display:block;letter-spacing:.09em;color:#ffb1a1}
 }
+body.sunrise :is(#keys,#panel,#exit,#rescue){opacity:0;pointer-events:none;visibility:hidden}
+body.sunrise #over:has(#dawn){background:transparent}
+@media(prefers-reduced-motion:no-preference){
+ body.sunrise :is(#keys,#panel,#exit,#rescue){transition:opacity .32s,visibility 0s .32s}
+}
