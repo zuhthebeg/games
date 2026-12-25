@@ -7,7 +7,7 @@ const envelopes={
  cleave:[.47,1,.32,.27,.04,0],roll:[.34,.63,.22,.06,0,.18],
  bite:[.3,.6,.25,.09,.08,0],warn:[.24,.08,.4,0,.17,.2],
  cut:[.36,.18,.44,.63,.23,.21],shatter:[.61,.12,.5,.52,.23,.62],
- slam:[.78,.31,.18,.96,.14,.53],hurt:[.4,.27,.11,.74,.09,.32],
+ quake:[.97,.57,.15,1,.29,.96],slam:[.78,.31,.18,.96,.14,.53],hurt:[.4,.27,.11,.74,.09,.32],
  rush:[.37,1,.43,.58,.12,.12],toll:[.65,.78,.24,.36,.25,.1],peal:[1.48,.55,.1,1,.64,.58],
  chant:[.58,.3,.63,.05,.36,.19],impale:[.58,.52,.52,.76,.25,.71],
  guard:[.51,.19,.92,.27,.76,.16],grind:[1,.84,.14,.48,.15,.38],
@@ -81,7 +81,7 @@ export class Foley{
    sample.copyToChannel(data,0);this.samples.set(key,sample)
   }
   let src=c.createBufferSource(),gain=c.createGain(),pan=c.createStereoPanner()
-  src.buffer=this.samples.get(key);src.playbackRate.value=.95+Math.random()*.1
+  src.buffer=this.samples.get(key);src.playbackRate.value=(e.maul?.69:.95)+Math.random()*.1
   pan.pan.value=max(-.8,min(.8,dx/6))
   gain.gain.value=(key==='warn'?.65:1)/(1+d*.23)
   src.connect(gain).connect(pan).connect(this.bus)

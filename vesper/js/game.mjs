@@ -10,8 +10,8 @@ import {Foley} from './foley.mjs'
 import {choir,foretell} from './choir.mjs'
 import {loadWarden,drawWarden,depth,unit} from './sprites.mjs'
 import {arena} from './court.mjs'
-import {Strikes} from './burst.mjs'
-import {player,world,dt,duration,cooldown} from './battle.mjs'
+import {Strikes,aimQuake} from './burst.mjs'
+import {player,world,dt,timing,cooldown} from './battle.mjs'
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d')
 const foley=new Foley($('#sound'))
 let W,H,U,D,hero,battle,fx,stick,attackID,hit=false,last=0,acc=0,wall=0,done=false,held=new Set(),press=false,ring=false,dash=false
@@ -21,10 +21,45 @@ function size(){
  if(canvas.height!==Math.floor(H*D))canvas.height=H*D
 }
 size();addEventListener('resize',size)
-let floor=arena(),[sample,drawFoe]=await Promise.all([loadWarden(),choir()])
+let floor=arena(),[blade,drawFoe]=await Promise.all([loadWarden(),choir()])
 let wounded=-1,party,active=false,prev,next,arrival,overAt,stampTick=-1
 let offering,choice=0,praying=false
+let maul=false,hammer,loading
+const bladeIcon=$('#attack').innerHTML
+function arm(value){
+ maul=value
+ $('#sword').setAttribute('aria-pressed',String(!value))
+ $('#maul').setAttribute('aria-pressed',String(value))
+ $('#portrait img').src='assets/'+(value?'maul':'warden')+'-portrait.webp'
+ try{localStorage.setItem('vesper.maul',+value)}catch{}
+}
+$('#sword').onclick=()=>arm(false)
+$('#maul').onclick=()=>arm(true)
+try{if(localStorage.getItem('vesper.maul')==='1')arm(true)}catch{}
+// All co-op clients must be able to render both weapons, even on rejoin.
+// Sword solo never fetches the additional sprite sheets.
+async function prepare(button,go,coop=true){
+ if(hammer||!coop&&!maul){
+  if(button.dataset.label)button.textContent=button.dataset.label
+  return go()
+ }
+ if(loading)return
+ const label=button.dataset.label??=button.textContent
+ button.textContent='준비 중…'
+ const controls=[...document.querySelectorAll('#gate button:not(:disabled),#gate input')]
+ controls.forEach(b=>b.disabled=true)
+ loading=true
+ try{hammer=await loadWarden('maul')}
+ catch{
+  button.textContent=label+' · 재시도'
+  return
+ }
+ finally{controls.forEach(b=>b.disabled=false);loading=false}
+ button.textContent=label;go()
+}
 function openField(){
+ $('#attack').innerHTML=hero.maul?$('#maul svg').outerHTML:bladeIcon
+ $('#attack').setAttribute('aria-label',hero.maul?'강타 J':'참격 J')
  choice=0;praying=false
  offering=new Offering()
  icons(hero)
@@ -37,7 +72,11 @@ function openField(){
 }
 function reset(team=['self']){
  battle=world()
- team.forEach((id,i)=>{player(battle,id).x=(i-(team.length-1)/2)*1.25})
+ team.forEach((id,i)=>{
+  const p=player(battle,id)
+  p.x=(i-(team.length-1)/2)*1.25
+  p.maul=party?party.mauls.has(id):maul
+ })
  hero=battle.players[0];openField()
  start(battle)
  $('#over').hidden=true;held.clear();stick=attackID=null;hit=dash=ring=press=false
@@ -61,6 +100,7 @@ $('#dodge').onpointerdown=()=>press=true
 $('#toll').onpointerdown=()=>ring=true
 $('#rush').onpointerdown=()=>dash=true
 function pose(p){
+ const sample=p.maul?hammer:blade,duration=timing(p)
  if(p.action==='rush')return sample({action:'backhand',phase:p.age/duration.rush,heading:p.heading})
  if(p.action==='toll')return sample({action:'cleave',phase:p.age<26?p.age/100:.26+(p.age-26)*.74/22,heading:p.heading})
  return sample({action:p.action,phase:p.action==='run'?p.step:p.action==='idle'?battle.tick%144/144:Math.min(1,p.age/duration[p.action]),heading:p.heading})
@@ -95,6 +135,7 @@ function paint(elapsed){
  ctx.save();ctx.translate(W/2-cx*u,H/2-cz*u*depth)
  if(altarView)chapel(ctx,battle,u)
  if(battle.run?.stage===1)foundry(ctx,battle,u)
+ if(hero.hp&&hero.maul&&hero.action==='cleave')aimQuake(ctx,hero,u)
  const units=[...fx.fallen,...battle.foes,...battle.players.filter(a=>!a.away)].sort((a,b)=>a.z-b.z)
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
@@ -121,7 +162,24 @@ function paint(elapsed){
    }
   }else{
    ctx.save()
-   if(a.lift)ctx.translate(0,-a.lift*u)
+   if(a.lift){
+    const h=a.lift*u
+    ctx.translate(x,y-h)
+    // The feet separate from their shadow, leaving a pair of tapering sparks.
+    ctx.save()
+    ctx.globalAlpha=Math.min(1,a.lift)*.74
+    for(const side of [-1,1]){
+     const offset=(.32+.064*Math.sin(a.id))*u*side
+     const stream=ctx.createLinearGradient(0,0,0,h)
+     stream.addColorStop(0,'#ffeda6');stream.addColorStop(1,'#ff620700')
+     ctx.fillStyle=stream;ctx.beginPath()
+     ctx.moveTo(offset,-u*.2);ctx.lineTo(offset+.06*u*side,0);ctx.lineTo(offset*1.2,h);ctx.fill()
+    }
+    ctx.restore()
+    ctx.translate(0,-.67*u)
+    ctx.rotate((a.id%2?1:-1)*a.lift*.46)
+    ctx.translate(-x,-y+.67*u)
+   }
    ;(isIdol(a)?effigy:a.kind==='cantor'?drawCantor:a.kind==='smith'?smith:drawFoe)(ctx,a,battle.tick,u,hero)
    ctx.restore()
    if(a===boss&&!boss.open)tethers(ctx,battle,u)
@@ -223,6 +281,7 @@ function paint(elapsed){
  $('#dodge').style.opacity=hero.recover?.46:1
 }
 function menu(tab){
+ $('#arms').hidden=tab==='room'
  for(let id of ['home','invited','room'])$('#'+id).hidden=tab!==id
  $('#rescue').textContent='';$('#gate').hidden=false;$('#exit').hidden=true;$('#over').hidden=true
 }
@@ -285,17 +344,17 @@ function connect(host,code){
  if(!window.MultiplayerWSClient?.relayDefaultOn(true)){
   $('#waiting').textContent='현재 협동 연결을 사용할 수 없어';return
  }
- party=new Party(host,code,receive,reset)
+ party=new Party(host,code,receive,reset,maul)
  $('#launch').onclick=()=>party.start()
 }
 $('#exit').onclick=()=>{if(party?.closed||confirm('전투를 끝내고 나갈까?'))home()}
-$('#solo').onclick=()=>reset()
-$('#create').onclick=()=>connect(true,newCode())
+$('#solo').onclick=e=>prepare(e.currentTarget,()=>reset(),false)
+$('#create').onclick=e=>prepare(e.currentTarget,()=>connect(true,newCode()))
 $('#join').onclick=()=>{menu('invited');$('#code').focus()}
 $('#enter').onclick=()=>{
  let code=$('#code').value.trim().toUpperCase()
  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){$('#hint').textContent='초대 코드 6자리를 확인해 줘';return}
- connect(false,code)
+ prepare($('#enter'),()=>connect(false,code))
 }
 $('#code').onkeydown=e=>{if(e.key==='Enter')$('#enter').click()}
 for(let b of document.querySelectorAll('.back'))b.onclick=home

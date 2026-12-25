@@ -29,11 +29,17 @@ button:active{background:#bd704d}
 <button id="exit" aria-label="성당 나가기" hidden>×</button>
 <div id="rescue"></div><div id="notice"></div>
 <section id="gate" hidden><article>
-<small>VESPER</small><h1>만종</h1><p>침묵의 성당</p>
+<header><small>VESPER</small><h1>만종</h1><p>침묵의 성당</p></header>
+<div id="arms">
+<div id="portrait"><img alt="" src="assets/warden-portrait.webp" width="960" height="960"></div>
+<div class="row" role="group" aria-label="무기 선택">
+<button id="sword" aria-pressed="true"><svg viewBox="0 0 44 44" stroke="currentColor" stroke-width="2" fill="none"><path d="M5 39L35 9M13 26L29 8L40 4L36 15L18 31ZM6 23L21 38"/></svg>성흔검<em>빠른 연격</em></button>
+<button id="maul" aria-pressed="false"><svg viewBox="0 0 44 44" stroke="currentColor" stroke-width="2" fill="none"><path d="M4 36L22 18L26 22L8 40ZM12 12L22 2L42 22L32 32ZM16 16L26 6M28 28L38 18"/><path d="M26 11L33 18L28 23L21 16Z" fill="#df8d51"/></svg>향로추<em>띄우기 · 지진</em></button>
+</div></div>
 <div id="home">
 <button id="solo" class="primary">홀로 출정</button>
 <div class="row"><button id="create">협동 방 열기</button><button id="join">코드로 참가</button></div>
-<aside>2–4인 협동 · 방장이 떠나면 전투 종료<br>이동 WASD · 참격 J · 돌파 L<br>회피 Space · 만종 K</aside>
+<aside>2–4인 협동 · 방장이 떠나면 전투 종료<br>이동 WASD · 공격 J · 돌파 L<br>회피 Space · 만종 K</aside>
 </div>
 <div id="invited" hidden><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="초대 코드 6자리" aria-label="초대 코드">
 <div class="row"><button class="back">돌아가기</button><button class="primary" id="enter">참가</button></div>

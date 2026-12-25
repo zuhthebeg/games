@@ -76,11 +76,12 @@ test('grates hit once, also punish shield guards, never after transition',()=>{
  w.tick=254;p.z=-3;furnace(w);assert.equal(p.hp,96)
 })
 test('foundry: 1–4, every blessing, active clears vs idle or held J wipe',()=>{
-for(let n=1;n<=4;n++)for(let pick=1;pick<=3;pick++)for(let mode of ['none','hold','active']){
+for(const maul of [true,false])for(let n=1;n<=4;n++)for(let pick=1;pick<=3;pick++)for(let mode of ['none','hold','active']){
  let w=world()
  for(let i=0;i<n;i++)player(w,'p'+i).x=(i-(n-1)/2)*1.25
  start(w);w.run.altar=1;w.run.glass=n+1;w.foes=[]
  progress(w,Object.fromEntries(w.players.map(p=>[p.id,{stage:0,pick}])))
+  for(const p of w.players)p.maul=maul
  for(let p of w.players){p.hp=97;p.charge=10}
  for(let i=0;i<2500&&w.foes.length&&w.players.some(p=>p.hp);i++){
   let keys={}

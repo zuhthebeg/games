@@ -1,8 +1,19 @@
 // Fixed-step authority. No renderer, dates, timers, remote coordinates or client damage.
 import {isIdol,sealed,rite} from './martyr.mjs'
 import arcs from './arcs.mjs'
+import blows from './maul-arcs.mjs'
 const {sin,cos,hypot,min,max,atan2,PI}=Math
 export const dt=1/60,combo=['slash','backhand','cleave'],duration={slash:25,backhand:23,cleave:39,roll:24,toll:48,rush:22}
+const slow={...duration,slash:35,backhand:34,cleave:51}
+export const timing=p=>p.maul?slow:duration
+export const shockRadius=2.28
+const flight=52
+// Ground contact at sample 36; the lead marker uses the same local point.
+export function impact(p){
+ const [ax,,az,bx,,bz]=blows.cleave[36*4],dx=(ax+bx)/2000,dz=(az+bz)/2000
+ const s=sin(p.heading),c=cos(p.heading)
+ return {id:p.id,x:p.x+dx*c+dz*s,z:p.z+dz*c-dx*s}
+}
 const limit=(n,a,b)=>max(a,min(b,n))
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const face=(a,b)=>atan2(b.x-a.x,b.z-a.z)
@@ -25,20 +36,25 @@ function advance(w,p,x,z){p.x=limit(p.x+x,-w.bound,w.bound);p.z=limit(p.z+z,-w.b
 function begin(w,p,action,angle){
  p.action=action;p.age=0;p.victims=[];p.heading=angle
  if(action==='roll'){p.recover=48;p.iframes=19;p.perfect=false;p.buffer=0}
- event(w,'motion',p,{action})
+ event(w,'motion',p,{action,...(p.maul&&combo.includes(action)?{maul:1}:{})})
 }
 // Y-up capsule vs sampled blade segment. Millimetres are converted once per swing tick.
 export function cut(p,f,lo,hi){
  const s=sin(p.heading),c=cos(p.heading)
  const x=(f.x-p.x)*c-(f.z-p.z)*s,z=(f.x-p.x)*s+(f.z-p.z)*c
  if(z<-.24||x*x+z*z>10)return false
- for(let i=max(21,Math.floor(lo));i<=min(45,Math.ceil(hi));i++){
-  let [ax,ay,az,bx,by,bz]=arcs[p.action][i]
+ const scale=p.maul?4:1
+ for(let i=max(21,Math.floor(lo))*scale;i<=min(45,Math.ceil(hi))*scale;i++){
+  let [ax,ay,az,bx,by,bz]=(p.maul?blows:arcs)[p.action][i]
+  // The haft hits at point blank too. Trace it back from the head to the grip.
+  if(p.maul){
+   ax-=.94*(bx-ax);ay-=.94*(by-ay);az-=.94*(bz-az)
+  }
   let dx=bx-ax,dz=bz-az
   let u=limit(((x*1000-ax)*dx+(z*1000-az)*dz)/max(1,dx*dx+dz*dz),0,1)
   let high=(ay+u*(by-ay))*.001
   if(high>2.23)continue
-  if(hypot((ax+dx*u)*.001-x,(az+dz*u)*.001-z)<f.radius+.18)
+  if(hypot((ax+dx*u)*.001-x,(az+dz*u)*.001-z)<f.radius+(p.maul?.31:.18))
     return true
  }
  return false
@@ -59,7 +75,7 @@ function hit(w,p,f,amount,stun,push){
   return
  }
  if(f.kind==='smith'){
-  const block=!f.stun&&f.phase!=='rest'&&p.action!=='toll'&&cos(face(f,p)-f.heading)>.1
+  const block=!(p.maul&&p.action==='cleave')&&!f.stun&&f.phase!=='rest'&&p.action!=='toll'&&cos(face(f,p)-f.heading)>.1
   if(block){
    amount=Math.ceil(amount*.22);f.hp=max(0,f.hp-amount);f.struck=w.tick
    p.charge=min(100,p.charge+(p.relics?.includes(3)?3:2))
@@ -69,7 +85,7 @@ function hit(w,p,f,amount,stun,push){
   }
   amount=Math.round(amount*1.3);push*=.35;stun=min(stun,18)
  }
- f.hp=max(0,f.hp-amount);f.vx=sin(a)*push;f.vz=cos(a)*push;f.struck=w.tick;f.stun=stun;f.phase='track';f.wait=0
+ f.hp=max(0,f.hp-amount);f.vx=sin(a)*push;f.vz=cos(a)*push;f.struck=w.tick;f.stun=max(stun,f.air||0);f.phase='track';f.wait=0
  if(p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?8:5))
  if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
  event(w,'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
@@ -87,7 +103,7 @@ function toll(w,p){
    f.stun=6;f.wait=0;f.phase='track';f.vx=f.vz=0
    let pull=max(0,d-1.18)*(.055+.005*n)
    advance(w,f,sin(face(f,p))*pull,cos(face(f,p))*pull)
-   f.lift=sin(PI*n/32)*1.12
+   f.air=0;f.lift=sin(PI*n/32)*1.12
   }
  }else if(n===31){
   if(p.relics?.includes(3))p.hp=min(p.maxHP,p.hp+24)
@@ -160,7 +176,7 @@ function control(w,p,inp){
    return
   }
  }
- let len=duration[p.action],q=p.age/len,l=(++p.age)/len
+ let len=timing(p)[p.action],q=p.age/len,l=(++p.age)/len
  const s=sin(p.heading),c=cos(p.heading)
  if(p.action==='rush')rush(w,p,s,c)
  else if(p.action==='roll'){
@@ -169,14 +185,29 @@ function control(w,p,inp){
  }else{
   const strong=p.action==='cleave'
   if(l>.22&&l<.42){
-   let step=nearest(p,w.foes,1.02)||!nearest(p,w.foes,3.42)&&!walking?0:strong?.095:.076
+   let step=nearest(p,w.foes,1.02)||!nearest(p,w.foes,3.42)&&!walking?0:p.maul?.057:strong?.095:.076
    advance(w,p,s*step,c*step)
   }
-  if(l>=.24&&q<=.57){
+  if(strong&&p.maul){
+   if(q<.45&&l>=.45){
+    // Ground contact, sample 36. One impact per target, no separate blade hit.
+    const mark=impact(p)
+    event(w,'quake',mark)
+    for(let f of w.foes)if(f.hp&&dist(mark,f)<=shockRadius+f.radius){
+     const airborne=!!f.air
+     f.air=f.lift=0
+     hit(w,p,f,airborne?118:90,28,airborne?12:8)
+    }
+   }
+  }else if(l>=.24&&q<=.57){
    for(let f of w.foes){
     if(!f.hp||p.victims.includes(f.id)||!cut(p,f,q*80,l*80))continue
     p.victims.push(f.id)
-    hit(w,p,f,strong?58:26,strong?28:11,strong?9:1.75)
+    if(p.maul){
+     const launch=p.action==='backhand'
+     hit(w,p,f,launch?39:37,launch?flight:14,launch?1.5:2)
+     if(launch&&f.hp&&f.kind!=='smith'&&f.kind!=='anvil'&&!isIdol(f))f.air=flight
+    }else hit(w,p,f,strong?58:26,strong?28:11,strong?9:1.75)
    }
    if(strong&&q<.45&&l>=.45)event(w,'slam',{id:p.id,x:p.x+2*s,z:p.z+2*c})
   }
@@ -236,7 +267,10 @@ function enemy(w,f){
  if(f.kind==='anvil'||!f.hp)return
  if(isIdol(f))return rite(w,f,wound)
  advance(w,f,f.vx*dt,f.vz*dt);f.vx*=.88;f.vz*=.88
- if(f.lift)f.lift=max(0,f.lift-.048)
+ if(f.air){
+  const t=1-(--f.air)/flight
+  f.lift=4.92*t*(1-t)
+ }else if(f.lift)f.lift=max(0,f.lift-.048)
  if(f.stun>0){f.stun--;return}
  let target=nearest(f,w.players,99)
  if(!target)return

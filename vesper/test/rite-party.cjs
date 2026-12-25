@@ -19,9 +19,11 @@ server.listen(0,'127.0.0.1',async()=>{
    return p
   }))
   await h.click('#create')
+  await h.waitForSelector('#number')
   const code=await h.innerText('#number')
   await h.waitForFunction(()=>document.querySelector('#waiting').textContent.includes('1 / 4'))
   await g.goto(url+'?room='+code)
+  if(process.env.MAUL)await g.click('#maul')
   await g.click('#enter')
   await h.click('#launch')
   await g.waitForSelector('#exit:visible')
@@ -43,6 +45,7 @@ server.listen(0,'127.0.0.1',async()=>{
   await g.keyboard.press('l')
   await until(d=>d.p[1][13]>0)
   const frame=logs[1].at(-1)
+  if(process.env.MAUL){assert.deepEqual(frame.p.map(p=>p[14]),[0,1]);assert.ok(logs[1].some(d=>d.e.some(e=>e.key==='quake'&&e.id===frame.p[1][0])))}
   assert.deepEqual(frame,logs[0].find(d=>d.t===frame.t))
   for(let log of logs){
    assert.equal(log[0].f.filter(f=>f[9]==='cantor').length,3)

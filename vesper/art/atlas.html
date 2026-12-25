@@ -4,9 +4,10 @@
 <script type=module>
 import * as T from 'three'
 import {warden,animate} from '../js/warden.js'
-const model=await warden(),r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
+const maul=location.search.includes("maul")
+const model=await warden(maul?1:0,maul),r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
 const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
-const N=320,U=54,alt=.58,h=N/U/2,cam=new T.OrthographicCamera(-h,h,h,-h,.1,60)
+const N=maul?384:320,U=54,alt=.58,h=N/U/2,cam=new T.OrthographicCamera(-h,h,h,-h,.1,60)
 cam.position.set(0,1+12*Math.sin(alt),12*Math.cos(alt));cam.lookAt(0,1,0);cam.updateMatrixWorld()
 r.setSize(N,N)
 let scene=new T.Scene()
@@ -47,6 +48,20 @@ function sprite(action,k,count,dir){
  outline.globalCompositeOperation='source-over';outline.drawImage(buf.canvas,0,0)
  return {sx:x1-3,sy:y1-3,w:x2-x1+7,h:y2-y1+7,blade:[...xy(model.base),...xy(model.tip)]}
 }
+window.portrait=()=>{
+ const c=new T.OrthographicCamera(-1.65,1.65,1.65,-1.65,.1,60)
+ c.position.set(-.5,2.36,11);c.lookAt(-.5,1.27,0)
+ animate(model,{heading:maul?.39:-.345,t:.24,phase:0})
+ r.setSize(960,960)
+ r.render(scene,c)
+ const src=r.domElement.toDataURL('image/webp',.96).split(',')[1]
+ r.setSize(N,N)
+ return src
+}
+window.paths=()=>Object.fromEntries(['slash','backhand','cleave'].map(action=>[action,Array.from({length:maul?321:81},(_,i)=>{
+ animate(model,{action,phase:i/(maul?320:80),t:0})
+ return [...model.base.toArray(),...model.tip.toArray()].map(n=>Math.round(n*1000))
+})]))
 window.bake=actions=>{
  let atlas=canvas(2048,4096),c=atlas.getContext('2d'),layout={},left=1,top=1,bottom=0
  for(let action of actions){
@@ -60,6 +75,6 @@ window.bake=actions=>{
  }}
  if(bottom>4094)throw Error('sheet overflow')
  let small=canvas(2048,bottom+1);small.getContext('2d').drawImage(atlas,0,0)
- return {layout,h:small.height,clips,src:small.toDataURL('image/webp',.949).split(',')[1]}
+ return {layout,h:small.height,clips,src:small.toDataURL('image/webp',maul?.89:.949).split(',')[1]}
 }
 </script>

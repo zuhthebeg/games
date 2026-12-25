@@ -53,8 +53,9 @@ test('warnings use snapshot geometry; damage only on impact and roll can parry',
  }
 })
 test('1–4 keepers: dormant squad wipes, deliberate seal breaks and timed evasion win',()=>{
- for(let count=1;count<=4;count++)for(const active of [false,true]){
+for(const maul of [true,false]) for(let count=1;count<=4;count++)for(const active of [false,true]){
   const w=setup(count)
+  for(const p of w.players)p.maul=maul
   const patterns=new Set()
   while(w.foes.length&&w.players.some(p=>p.hp)&&w.tick<4000){
    const keys={}

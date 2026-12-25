@@ -8,7 +8,7 @@ const clean=n=>Number.isFinite(n)?Math.max(-1,Math.min(n,1)):0
 export function pack(b,events,round){
  return {v:1,r:round,t:b.tick,b:b.bound,
   ...(b.run?{run:{...b.run},g:b.players.map(p=>[p.pick||0,...(p.relics||[])])}:{}),
-  p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away,a.cool]),
+  p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away,a.cool,+!!a.maul]),
   f:b.foes.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,phases.indexOf(a.phase),a.wait,a.stun,a.struck??-1,a.kind,...(isIdol(a)?[quant(a.tx),quant(a.tz),a.maxHP,a.pattern,a.open||0]:a.kind==='cantor'?[quant(a.tx||0),quant(a.tz||0),quant(a.lift||0)]:a.lift?[quant(a.lift)]:[])]),
   e:events.map(a=>({...a,x:quant(a.x)/1000,z:quant(a.z)/1000,a:a.a==null?undefined:quant(a.a)/1000,heading:a.heading==null?undefined:quant(a.heading)/1000}))}
 }
@@ -16,7 +16,7 @@ export function unpack(d){
  if(!Number.isSafeInteger(d.t)||!Number.isSafeInteger(d.r)||d.p.length>4||d.f.length>150||!Array.isArray(d.e))throw Error('snapshot')
  if(d.t<0||d.r<1||!Number.isFinite(d.b)||d.b<1||d.e.length>512)throw Error('bounds')
  for(const a of d.p){
-  if(typeof a[0]!=='string'||a.length!==14||!a.slice(1).every(Number.isFinite)||!acts[a[6]]||a[5]<=0)throw Error('player')
+  if(typeof a[0]!=='string'||a.length!==15||![0,1].includes(a[14])||!a.slice(1).every(Number.isFinite)||!acts[a[6]]||a[5]<=0)throw Error('player')
  }
  for(const a of d.f){
   if(!Array.isArray(a)||!a.slice(10).every(Number.isFinite)||!a.slice(0,9).every(Number.isFinite)||!phases[a[5]]||typeof a[9]!=='string'||!a[9])throw Error('enemy')
@@ -39,7 +39,7 @@ export function unpack(d){
  }
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
  return {tick:d.t,bound:d.b,events:d.e,run:d.run,
-  players:d.p.map((a,i)=>({...base(a),...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13]})),
+  players:d.p.map((a,i)=>({...base(a),...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13],maul:!!a[14]})),
   foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9],...(a.length===15?{maxHP:a[12],pattern:a[13],open:a[14]}:{}),lift:a.length>10&&a.length<15?a.at(-1)/1000:0,tx:a[10]/1000||0,tz:a[11]/1000||0}))}
 }
 export class Controls{
@@ -62,6 +62,7 @@ export function blend(prev,next,k){
  const mix=(old,a)=>{
   if(!old||old.id!==a.id)return a
   let p={...a,x:old.x+(a.x-old.x)*k,z:old.z+(a.z-old.z)*k}
+  if(a.kind&&(a.lift||old.lift))p.lift=(old.lift||0)*(1-k)+(a.lift||0)*k
   if(old.action&&old.action===a.action&&a.age>=old.age)p.age=Math.round(old.age+(a.age-old.age)*k)
   return p
  }
@@ -72,7 +73,8 @@ const $=s=>document.querySelector(s)
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const random=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>alphabet[x%32]).join('')
 export class Party{
- constructor(host,code,onFrame,onBegin){
+ constructor(host,code,onFrame,onBegin,maul=false){
+  this.mauls=new Set()
   this.host=host;this.code=code;this.round=0;this.onFrame=onFrame;this.onBegin=onBegin
   this.ctrl=new Controls();this.live=new Set();this.team=[];this.ready=new Set()
   this.uid='v-'+random(12)
@@ -80,6 +82,7 @@ export class Party{
    this.uid=sessionStorage.getItem('vs:'+code)||this.uid
    sessionStorage.setItem('vs:'+code,this.uid)
   }catch{}
+  if(maul)this.mauls.add(this.uid)
   this.last=performance.now();this.sent=-100;this.n=0;this.queue=[]
   this.ws=new MultiplayerWSClient({room:'VS-'+code,gameType:'vesper',userId:this.uid,workerBase:'wss://relay-do-poc.zuhejbeg.workers.dev'})
   const ws=this.ws
@@ -98,8 +101,8 @@ export class Party{
     this.owner=d.hostUser
    }
    this.live=new Set(d.players.map(p=>p.user))
-   for(let id of this.ready)if(!this.live.has(id)){this.ready.delete(id);this.ctrl.keys.delete(id)}
-   if(!host)this.send({hello:1})
+   for(let id of this.ready)if(!this.live.has(id)){this.ready.delete(id);this.ctrl.keys.delete(id);if(!this.round)this.mauls.delete(id)}
+   if(!host)this.send({hello:1,maul:+maul})
    this.refresh()
   }
   ws.onRt=(from,d)=>{
@@ -109,6 +112,10 @@ export class Party{
     if(d.hello){
      if((this.round&&!this.team.includes(from))||(!this.round&&!this.ready.has(from)&&this.ready.size>=3)){
       this.send({full:from});return
+     }
+     if(!this.round){
+      if(d.maul===1)this.mauls.add(from)
+      else this.mauls.delete(from)
      }
      this.ready.add(from);this.refresh()
     }
@@ -139,7 +146,7 @@ export class Party{
    if(!host&&performance.now()-this.last>15000&&!this.live.has(this.owner))return this.fail('방장과의 연결이 끊겼어')
    if(!host&&performance.now()-this.last>2600){
     this.status('방장 응답 대기 중')
-    this.send({hello:1})
+    this.send({hello:1,maul:+maul})
    }
   },1000)
  }

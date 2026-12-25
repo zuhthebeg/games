@@ -2,11 +2,18 @@ import * as T from 'three'
 import { GLTFLoader } from '../../beasthunt/vendor/loaders/GLTFLoader.js'
 const vec=(...a)=>new T.Vector3(...a), {cos,sin,PI}=Math
 const dye=[0xb32736,0x198589,0x8046bf,0xe89f2e]
-let loading
+let loading=[]
 // All the rigid plates share one indexed skin. Metal and roughness are interpolated per vertex,
 // not divided into draw calls. Sources stay unmodified for inspection in the workshop.
-async function compile(){
+async function compile(maul){
  const {scene}=await new GLTFLoader().loadAsync(new URL('../assets/keeper.glb',import.meta.url).href)
+ if(maul){
+  const w=scene.getObjectByName('Weapon')
+  for(const c of [...w.children])if(c.name.includes('Plate'))w.remove(c)
+  w.getObjectByName('BladeStart').position.z=.99
+  w.getObjectByName('BladeTip').position.z=1.78
+  ;(await import('../art/thurible.js')).mount(w)
+ }
  scene.updateMatrixWorld(true)
  let joints=[],chunks=[],raw=0
  scene.traverse(o=>{
@@ -59,8 +66,8 @@ function armour(id){
  }
  return mat
 }
-export async function warden(id=0){
- const {geometry,rig,raw}=await (loading??=compile())
+export async function warden(id=0,maul=false){
+ const {geometry,rig,raw}=await (loading[+maul]??=compile(maul))
  let root=new T.Group(),bones=rig.map(q=>{const b=new T.Bone();b.name=q.id;b.position.copy(q.pos);return b})
  const nodes=Object.fromEntries(bones.map(b=>[b.name,b]))
  rig.forEach((q,i)=>(bones[q.parent]||root).add(bones[i]))
@@ -68,7 +75,7 @@ export async function warden(id=0){
  root.add(skin);root.updateMatrixWorld(true)
  skin.bind(new T.Skeleton(bones))
  skin.castShadow=true;skin.receiveShadow=true;skin.boundingSphere=geometry.boundingSphere.clone()
- const bind={root,nodes,skin,raw,base:vec(),tip:vec(),hand:vec(),idle:rig.find(q=>q.id==='Hips').pos.clone()}
+ const bind={maul,root,nodes,skin,raw,base:vec(),tip:vec(),hand:vec(),idle:rig.find(q=>q.id==='Hips').pos.clone()}
  animate(bind,{})
  return bind
 }
@@ -113,18 +120,23 @@ export function animate(a,{t=0,pace=0,stride=t*10,action='idle',phase=0,impact=0
  let u=ease((p-.235)/.34),a0=sign*(-1.67+3.42*u),m=slash?ease(p/.2)*(1-ease((p-.65)/.35)):0
  const v=vec(-.69,.49-.64*pace,.73).normalize()
  let atk=heavy?vec(-.26+.58*u,cos(PI*u)*1.48+.37,.68+.6*sin(PI*u)):vec(sin(a0),sign*(.48-u)*.72,cos(a0))
+ if(a.maul){
+  v.set(-.61,.96-.58*pace,.02+.54*pace).normalize()
+  if(heavy)atk.set(-.47+.65*u,1.7*cos(PI*u)+.09,.64+.7*sin(PI*u))
+  else atk.set(sin(a0),rev?1.33*(u-.39):.91*(.49-u),cos(a0))
+ }
  v.lerp(atk.normalize(),m).lerp(vec(-.2,-.1,1),charging).normalize()
  let quat=b.HandR.getWorldQuaternion(new T.Quaternion()).invert()
  // Solve a sliding contact before the impact pose; never bury the tip under the floor.
  const origin=b.Weapon.getWorldPosition(a.hand)
- const floorY=Math.max(-.998,Math.min(.998,(root.position.y+.026-origin.y)/1.77))
+ const floorY=Math.max(-.998,Math.min(.998,(root.position.y+(a.maul?.42:.026)-origin.y)/1.77))
  if(v.y<floorY){
   const scale=Math.sqrt(1-floorY*floorY)/Math.max(.000001,Math.hypot(v.x,v.z))
   v.set(v.x*scale,floorY,v.z*scale).normalize()
  }
  v.applyQuaternion(root.quaternion).applyQuaternion(quat)
  b.Weapon.quaternion.setFromUnitVectors(vec(0,0,1),v)
- b.Weapon.rotateZ(.15+1.17*m*(heavy?0:sign))
+ b.Weapon.rotateZ(a.maul?.12+1.43*m*(heavy?0:sign):.15+1.17*m*(heavy?0:sign))
  b.Weapon.updateMatrixWorld(true)
  b.BladeStart.getWorldPosition(a.base);b.BladeTip.getWorldPosition(a.tip);b.HandR.getWorldPosition(a.hand)
  skin.material.userData.impact.value=impact

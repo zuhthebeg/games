@@ -1,13 +1,17 @@
 // Immediate UI-space light, world-space debris and timing. Draw trails from the true blade endpoints.
-import arcs from './arcs.mjs'
-import {duration} from './battle.mjs'
+import blade from './arcs.mjs'
+import blows from './maul-arcs.mjs'
+import {timing,shockRadius,impact} from './battle.mjs'
 import {depth,unit,direction,tilt,drawWarden} from './sprites.mjs'
 const {sin,cos,PI,max,min}=Math
 export class Strikes {
  constructor(){this.trails=new Map();this.fallen=[];this.echoes=[];this.bits=[];this.waves=[];this.shake=0;this.stop=0}
  stamp(a,sample,clock){
+  const arcs=a.maul?blows:blade,duration=timing(a)
   let p=this.trails.get(a.id)||[]
   if(!this.trails.has(a.id))this.trails.set(a.id,p)
+  if(p.action!==a.action)p.length=0
+  p.action=a.action;p.maul=a.maul
   if((a.action==='roll'&&a.age%3===1||a.action==='rush'&&a.age<15)&&this.echoes.length<28)
    this.echoes.push({sample,x:a.x,z:a.z,life:a.action==='rush'?.135:.155})
   if(a.action==='rush')a={...a,action:'backhand',age:a.age*duration.backhand/duration.rush}
@@ -22,7 +26,7 @@ export class Strikes {
   let heading=direction(a.heading)*PI/4,s=sin(heading),c=cos(heading)
   if(prev){
    for(let j=prev.stop+1;j<stop;j++){
-    const [ax,ay,az,bx,by,bz]=arcs[a.action][j],k=(j-prev.stop)/(stop-prev.stop)
+    const [ax,ay,az,bx,by,bz]=arcs[a.action][j*(a.maul?4:1)],k=(j-prev.stop)/(stop-prev.stop)
     const x=prev.px*(1-k)+a.x*k,y=(prev.pz*(1-k)+a.z*k)*depth
     p.push({x:x+(ax*c+az*s)*.001,y:y+((az*c-ax*s)*depth-ay*cos(tilt))*.001,
      u:x+(bx*c+bz*s)*.001,v:y+((bz*c-bx*s)*depth-by*cos(tilt))*.001,t:prev.t*(1-k)+clock*k})
@@ -42,14 +46,15 @@ export class Strikes {
  }
  event(e){
   if(e.kill&&e.kind==='verena')this.glory={...e,t:0}
-  const heavy=e.key==='peal'||e.action==='cleave'||e.key==='slam'
-  if(!['cut','guard','hurt','slam','peal','impale','perfect'].includes(e.key))return
+  // A finisher has one shock front, regardless of how many bodies it catches.
+  const heavy=e.key==='quake'||e.key==='peal'||e.key==='slam'
+  if(!['cut','guard','quake','hurt','slam','peal','impale','perfect'].includes(e.key))return
   if(e.kill&&this.fallen.length<40){
    this.fallen.push({...e,time:0,dead:true})
   }
   const col=e.key==='guard'?'#aac8ff':e.key==='peal'?'#65fff3':e.key==='impale'||e.key==='hurt'?'#ff4452':e.key==='perfect'?'#7afbf6':'#ffb04d'
-  const y=e.key==='peal'||e.key==='slam'?0:.9
-  if(e.key!=='guard'){this.shake=max(this.shake,heavy?6:2);this.stop=max(this.stop,heavy?.058:.023)}
+  const y=e.key==='quake'||e.key==='peal'||e.key==='slam'?0:.9
+  if(e.key!=='guard'){this.shake=max(this.shake,heavy?6:2);this.stop=max(this.stop,e.key==='quake'?.086:heavy?.058:.023)}
   if(heavy||e.key==='perfect'||e.key==='impale')this.waves.push({...e,t:0,col})
   for(let i=0;i<(heavy?26:e.action==='toll'?5:12)&&this.bits.length<350;i++){
    let r=Math.random(),a=(e.a||0)+Math.random()*PI*2,b=r*7+1
@@ -80,7 +85,7 @@ export class Strikes {
    for(let i=1;i<a.length;i++){
     let prev=a[i-1],q=a[i],life=max(0,1-(clock-q.t)/.167)
     if(!life)continue
-    for(let [r,g,col] of [[.37,1.12,'#0b465c'],[.63,1.02,'#21a099'],[.944,1,'#fffbc4']]){
+    for(let [r,g,col] of a.maul?[[-.08,1.25,'#690c0e'],[.23,1.06,'#f55d11'],[.86,1,'#fff5bb']]:[[.37,1.12,'#0b465c'],[.63,1.02,'#21a099'],[.944,1,'#fffbc4']]){
      p.fillStyle=col;p.globalAlpha=.93*life;p.beginPath()
      for(let [pt,t] of [[prev,r],[prev,g],[q,g],[q,r]]){
       let scale=1+(t-1)*min(1,max(0,1-(clock-pt.t)/.167)*1.6)
@@ -92,8 +97,42 @@ export class Strikes {
   }
   for(let w of this.waves){
    p.strokeStyle=w.col;p.lineWidth=3;p.globalAlpha=1-w.t/.38
-   let r=(1-(1-w.t/.38)**4)*u*1.8
-   p.beginPath();p.ellipse(w.x*u,w.z*depth*u,r,r*depth,0,0,2*PI);p.stroke()
+   let r=(1-(1-w.t/.38)**4)*u*(w.key==='quake'?shockRadius:1.8)
+   if(w.key==='quake'){
+    p.save();p.translate(w.x*u,w.z*u*depth);p.scale(1,depth)
+    p.strokeStyle='#ff7526';p.lineWidth=2.2
+    p.beginPath()
+    for(let i=0;i<13;i++){
+     p.rotate(2*PI/13)
+     const side=sin(47*i)*.18*r
+     p.moveTo(.15*r,0);p.lineTo(.54*r,side);p.lineTo(.61*r,.53*side)
+     p.lineTo(r*(.8+.17*cos(37*i)),side)
+    }
+    p.stroke()
+    const flare=p.createRadialGradient(0,0,0,0,0,r||1)
+    flare.addColorStop(0,'#ffdd9d');flare.addColorStop(.45,'#ff681052');flare.addColorStop(1,'#ff530700')
+    p.fillStyle=flare;p.fillRect(-r,-r,2*r,2*r)
+    p.restore()
+   }
+   if(w.key==='quake'){
+    // A broken gilt rim and rising slate, rather than additional danger circles.
+    p.lineWidth=u*.044;p.strokeStyle='#ffc66e'
+    for(let i=0;i<7;i++){
+     const a=2*PI*i/7
+     p.beginPath();p.ellipse(w.x*u,w.z*depth*u,r,r*depth,0,a,a+.68);p.stroke()
+    }
+    for(let i=0;i<21;i++){
+     const a=i*2.4,d=r*(.55+.42*Math.abs(cos(i*79))),h=sin(PI*w.t/.38)*u
+     p.save()
+     p.translate(w.x*u+sin(a)*d,(w.z*u+cos(a)*d)*depth-h*(.12+.58*Math.abs(sin(i*91))))
+     p.rotate(a+w.t*8);p.scale(u*.067,u*.139)
+     p.beginPath();p.moveTo(-1,.8);p.lineTo(.61,.57);p.lineTo(.83,-.56);p.lineTo(-.26,-1);p.closePath()
+     p.fillStyle='#ffe2a2';p.fill();p.globalCompositeOperation='source-over'
+     p.fillStyle='#552433';p.translate(.23,.23);p.fill();p.restore()
+    }
+   }else{
+    p.beginPath();p.ellipse(w.x*u,w.z*depth*u,r,r*depth,0,0,2*PI);p.stroke()
+   }
   }
   for(let b of this.bits){
    p.globalAlpha=min(1,b.t*6);p.strokeStyle=b.col;p.lineWidth=1.8
@@ -103,4 +142,23 @@ export class Strikes {
   }
   p.restore()
  }
+}
+
+// Only the wielder sees this sight. Draw under enemy warnings; cyan brackets
+// rather than the red filled circles that tell the party to move.
+export function aimQuake(c,p,u){
+ const t=p.age/(timing(p).cleave*.45)
+ if(t>=1)return
+ const f=impact(p),r=shockRadius*u
+ c.save()
+ c.translate(f.x*u,f.z*u*depth);c.scale(1,depth)
+ c.globalAlpha=.26+.6*t;c.strokeStyle='#87ffeb';c.lineWidth=2
+ c.rotate(.5*(1-t))
+ for(let i=0;i<4;i++){
+  c.rotate(PI/2)
+  c.beginPath();c.arc(0,0,r,-.38,.38);c.stroke()
+  const x=r*(1-.87*t)
+  c.beginPath();c.moveTo(x+.13*u,-.15*u);c.lineTo(x,0);c.lineTo(x+.13*u,.15*u);c.stroke()
+ }
+ c.restore()
 }

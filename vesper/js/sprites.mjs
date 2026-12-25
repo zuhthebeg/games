@@ -1,8 +1,8 @@
 // Canvas-only runtime. Pack descriptors contain [sx,sy,width,height,offsetX,offsetY,bladeAX,bladeAY,bladeBX,bladeBY].
 export const unit=54, tilt=.58, depth=Math.sin(tilt)
 export function direction(angle){return ((Math.round(angle*4/Math.PI)%8)+8)%8}
-export async function loadWarden(){
- const url=new URL('../assets/warden.json',import.meta.url)
+export async function loadWarden(name='warden'){
+ const url=new URL('../assets/'+name+'.json',import.meta.url)
  const actions=await (await fetch(url)).json(),sheets={}
  await Promise.all([...new Set(Object.values(actions).map(x=>x.file))].map(async file=>{
  const image=new Image();image.src=new URL(file,url);await image.decode();sheets[file]=image

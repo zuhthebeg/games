@@ -36,6 +36,7 @@ server.listen(0,'127.0.0.1',async()=>{
   await g.waitForSelector('#solo')
   await shot(g,'home')
   await h.click('#create')
+  await h.waitForSelector('#number')
   const code=await h.innerText('#number')
   await h.waitForFunction(()=>document.querySelector('#waiting').textContent.includes('1 / 4'))
   await g.goto(url+'?room='+code)

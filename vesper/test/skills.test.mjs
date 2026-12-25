@@ -59,9 +59,10 @@ test('skill taps latch for exactly one host frame; invalid ritual marks rejected
  assert.throws(()=>unpack(d),/enemy/)
 })
 test('mixed nave: no free clear by holding J; focus casters + toll wins at all party sizes',()=>{
- for(let n=1;n<=4;n++)for(let focus of [false,true]){
+for(const maul of [true,false]) for(let n=1;n<=4;n++)for(let focus of [false,true]){
   let w=world()
   for(let i=0;i<n;i++)player(w,'p'+i).x=(i-(n-1)/2)*1.25
+  for(const p of w.players)p.maul=maul
   populate(w)
   for(let i=0;i<1500&&w.foes.length&&w.players.some(p=>p.hp);i++){
    let inp={}

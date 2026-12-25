@@ -18,7 +18,9 @@ server.listen(0,'127.0.0.1',async()=>{
    return p
   }))
   const [host,...guests]=pages
+  if(process.env.MAUL)await Promise.all([host,pages[2]].map(p=>p.click('#maul')))
   await host.click('#create')
+  await host.waitForSelector('#number')
   const code=await host.innerText('#number')
   await host.waitForFunction(()=>document.querySelector('#waiting').textContent.includes('1 / 4'))
   for(let [i,p] of guests.entries()){
@@ -77,6 +79,7 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(packets[0].p.length,4)
   if(!process.env.MIXED)assert.ok(packets[0].p.every(a=>a[9]>0))
   for(let d of packets){
+   if(process.env.MAUL)assert.deepEqual(d.p.map(p=>p[14]),[1,0,1,0])
    assert.deepEqual(d.p,packets[0].p)
    assert.equal(d.f.length,0)
   }
@@ -103,6 +106,7 @@ server.listen(0,'127.0.0.1',async()=>{
    await fight()
    await Promise.all(squad.map(p=>p.waitForSelector('#leave')))
    for(let d of packets){
+    if(process.env.MAUL)assert.deepEqual(d.p.map(p=>p[14]),[1,0,1,0])
     assert.deepEqual(d.p,packets[0].p)
     assert.equal(d.run.glass,6)
     assert.equal(d.f.length,0)
@@ -124,6 +128,7 @@ server.listen(0,'127.0.0.1',async()=>{
    await fight()
    await Promise.all(squad.map(p=>p.waitForSelector('#leave:visible')))
    for(const d of packets){
+    if(process.env.MAUL)assert.deepEqual(d.p.map(p=>p[14]),[1,0,1,0])
     assert.deepEqual(d.p,packets[0].p)
     assert.equal(d.f.length,0)
    }
