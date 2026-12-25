@@ -41,6 +41,7 @@ export class Strikes {
   p.restore()
  }
  event(e){
+  if(e.kill&&e.kind==='verena')this.glory={...e,t:0}
   const heavy=e.key==='peal'||e.action==='cleave'||e.key==='slam'
   if(!['cut','guard','hurt','slam','peal','impale','perfect'].includes(e.key))return
   if(e.kill&&this.fallen.length<40){
@@ -56,10 +57,11 @@ export class Strikes {
   }
  }
  tick(dt){
+  if(this.glory&&(this.glory.t+=dt)>=1.08)this.glory=null
   this.echoes=this.echoes.filter(a=>(a.life-=dt)>0)
   this.fallen=this.fallen.filter(f=>{
    f.time+=dt
-   let d=dt*(f.action==='toll'?12:f.action==='cleave'?6:3)*max(0,1-f.time*3)
+   let d=f.kind==='verena'||f.kind==='censer'?0:dt*(f.action==='toll'?12:f.action==='cleave'?6:3)*max(0,1-f.time*3)
    f.x+=d*sin(f.a);f.z+=d*cos(f.a)
    return f.time<.56
   })

@@ -1,3 +1,5 @@
+import {isIdol} from './martyr.mjs'
+import {effigy,warning,tethers,life,title,doom,chapel,absolution} from './iconostasis.mjs'
 import {progress,start,roomName} from './pilgrimage.mjs'
 import {smith,hazard} from './smith.mjs'
 import {foundry} from './foundry.mjs'
@@ -15,7 +17,8 @@ const foley=new Foley($('#sound'))
 let W,H,U,D,hero,battle,fx,stick,attackID,hit=false,last=0,acc=0,wall=0,done=false,held=new Set(),press=false,ring=false,dash=false
 function size(){
  W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio);U=Math.max(37,Math.min(W/9.6,H/7.5,74))
- canvas.width=W*D;canvas.height=H*D
+ if(canvas.width!==Math.floor(W*D))canvas.width=W*D
+ if(canvas.height!==Math.floor(H*D))canvas.height=H*D
 }
 size();addEventListener('resize',size)
 let floor=arena(),[sample,drawFoe]=await Promise.all([loadWarden(),choir()])
@@ -74,15 +77,23 @@ function follow(pos,extent,half,limit){
 }
 const colors=['#ffc978','#82d2ff','#d59aff','#a9ed82']
 function paint(elapsed){
- const u=U,k=u/unit
+ const boss=battle.foes.find(f=>f.kind==='verena')
+ const altarView=battle.run?.stage===2
+ const top=W>740?52:130
+ const u=altarView?Math.min(W/10.2,(H-top)/8.9,65):U,k=u/unit
  ctx.setTransform(D,0,0,D,0,0)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,shake=reduced?0:fx.shake
  ctx.translate(Math.sin(201*wall)*shake,Math.cos(148*wall)*shake*.7)
  ctx.fillStyle='#100e1b';ctx.fillRect(0,0,W,H)
- const cx=follow(hero.x*unit,battle.bound*unit,W/(2*k),1200)/unit
- const cz=follow(hero.z*unit*depth,battle.bound*unit*depth,H/(2*k),848)/(unit*depth)
+ // Keep the saint's head below the health bar on a low screen.
+ const shift=(top+5.53*u-H/2)/(u*depth)+hero.z
+ const cameraZ=altarView?hero.z-Math.max(0,Math.min(shift,(H*.5-2*u)/(u*depth))):hero.z
+ const cameraX=altarView?hero.x-Math.max(-.76,Math.min(.76,hero.x*.36)):hero.x
+ const cx=follow(cameraX*unit,battle.bound*unit,W/(2*k),1200)/unit
+ const cz=follow(cameraZ*unit*depth,battle.bound*unit*depth,H/(2*k),848)/(unit*depth)
  floor(ctx,cx,cz,W,H,u)
  ctx.save();ctx.translate(W/2-cx*u,H/2-cz*u*depth)
+ if(altarView)chapel(ctx,battle,u)
  if(battle.run?.stage===1)foundry(ctx,battle,u)
  const units=[...fx.fallen,...battle.foes,...battle.players.filter(a=>!a.away)].sort((a,b)=>a.z-b.z)
  for(let a of units){
@@ -91,9 +102,11 @@ function paint(elapsed){
   if(!a.kind&&a.action==='toll')bell(ctx,a,u,a===hero)
   if(a.kind==='cantor')sigil(ctx,a,u)
   else if(a.kind==='smith')hazard(ctx,a,u)
+  else if(isIdol(a))warning(ctx,a,u)
   else foretell(ctx,a,u)
  }
  for(const w of fx.waves)if(w.key==='peal')fracture(ctx,w,u)
+ if(fx.glory)absolution(ctx,fx.glory,u,reduced)
  fx.shadows(ctx,u)
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
@@ -109,15 +122,17 @@ function paint(elapsed){
   }else{
    ctx.save()
    if(a.lift)ctx.translate(0,-a.lift*u)
-   ;(a.kind==='cantor'?drawCantor:a.kind==='smith'?smith:drawFoe)(ctx,a,battle.tick,u,hero)
+   ;(isIdol(a)?effigy:a.kind==='cantor'?drawCantor:a.kind==='smith'?smith:drawFoe)(ctx,a,battle.tick,u,hero)
    ctx.restore()
+   if(a===boss&&!boss.open)tethers(ctx,battle,u)
   }
  }
  floor.motes(ctx,cx,cz,u,W,H,wall)
  for(const a of battle.players)if(a.action==='toll'&&!a.away)apparition(ctx,a,u,a===hero)
  fx.paint(ctx,u,wall)
  if(battle.run?.stage===1)foundry(ctx,battle,u,true)
- for(let f of battle.foes)(f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
+ for(let f of battle.foes)(isIdol(f)?warning:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
+ if(boss){life(ctx,battle,u);doom(ctx,battle,hero,u)}
  ctx.restore()
  ctx.setTransform(D,0,0,D,0,0)
  let shade=ctx.createRadialGradient(W*.5,H*.5,0,W*.5,H*.5,Math.hypot(W,H)*.57)
@@ -143,7 +158,7 @@ function paint(elapsed){
   let row=0
   for(const [i,a] of battle.players.entries()){
    if(a===hero)continue
-   const x=Math.round(W*.05)+8,y=(a.relics?.length?96:71)+row++*20
+   const x=Math.round(W*.05)+8,y=(boss&&W<=740?137:a.relics?.length?103:71)+row++*20
    const ink=a.away?'#998e88':!a.hp?'#ff6759':colors[i]
    ctx.fillStyle='#100d19c4';ctx.fillRect(x-8,y-8,63,16)
    ctx.fillStyle=ink;ctx.fillText(i+1,x,y+4)
@@ -195,13 +210,14 @@ function paint(elapsed){
   let d=Math.max(1,Math.hypot(stick.dx,stick.dy)/44)
   ellipse(stick.x,stick.y,44,44,'#fff2d527');ellipse(stick.x+stick.dx/d,stick.y+stick.dy/d,17,17,'#fff2d586')
  }
+ if(boss)title(ctx,boss,W,H)
  $('#hp').style.width=100*hero.hp/hero.maxHP+'%'
  $('#rush').disabled=!!hero.cool||!hero.hp
  $('#rush').style.setProperty('--fill',(1-hero.cool/cooldown(hero))*360+'deg')
  $('#toll').disabled=hero.charge<100||!hero.hp
  $('#toll').style.setProperty('--fill',hero.charge*3.6+'deg')
  $('#mana').style.width=hero.charge+'%'
- $('#label').textContent=roomName(battle)+' · 잔당 '+battle.foes.length
+ $('#label').textContent=altarView?'순교자의 제단':roomName(battle)+' · 잔당 '+battle.foes.length
  $('#glass').textContent=battle.run?.glass?'◆ '+battle.run.glass:''
  offering.draw(ctx,elapsed,W,H,u,cx,cz,depth,reduced)
  $('#dodge').style.opacity=hero.recover?.46:1
@@ -216,11 +232,11 @@ function home(){
  history.replaceState(null,'',location.pathname)
 }
 function finish(){
- done=true;acc=0;overAt=wall+.65
+ done=true;acc=0;overAt=wall+(battle.run?.stage===2&&!battle.foes.length?1.14:.65)
 }
 function results(){
  if(battle.run?.altar){
-  altar(battle,i=>{
+  altar(battle,hero,i=>{
    if(choice)return
    choice=i;foley.play({key:'chant',x:hero.x,z:hero.z},hero)
   })

@@ -1,4 +1,5 @@
 // Fixed-step authority. No renderer, dates, timers, remote coordinates or client damage.
+import {isIdol,sealed,rite} from './martyr.mjs'
 import arcs from './arcs.mjs'
 const {sin,cos,hypot,min,max,atan2,PI}=Math
 export const dt=1/60,combo=['slash','backhand','cleave'],duration={slash:25,backhand:23,cleave:39,roll:24,toll:48,rush:22}
@@ -46,6 +47,17 @@ function hit(w,p,f,amount,stun,push){
  let a=face(p,f)
  if(p.relics?.includes(1)&&combo.includes(p.action))amount=Math.round(amount*1.35)
  if(p.relics?.includes(2)&&p.action==='rush')amount=Math.round(amount*1.6)
+ if(isIdol(f)){
+  const deflect=f.kind==='verena'&&sealed(w)
+  if(deflect)amount=0
+  else if(f.phase==='rest')amount=Math.round(amount*1.5)
+  f.struck=w.tick;f.hp=max(0,f.hp-amount)
+  if(!deflect&&p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?12:8))
+  if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
+  event(w,deflect?'guard':'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
+  if(!f.hp)event(w,f.kind==='verena'?'peal':'slam',f)
+  return
+ }
  if(f.kind==='smith'){
   const block=!f.stun&&f.phase!=='rest'&&p.action!=='toll'&&cos(face(f,p)-f.heading)>.1
   if(block){
@@ -70,7 +82,7 @@ function toll(w,p){
  if(n<=30){
   for(let f of w.foes){
    let d=dist(f,p)
-   if(!f.hp||d>reach||f.kind==='anvil'||f.kind==='smith')continue
+   if(!f.hp||d>reach||f.kind==='anvil'||f.kind==='smith'||isIdol(f))continue
    if(f.phase!=='track'||!f.stun)f.struck=w.tick
    f.stun=6;f.wait=0;f.phase='track';f.vx=f.vz=0
    let pull=max(0,d-1.18)*(.055+.005*n)
@@ -96,7 +108,7 @@ function plunge(w,p,ang,walking){
  let best=Infinity,lock
  for(const f of w.foes){
   let d=dist(p,f),align=cos(ang-face(p,f))
-  if(!f.hp||d>6.9||walking&&align<.84)continue
+  if(!f.hp||f.kind==='verena'&&sealed(w)||d>6.9||walking&&align<.84)continue
   const score=Math.abs(d-5)+(1-align)*(walking?12:.35)-(f.kind==='cantor'?4:0)
   if(score<best){lock=f;best=score}
  }
@@ -117,7 +129,7 @@ function rush(w,p,s,c){
   if(hypot(f.x-x-s*along,f.z-z-c*along)>f.radius+.49)continue
   p.victims.push(f.id)
   hit(w,p,f,39,22,2.4)
-  if(f.kind!=='smith')f.lift=.55
+  if(f.kind!=='smith'&&!isIdol(f))f.lift=.55
  }
 }
 function control(w,p,inp){
@@ -135,7 +147,7 @@ function control(w,p,inp){
  else if(inp.rush&&!p.cool&&p.action!=='roll')plunge(w,p,ang,walking)
  if(p.action==='idle'||p.action==='run'){
   if(p.buffer){
-   const f=nearest(p,w.foes,3.18)
+   const f=nearest(p,w.foes[0]?.kind==='verena'&&sealed(w)?w.foes.slice(1):w.foes,3.18)
    let a=f?face(p,f):ang
    if(f&&!walking&&dist(f,p)<.2)a=p.heading
    p.chain=p.link?(p.chain+1)%3:0;p.buffer=0
@@ -222,6 +234,7 @@ function smith(w,f,target){
 }
 function enemy(w,f){
  if(f.kind==='anvil'||!f.hp)return
+ if(isIdol(f))return rite(w,f,wound)
  advance(w,f,f.vx*dt,f.vz*dt);f.vx*=.88;f.vz*=.88
  if(f.lift)f.lift=max(0,f.lift-.048)
  if(f.stun>0){f.stun--;return}
@@ -250,9 +263,9 @@ export function step(w,inputs={}){
  for(let p of w.players)control(w,p,inputs[p.id]||{})
  for(let i=0;i<w.foes.length;i++){
   let a=w.foes[i];enemy(w,a)
-  if(!a.hp||a.kind==='anvil')continue
+  if(!a.hp||a.kind==='anvil'||isIdol(a))continue
   for(let j=0;j<i;j++){
-   let b=w.foes[j];if(!b.hp||b.kind==='anvil')continue
+   let b=w.foes[j];if(!b.hp||b.kind==='anvil'||isIdol(b))continue
    let d=dist(a,b)
    if(d>=a.radius+b.radius-.04)continue
    let k=(a.radius+b.radius-.04-d)*.32,s=sin(face(b,a))*k,c=cos(face(b,a))*k

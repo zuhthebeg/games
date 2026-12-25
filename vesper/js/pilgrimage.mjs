@@ -1,8 +1,9 @@
 // All run state lives on the host. stage changes preserve tick + enemy sequence.
 import {step,player,spawn,wound} from './battle.mjs'
+import {enthrone} from './martyr.mjs'
 import {populate} from './encounter.mjs'
 
-export const rooms=['회랑','주조 공방']
+export const rooms=['회랑','주조 공방','순교자의 제단']
 export const gifts=[
  ['핏빛 장미','참격 피해 +35%','처치 시 체력 +4','#ff8672'],
  ['매의 깃','돌파 피해 +60%','돌파 대기 −40%','#f7c36b'],
@@ -43,11 +44,12 @@ function nextRoom(w){
  w.players=[]
  for(const [i,a] of team.entries()){
   const p=player(w,a.id)
-  p.away=a.away;p.relics=[...(a.relics||[]),a.pick||1]
+  p.away=a.away;p.relics=[...(a.relics||[]),a.pick||gifts.findIndex((_,i)=>!a.relics?.includes(i+1))+1]
   p.x=(i-(team.length-1)/2)*1.25
   p.z=2.6;p.hp=Math.min(p.maxHP,a.hp+heal);p.iframes=60;p.charge=a.charge
  }
  const count=team.filter(p=>!p.away).length
+ if(w.run.stage===2)return enthrone(w,spawn,count)
  for(const s of [-1,1]){
   for(let i=0;i<6+count*2;i++){
    if(i===6||i===2&&count>=3)spawn(w,s*4.8,-4.6+i*.85,'smith').heading=-s*Math.PI/2
@@ -63,7 +65,7 @@ export function progress(w,inputs){
   w.events=[];w.tick++
   for(let p of w.players){
    const {pick,stage}=inputs[p.id]||{}
-   if(!p.away&&!p.pick&&r.stage===stage&&Number.isInteger(pick)&&pick>=1&&pick<=gifts.length)p.pick=pick
+   if(!p.away&&!p.pick&&r.stage===stage&&Number.isInteger(pick)&&pick>=1&&pick<=gifts.length&&!p.relics?.includes(pick))p.pick=pick
   }
   if(w.players[0].pick&&!r.deadline)r.deadline=w.tick+grace
   if(w.players.every(a=>a.away||a.pick)||r.deadline&&w.tick>=r.deadline)nextRoom(w)

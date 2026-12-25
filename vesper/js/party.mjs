@@ -1,5 +1,6 @@
 // Vesper uses the common DO's volatile rt channel only. No plugin state or
 // nominal sender in payload. The host simulates; other peers supply controls.
+import {isIdol,moves} from './martyr.mjs'
 import {rooms,gifts} from './pilgrimage.mjs'
 const quant=n=>Math.round(n*1000)
 const acts=['idle','run','slash','backhand','cleave','roll','toll','rush'], phases=['track','wind','rest']
@@ -8,7 +9,7 @@ export function pack(b,events,round){
  return {v:1,r:round,t:b.tick,b:b.bound,
   ...(b.run?{run:{...b.run},g:b.players.map(p=>[p.pick||0,...(p.relics||[])])}:{}),
   p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away,a.cool]),
-  f:b.foes.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,phases.indexOf(a.phase),a.wait,a.stun,a.struck??-1,a.kind,...(a.kind==='cantor'?[quant(a.tx||0),quant(a.tz||0),quant(a.lift||0)]:a.lift?[quant(a.lift)]:[])]),
+  f:b.foes.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,phases.indexOf(a.phase),a.wait,a.stun,a.struck??-1,a.kind,...(isIdol(a)?[quant(a.tx),quant(a.tz),a.maxHP,a.pattern,a.open||0]:a.kind==='cantor'?[quant(a.tx||0),quant(a.tz||0),quant(a.lift||0)]:a.lift?[quant(a.lift)]:[])]),
   e:events.map(a=>({...a,x:quant(a.x)/1000,z:quant(a.z)/1000,a:a.a==null?undefined:quant(a.a)/1000,heading:a.heading==null?undefined:quant(a.heading)/1000}))}
 }
 export function unpack(d){
@@ -18,7 +19,15 @@ export function unpack(d){
   if(typeof a[0]!=='string'||a.length!==14||!a.slice(1).every(Number.isFinite)||!acts[a[6]]||a[5]<=0)throw Error('player')
  }
  for(const a of d.f){
-  if((a[9]==='cantor'?a.length!==13:![10,11].includes(a.length))||!a.slice(10).every(Number.isFinite)||!a.slice(0,9).every(Number.isFinite)||!phases[a[5]]||typeof a[9]!=='string'||!a[9])throw Error('enemy')
+  if(!Array.isArray(a)||!a.slice(10).every(Number.isFinite)||!a.slice(0,9).every(Number.isFinite)||!phases[a[5]]||typeof a[9]!=='string'||!a[9])throw Error('enemy')
+  if(isIdol({kind:a[9]})){
+   const [,x,z,,hp,phase,wait,,,,tx,tz,maxHP,pattern,open]=a
+   if(a.length!==15||maxHP<1||hp>maxHP||hp<1||![0,1].includes(open)||
+      !Number.isInteger(pattern)||pattern<0||pattern>=moves.length||
+      !Number.isInteger(wait)||wait<1||wait>116||phase===0||
+      phase===1&&(!pattern||wait>moves[pattern].wind)||
+      [x,z,tx,tz].some(n=>Math.abs(n)>d.b*1000))throw Error('enemy rite')
+  }else if(a[9]==='cantor'?a.length!==13:![10,11].includes(a.length))throw Error('enemy')
  }
  for(const e of d.e){
   if(typeof e.key!=='string'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||e.kill&&(!Number.isFinite(e.a)||!Number.isFinite(e.heading)))throw Error('event')
@@ -31,7 +40,7 @@ export function unpack(d){
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
  return {tick:d.t,bound:d.b,events:d.e,run:d.run,
   players:d.p.map((a,i)=>({...base(a),...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13]})),
-  foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9],lift:a.length>10?a.at(-1)/1000:0,tx:a[10]/1000||0,tz:a[11]/1000||0}))}
+  foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9],...(a.length===15?{maxHP:a[12],pattern:a[13],open:a[14]}:{}),lift:a.length>10&&a.length<15?a.at(-1)/1000:0,tx:a[10]/1000||0,tz:a[11]/1000||0}))}
 }
 export class Controls{
  constructor(){this.keys=new Map()}

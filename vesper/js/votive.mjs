@@ -8,10 +8,10 @@ function seal(i){
  return '<svg viewBox="0 0 48 48" aria-hidden="true" style="color:'+gifts[i][3]+'"><path fill="currentColor" fill-opacity=".21" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" d="'+paths[i]+'"/></svg>'
 }
 const $=s=>document.querySelector(s)
-export function altar(w,choose){
+export function altar(w,p,choose){
  const r=w.run,over=$('#over')
  over.innerHTML='<div id="altar"><small>◆ '+r.glass+'　 ·　 일행 회복 +'+recovery(w)+'</small><h2>'+rooms[r.stage]+' 확보</h2>'+
- '<section>'+gifts.map(([name,a,b,color],i)=>'<button data-gift="'+(i+1)+'" style="--ink:'+color+'">'+seal(i)+'<div><strong>'+name+'</strong><em>'+a+'</em><em>'+b+'</em></div></button>').join('')+
+ '<section>'+gifts.map(([name,a,b,color],i)=>p.relics?.includes(i+1)?'':'<button data-gift="'+(i+1)+'" style="--ink:'+color+'">'+seal(i)+'<div><strong>'+name+'</strong><em>'+a+'</em><em>'+b+'</em></div></button>').join('')+
  '</section><div id="vow"></div><button id="leave">성당 나가기</button></div>'
  for(const b of over.querySelectorAll('[data-gift]'))b.onclick=()=>choose(+b.dataset.gift)
  over.hidden=false

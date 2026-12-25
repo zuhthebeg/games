@@ -38,7 +38,7 @@ server.listen(0,'127.0.0.1',async()=>{
   }))
   async function fight(){
    // Drive only the public keyboard from each peer's last received positions.
-   const keys=squad.map(()=>new Set()),deadline=Date.now()+22000
+   const keys=squad.map(()=>new Set()),deadline=Date.now()+45000
    const acts=new Set()
    while(packets[0].f.length&&packets[0].p.some(a=>a[4])&&Date.now()<deadline){
     await Promise.all(squad.map(async(p,i)=>{
@@ -47,7 +47,7 @@ server.listen(0,'127.0.0.1',async()=>{
      if(!acts.has(7)&&player[6]===7&&process.argv[2]&&i===0)await p.screenshot({path:process.argv[2]+'/mixed-host.png'})
      acts.add(player[6])
      const dist=f=>Math.hypot(f[1]-player[1],f[2]-player[2])
-     const weight=f=>dist(f)-(f[9]==='cantor'?5000:0)
+     const weight=f=>dist(f)-(f[9]==='cantor'?5000:f[9]==='censer'?50000:0)
      const f=packets[i].f.slice().sort((a,b)=>weight(a)-weight(b))[0]
      if(!f)return
      const d=dist(f),next=new Set()
@@ -58,6 +58,7 @@ server.listen(0,'127.0.0.1',async()=>{
      for(let k of keys[i])if(!next.has(k))await p.keyboard.up(k)
      for(let k of next)if(!keys[i].has(k))await p.keyboard.down(k)
      keys[i]=next
+     if(packets[i].run.stage===2&&packets[i].f.some(a=>a[5]===1&&a[6]<=15)&&!player[10])await p.keyboard.press('Space')
      if(player[9]===100)await p.keyboard.press('k')
      else if(!player[13]&&d>3200)await p.keyboard.press('l')
     }))
@@ -108,7 +109,27 @@ server.listen(0,'127.0.0.1',async()=>{
    }
    assert.deepEqual(errors,[])
    console.log('foundry cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
+   for(const [i,p] of squad.entries()){
+    assert.equal(await p.locator('[data-gift]').count(),2)
+    await p.click('[data-gift="'+[3,1,1,3][i]+'"]')
+   }
+   await Promise.all(squad.map(p=>p.waitForFunction(()=>document.querySelectorAll('#seals svg').length===2)))
+   for(const d of packets){
+    assert.equal(d.run.stage,2)
+    assert.deepEqual(d.f.map(a=>a[9]),['verena','censer','censer'])
+    assert.deepEqual(d.g,[[0,1,3],[0,2,1],[0,3,1],[0,1,3]])
+   }
+   console.log('Verena',packets.map(d=>d.t),packets[0].f.map(a=>a[4]))
+   await Promise.all(squad.map(p=>p.keyboard.down('j')))
+   await fight()
+   await Promise.all(squad.map(p=>p.waitForSelector('#leave:visible')))
+   for(const d of packets){
+    assert.deepEqual(d.p,packets[0].p)
+    assert.equal(d.f.length,0)
+   }
+   assert.deepEqual(errors,[])
+   console.log('altar cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
   }
- }catch(e){console.error(e.message,errors.slice(0,2));process.exitCode=1}
+ }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}
  finally{if(browser)await browser.close();server.close()}
 })
