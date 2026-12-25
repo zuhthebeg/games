@@ -1,6 +1,7 @@
 // Both fingers on the guest: steer toward the farther of two resting
 // opponents. Only the encounter is fixed; compare actual relay cut events.
 const assert=require('node:assert/strict'),{chromium}=require('playwright'),server=require('./serve.cjs')
+const hilt=!!process.env.HILT
 const browsers=[],errors=[],logs=[[],[]]
 const base=process.env.BASE,maul=!!process.env.MAUL
 server.listen(0,'127.0.0.1',async()=>{
@@ -19,6 +20,10 @@ server.listen(0,'127.0.0.1',async()=>{
     import {spawn} from './battle.mjs'
     export function populate(w){
      w.players[0].x=-7
+     if(${hilt}){
+      Object.assign(spawn(w,.625,.14),{phase:'rest',wait:44})
+      return
+     }
      for(const x of [-.30,2.54])Object.assign(spawn(w,x,0),{phase:'rest',wait:44,heading:x<0?1.57:-1.57})
     }
    `}))
@@ -26,6 +31,7 @@ server.listen(0,'127.0.0.1',async()=>{
     body:require('node:child_process').execFileSync('git',['show',base+':vesper/js/battle.mjs'])}))
    await p.route('**/js/game.mjs',async r=>r.fulfill({contentType:'text/javascript',
     body:(await (await r.fetch()).text()).replace('function paint(elapsed){',`function paint(elapsed){
+     if(fx.marks.some(e=>${maul} ? e.maul : e.hilt))window.braced=true
      if(hero.action==='slash')window.first??=[hero.heading,hero.age]
     `)}))
    await p.goto('http://127.0.0.1:'+server.address().port+'/vesper/')
@@ -41,6 +47,26 @@ server.listen(0,'127.0.0.1',async()=>{
   await g.waitForSelector('#exit:visible')
   const touch=(type,...touchPoints)=>c.send('Input.dispatchTouchEvent',{type,touchPoints})
   const right={x:104,y:719,id:1},key={x:334,y:779,id:2}
+  if(hilt){
+   await touch('touchStart',key)
+   await g.waitForFunction(()=>window.first)
+   await touch('touchEnd')
+   await g.waitForFunction(()=>window.braced)
+   if(process.argv[2])await g.screenshot({path:process.argv[2]+'/braced.png'})
+   await g.waitForFunction(()=>parseFloat(document.querySelector('#mana').style.width)>0)
+   const hits=logs.map(log=>{
+    const marker=e=>maul?e.key==='cut'&&e.edge:e.hilt
+    const snap=log.find(d=>d.e.some(marker))
+    const e=snap.e.find(marker)
+    return [e.t,e.action,e.edge,e.amount,snap.f[0][4],snap.p[1][9]]
+   })
+   console.log('bracer',hits,errors)
+   assert.deepEqual(hits[0],hits[1])
+   assert.deepEqual(hits[0].slice(1),maul?['slash',13,37,44,5]:['slash',10,26,55,5])
+   assert.deepEqual(errors,[])
+   await h.evaluate(()=>{window.confirm=()=>true;document.querySelector('#exit').click()})
+   return
+  }
   await touch('touchStart',{...right,x:51})
   await touch('touchMove',right)
   await touch('touchStart',right,key)

@@ -10,18 +10,51 @@ export function cel(a,tick){
  return Math.floor((tick+a.id*13)/4)%10
 }
 
+// A face at the same projected centre can vanish entirely behind the
+// keeper. Lean the upper body out, never the ground marker or weapon lock.
+// Retain the chosen shoulder across snapshots and sub-pixel corrections.
+export class Shoulders{
+ sides=new Map()
+ lean(f,p,tick,reduced){
+  const dx=f.x-p.x,dz=f.z-p.z
+  const cover=Math.min(1,(dz+1.95)/1.3,(2.65-dz)/1.36)
+  if(!p.hp||f.dead||f.lift||cover<=0||Math.abs(dx)>=.84){
+   this.sides.delete(f.id)
+   return 0
+  }
+  const prev=this.sides.get(f.id)
+  let sign=prev?.sign
+  if(!sign||dx*sign<=-.22){
+   sign=Math.abs(dx)<.04?(f.id%2?1:-1):Math.sign(dx)
+  }
+  const kick=f.stun&&!reduced?Math.max(0,1-(tick-f.struck)/9):0
+  const goal=sign*cover*(1-Math.abs(dx)/.84)*(.49+.17*kick)
+  // Pass through upright on crossovers rather than flipping the whole
+  // silhouette when a dash crosses the keeper in a single packet.
+  const dt=prev?tick-prev.tick:Infinity
+  const lean=dt>=0&&dt<9?prev.lean+(goal-prev.lean)*(1-Math.exp(-dt*.47)):goal
+  this.sides.set(f.id,{sign,lean,tick})
+  return lean
+ }
+}
 export async function choir(){
  const url=new URL('choir.json',assets)
  const [data,image]=await Promise.all([fetch(url).then(r=>r.json()),sheet(new URL('choir.webp',url))])
  // Shared scratch tile instead of a second full-size hit flash atlas.
  const tile=document.createElement('canvas');tile.width=tile.height=336
  const q=tile.getContext('2d'),parts=masks()
- return (p,a,tick,u,hero,moon,reduced)=>{
+ return (p,a,tick,u,hero,moon,reduced,wings,lean=0)=>{
   const d=direction(a.heading),i=cel(a,tick)
   let [a0,b0,w,h,x,y,sx=a0,sy=b0,sw=w,sh=h]=data[d*35+i]
   const k=u/unit/1.5,X=a.x*u+x*k,Y=a.z*u*depth+y*k
   p.save()
-  if(a.z>=hero.z&&Math.abs(hero.x-a.x)<.72&&a.z-hero.z<2.66)p.globalAlpha=.48
+  if(lean){
+   p.translate(a.x*u,a.z*u*depth)
+   p.rotate(lean*.65)
+   p.transform(1,0,-lean*.46,1,0,0)
+   p.translate(-a.x*u,-a.z*u*depth)
+  }
+  if(a.z>=hero.z&&Math.abs(hero.x-a.x)<.72&&a.z-hero.z<2.66)p.globalAlpha=.48+Math.abs(lean)*.76
   if(a.dead)p.globalAlpha*=Math.min(1,Math.max(0,(.56-a.time)*4))
   const flash=a.stun>0&&tick-a.struck<4,hot=a.phase==='wind'&&a.wait<10
   if(i>=16&&i<=18&&!reduced){

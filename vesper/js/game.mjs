@@ -25,7 +25,7 @@ import {badge} from './seals.mjs'
 import {Echo} from './echo.mjs'
 import {Party,newCode,blend} from './party.mjs'
 import {Foley} from './foley.mjs'
-import {foretell} from './choir.mjs'
+import {foretell,Shoulders} from './choir.mjs'
 import {loadWarden,drawWarden,emerge,depth,unit} from './sprites.mjs'
 import {entrance} from './portico.mjs'
 import {strokes} from './tempera.mjs'
@@ -127,7 +127,9 @@ function learned(){
  guide=false
  try{localStorage.setItem('vesper.drag','1')}catch{}
 }
+let shoulders
 function openField(walking=false){
+ shoulders=new Shoulders()
  sunriseAt=null
  document.body.classList.remove('sunrise')
  clearCels()
@@ -332,7 +334,7 @@ function paint(elapsed){
    const age=impact?battle.tick-impact:24
    const snap=!reduced&&age<24&&a.phase==='rest'?Math.sin(age*.24)*Math.max(0,1-age/24)**2*1.6:0
    const model=snap?{...a,snap}:a
-   ;(a.kind==='azrael'?seraph:isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'||a.kind==='smith'?articulated:drawFoe)(ctx,model,battle.tick,u,hero,battle.moon,reduced,battle.run?.wings)
+   ;(a.kind==='azrael'?seraph:isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'||a.kind==='smith'?articulated:drawFoe)(ctx,model,battle.tick,u,hero,battle.moon,reduced,battle.run?.wings,a.kind==='thrall'?shoulders.lean(a,hero,battle.tick,reduced):0)
    ctx.restore()
    if(!finale&&a===boss&&!boss.open)tethers(ctx,battle,u)
   }

@@ -70,6 +70,11 @@ export function cut(p,f,lo,hi){
   if(p.maul){
    ax-=.94*(bx-ax);ay-=.94*(by-ay);az-=.94*(bz-az)
   }
+  // A roll can end inside a body. During the central pass only, test
+  // the bracer partway from chest to guard against that same capsule.
+  // Do not widen the sword or extend its reach behind the keeper.
+  if(i>=30*scale&&i<=35*scale&&z>=-.2&&x*x+z*z<.38**2&&
+    hypot(ax*.000375-x,az*.000375-z)<f.radius+(p.maul?.24:.18))return true
   let dx=bx-ax,dz=bz-az
   let u=limit(((x*1000-ax)*dx+(z*1000-az)*dz)/max(1,dx*dx+dz*dz),0,1)
   let high=(ay+u*(by-ay))*.001
@@ -86,7 +91,15 @@ function hit(w,p,f,amount,stun,push,spell=false,reflected=false){
   p.arcSpent=true;p.spark=f
  }
  const edge=!spell&&combo.includes(p.action)?{edge:p.age,...(f.lift?{loft:Math.round(f.lift*100)/100}:{})}:null
- let a=face(p,f)
+ // A compact guard strike clears one shoulder of space after a
+ // crossing. No extra damage, charge or stun; heavy armour still holds.
+ if(edge&&!p.maul&&dist(p,f)<.38&&!isIdol(f)){
+  edge.hilt=true
+  push=max(push,6.1)
+ }
+ // Coincident centres have no bearing. Kick along the actual stroke,
+ // not world south (or a different direction from floating-point noise).
+ let a=edge&&dist(p,f)<(edge.hilt?.2:.001)?p.heading:face(p,f)
  if(!spell&&p.relics?.includes(1)&&combo.includes(p.action))amount=Math.round(amount*1.35)
  if(!spell&&p.relics?.includes(2)&&p.action==='rush')amount=Math.round(amount*1.6)
  if(isIdol(f)){
@@ -261,7 +274,7 @@ function control(w,p,inp){
   if(p.buffer){
    const f=focus(w,p,ang,norm)
    let a=f?face(p,f):ang
-   if(f&&!walking&&dist(f,p)<.2)a=p.heading
+   if(f&&dist(f,p)<.2)a=norm>=.42?ang:p.heading
    p.chain=p.link?(p.chain+1)%3:0;p.buffer=0
    begin(w,p,combo[p.chain],a)
   }else{

@@ -93,6 +93,7 @@ export function voice(e,listener){
  if(e.key==='motion')return e.action
  if(e.kill)return 'shatter'
  if(e.key!=='cut'||!e.edge||e.by!==listener.id)return e.key
+ if(e.hilt)return 'knock'
  if(!listener.maul)return 'shear'
  return e.action==='backhand'?'heave':e.action==='slash'?'knock':e.key
 }

@@ -55,6 +55,7 @@ export function unpack(d){
     e.key!=='chalice'&&![e.sx,e.sz].every(n=>Number.isFinite(n)&&Math.abs(n)<=20)))throw Error('crown')
   if(e.edge!==undefined&&(!['cut','guard'].includes(e.key)||!['slash','backhand','cleave'].includes(e.action)||
     !Number.isInteger(e.edge)||e.edge<1||e.edge>32||!Number.isFinite(e.a)||!d.p.some(p=>p[0]===e.by)))throw Error('edge')
+  if(e.hilt!==undefined&&(e.hilt!==true||!e.edge||!d.p.some(p=>p[0]===e.by&&!p[14])))throw Error('hilt')
   if(e.loft!==undefined&&(!Number.isFinite(e.loft)||e.loft<0||e.loft>2))throw Error('loft')
   if(e.open!==undefined&&![0,1,2].includes(e.open))throw Error('wings')
   if(['arc','mirror','aegis'].includes(e.key)&&![e.sx,e.sz].every(x=>Number.isFinite(x)&&Math.abs(x)<=12))throw Error('beam')
