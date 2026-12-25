@@ -34,7 +34,7 @@ function nearest(point,list,reach){
 }
 function advance(w,p,x,z){p.x=limit(p.x+x,-w.bound,w.bound);p.z=limit(p.z+z,-w.bound,w.bound)}
 function begin(w,p,action,angle){
- p.action=action;p.age=0;p.victims=[];p.heading=angle
+ p.action=action;p.age=0;p.arcSpent=false;p.victims=[];p.heading=angle
  if(action==='roll'){p.recover=48;p.iframes=19;p.perfect=false;p.buffer=0}
  event(w,'motion',p,{action,...(p.maul&&combo.includes(action)?{maul:1}:{})})
 }
@@ -59,9 +59,14 @@ export function cut(p,f,lo,hi){
  }
  return false
 }
-function hit(w,p,f,amount,stun,push){
+// Finish the whole weapon sweep before resolving its one discharge. A spell
+// never recursively starts another attack or refills the bell.
+function hit(w,p,f,amount,stun,push,spell=false){
+ if(!spell&&p.action==='cleave'&&!p.arcSpent&&p.relics?.includes(4)){
+  p.arcSpent=true;p.spark=f
+ }
  let a=face(p,f)
- if(p.relics?.includes(1)&&combo.includes(p.action))amount=Math.round(amount*1.35)
+ if(!spell&&p.relics?.includes(1)&&combo.includes(p.action))amount=Math.round(amount*1.35)
  if(p.relics?.includes(2)&&p.action==='rush')amount=Math.round(amount*1.6)
  if(isIdol(f)){
   const deflect=f.kind==='verena'&&sealed(w)
@@ -71,7 +76,7 @@ function hit(w,p,f,amount,stun,push){
    amount=Math.round(amount*(f.phase==='wind'?.42:f.pattern?1.68:1))
   }else if(f.phase==='rest')amount=Math.round(amount*1.5)
   f.struck=w.tick;f.hp=max(0,f.hp-amount)
-  if(!deflect&&p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?12:8))
+  if(!spell&&!deflect&&p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?12:8))
   if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
   event(w,deflect?'guard':'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
   if(!f.hp)event(w,f.kind==='censer'?'slam':'peal',f)
@@ -81,17 +86,51 @@ function hit(w,p,f,amount,stun,push){
   const block=!(p.maul&&p.action==='cleave')&&!f.stun&&f.phase!=='rest'&&p.action!=='toll'&&cos(face(f,p)-f.heading)>.1
   if(block){
    amount=Math.ceil(amount*.22);f.hp=max(0,f.hp-amount);f.struck=w.tick
-   p.charge=min(100,p.charge+(p.relics?.includes(3)?3:2))
+   if(!spell)p.charge=min(100,p.charge+(p.relics?.includes(3)?3:2))
    if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
    event(w,'guard',f,{by:p.id,amount,kill:!f.hp,kind:f.kind,a,heading:f.heading,action:p.action})
    return
   }
   amount=Math.round(amount*1.3);push*=.35;stun=min(stun,18)
  }
- f.hp=max(0,f.hp-amount);f.vx=sin(a)*push;f.vz=cos(a)*push;f.struck=w.tick;f.stun=max(stun,f.air||0);f.phase='track';f.wait=0
- if(p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?8:5))
+ f.hp=max(0,f.hp-amount);f.vx=sin(a)*push;f.vz=cos(a)*push;f.struck=w.tick;f.stun=max(stun,f.air||0,spell?f.stun:0);f.phase='track';f.wait=0
+ if(!spell&&p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?8:5))
  if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
  event(w,'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
+ if(!f.hp&&f.kind==='smith')protect(w,p,10,f)
+}
+function beam(w,p,from,f,ice){
+ event(w,ice?'mirror':'arc',f,{by:p.id,sx:from.x,sz:from.z})
+ // The bronze tower grounds half of a lightning discharge.
+ hit(w,p,f,ice?68:f.kind==='azrael'?17:34,ice?23:10,1,true)
+}
+function lightning(w,p){
+ const seed=p.spark
+ p.spark=null
+ const seen=new Set()
+ let from=seed
+ for(let i=0;i<4;i++){
+  const f=nearest(from,w.foes.filter(a=>!seen.has(a)&&!(a.kind==='verena'&&sealed(w))),3.8)
+  if(!f)break
+  beam(w,p,i?from:f,f,false)
+  seen.add(f);from=f
+ }
+}
+// Resolve after the attacker finishes its state transition. Multiple hits,
+// furnace and moon on the same roll can only queue a single counter.
+export function retaliate(w){
+ let fired=false
+ for(const p of w.players)if(p.counter){
+  p.counter=false
+  const f=nearest(p,w.foes.filter(a=>!(a.kind==='verena'&&sealed(w))),7.5)
+  if(f){beam(w,p,p,f,true);fired=true}
+ }
+ if(fired)w.foes=w.foes.filter(f=>f.hp)
+}
+function protect(w,p,value,source){
+ if((p.ward||0)>=value)return
+ p.ward=value
+ event(w,'aegis',p,{sx:source.x,sz:source.z})
 }
 export const reach=6.15,fallRadius=1.48
 // The keeper raises the blade slowly, then drops the bell on frame 31.
@@ -111,6 +150,7 @@ function toll(w,p){
   }
  }else if(n===31){
   if(p.relics?.includes(3))p.hp=min(p.maxHP,p.hp+24)
+  if(p.relics?.includes(6))for(const a of w.players)if(a.hp&&!a.away)protect(w,a,18,p)
   event(w,'peal',p)
   for(let f of w.foes){
    if(f.hp&&dist(f,p)<=reach){
@@ -230,10 +270,18 @@ export function previewStep(w,p,input){
 export const perfectWindow=p=>p.action==='roll'&&p.age<=9
 export function wound(w,f,p,damage){
  if(perfectWindow(p)&&!p.perfect){
+  if(p.relics?.includes(5)){p.cool=0;p.counter=true}
   p.perfect=true;p.recover=10;p.charge=min(100,p.charge+25);event(w,'perfect',p)
  }
  if(!p.iframes){
-  p.hp=max(0,p.hp-(w.moon?Math.round(damage*1.26):damage));p.iframes=28;event(w,'hurt',p,{by:f.id})
+  let amount=w.moon?Math.round(damage*1.26):damage
+  if(p.ward){
+   const absorb=min(p.ward,amount)
+   amount-=absorb;p.ward-=absorb
+   event(w,'guard',p,{by:f.id})
+  }
+  p.iframes=28
+  if(amount){p.hp=max(0,p.hp-amount);event(w,'hurt',p,{by:f.id})}
  }
 }
 // A cantor locks the ground when the brass wings open. A melee hit breaks the cast.
@@ -320,7 +368,10 @@ function enemy(w,f){
 }
 export function step(w,inputs={}){
  w.tick++;w.events=[]
- for(let p of w.players)control(w,p,inputs[p.id]||{})
+ for(let p of w.players){
+  control(w,p,inputs[p.id]||{})
+  if(p.spark)lightning(w,p)
+ }
  for(let i=0;i<w.foes.length;i++){
   let a=w.foes[i];enemy(w,a)
   if(!a.hp||a.kind==='anvil'||isIdol(a))continue
@@ -333,6 +384,7 @@ export function step(w,inputs={}){
    if(b.kind!=='smith'&&!(b.kind==='wisp'&&b.phase==='wind'))advance(w,b,-s,-c)
   }
  }
+ retaliate(w)
  if(w.players.length>1)rescue(w)
  w.foes=w.foes.filter(f=>f.hp>0)
  return w.events

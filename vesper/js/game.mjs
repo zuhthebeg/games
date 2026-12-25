@@ -1,3 +1,4 @@
+import {Prism} from './prism.mjs'
 import {honor,medals} from './honors.mjs'
 import {moonlight,moonSign} from './moonlight.mjs'
 import {dawn} from './daybreak.mjs'
@@ -32,7 +33,7 @@ function size(){
 size();addEventListener('resize',size)
 let floor=arena(),[blade,drawFoe]=await Promise.all([loadWarden(),choir()])
 let wounded=-1,party,active=false,prev,next,arrival,overAt,stampTick=-1
-let echo,offering,choice=0,praying=false
+let echo,prism,offering,choice=0,praying=false
 let moon=false,maul=false,hammer,loading
 const bladeIcon=$('#attack').innerHTML
 function checkpoint(){
@@ -92,6 +93,7 @@ function openField(){
  $('#attack').setAttribute('aria-label',hero.maul?'강타 J':'참격 J')
  choice=0;praying=false
  echo=new Echo()
+ prism=new Prism()
  offering=new Offering()
  icons(hero)
  wounded=-1;fx=new Strikes();done=false;active=true;acc=0;overAt=0;stampTick=-1
@@ -124,6 +126,11 @@ function input(){
  let out={x:stick?stick.dx/40:x,z:stick?stick.dy/40:z,attack:hit||attackID!=null||held.has('KeyJ'),dodge:press,toll:ring,rush:dash}
  press=dash=ring=hit=false;return out
 }
+addEventListener('keydown',e=>{
+ if(!active||done||!praying||overAt||choice||hero.pick||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+ const digit=/^(?:Digit|Numpad)([1-6])$/.exec(e.code)?.[1]
+ if(digit)$('#altar [data-gift="'+digit+'"]')?.click()
+})
 addEventListener('keydown',e=>{if(!active||done||battle.run?.altar)return;if(e.code==='Space')e.preventDefault();held.add(e.code);if(e.code==='KeyJ'&&!e.repeat)hit=true;if(e.code==='KeyL'&&!e.repeat)dash=true;if(e.code==='KeyK'&&!e.repeat)ring=true;if(e.code==='Space'&&!e.repeat)press=true})
 addEventListener('keyup',e=>held.delete(e.code))
 addEventListener('blur',()=>{held.clear();attackID=stick=null;hit=dash=ring=press=false})
@@ -243,6 +250,7 @@ function paint(elapsed){
  else floor.motes(ctx,cx,cz,u,W,H,wall)
  for(const a of battle.players)if(a.action==='toll'&&!a.away)apparition(ctx,a,u,a===hero)
  fx.paint(ctx,u,wall)
+ prism.paint(ctx,battle,hero,u,elapsed,reduced)
  if(battle.run?.stage===1)foundry(ctx,battle,u,true)
  moonlight(ctx,battle,u,true,reduced)
  for(let f of battle.foes)(f.kind==='azrael'?sentence:isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
@@ -319,6 +327,7 @@ function paint(elapsed){
     }else{
      ctx.fillStyle='#170e17';ctx.fillRect(-20,-6,40,7)
      ctx.fillStyle=colors[i];ctx.fillRect(-18,-4,36*a.hp/a.maxHP,3)
+     if(a.ward){ctx.fillStyle='#ffe398';ctx.fillRect(-18,-6,36*a.ward/a.maxHP,2)}
      ellipse(side*19,-3,8,8,'#100e1b')
      ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillStyle=colors[i];ctx.fillText(i+1,side*19,1)
     }
@@ -350,6 +359,8 @@ function paint(elapsed){
   ellipse(stick.x,stick.y,44,44,'#fff2d527');ellipse(stick.x+stick.dx/d,stick.y+stick.dy/d,17,17,'#fff2d586')
  }
  if(boss)title(ctx,boss,W,H)
+ const ward=hero.ward?String(hero.ward):''
+ if($('#ward').textContent!==ward)$('#ward').textContent=ward
  $('#hp').style.width=100*hero.hp/hero.maxHP+'%'
  $('#rush').disabled=!!hero.cool||!hero.hp
  $('#rush').style.setProperty('--fill',(1-hero.cool/cooldown(hero))*360+'deg')
@@ -401,7 +412,7 @@ function results(){
 function play(events){
  for(let a of events){
   if(a.key==='hurt'&&a.id===hero.id)wounded=wall
-  offering.event(a);fx.event(a)
+  prism.event(a);offering.event(a);fx.event(a)
   if(a.id!==hero.id||!echo.confirmed(a,performance.now()))foley.play(a,hero)
  }
 }
@@ -496,7 +507,7 @@ function frame(now){
   party?.transmit(battle,pending,now,false)
  }else if(done&&party)party.transmit(battle,[],now,true)
  if(overAt&&wall>=overAt){overAt=0;results()}
- if(praying&&!overAt)waiting(battle,hero)
+ if(praying&&!overAt)waiting(battle,hero,choice)
  paint(elapsed);requestAnimationFrame(frame)
 }
 function ctxWithScale(){ctx.setTransform(D,0,0,D,0,0);return ctx}

@@ -2,6 +2,9 @@
 const assert=require('node:assert/strict'),{chromium}=require('playwright'),server=require('./serve.cjs')
 server.listen(0,'127.0.0.1',async()=>{
  let browser,errors=[],packets=[]
+ const prism=process.env.PRISM
+ const picks=prism?[[4,5,3,6],[1,2,6,5]]:[[1,2,3,1],[3,1,1,3]]
+ const procs=Array.from({length:4},()=>new Set())
  const url='http://127.0.0.1:'+server.address().port+'/vesper/'
  try{
   browser=await chromium.launch()
@@ -11,7 +14,10 @@ server.listen(0,'127.0.0.1',async()=>{
    p.on('pageerror',e=>errors.push(e.message))
    p.on('websocket',ws=>ws.on(i?'framereceived':'framesent',({payload})=>{
     let d=JSON.parse(payload).data
-    if(d?.p)packets[i]=d
+    if(d?.p){
+     packets[i]=d
+     for(const e of d.e)if(['aegis','arc','mirror'].includes(e.key))procs[i].add(e.key)
+    }
    }))
    if(!process.env.MIXED)await require('./melee.cjs')(p)
    await p.goto(url)
@@ -98,14 +104,14 @@ server.listen(0,'127.0.0.1',async()=>{
    for(const [i,p] of squad.entries()){
     assert.equal(packets[i].run.glass,count)
     await p.keyboard.up('j')
-    if(i!==3)await p.click('[data-gift="'+(i+1)+'"]')
+    if(i!==3)await p.click('[data-gift="'+picks[0][i]+'"]')
    }
    await guests[2].waitForFunction(()=>document.querySelector('#vow').textContent.includes('초'))
    await host.waitForFunction(()=>document.querySelector('#vow').textContent.includes('3/4'))
-   await guests[2].click('[data-gift="1"]')
+   await guests[2].click('[data-gift="'+picks[0][3]+'"]')
    await Promise.all(squad.map(p=>p.waitForSelector('#seals svg')))
    for(const d of packets){
-    assert.deepEqual(d.g,[[0,1],[0,2],[0,3],[0,1]])
+    assert.deepEqual(d.g,picks[0].map(v=>[0,v]))
     assert.equal(d.run.stage,1)
     assert.equal(d.f.length,process.env.MOON?38:34)
    }
@@ -122,14 +128,14 @@ server.listen(0,'127.0.0.1',async()=>{
    assert.deepEqual(errors,[])
    console.log('foundry cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
    for(const [i,p] of squad.entries()){
-    assert.equal(await p.locator('[data-gift]').count(),2)
-    await p.click('[data-gift="'+[3,1,1,3][i]+'"]')
+    assert.equal(await p.locator('[data-gift]').count(),5)
+    await p.click('[data-gift="'+picks[1][i]+'"]')
    }
    await Promise.all(squad.map(p=>p.waitForFunction(()=>document.querySelectorAll('#seals svg').length===2)))
    for(const d of packets){
     assert.equal(d.run.stage,2)
     assert.deepEqual(d.f.map(a=>a[9]),['verena','censer','censer'])
-    assert.deepEqual(d.g,[[0,1,3],[0,2,1],[0,3,1],[0,1,3]])
+    assert.deepEqual(d.g,picks[0].map((v,i)=>[0,v,picks[1][i]]))
    }
    console.log('Verena',packets.map(d=>d.t),packets[0].f.map(a=>a[4]))
    await Promise.all(squad.map(p=>p.keyboard.down('j')))
@@ -181,6 +187,8 @@ server.listen(0,'127.0.0.1',async()=>{
      assert.equal(await p.evaluate(k=>localStorage.getItem('vesper.honor.'+k),packets[i].p[i][14]?'maul':'blade'),'2')
     }
    }
+   console.log('prism',procs)
+   if(prism)for(const set of procs)assert.deepEqual(set,new Set(['arc','aegis','mirror']))
    console.log('tower cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
   }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}

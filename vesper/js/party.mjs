@@ -9,6 +9,7 @@ const clean=n=>Number.isFinite(n)?Math.max(-1,Math.min(n,1)):0
 export function pack(b,events,round){
  return {v:1,...(b.moon?{moon:1}:{}),r:round,t:b.tick,b:b.bound,
   ...(b.run?{run:{...b.run},g:b.players.map(p=>[p.pick||0,...(p.relics||[])])}:{}),
+  ...(b.players.some(p=>p.ward)?{ward:b.players.map(p=>p.ward||0)}:{}),
   p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away,a.cool,+!!a.maul]),
   f:b.foes.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,phases.indexOf(a.phase),a.wait,a.stun,a.struck??-1,a.kind,...(isIdol(a)?[quant(a.tx),quant(a.tz),a.maxHP,a.pattern,a.open||0]:a.kind==='cantor'?[quant(a.tx||0),quant(a.tz||0),quant(a.lift||0)]:a.lift?[quant(a.lift)]:[])]),
   e:events.map(a=>({...a,x:quant(a.x)/1000,z:quant(a.z)/1000,a:a.a==null?undefined:quant(a.a)/1000,heading:a.heading==null?undefined:quant(a.heading)/1000}))}
@@ -16,6 +17,8 @@ export function pack(b,events,round){
 export function unpack(d){
  if(!Number.isSafeInteger(d.t)||!Number.isSafeInteger(d.r)||d.p.length>4||d.f.length>150||!Array.isArray(d.e))throw Error('snapshot')
  if(d.t<0||d.r<1||!Number.isFinite(d.b)||d.b<1||d.e.length>512)throw Error('bounds')
+ if(d.ward!==undefined&&(!Array.isArray(d.ward)||d.ward.length!==d.p.length||
+  d.ward.some((v,i)=>!Number.isInteger(v)||v<0||v>18||v&&!d.p[i][4])))throw Error('ward')
  for(const a of d.p){
   if(typeof a[0]!=='string'||a.length!==15||![0,1].includes(a[14])||!a.slice(1).every(Number.isFinite)||!acts[a[6]]||a[5]<=0)throw Error('player')
  }
@@ -33,6 +36,7 @@ export function unpack(d){
   }else if(a[9]==='cantor'?a.length!==13:![10,11].includes(a.length))throw Error('enemy')
  }
  for(const e of d.e){
+  if(['arc','mirror','aegis'].includes(e.key)&&![e.sx,e.sz].every(x=>Number.isFinite(x)&&Math.abs(x)<=12))throw Error('beam')
   if(typeof e.key!=='string'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||e.kill&&(!Number.isFinite(e.a)||!Number.isFinite(e.heading)))throw Error('event')
  }
  if(d.sync&&(!Array.isArray(d.sync)||d.sync.length!==d.p.length||d.sync.some(a=>
@@ -49,11 +53,11 @@ export function unpack(d){
   if(stage===3&&(![lights,site,pulse].every(Number.isSafeInteger)||lights<0||lights>7||site<0||site>3||pulse<0||pulse>2||
     !!pulse!==!!site||(!mutual&&!!site!==!!d.f.length)||(site&&(lights&(1<<(site-1))))))throw Error('grave')
   if(![stage,since,glass,altar,deadline].every(x=>Number.isSafeInteger(x)&&x>=0)||stage>=rooms.length||since>d.t||altar>d.t||altar&&stage>=2||
-   !Array.isArray(d.g)||d.g.length!==d.p.length||d.g.some(a=>!Array.isArray(a)||a.length!==Math.min(stage,2)+1||a.some((x,i)=>!Number.isInteger(x)||x<(i?1:0)||x>gifts.length)))throw Error('relic')
+   !Array.isArray(d.g)||d.g.length!==d.p.length||d.g.some(a=>!Array.isArray(a)||a.length!==Math.min(stage,2)+1||new Set(a).size!==a.length||a.some((x,i)=>!Number.isInteger(x)||x<(i?1:0)||x>gifts.length)))throw Error('relic')
  }
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
  return {sync:d.sync,moon:d.moon===1,tick:d.t,bound:d.b,events:d.e,run:d.run,
-  players:d.p.map((a,i)=>({...base(a),...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13],maul:!!a[14]})),
+  players:d.p.map((a,i)=>({...base(a),ward:d.ward?.[i]||0,...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13],maul:!!a[14]})),
   foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9],...(a.length===15?{maxHP:a[12],pattern:a[13],open:a[14]}:{}),lift:a.length>10&&a.length<15?a.at(-1)/1000:0,tx:a[10]/1000||0,tz:a[11]/1000||0}))}
 }
 export class Controls{

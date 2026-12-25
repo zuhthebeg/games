@@ -69,9 +69,12 @@ export function vigil(w){
  else if(!w.foes.length){
   r.lights|=1<<(r.site-1);r.site=r.pulse=0
   // A completed vigil rekindles the whole party, including fallen companions.
+  const count=w.players.filter(a=>!a.away).length
+  const pool=(w.moon?15:30)+Math.min(5,r.glass)*(w.moon?3:6)
+  // A living keeper should never finish worse off than a resurrected ally.
   for(const p of w.players){
    if(!p.hp){p.action='idle';p.revive=p.age=p.buffer=0}
-   p.hp=Math.min(p.maxHP,p.hp+(w.moon?15:30)+Math.min(5,r.glass)*(w.moon?3:6))
+   p.hp=Math.min(p.maxHP,Math.max(pool,p.hp+Math.ceil(pool/Math.sqrt(count))))
    p.charge=Math.min(100,p.charge+20)
    if(!p.away)w.events.push({key:'perfect',id:p.id,x:p.x,z:p.z})
   }

@@ -31,7 +31,7 @@ server.listen(0,'127.0.0.1',async()=>{
    },fallback)
    await p.goto('http://127.0.0.1:'+server.address().port+'/vesper/')
    await p.waitForSelector('#solo')
-   if(!fallback)await p.waitForFunction(()=>window.ready>=22,null,{polling:30})
+   if(!fallback)await p.waitForFunction(()=>window.ready>=25,null,{polling:30})
    await p.click('#solo');await p.evaluate(()=>tick())
    await p.keyboard.press('j')
    const voices=await p.evaluate(()=>{tick();return window.voices})

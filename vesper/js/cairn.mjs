@@ -1,5 +1,6 @@
 // Only an uncontested solo graveyard is a save point. No raw scene or network
 // data is restored. Rebuild neutral controls, timers and entity IDs on entry.
+import {gifts} from './pilgrimage.mjs'
 import {ascend} from './carillon.mjs'
 import {world,player,spawn} from './battle.mjs'
 import {enterGarden} from './vigil.mjs'
@@ -9,13 +10,13 @@ export function mark(w){
  const p=w.players[0],r=w.run
  if(w.players.length!==1||!p.hp||p.away||r?.stage!==3||r.site||w.foes.length)return
  const {hp,charge,relics}=p
- try{localStorage.setItem(slot(p.maul,w.moon),JSON.stringify({hp,charge,relics,lights:r.lights,tower:r.lights===7}))}catch{}
+ try{localStorage.setItem(slot(p.maul,w.moon),JSON.stringify({hp,charge,relics,ward:p.ward||0,lights:r.lights,tower:r.lights===7}))}catch{}
 }
 export function recall(maul,moon=false){
  try{
-  const {hp,charge,relics,lights,tower}=JSON.parse(localStorage.getItem(slot(maul,moon)))
-  if(![hp,charge,lights].every(Number.isSafeInteger)||hp<=0||hp>120||charge<0||charge>100||lights<0||lights>(tower===true?7:6)||
-   !Array.isArray(relics)||relics.length!==2||relics[0]===relics[1]||!relics.every(id=>[1,2,3].includes(id)))return
+  const {hp,charge,relics,lights,tower,ward=0}=JSON.parse(localStorage.getItem(slot(maul,moon)))
+  if(![hp,charge,lights,ward].every(Number.isSafeInteger)||ward<0||ward>18||hp<=0||hp>120||charge<0||charge>100||lights<0||lights>(tower===true?7:6)||
+   !Array.isArray(relics)||relics.length!==2||relics[0]===relics[1]||!relics.every(id=>Number.isInteger(id)&&id>=1&&id<=gifts.length))return
   const w=world();w.moon=moon
   const p=player(w,'self')
   Object.assign(p,{maul,charge,relics})
@@ -24,7 +25,7 @@ export function recall(maul,moon=false){
    return w
   }
   enterGarden(w)
-  w.players[0].hp=hp
+  w.players[0].hp=hp;w.players[0].ward=ward
   w.run.lights=lights
   return w
  }catch{}

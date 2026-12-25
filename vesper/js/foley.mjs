@@ -12,6 +12,7 @@ const envelopes={
  omen:[.91,.44,.85,.07,.52,.62],chant:[.58,.3,.63,.05,.36,.19],impale:[.58,.52,.52,.76,.25,.71],
  guard:[.51,.19,.92,.27,.76,.16],grind:[1,.84,.14,.48,.15,.38],
  hiss:[.85,.98,.73,.14,.13,.4],forge:[1.1,1,.29,1,.04,.9],
+ arc:[.39,.82,1.22,.28,.1,.94],mirror:[.47,.16,1.13,.18,.48,.59],aegis:[.66,.05,.5,.12,.3,.37],
  perfect:[.82,.36,.81,.11,.42,.13]
 }
 export const cues=Object.keys(envelopes)
@@ -86,7 +87,7 @@ export class Foley{
   if(!Object.hasOwn(envelopes,key))return
   let dx=e.x-listener.x,d=Math.hypot(dx,e.z-listener.z),t=c.currentTime
   if(d>10||t<this.next.get(key))return
-  this.next.set(key,t+(key==='warn'?.19:key==='bite'?.1:.044))
+  this.next.set(key,t+(key==='warn'?.19:key==='bite'||key==='arc'||key==='aegis'?.1:.044))
   if(!this.samples.has(key)){
    const warm=this.clips.get(key),hz=warm?44100:c.sampleRate
    const data=warm||strikeBuffer(key,hz),sample=c.createBuffer(1,data.length,hz)

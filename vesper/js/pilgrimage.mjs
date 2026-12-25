@@ -1,6 +1,6 @@
 // All run state lives on the host. stage changes preserve tick + enemy sequence.
 import {eclipse} from './bloodmoon.mjs'
-import {step,player,spawn,wound} from './battle.mjs'
+import {step,player,spawn,wound,retaliate} from './battle.mjs'
 import {enthrone} from './martyr.mjs'
 import {vigil} from './vigil.mjs'
 import {populate} from './encounter.mjs'
@@ -9,7 +9,10 @@ export const rooms=['회랑','주조 공방','순교자의 제단','잿빛 묘�
 export const gifts=[
  ['핏빛 장미','기본 공격 +35%','처치 시 체력 +4','#ff8672'],
  ['매의 깃','돌파 피해 +60%','돌파 대기 −40%','#f7c36b'],
- ['울림석','공격 충전 +60%','만종 시 체력 +24','#76f1df']
+ ['울림석','공격 충전 +60%','만종 시 체력 +24','#76f1df'],
+ ['벼락 가시','3타 적중 시 낙뢰','최대 4명에 34 피해','#c9a1ff'],
+ ['서리 거울','완벽 회피 시 반격','돌파 즉시 충전','#94d5ff'],
+ ['태양의 인장','만종 시 일행 보호','보호막 18 부여','#fff2a3']
 ]
 export const grace=25*60
 export const roomName=w=>rooms[w.run?.stage||0]
@@ -84,6 +87,7 @@ export function progress(w,inputs){
  if(!r)return w.events
  if(r.stage===1)furnace(w)
  if(w.moon)eclipse(w)
+ retaliate(w)
  for(const e of w.events)if(e.kill&&e.kind==='cantor')r.glass++
  if(r.stage===2||r.stage===3)vigil(w)
  else if(!w.foes.length&&w.players.some(p=>p.hp&&!p.away)&&r.stage<rooms.length-1){
