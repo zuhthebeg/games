@@ -18,6 +18,7 @@ const envelopes={
  arc:[.39,.82,1.22,.28,.1,.94],mirror:[.47,.16,1.13,.18,.48,.59],aegis:[.66,.05,.5,.12,.3,.37],
  vespers:[2.84,.16,.1,.52,.56,.03],
  swoop:[.42,1,.39,.11,.12,.21],
+ unison:[1.04,.18,.43,.57,.42,.4],
  perfect:[.82,.36,.81,.11,.42,.13]
 }
 export const cues=Object.keys(envelopes)
@@ -35,6 +36,7 @@ export function strikeBuffer(key,hz){
   phase+=2*PI*(46+cut*62+151*exp(-t*42))/hz
   let thud=body*(sin(phase)+.51*lo)*exp(-v*8)
   let f=(key==='omen'?413:key==="peal"?262:key==='perfect'?1823:key==='warn'?967:657+1301*cut)*2*PI*t
+  if(key==='unison')f=2*PI*522*t
   let ring=metal*(sin(f)+.63*sin(f*1.497)+.41*sin(f*2.427))*exp(-v*5)
   if(key==='knock'||key==='heave'){
    const a=t*2*PI,up=key==='heave'

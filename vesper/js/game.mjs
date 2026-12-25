@@ -9,7 +9,7 @@ import {mark,recall,retryCheckpoint} from './cairn.mjs'
 import {roaming,lit} from './vigil.mjs'
 import {release as drop3,cemetery,shrines,route,mist,lantern,danger} from './necropolis.mjs'
 import {isIdol} from './martyr.mjs'
-import {release as drop2,effigy,warning,tethers,life,title,doom,chapel,absolution} from './iconostasis.mjs'
+import {release as drop2,effigy,warning,tethers,life,rosette,title,doom,chapel,absolution} from './iconostasis.mjs'
 import {progress,start,roomName} from './pilgrimage.mjs'
 import {articulated,clearCels} from './cels.mjs'
 import {hazard} from './smith.mjs'
@@ -274,7 +274,13 @@ function paint(elapsed){
     ctx.rotate((a.id%2?1:-1)*a.lift*.46)
     ctx.translate(-x,-y+.67*u)
    }
-   ;(a.kind==='azrael'?seraph:isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'||a.kind==='smith'?articulated:drawFoe)(ctx,a,battle.tick,u,hero,battle.moon,reduced,battle.run?.wings)
+   // Only the articulated armor reacts. Never nudge the authority's
+   // footprint, collision radius, shadow, prediction target or cast decal.
+   const impact=a===boss&&battle.run.unison?.hit
+   const age=impact?battle.tick-impact:24
+   const snap=!reduced&&age<24&&a.phase==='rest'?Math.sin(age*.24)*Math.max(0,1-age/24)**2*1.6:0
+   const model=snap?{...a,snap}:a
+   ;(a.kind==='azrael'?seraph:isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'||a.kind==='smith'?articulated:drawFoe)(ctx,model,battle.tick,u,hero,battle.moon,reduced,battle.run?.wings)
    ctx.restore()
    if(!finale&&a===boss&&!boss.open)tethers(ctx,battle,u)
   }
@@ -284,6 +290,16 @@ function paint(elapsed){
  for(const a of battle.players)if(a.action==='toll'&&!a.away)apparition(ctx,a,u,a===hero)
  fx.paint(ctx,u,wall)
  prism.paint(ctx,battle,hero,u,elapsed,reduced)
+ if(boss){
+  // Keep a ghost of allies behind the giant, even through stacked armor.
+  for(const a of battle.players){
+   if(a===hero||!a.hp||a.away||a.z>=boss.z||boss.z-a.z>7.2||Math.abs(a.x-boss.x)>3.76)continue
+   ctx.save();ctx.globalAlpha=.73
+   drawWarden(ctx,pose(a),a.x*u,a.z*u*depth,k)
+   ctx.restore()
+  }
+  rosette(ctx,battle,boss,u,reduced)
+ }
  // Re-establish the local silhouette after stacked body art and flashes,
  // but below every warning edge, countdown and health marker.
  if(hero.hp&&(battle.run?.site||battle.run?.eclipse||units.some(a=>a!==hero&&a.z>=hero.z-.45&&a.z-hero.z<2.84&&Math.abs(a.x-hero.x)<1.08))){
@@ -340,6 +356,12 @@ function paint(elapsed){
   ctx.restore()
   ctx.save()
   const occupied=hero.hp?[{x:W/2+(hero.x-cx)*u,y:Math.max(17,H/2+(hero.z-cz)*u*depth-u*1.98),r:10}]:[]
+  if(boss){
+   const x=W/2+(boss.x-cx)*u,y=H/2+((boss.z-cz)*depth-1.9)*u
+   // Reserve the face as well as the lock. If only the jewel is
+   // reserved, the collision solver slides the bar onto the eyes.
+   for(let dy=-1.91*u;dy<=.72*u;dy+=15)occupied.push({x,y:y+dy,r:u*.68})
+  }
   for(const [i,a] of battle.players.entries()){
    if(a.away)continue
    let dx=(a.x-cx)*u,dy=(a.z-cz)*u*depth
@@ -403,7 +425,7 @@ function paint(elapsed){
   const x=W/2+(sunriseAt.x-cx)*u,y=H/2+((sunriseAt.z-cz)*depth-2)*u
   lastBell(ctx,W,H,x,y,Math.min(sunrise,wall-sunriseAt.start),battle.moon,reduced)
  }
- if(boss)title(ctx,boss,W,H)
+ if(boss)title(ctx,boss,W,H,battle,hero)
  const ward=hero.ward?String(hero.ward):''
  if($('#ward').textContent!==ward)$('#ward').textContent=ward
  $('#hp').style.width=100*hero.hp/hero.maxHP+'%'

@@ -1,3 +1,4 @@
+import {prime,answer,decay} from './unison.mjs'
 // Fixed-step authority. No renderer, dates, timers, remote coordinates or client damage.
 import {isIdol,sealed,rite} from './martyr.mjs'
 import {launch} from './carillon.mjs'
@@ -62,7 +63,7 @@ export function cut(p,f,lo,hi){
 }
 // Finish the whole weapon sweep before resolving its one discharge. A spell
 // never recursively starts another attack or refills the bell.
-function hit(w,p,f,amount,stun,push,spell=false){
+function hit(w,p,f,amount,stun,push,spell=false,reflected=false){
  if(!spell&&p.action==='cleave'&&!p.arcSpent&&p.relics?.includes(4)){
   p.arcSpent=true;p.spark=f
  }
@@ -77,7 +78,9 @@ function hit(w,p,f,amount,stun,push,spell=false){
    // The bell mouth opens on recoil. Its bronze casing absorbs glancing blows.
    amount=Math.round(amount*(f.phase==='wind'?.42:f.pattern?1.68:1))
   }else if(f.phase==='rest')amount=Math.round(amount*1.5)
+  if(!spell&&!reflected&&(edge||p.action==='rush'))amount+=answer(w,f,p)
   f.struck=w.tick;f.hp=max(0,f.hp-amount)
+  if(!f.hp&&w.run?.unison&&!w.run.unison.hit)delete w.run.unison
   if(!spell&&!deflect&&p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?12:8))
   if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
   event(w,deflect?'guard':'cut',f,{...edge,by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action,
@@ -301,6 +304,7 @@ export function previewStep(w,p,input){
 }
 export const perfectWindow=p=>p.action==='roll'&&p.age<=9
 export function wound(w,f,p,damage){
+ if(perfectWindow(p))prime(w,f,p)
  if(perfectWindow(p)&&!p.perfect){
   if(p.relics?.includes(5)){p.cool=0;p.counter=true}
   p.perfect=true;p.recover=10;p.charge=min(100,p.charge+25);event(w,'perfect',p)
@@ -417,6 +421,7 @@ export function step(w,inputs={}){
   }
  }
  retaliate(w)
+ decay(w)
  if(w.players.length>1)rescue(w)
  w.foes=w.foes.filter(f=>f.hp>0)
  return w.events
@@ -437,6 +442,6 @@ export function rescue(w){
 
 // Reflected moonfire uses real armor, posture and kill rules. A single
 // parry cannot hit more than once even when two allied seals overlap.
-export function lunarRiposte(w,p,f){hit(w,p,f,49,21,2.3)}
+export function lunarRiposte(w,p,f){hit(w,p,f,49,21,2.3,false,true)}
 // Tomb counters use the same armor but cannot feed the first keeper extra charge per victim.
 export function tombRiposte(w,p,f){hit(w,p,f,49,21,2.3,true)}

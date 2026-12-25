@@ -1,3 +1,4 @@
+import {partner,bonus,afterglow,windowTicks} from './unison.mjs'
 import {free} from './budget.mjs'
 import {moves,contains} from './martyr.mjs'
 import {depth} from './sprites.mjs'
@@ -48,6 +49,7 @@ function halo(c,t,open){
  c.restore()
 }
 function saint(c,t,f){
+ const snap=f.snap||0
  const open=!!f.open||f.dead,wind=f.phase==='wind'
  const q=wind?1-f.wait/moves[f.pattern].wind:0
  halo(c,t,open)
@@ -61,11 +63,11 @@ function saint(c,t,f){
   path(c,'M-53 -69L-64 -57L-48 -85M-39 -65L-47 -11L-16 -6L0 -15',null,gold,1.5)
   for(let i=0;i<4;i++)circle(c,-19-6*i,-11-i,1.5,gold)
  })
- c.translate(0,sin(t*.055)*3-q*8)
+ c.translate(0,sin(t*.055)*3-q*8+snap*7)
  // The articulated reliquary splits into wings when both tethers snap.
  pair(c,s=>{
   c.save()
-  c.translate(-45,-119);c.rotate(-.36+(open?.66:0)-q*.52+sin(t*.041)*.05)
+  c.translate(-45,-119);c.rotate(-.36+(open?.66:0)-q*.52+snap*.38+sin(t*.041)*.05)
   for(let i=0;i<5;i++){
    c.rotate(-.22)
    const h=85-i*7
@@ -74,7 +76,7 @@ function saint(c,t,f){
    circle(c,-2,-17,3,open?'#ff5934':blue,ink)
   }
   c.restore()
-  c.save();c.translate(-53,-111);c.rotate(.15+q*.8+sin(t*.06)*.1)
+  c.save();c.translate(-53,-111);c.rotate(.15+q*.8+snap*.61+sin(t*.06)*.1)
   path(c,'M-20 0L-24 46L-9 61L3 55L13 14Z',alloy(c,-23,34))
   for(let i=0;i<4;i++){
    c.translate(0,10);path(c,'M-23 1L-26 12L-11 17L8 10L8 2L-11 9Z','#543235',gold,1)
@@ -104,7 +106,7 @@ function saint(c,t,f){
   c.restore()
  }
  // Face, split mitre, engraved tear lines.
- c.translate(4*cos(f.heading),-144+cos(t*.05)*2)
+ c.translate(4*cos(f.heading),-144+cos(t*.05)*2+snap*8);c.rotate(snap*.135)
  path(c,'M-36 -21L-38 18L-27 36L0 43L27 36L38 18L36 -21Z','#161924',ink,5)
  path(c,'M-26 -11L-21 15L0 36L21 15L26 -11Z','#ebbc78',ink,3)
  path(c,'M0 -9L19 -10L16 15L0 34L7 15L0 13Z','#95503a',null)
@@ -283,16 +285,23 @@ export function life(c,w,u){
   c.restore()
  }
 }
-export function title(c,f,W,H){
+export function title(c,f,W,H,w,p){
  const x=W>740?W/2+52:W/2,y=W>740?33:114,a=W>740?min(208,W*.45-227):min(208,W*.32)
  c.save();c.translate(x,y)
  const angel=f.kind==='azrael'
- const s=f.phase==='wind'?moves[f.pattern].name:angel?(f.pattern?'종심 노출':'강림'):f.open?'심장 노출':'향로 파괴'
+ const link=f.phase==='rest'&&w?.run?.unison
+ const source=link?partner(w,p):-1
+ const badge=link&&(link.hit?(link.from===link.by?'반격':'협공')+' +'+bonus(link.from,link.by):source<0?'동료 차례':source===w.players.indexOf(p)?'반격 기회':'협공 기회')
+ const s=badge||(f.phase==='wind'?moves[f.pattern].name:angel?(f.pattern?'종심 노출':'강림'):f.open?'심장 노출':'향로 파괴')
  c.fillStyle='#0c0919e6';c.fillRect(-a-6,-22,a*2+12,32)
- c.textAlign='center';c.font='bold 13px serif';c.fillStyle='#ffe2ac'
+ c.textAlign='center';c.font='bold 13px serif';c.fillStyle=badge?link.hit?'#ffd676':blue:'#ffe2ac'
  c.fillText((angel?'아즈라엘　·　':'순교자 베레나　·　')+s,0,-6)
  c.fillStyle='#562132';c.fillRect(-a,0,a*2,5)
  c.fillStyle=angel?(f.phase==='wind'?'#c08a59':'#ff553b'):f.open?'#ff5646':'#79d2ce';c.fillRect(-a,0,a*2*f.hp/f.maxHP,5)
+ if(link&&!link.hit){
+  const half=a*max(0,min(1,f.wait/(w.tick-link.at+f.wait),1-(w.tick-link.at)/windowTicks))
+  c.fillStyle=blue;c.fillRect(-half,7,half*2,2)
+ }
  c.fillStyle='#130f23b0'
  for(let i=-4;i<=4;i++)c.fillRect(i*a/4-1,0,1,5)
  for(let side of [-1,1]){
@@ -309,6 +318,16 @@ export function doom(c,w,p,u){
  const f=w.foes.filter(a=>a.phase==='wind'&&contains(a,p)).sort((a,b)=>a.wait-b.wait)[0]
  if(!f)return
  c.save();c.translate(p.x*u,p.z*u*depth);c.scale(u,u*depth)
+ // A pair of gold brackets closes with the incoming beat. The teal
+ // center only appears when the local roll can meet the perfect window.
+ if(f.wait<=25&&!p.recover&&p.action!=='toll'){
+  const ready=f.wait<=9
+  for(const s of [-1,1]){
+   c.save();c.scale(s,1);c.translate(.86+max(0,f.wait-9)*.039,0)
+   path(c,'M0 0L.34 -.39L.25 0L.34 .39Z',ready?blue:gold,ink,.06)
+   c.restore()
+  }
+ }
  circle(c,0,0,.78,null,'#250414',.16)
  circle(c,0,0,.78,null,'#e72731',.085)
  c.beginPath();c.arc(0,0,.78,-PI/2,tau*f.wait/moves[f.pattern].wind-PI/2)
@@ -398,4 +417,68 @@ export function absolution(c,b,u,reduced){
 export function release(){
  free(layer,dial)
  layer=dial=null
+}
+
+// The two halves of the rose window close on a perfect evasion. A weapon
+// answer shears them apart. Geometry stays subordinate to all danger lines.
+export function rosette(c,w,f,u,reduced){
+ const seal=w.run.unison
+ if(!seal||f.phase==='wind')return
+ const age=w.tick-seal.at,hit=seal.hit!==undefined
+ const k=hit?(w.tick-seal.hit)/afterglow:0
+ const h=f.kind==='azrael'?1.86:1.96
+ const x=f.x*u,y=(f.z*depth-h)*u
+ c.save();c.translate(x,y);c.scale(u/50,u/50)
+ c.globalAlpha=hit?min(1,1.52-k*1.64):1
+ const snap=reduced?1:min(1,age/12)
+ const spread=hit?(reduced?.27:Math.sqrt(k)):0
+ // Trace only the two participating hands, never every party member.
+ for(let i=0;i<w.players.length;i++){
+  const p=w.players[i]
+  if(p.away||!p.hp||!(hit?(i===seal.from||i===seal.by):seal.mask&1<<i))continue
+  const dx=50*(p.x-f.x),dy=50*((p.z-f.z)*depth+h-.87),d=Math.hypot(dx,dy)
+  if(d<43)continue
+  c.save();c.rotate(Math.atan2(dy,dx))
+  const tone=hit&&i===seal.by?gold:blue
+  c.beginPath();c.moveTo(18,0);c.quadraticCurveTo(.56*d,hit?19:-15,d,0)
+  c.strokeStyle=ink;c.lineWidth=4;c.stroke()
+  c.strokeStyle=tone;c.lineWidth=1.7;c.stroke()
+  if(!reduced){
+   const v=hit?1-min(1,k*1.8):1-age%18/18
+   c.translate(18+(d-18)*v,(hit?38:-30)*v*(1-v))
+   path(c,'M-10 0L0 -3L7 0L0 3Z',tone,null)
+  }
+  c.restore()
+ }
+ light(c,0,0,hit?76:49,hit?'#ffd574b0':'#23faed6c')
+ for(const s of [-1,1]){
+  const tone=s===-1?blue:gold
+  c.save();c.scale(s,1)
+  c.translate(5+26*(1-snap)**2+spread*41,-spread*9)
+  c.rotate(.47*spread)
+  path(c,'M4 -29A29 29 0 0 1 4 29L10 20A22 22 0 0 0 10 -20Z',ink,tone,2)
+  for(let j=-1;j<=1;j++){
+   c.save();c.rotate(j*.56)
+   path(c,'M24 0L34 -5L44 0L34 5Z',tone,ink,1.6)
+   path(c,'M30 0L34 -2L39 0L34 2Z',ink,null)
+   c.restore()
+  }
+  c.restore()
+ }
+ if(hit){
+  for(let s of [-1,1]){
+   c.save();c.rotate(s*.88)
+   const length=reduced?66:87+64*spread
+   c.scale(max(.18,1-k),length/100)
+   path(c,'M0 -100L8 -6L0 100L-8 6Z',s>0?blue:gold,ink,1)
+   path(c,'M0 -100L3 0L0 100L-3 0Z','#fffdeb',null)
+   c.restore()
+  }
+  if(!reduced)for(let i=0;i<14;i++){
+   c.save();c.rotate(i*2.4);c.translate(0,-(18+(43+23*cos(i*9))*spread));c.rotate(i+2*k)
+   path(c,'M0 -10L4 0L-2 7L-3 0Z',i%2?gold:blue,ink,1)
+   c.restore()
+  }
+ }
+ c.restore()
 }

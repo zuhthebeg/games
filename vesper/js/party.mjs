@@ -1,3 +1,4 @@
+import {validUnison} from './unison.mjs'
 import {validSluice} from './sluice.mjs'
 // Vesper uses the common DO's volatile rt channel only. No plugin state or
 // nominal sender in payload. The host simulates; other peers supply controls.
@@ -54,6 +55,7 @@ export function unpack(d){
    a[1]>d.t||a[2]>5200||a[3]>42||a[4]>2||a[5]>8)))throw Error('sync')
  if(!validMoon(d))throw Error('moon')
  if(d.run){
+  if(!validUnison(d))throw Error('unison')
   if(!validSluice(d.run,d.t))throw Error('sluice')
   const {stage,since,glass,altar,deadline,passage,lights,site,pulse}=d.run
   const {wings,chime,answer}=d.run
@@ -222,7 +224,7 @@ export class Party{
  transmit(b,events,now,finish){
   this.queue.push(...events)
   if(this.queue.length>512)this.queue.splice(0,this.queue.length-512)
-  if(now-this.sent<(finish?500:50)&&!events.some(e=>e.kill||e.key==='quench'||e.key==='motion'&&e.id!==this.uid)&&b.players.some(a=>a.hp&&!a.away))return
+  if(now-this.sent<(finish?500:50)&&!events.some(e=>e.kill||e.key==='quench'||e.key==='unison'||e.key==='perfect'||e.key==='motion'&&e.id!==this.uid)&&b.players.some(a=>a.hp&&!a.away))return
   if(finish&&now-this.sent<500)return
   const d=pack(b,this.queue,this.round)
   d.sync=b.players.map(a=>{

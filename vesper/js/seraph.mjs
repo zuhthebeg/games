@@ -150,7 +150,7 @@ function angel(c,f,t,h,moon,bloom){
  const clock=f.stroke??f.wait
  const drop=leap?min(1,v*2,clock/9):0
  const fold=leap?min(1,(launch+6-clock)/10)*min(1,clock/6):0
- const tuck=max(0,fold)
+ const tuck=max(0,fold),snap=f.snap||0
  const recoil=open?max(0,1-(recovery(m,moon)-clock)/20):0
  c.translate(t-f.struck<4&&f.struck>0?sin(t*3)*3:0,-18+4*sin(t*.063)-drop*29+recoil*14)
  c.scale(1+.18*q+.06*recoil-.06*h,1-.6*q-.13*recoil-.13*h)
@@ -175,9 +175,9 @@ function angel(c,f,t,h,moon,bloom){
     c.rotate(.9*(1-snap))
     c.scale(.09+.91*snap,.46+.54*snap)
    }
-   c.rotate(.23+sin(.045*t+i)*.117+i*.72-v*.48+recoil*.35+q*i-tuck*(.46+.15*i))
-   c.translate(q*170,0)
-   c.scale((1-i*.12)*(1-.27*tuck),1-i*.1)
+   c.rotate(.23+sin(.045*t+i)*.117+i*.72-v*.48+recoil*.35+snap*(.42-i*.12)+q*i-tuck*(.46+.15*i))
+   c.translate(q*170+snap*8,0)
+   c.scale((1-i*.12)*(1-.27*tuck-.11*snap),1-i*.1)
    const n=+(heat===2||i===1)
    plates[n]??=wing(n)
    c.drawImage(plates[n],-15,-135,210,180)
@@ -185,10 +185,10 @@ function angel(c,f,t,h,moon,bloom){
   }
   c.restore()
  }
- c.rotate(sin(t*.04)*(.026+v*.11)+q*.4+h*cos(f.heading)*.18)
+ c.rotate(sin(t*.04)*(.026+v*.11)+q*.4+h*cos(f.heading)*.18+snap*.11)
  c.drawImage(body,-90,-230,180,240)
  // Suspended clapper and aperture move in opposite directions on impact.
- const x=sin(t*.09)*17-h*cos(f.heading)*18
+ const x=sin(t*.09)*17-h*cos(f.heading)*18-snap*22
  const bob=-6+10*recoil+h*40
  c.beginPath();c.moveTo(0,-51);c.lineTo(x,bob)
  c.lineWidth=6;c.strokeStyle=ink;c.stroke()

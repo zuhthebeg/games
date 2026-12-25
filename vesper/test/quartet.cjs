@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),serv
 server.listen(0,'127.0.0.1',async()=>{
  let browser,errors=[],packets=[],initial=[]
  const rites=Array.from({length:4},()=>new Map())
+ const links=[[],[],[],[]]
  const vents=[[],[],[],[]]
  const prism=process.env.PRISM
  const crowns=process.env.CROWNS
@@ -29,6 +30,10 @@ server.listen(0,'127.0.0.1',async()=>{
       item.frames++
       if(d.t>=chime+62)item.impacts++
       rites[i].set(site,item)
+     }
+     if(i<4&&d.run?.unison?.hit){
+      const {at,hit,mask,from,by}=d.run.unison
+      if(links[i].at(-1)?.[2]!==hit)links[i].push([d.run.stage,at,hit,mask,from,by])
      }
      if(i<4&&d.e.some(e=>e.key==='quench'))vents[i].push([d.run.vent,d.run.valves])
      initial[i]??=d;packets[i]=d
@@ -97,7 +102,7 @@ server.listen(0,'127.0.0.1',async()=>{
      keys[i]=next
      const e=packets[i].run.eclipse
      if(e&&e.at>=packets[i].t&&e.at-packets[i].t<=11&&!player[10]&&e.marks.some(m=>Math.hypot(m.x-player[1]/1000,m.z-player[2]/1000)<2.1))await p.keyboard.press('Space')
-     else if([2,4].includes(packets[i].run.stage)&&packets[i].f.some(a=>a[5]===1&&a[6]<=15)&&!player[10])await p.keyboard.press('Space')
+     else if([2,4].includes(packets[i].run.stage)&&packets[i].f.some(a=>a[5]===1&&a[6]<=(process.env.UNISON&&i%2===0?8:15))&&!player[10])await p.keyboard.press('Space')
      if(player[9]===100)await p.keyboard.press('k')
      else if(!player[13]&&d>3200)await p.keyboard.press('l')
     }))
@@ -239,6 +244,9 @@ server.listen(0,'127.0.0.1',async()=>{
    console.log('prism',procs)
    if(crowns)for(const set of procs)for(const name of ['thorn','returning','chalice','mercy'])assert.ok(set.has(name),name)
    if(prism&&!crowns)for(const set of procs)assert.deepEqual(set,new Set(['arc','aegis','mirror']))
+   console.log('unison',JSON.stringify(links[0]))
+   for(const l of links)assert.deepEqual(l,links[0])
+   if(process.env.UNISON)assert.ok(links[0].some(a=>a[4]!==a[5]))
    console.log('tower cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
   }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}
