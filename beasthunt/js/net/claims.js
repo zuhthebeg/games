@@ -1,4 +1,4 @@
-import { WTYPES, BOW_ROLL_MV, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261225bh328';
+import { WTYPES, BOW_ROLL_MV, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261225bh329';
 // Nodes a heavy tap opens with from neutral (no prior strike): GS B chop (6)
 // and rising cut (3), the lance shell blast (3) (2026-12-21).
 const opener=(w,node)=>w==='gs'&&(node===6||node===3)||w==='ln'&&node===3;
