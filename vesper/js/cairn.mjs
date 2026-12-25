@@ -4,19 +4,19 @@ import {ascend} from './carillon.mjs'
 import {world,player,spawn} from './battle.mjs'
 import {enterGarden} from './vigil.mjs'
 
-const slot=maul=>'vesper.cairn.1.'+(maul?'maul':'blade')
+const slot=(maul,moon)=>'vesper.cairn.1.'+(moon?'moon.':'')+(maul?'maul':'blade')
 export function mark(w){
  const p=w.players[0],r=w.run
  if(w.players.length!==1||!p.hp||p.away||r?.stage!==3||r.site||w.foes.length)return
  const {hp,charge,relics}=p
- try{localStorage.setItem(slot(p.maul),JSON.stringify({hp,charge,relics,lights:r.lights,tower:r.lights===7}))}catch{}
+ try{localStorage.setItem(slot(p.maul,w.moon),JSON.stringify({hp,charge,relics,lights:r.lights,tower:r.lights===7}))}catch{}
 }
-export function recall(maul){
+export function recall(maul,moon=false){
  try{
-  const {hp,charge,relics,lights,tower}=JSON.parse(localStorage.getItem(slot(maul)))
+  const {hp,charge,relics,lights,tower}=JSON.parse(localStorage.getItem(slot(maul,moon)))
   if(![hp,charge,lights].every(Number.isSafeInteger)||hp<=0||hp>120||charge<0||charge>100||lights<0||lights>(tower===true?7:6)||
    !Array.isArray(relics)||relics.length!==2||relics[0]===relics[1]||!relics.every(id=>[1,2,3].includes(id)))return
-  const w=world()
+  const w=world();w.moon=moon
   const p=player(w,'self')
   Object.assign(p,{maul,charge,relics})
   if(lights===7){
@@ -36,7 +36,7 @@ export function recall(maul){
 export function retryCheckpoint(old){
  const {stage,lights}=old.run||{}
  if(stage!==3&&stage!==4)return
- const w=world()
+ const w=world();w.moon=!!old.moon
  for(const oldPlayer of old.players){
   const p=player(w,oldPlayer.id)
   Object.assign(p,{maul:oldPlayer.maul,relics:[...oldPlayer.relics],away:oldPlayer.away,charge:50})

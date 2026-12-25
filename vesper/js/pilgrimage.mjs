@@ -1,4 +1,5 @@
 // All run state lives on the host. stage changes preserve tick + enemy sequence.
+import {eclipse} from './bloodmoon.mjs'
 import {step,player,spawn,wound} from './battle.mjs'
 import {enthrone} from './martyr.mjs'
 import {vigil} from './vigil.mjs'
@@ -14,6 +15,12 @@ export const grace=25*60
 export const roomName=w=>rooms[w.run?.stage||0]
 export function start(w){
  populate(w)
+ if(w.moon){
+  for(const s of [-1,1]){
+   spawn(w,s*5,-3,'smith').heading=-s*Math.PI/2
+   spawn(w,s*3,7,'wisp').hp=55
+  }
+ }
  if(w.run===undefined)w.run={stage:0,since:0,glass:0,altar:0,deadline:0}
 }
 export function lane(t){
@@ -37,7 +44,7 @@ export function furnace(w){
  }
  w.foes=w.foes.filter(f=>f.hp)
 }
-export const recovery=w=>Math.min(90,48+w.run.glass*9)
+export const recovery=w=>w.moon?Math.min(58,26+w.run.glass*6):Math.min(90,48+w.run.glass*9)
 function nextRoom(w){
  const heal=recovery(w)
  w.run={stage:w.run.stage+1,since:w.tick,glass:0,altar:0,deadline:0}
@@ -58,6 +65,7 @@ function nextRoom(w){
   }
   spawn(w,s*3,-4,'cantor').delay=42+(s+1)*14
  }
+ if(w.moon)for(const s of [-1,1])for(const z of [-7,7])spawn(w,s*7,z,'wisp').hp=55
  for(let i=0;i<count;i++)spawn(w,(i-(count-1)/2)*3,8,'cantor').delay=112+i*21
 }
 export function progress(w,inputs){
@@ -75,10 +83,11 @@ export function progress(w,inputs){
  step(w,inputs)
  if(!r)return w.events
  if(r.stage===1)furnace(w)
+ if(w.moon)eclipse(w)
  for(const e of w.events)if(e.kill&&e.kind==='cantor')r.glass++
  if(r.stage===2||r.stage===3)vigil(w)
  else if(!w.foes.length&&w.players.some(p=>p.hp&&!p.away)&&r.stage<rooms.length-1){
-  r.altar=w.tick
+  delete r.eclipse;delete r.nextMoon;r.altar=w.tick
   for(let a of w.players){a.action='idle';a.age=0;a.revive=0}
  }
  return w.events

@@ -19,6 +19,11 @@ server.listen(0,'127.0.0.1',async()=>{
   }))
   const [host,...guests]=pages
   if(process.env.MAUL)await Promise.all([host,pages[2]].map(p=>p.click('#maul')))
+  if(process.env.MOON){
+   await host.evaluate(()=>localStorage.setItem('vesper.honor.blade','1'))
+   await host.reload()
+   await host.click('#moon')
+  }
   await host.click('#create')
   await host.waitForSelector('#number')
   const code=await host.innerText('#number')
@@ -32,6 +37,7 @@ server.listen(0,'127.0.0.1',async()=>{
   }
   console.log('lobby full, fifth rejected')
   const squad=pages.slice(0,4)
+  if(process.env.MOON)await Promise.all(squad.map(p=>p.waitForFunction(()=>document.querySelector('#waiting').textContent.includes('혈월'))))
   await host.click('#launch')
   await Promise.all(squad.map(async p=>{
    await p.waitForSelector('#exit:visible')
@@ -60,7 +66,9 @@ server.listen(0,'127.0.0.1',async()=>{
      for(let k of keys[i])if(!next.has(k))await p.keyboard.up(k)
      for(let k of next)if(!keys[i].has(k))await p.keyboard.down(k)
      keys[i]=next
-     if([2,4].includes(packets[i].run.stage)&&packets[i].f.some(a=>a[5]===1&&a[6]<=15)&&!player[10])await p.keyboard.press('Space')
+     const e=packets[i].run.eclipse
+     if(e&&e.at>=packets[i].t&&e.at-packets[i].t<=11&&!player[10]&&e.marks.some(m=>Math.hypot(m.x-player[1]/1000,m.z-player[2]/1000)<2.1))await p.keyboard.press('Space')
+     else if([2,4].includes(packets[i].run.stage)&&packets[i].f.some(a=>a[5]===1&&a[6]<=15)&&!player[10])await p.keyboard.press('Space')
      if(player[9]===100)await p.keyboard.press('k')
      else if(!player[13]&&d>3200)await p.keyboard.press('l')
     }))
@@ -99,7 +107,7 @@ server.listen(0,'127.0.0.1',async()=>{
    for(const d of packets){
     assert.deepEqual(d.g,[[0,1],[0,2],[0,3],[0,1]])
     assert.equal(d.run.stage,1)
-    assert.equal(d.f.length,34)
+    assert.equal(d.f.length,process.env.MOON?38:34)
    }
    console.log('relics',packets[0].g,'foundry',packets.map(d=>d.run.since))
    await Promise.all(squad.map(p=>p.keyboard.down('j')))
@@ -166,6 +174,13 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.equal(d.f.length,0)
    }
    assert.deepEqual(errors,[])
+   if(process.env.MOON){
+    for(const [i,p] of squad.entries()){
+     assert.equal(packets[i].moon,1)
+     assert.equal(await p.getAttribute('#dawn','class'),'crimson')
+     assert.equal(await p.evaluate(k=>localStorage.getItem('vesper.honor.'+k),packets[i].p[i][14]?'maul':'blade'),'2')
+    }
+   }
    console.log('tower cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
   }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}

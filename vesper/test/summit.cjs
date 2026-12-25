@@ -29,6 +29,11 @@ server.listen(0,'127.0.0.1',async()=>{
    return p
   }))
   const [h,g]=pages
+  if(process.env.MOON){
+   await h.evaluate(()=>localStorage.setItem('vesper.honor.blade','1'))
+   await h.reload()
+   await h.click('#moon')
+  }
   await h.click('#create')
   await h.waitForFunction(()=>document.querySelector('#waiting').textContent.includes('1 / 4'))
   await g.click('#maul')
@@ -49,6 +54,7 @@ server.listen(0,'127.0.0.1',async()=>{
   await h.click('#again')
   await g.waitForSelector('#over',{state:'hidden'})
   assert.equal(packets[1].r,2)
+  assert.equal(!!packets[1].moon,!!process.env.MOON)
   assert.equal(packets[1].run.stage,4)
   assert.deepEqual(packets[1].p.map(p=>[p[4],p[14]]),[[120,0],[120,1]])
   await Promise.all(pages.map(p=>p.keyboard.down('j')))
@@ -58,7 +64,9 @@ server.listen(0,'127.0.0.1',async()=>{
     const a=packets[i].p[i],f=packets[i].f[0]
     if(!f||!a[4])return
     const dist=Math.hypot(f[1]-a[1],f[2]-a[2])
-    if(f[5]===1&&f[6]<=13&&!a[10])await p.keyboard.press('Space')
+    const e=packets[i].run.eclipse
+    if(e&&e.at-packets[i].t<=11&&e.at>=packets[i].t&&!a[10]&&e.marks.some(m=>Math.hypot(a[1]/1000-m.x,a[2]/1000-m.z)<=2.04))await p.keyboard.press('Space')
+    else if(f[5]===1&&f[6]<=13&&!a[10])await p.keyboard.press('Space')
     else if(a[9]===100)await p.keyboard.press('k')
     else if(!a[13]&&dist>2700)await p.keyboard.press('l')
    }))
@@ -75,6 +83,10 @@ server.listen(0,'127.0.0.1',async()=>{
   await h.click('#again')
   await g.waitForSelector('#over',{state:'hidden'})
   assert.equal(packets[1].r,3)
+  assert.equal(!!packets[1].moon,!!process.env.MOON)
+  for(const [i,p] of pages.entries()){
+   assert.equal(await p.evaluate(k=>localStorage.getItem('vesper.honor.'+k),i?'maul':'blade'),process.env.MOON?'2':'1')
+  }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.f,packets[0]?.p);process.exitCode=1}
  finally{if(b)await b.close();server.close()}
 })

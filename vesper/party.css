@@ -121,3 +121,28 @@ body:has(#over:not([hidden])) #panel{visibility:hidden}
  @keyframes first-light{from{opacity:0;filter:brightness(2.4)}}
  @keyframes flock{to{transform:translate(156px,-75px)}}
 }
+#modes{display:grid;grid-template-columns:2fr 3fr;margin:0 0 10px}
+#gate #modes button{min-height:44px;font:600 14px system-ui;padding:6px 4px;letter-spacing:.03em;color:#b9a290;background:#100d19ad;border-color:#82614888}
+#gate #modes #pilgrim[aria-pressed=true]{border-color:#57a997;color:#afffea;background:#17302e}
+#gate #modes #moon[aria-pressed=true]{border-color:#e77071;color:#ffc4b6;background:#4d1321;box-shadow:inset 0 0 10px #ff444540}
+#moon svg{width:18px;vertical-align:-4px;margin-right:7px}
+#gate.moon:has(#home:not([hidden])) #portrait:before{background:radial-gradient(circle at 69% 29%,#1c0a19 51%,#e53136 56%,#b22230 65%,#ff8555);border-color:#ff6148;box-shadow:0 0 35px #f1372488}
+#arms [data-rank]:after{content:"";position:absolute;right:5px;top:4px;width:9px;height:17px;background:#ffcf7f;clip-path:polygon(50% 0,100% 45%,65% 58%,50% 100%,35% 58%,0 45%)}
+#arms [data-rank="2"]:after{background:#ff5257}
+#dawn.crimson svg{filter:hue-rotate(-23deg) saturate(1.25)}
+#dawn.crimson h2{color:#ffaca4}
+@media(max-height:660px){
+ #gate article:has(#modes:not([hidden])) #portrait{height:clamp(78px,calc(100vh - 437px),181px)}
+ #gate article:has(#modes:not([hidden])) aside{margin-top:6px;line-height:1.32}
+}
+@media(min-aspect-ratio:6/5) and (min-width:615px) and (max-height:660px){
+ #gate article:has(#modes:not([hidden])) #portrait{height:48vh}
+ #gate article:has(#modes:not([hidden])) #home{margin-top:9px}
+}
+@media(max-height:369px){
+ #gate #home:has(#modes:not([hidden])) aside{display:none}
+}
+#gate .counter,#gate.moon:has(#home:not([hidden])) .abbey{display:none}
+@media(min-width:615px),(min-height:491px){
+ #gate.moon:has(#home:not([hidden])) .counter{display:block;letter-spacing:.09em;color:#ffb1a1}
+}

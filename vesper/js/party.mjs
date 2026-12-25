@@ -1,12 +1,13 @@
 // Vesper uses the common DO's volatile rt channel only. No plugin state or
 // nominal sender in payload. The host simulates; other peers supply controls.
 import {isIdol,moves} from './martyr.mjs'
+import {validMoon} from './bloodmoon.mjs'
 import {rooms,gifts} from './pilgrimage.mjs'
 const quant=n=>Math.round(n*1000)
 const acts=['idle','run','slash','backhand','cleave','roll','toll','rush'], phases=['track','wind','rest']
 const clean=n=>Number.isFinite(n)?Math.max(-1,Math.min(n,1)):0
 export function pack(b,events,round){
- return {v:1,r:round,t:b.tick,b:b.bound,
+ return {v:1,...(b.moon?{moon:1}:{}),r:round,t:b.tick,b:b.bound,
   ...(b.run?{run:{...b.run},g:b.players.map(p=>[p.pick||0,...(p.relics||[])])}:{}),
   p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away,a.cool,+!!a.maul]),
   f:b.foes.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,phases.indexOf(a.phase),a.wait,a.stun,a.struck??-1,a.kind,...(isIdol(a)?[quant(a.tx),quant(a.tz),a.maxHP,a.pattern,a.open||0]:a.kind==='cantor'?[quant(a.tx||0),quant(a.tz||0),quant(a.lift||0)]:a.lift?[quant(a.lift)]:[])]),
@@ -34,6 +35,7 @@ export function unpack(d){
  for(const e of d.e){
   if(typeof e.key!=='string'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||e.kill&&(!Number.isFinite(e.a)||!Number.isFinite(e.heading)))throw Error('event')
  }
+ if(!validMoon(d))throw Error('moon')
  if(d.run){
   const {stage,since,glass,altar,deadline,passage,lights,site,pulse}=d.run
   if(stage===4&&(d.f.length>1||d.f.length&&d.f[0][9]!=='azrael'))throw Error('bell')
@@ -47,7 +49,7 @@ export function unpack(d){
    !Array.isArray(d.g)||d.g.length!==d.p.length||d.g.some(a=>!Array.isArray(a)||a.length!==Math.min(stage,2)+1||a.some((x,i)=>!Number.isInteger(x)||x<(i?1:0)||x>gifts.length)))throw Error('relic')
  }
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
- return {tick:d.t,bound:d.b,events:d.e,run:d.run,
+ return {moon:d.moon===1,tick:d.t,bound:d.b,events:d.e,run:d.run,
   players:d.p.map((a,i)=>({...base(a),...(d.run?{pick:d.g[i][0],relics:d.g[i].slice(1)}:{}),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12],cool:a[13],maul:!!a[14]})),
   foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9],...(a.length===15?{maxHP:a[12],pattern:a[13],open:a[14]}:{}),lift:a.length>10&&a.length<15?a.at(-1)/1000:0,tx:a[10]/1000||0,tz:a[11]/1000||0}))}
 }
@@ -82,7 +84,8 @@ const $=s=>document.querySelector(s)
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const random=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>alphabet[x%32]).join('')
 export class Party{
- constructor(host,code,onFrame,onBegin,maul=false){
+ constructor(host,code,onFrame,onBegin,maul=false,moon=false){
+  this.moon=host&&moon
   this.mauls=new Set()
   this.host=host;this.code=code;this.round=0;this.onFrame=onFrame;this.onBegin=onBegin
   this.ctrl=new Controls();this.live=new Set();this.team=[];this.ready=new Set()
@@ -132,7 +135,7 @@ export class Party{
    }else if(from===this.owner){
     if(d.bye)return this.fail('방장이 전투를 종료했어')
     if(d.full===this.uid)return this.fail('이미 출정했거나 자리가 없어')
-    if(d.wait){this.last=performance.now();this.status(d.wait+' / 4 · 방장이 출정을 결정해');return}
+    if(d.wait){this.last=performance.now();this.moon=d.moon===1;this.status((this.moon?'혈월 · ':'')+d.wait+' / 4 · 방장이 출정을 결정해');return}
     if(d.r<this.round||d.r===this.round&&d.t<this.tick)return
     let b
     try{b=unpack(d)}catch{return}
@@ -166,7 +169,7 @@ export class Party{
   if(this.closed||!this.host||!this.owner||!this.connected)return
   if(this.round){this.status('');return}
   let n=this.ready.size+1
-  this.send({wait:n});this.status(n+' / 4 · '+(n>1?'출정 가능':'동료를 기다리는 중'))
+  this.send({wait:n,moon:+this.moon});this.status((this.moon?'혈월 · ':'')+n+' / 4 · '+(n>1?'출정 가능':'동료를 기다리는 중'))
   $('#launch').disabled=n<2
  }
  start(){

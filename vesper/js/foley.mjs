@@ -9,7 +9,7 @@ const envelopes={
  cut:[.36,.18,.44,.63,.23,.21],shatter:[.61,.12,.5,.52,.23,.62],
  quake:[.97,.57,.15,1,.29,.96],slam:[.78,.31,.18,.96,.14,.53],hurt:[.4,.27,.11,.74,.09,.32],
  rush:[.37,1,.43,.58,.12,.12],toll:[.65,.78,.24,.36,.25,.1],peal:[1.48,.55,.1,1,.64,.58],
- chant:[.58,.3,.63,.05,.36,.19],impale:[.58,.52,.52,.76,.25,.71],
+ omen:[.91,.44,.85,.07,.52,.62],chant:[.58,.3,.63,.05,.36,.19],impale:[.58,.52,.52,.76,.25,.71],
  guard:[.51,.19,.92,.27,.76,.16],grind:[1,.84,.14,.48,.15,.38],
  hiss:[.85,.98,.73,.14,.13,.4],forge:[1.1,1,.29,1,.04,.9],
  perfect:[.82,.36,.81,.11,.42,.13]
@@ -27,7 +27,7 @@ export function strikeBuffer(key,hz){
   let wind=(lo-hi)*air*q*1.5
   phase+=2*PI*(46+cut*62+151*exp(-t*42))/hz
   let thud=body*(sin(phase)+.51*lo)*exp(-v*8)
-  let f=(key==="peal"?262:key==='perfect'?1823:key==='warn'?967:657+1301*cut)*2*PI*t
+  let f=(key==='omen'?413:key==="peal"?262:key==='perfect'?1823:key==='warn'?967:657+1301*cut)*2*PI*t
   let ring=metal*(sin(f)+.63*sin(f*1.497)+.41*sin(f*2.427))*exp(-v*5)
   if(noise()>.999)crackle=1
   crackle*=exp(-300/hz)

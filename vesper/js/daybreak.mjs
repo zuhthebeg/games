@@ -57,8 +57,8 @@ function reveal(){
  <rect width="1000" height="650" fill="url(#veil)"/>
  </svg>`
 }
-export function dawn(over,guest){
- over.innerHTML='<div id="dawn">'+reveal()+'<section><small>V E S P E R</small><h2>만종이 울렸다</h2><p>잿빛 도시에 아침이 돌아왔다.</p>'+
+export function dawn(over,guest,moon=false,first=false){
+ over.innerHTML='<div id="dawn" class="'+(moon?'crimson':'')+'">'+reveal()+'<section><small>V E S P E R</small><h2>만종이 울렸다</h2><p>'+(moon?'붉은 달이 지고 아침이 돌아왔다.':'잿빛 도시에 아침이 돌아왔다.'+(first?' · 혈월 해금':''))+'</p>'+
   (guest?'<span>방장의 출정 대기 중</span>':'<button id="again">다시 출정</button>')+
   '<button id="leave">성당 나가기</button></section></div>'
 }

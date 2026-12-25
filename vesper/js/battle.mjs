@@ -220,12 +220,13 @@ function control(w,p,inp){
   p.action='idle';p.age=0
  }
 }
+export const perfectWindow=p=>p.action==='roll'&&p.age<=9
 export function wound(w,f,p,damage){
- if(p.action==='roll'&&p.age<=9&&!p.perfect){
+ if(perfectWindow(p)&&!p.perfect){
   p.perfect=true;p.recover=10;p.charge=min(100,p.charge+25);event(w,'perfect',p)
  }
  if(!p.iframes){
-  p.hp=max(0,p.hp-damage);p.iframes=28;event(w,'hurt',p,{by:f.id})
+  p.hp=max(0,p.hp-(w.moon?Math.round(damage*1.26):damage));p.iframes=28;event(w,'hurt',p,{by:f.id})
  }
 }
 // A cantor locks the ground when the brass wings open. A melee hit breaks the cast.
@@ -342,3 +343,7 @@ export function rescue(w){
   }
  }
 }
+
+// Reflected moonfire uses real armor, posture and kill rules. A single
+// parry cannot hit more than once even when two allied seals overlap.
+export function lunarRiposte(w,p,f){hit(w,p,f,49,21,2.3)}

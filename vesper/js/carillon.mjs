@@ -44,7 +44,7 @@ export function chime(w,f,wound){
   if(m.leap){f.x=f.tx;f.z=f.tz}
   emit(m.beams?'peal':'slam')
   for(const a of w.players)if(a.hp&&!a.away&&judgment(f,a,m))wound(w,f,a,m.damage)
-  f.phase='rest';f.wait=m.rest
+  f.phase='rest';f.wait=w.moon?Math.ceil(.76*m.rest):m.rest
   return
  }
  const prey=w.players.filter(p=>p.hp&&!p.away)

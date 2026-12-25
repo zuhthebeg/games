@@ -44,7 +44,7 @@ export function rite(w,f,wound){
  if(f.phase==='wind'){
   emit(f.pattern===1?'impale':'slam')
   for(const p of w.players)if(p.hp&&!p.away&&contains(f,p))wound(w,f,p,body?34:24)
-  f.phase='rest';f.wait=moves[f.pattern].rest
+  f.phase='rest';f.wait=Math.ceil(moves[f.pattern].rest*(w.moon?.78:1))
   return
  }
  const live=w.players.filter(p=>p.hp&&!p.away)

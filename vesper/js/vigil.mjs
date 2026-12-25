@@ -31,7 +31,7 @@ export function enterGarden(w){
 function summon(w){
  const r=w.run,site=tombs[r.site-1],level=lit(r),second=r.pulse===1
  const n=w.players.filter(a=>!a.away).length
- const total=3+level+n*2+(second?0:2)
+ const total=(w.moon?5:3)+level+n*2+(second?0:2)
  const kinds=[['smith','thrall','thrall','wisp'],['cantor','thrall','wisp','thrall'],['wisp','thrall','thrall','wisp']][r.site-1]
  for(let i=0;i<total;i++){
   const angle=i*Math.PI*2/total+.65*r.pulse
@@ -71,7 +71,7 @@ export function vigil(w){
   // A completed vigil rekindles the whole party, including fallen companions.
   for(const p of w.players){
    if(!p.hp){p.action='idle';p.revive=p.age=p.buffer=0}
-   p.hp=Math.min(p.maxHP,p.hp+30+Math.min(5,r.glass)*6)
+   p.hp=Math.min(p.maxHP,p.hp+(w.moon?15:30)+Math.min(5,r.glass)*(w.moon?3:6))
    p.charge=Math.min(100,p.charge+20)
    if(!p.away)w.events.push({key:'perfect',id:p.id,x:p.x,z:p.z})
   }

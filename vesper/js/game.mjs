@@ -1,3 +1,5 @@
+import {honor,medals} from './honors.mjs'
+import {moonlight,moonSign} from './moonlight.mjs'
 import {dawn} from './daybreak.mjs'
 import {seraph,sentence,tower} from './seraph.mjs'
 import {mark,recall,retryCheckpoint} from './cairn.mjs'
@@ -29,10 +31,11 @@ size();addEventListener('resize',size)
 let floor=arena(),[blade,drawFoe]=await Promise.all([loadWarden(),choir()])
 let wounded=-1,party,active=false,prev,next,arrival,overAt,stampTick=-1
 let offering,choice=0,praying=false
-let maul=false,hammer,loading
+let moon=false,maul=false,hammer,loading
 const bladeIcon=$('#attack').innerHTML
 function checkpoint(){
- const save=recall(maul)
+ medals()
+ const save=recall(maul,moon)
  $('#resume').hidden=!save
  $('#resume').textContent=save?.run.stage===4?'종탑 계속':save?'묘지 계속 · '+lit(save.run)+'/3':''
  $('#solo').textContent=save?'처음부터':'홀로 출정'
@@ -40,6 +43,15 @@ function checkpoint(){
  delete $('#solo').dataset.label
  delete $('#resume').dataset.label
 }
+function mode(hard){
+ moon=hard
+ $('#moon').setAttribute('aria-pressed',String(hard))
+ $('#pilgrim').setAttribute('aria-pressed',String(!hard))
+ $('#gate').classList.toggle('moon',hard)
+ checkpoint()
+}
+$('#moon').onclick=()=>mode(true)
+$('#pilgrim').onclick=()=>mode(false)
 function arm(value){
  maul=value;checkpoint()
  $('#sword').setAttribute('aria-pressed',String(!value))
@@ -72,6 +84,8 @@ async function prepare(button,go,coop=true){
  button.textContent=label;go()
 }
 function openField(){
+ $('#brand').textContent=battle.moon?'혈월':'만 종'
+ $('#brand').style.color=battle.moon?'#ff8b8a':''
  $('#attack').innerHTML=hero.maul?$('#maul svg').outerHTML:bladeIcon
  $('#attack').setAttribute('aria-label',hero.maul?'강타 J':'참격 J')
  choice=0;praying=false
@@ -90,7 +104,7 @@ function reset(team=['self']){
   const checkpoint=retryCheckpoint(battle)
   if(checkpoint)return resume(checkpoint)
  }
- battle=world()
+ battle=world();battle.moon=party?party.moon:moon
  team.forEach((id,i)=>{
   const p=player(battle,id)
   p.x=(i-(team.length-1)/2)*1.25
@@ -162,6 +176,7 @@ function paint(elapsed){
  if(battle.run?.stage===1)foundry(ctx,battle,u)
  if(grave||altarView&&!boss)shrines(ctx,battle,u)
  if(hero.hp&&hero.maul&&hero.action==='cleave')aimQuake(ctx,hero,u)
+ moonlight(ctx,battle,u,false,reduced)
  const units=[...fx.fallen,...battle.foes,...battle.players.filter(a=>!a.away)].sort((a,b)=>a.z-b.z)
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
@@ -213,12 +228,22 @@ function paint(elapsed){
    if(!finale&&a===boss&&!boss.open)tethers(ctx,battle,u)
   }
  }
+ // Several translucent mobs can still fully cover the player in a pile.
+ // Composite the real pose once more, below ability and hazard telegraphs.
+ if(hero.hp&&units.some(a=>a!==hero&&a.z>=hero.z&&a.z-hero.z<2.84&&Math.abs(a.x-hero.x)<.91)){
+  ctx.save()
+  ctx.globalAlpha=.74
+  drawWarden(ctx,pose(hero),hero.x*u,hero.z*u*depth,k)
+  ctx.restore()
+ }
  if(grave)mist(ctx,u,wall)
  else floor.motes(ctx,cx,cz,u,W,H,wall)
  for(const a of battle.players)if(a.action==='toll'&&!a.away)apparition(ctx,a,u,a===hero)
  fx.paint(ctx,u,wall)
  if(battle.run?.stage===1)foundry(ctx,battle,u,true)
+ moonlight(ctx,battle,u,true,reduced)
  for(let f of battle.foes)(f.kind==='azrael'?sentence:isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
+ moonSign(ctx,battle,hero,u)
  if(boss){life(ctx,battle,u);doom(ctx,battle,hero,u)}
  ctx.restore()
  ctx.setTransform(D,0,0,D,0,0)
@@ -265,18 +290,26 @@ function paint(elapsed){
   for(const [i,a] of battle.players.entries()){
    if(a.away)continue
    let dx=(a.x-cx)*u,dy=(a.z-cz)*u*depth
-   const ratio=Math.max(1,Math.abs(dx)/(W/2-26),Math.abs(dy)/(H/2-85))
+   // Classify by the actual sprite, not the padded arrow inset. On a
+   // landscape boss camera the keeper's feet sit inside that inset.
+   const visible=Math.abs(dx)<W/2-16&&dy>16-H/2&&dy<H/2-5
+   const ratio=visible?1:Math.max(1,Math.abs(dx)/(W/2-26),Math.abs(dy)/(H/2-85))
    const x=W/2+dx/ratio,y=H/2+dy/ratio
    if(a.hp&&ratio===1){
-    ctx.save();ctx.translate(x,y-u*1.98)
+    const near=a!==hero&&Math.abs(a.x-hero.x)*u<40&&Math.abs(a.z-hero.z)*u*depth<20
+    // Put the ally number on the outside of the pair when shoulder
+    // to shoulder. Leave the local chevron and warning badge clear.
+    const side=near&&a.x>=hero.x?1:-1
+    const barX=Math.max(28,Math.min(W-28,x+(near?side*13:0)))
+    ctx.save();ctx.translate(a===hero?x:barX,Math.max(17,y-u*1.98))
     if(a===hero){
      ctx.fillStyle='#96fff1';ctx.strokeStyle='#112633';ctx.lineWidth=2
      ctx.beginPath();ctx.moveTo(-7,-9);ctx.lineTo(7,-9);ctx.lineTo(0,0);ctx.closePath();ctx.stroke();ctx.fill()
     }else{
      ctx.fillStyle='#170e17';ctx.fillRect(-20,-6,40,7)
      ctx.fillStyle=colors[i];ctx.fillRect(-18,-4,36*a.hp/a.maxHP,3)
-     ellipse(-19,-3,8,8,'#100e1b')
-     ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillStyle=colors[i];ctx.fillText(i+1,-19,1)
+     ellipse(side*19,-3,8,8,'#100e1b')
+     ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillStyle=colors[i];ctx.fillText(i+1,side*19,1)
     }
     ctx.restore()
    }
@@ -345,7 +378,8 @@ function results(){
  const retry=lost&&battle.run?.stage>=3&&(party||retryCheckpoint(battle))
  const again=retry?(battle.run.stage===4?'종탑에서 재도전':'묘지에서 재도전'):'다시 도전'
  if(!lost&&battle.run?.stage===4){
-  dawn($('#over'),guest)
+  const first=honor(hero.maul,battle.moon)
+  dawn($('#over'),guest,battle.moon,first)
   foley.play({key:'peal',x:hero.x,z:hero.z,maul:true},hero)
  }else $('#over').innerHTML='<div><h2>'+(lost?'종이 멎었다':roomName(battle)+' 확보')+'</h2>'+
   (guest?'<span>방장의 재도전 대기 중</span>':'<button id="again">'+again+'</button>')+
@@ -388,7 +422,7 @@ function connect(host,code){
  if(!window.MultiplayerWSClient?.relayDefaultOn(true)){
   $('#waiting').textContent='현재 협동 연결을 사용할 수 없어';return
  }
- party=new Party(host,code,receive,reset,maul)
+ party=new Party(host,code,receive,reset,maul,moon)
  $('#launch').onclick=()=>party.start()
 }
 $('#exit').onclick=()=>{if(party?.closed||confirm('전투를 끝내고 나갈까?'))home()}
@@ -397,7 +431,7 @@ function resume(save){
  battle=save;hero=save.players[0]
  held.clear();stick=attackID=null;openField()
 }
-$('#resume').onclick=e=>prepare(e.currentTarget,()=>resume(recall(maul)),false)
+$('#resume').onclick=e=>prepare(e.currentTarget,()=>resume(recall(maul,moon)),false)
 $('#solo').onclick=e=>prepare(e.currentTarget,()=>reset(),false)
 $('#create').onclick=e=>prepare(e.currentTarget,()=>connect(true,newCode()))
 $('#join').onclick=()=>{menu('invited');$('#code').focus()}
