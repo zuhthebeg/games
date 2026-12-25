@@ -1,8 +1,30 @@
 // Presentation-only R19. No simulation, save, transport or action timing writes.
-import {soundVolume} from './gs-sound.js?v=20261225bh325';
+import {soundVolume} from './gs-sound.js?v=20261225bh326';
 const supported=p=>(p?.weapon==='db'||p?.weapon==='kt')||p?.weapon==='bow';
+// Swing timing (#93): the blade whoosh used to play the instant an attack started, so on a long
+// wind-up (katana finish, dual-blade spins) it was heard before the blade moved. It now waits
+// until SWING_LEAD s before the first contact frame; a spin (sw 'spin') whooshes again halfway
+// through its hit window. A hit, a new attack or a cancel plays or drops what is still waiting.
+export const SWING_LEAD=.05;
+// One blade action, read from fields that survive replication (not object identity).
+const swingSig=p=>[p.attackTick??p.startTick??'',p.combo??'',p.cur?.sw??'',p.cur?.h0??'',p.cur?.h1??''].join(':');
+export function swingTimes(cur){
+  const h0=Math.max(0,(cur?.h0||0)-SWING_LEAD),out=[h0];
+  if(cur?.sw==='spin'&&cur.h1>cur.h0)out.push((cur.h0+cur.h1)/2-SWING_LEAD);
+  return out;
+}
 export class WeaponSoundView {
-  constructor(play){this.play=play;this.history=new Map();this.seen=new Map();this.hitActors=new Map();this.serial=0;}
+  constructor(play){this.play=play;this.history=new Map();this.seen=new Map();this.hitActors=new Map();this.serial=0;this.wait=new Map();this.swung=new Map();}
+  // Queue the whooshes of one blade action; any already due play now.
+  swingAt(p,listener,key){const sig=swingSig(p);if(this.swung.get(p.id)===sig){this.due(p,listener);return;}this.swung.set(p.id,sig);const w={key,sig:swingSig(p),t0:p.t||0,at:swingTimes(p.cur)};this.wait.set(p.id,w);this.due(p,listener);}
+  // Play the whooshes that are due for p; drop them once p has left that action.
+  due(p,listener,flush=false){const w=this.wait.get(p?.id);if(!w)return;
+    const same=p.state==='atk'&&swingSig(p)===w.sig&&(p.t||0)>=w.t0-1e-6;
+    if(!same&&!flush){this.wait.delete(p.id);return;}
+    while(w.at.length&&(flush||(p.t||0)>=w.at[0]-1e-6)){w.at.shift();this.emit('db_swing',p,listener);if(flush)break;}
+    if(!w.at.length||flush)this.wait.delete(p.id);}
+  // Called every frame for the local hunter (remote hunters go through update).
+  tick(players,listener){for(const id of [...this.wait.keys()]){const p=players.find(q=>q.id===id);if(!p){this.wait.delete(id);continue;}this.due(p,listener);}}
   once(key){if(this.seen.has(key))return false;this.seen.set(key,true);if(this.seen.size>128)this.seen.delete(this.seen.keys().next().value);return true;}
   emit(name,p,listener){const volume=soundVolume(p,listener);if(volume>.02)this.play(name,{volume});}
   begin(events){
@@ -12,7 +34,7 @@ export class WeaponSoundView {
     for(const e of events){if(e.type==='hit')actor=e.playerId;
       if(e.type==='sound'&&(e.name==='hit'||e.name==='hitBig')){if(actor!==undefined)this.hitActors.set(e,actor);actor=undefined;}}
   }
-  hit(p,listener,key){if(supported(p)&&this.once('hit:'+p.id+':'+key))this.emit(p.weapon+'_hit',p,listener);}
+  hit(p,listener,key){if(supported(p)&&this.once('hit:'+p.id+':'+key)){this.due(p,listener,true);this.emit(p.weapon+'_hit',p,listener);}}
   shot(p,listener,key){if(this.once('shot:'+p.id+':'+key)){this.emit('bow_release',p,listener);this.emit('bow_flight',p,listener);}}
   event(e,players,listener,tick,arrows=[],active=true){
     let p=players.find(p=>p.id===(e.playerId??this.hitActors.get(e)));
@@ -28,7 +50,7 @@ export class WeaponSoundView {
       if(!p){const candidates=players.filter(p=>(p.weapon==='db'||p.weapon==='kt')&&p.state==='atk'&&p.t<=1/60+.001);if(candidates.length===1)p=candidates[0];}
       if((p?.weapon==='db'||p?.weapon==='kt')){
         const key='swing:'+p.id+':'+(p.attackTick??Math.round(tick-p.t*60));
-        if(this.once(key)){this.emit('db_swing',p,listener);return true;}
+        if(this.once(key)){this.swingAt(p,listener,key);return true;}
       }
       if(supported(listener)){this.play(e.name);return true;}return false;
     }
@@ -47,13 +69,14 @@ export class WeaponSoundView {
     const old=this.history.get(p.id),fresh=old&&(p.state!==old.state||p.t<old.t||p.startTick!==old.startTick||p.cur!==old.cur);
     let key=fresh?++this.serial:old?.key;
     if(old&&p.state==='atk'){
-      if((p.weapon==='db'||p.weapon==='kt')&&fresh)this.emit('db_swing',p,listener);
+      if((p.weapon==='db'||p.weapon==='kt')&&fresh)this.swingAt(p,listener,'remote:'+key);
+      else if(p.weapon==='db'||p.weapon==='kt')this.due(p,listener);
       // One finite flight per observed shot action, never per render/hit.
       if(p.weapon==='bow'&&p.cur?.shot&&p.t>=p.cur.h0&&(fresh||old.t<p.cur.h0))this.shot(p,listener,'remote:'+key);
     }
     this.history.set(p.id,{state:p.state,t:p.t,startTick:p.startTick,cur:p.cur,key});
   }
-  prune(ids){for(const id of this.history.keys())if(!ids.has(id))this.history.delete(id);}
-  suspend(){this.history.clear();this.hitActors.clear();}
+  prune(ids){for(const id of this.history.keys())if(!ids.has(id))this.history.delete(id);for(const id of this.wait.keys())if(!ids.has(id))this.wait.delete(id);for(const id of this.swung.keys())if(!ids.has(id))this.swung.delete(id);}
+  suspend(){this.history.clear();this.hitActors.clear();this.wait.clear();this.swung.clear();}
   dispose(){this.suspend();this.seen.clear();}
 }
