@@ -363,6 +363,8 @@
         function tt(k){ return (PORTAL_I18N[LANG]||PORTAL_I18N.ko)[k]; }
         // 게임 카드 번체중국어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_TW = {
+            skywake:{title:"天海：餘暉之翼",desc:"飛越海面追擊巨龍，閃避彈幕，發射餘暉砲反擊。韓文介面。"},
+            bastionrun:{title:"百人突破",desc:"集結部隊、攻破城門！奪下造船廠和牧場，開啟新的進攻路線。韓文介面。"},
             songquiz:{title:"音樂搶答 — 30 秒猜歌",desc:"由 DJ 選曲，掃碼加入，搶先用手機猜對歌名！"},
             flagtrip:{title:"國旗特快車 — 國旗記憶遊戲",desc:"每秒一面，記住 10 面國旗，再從 25 面中找出看過的 5 面。分享同一組題目，或跟朋友在大螢幕上對戰。"},
             '감자특공대':'馬鈴薯特攻隊',
@@ -398,6 +400,8 @@
         };
         // 게임 카드 영어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_EN = {
+            skywake:{title:"Skywake",desc:"Chase the sea dragon, evade incoming fire and unleash a beam of sunlight. Korean interface."},
+            bastionrun:{title:"Bastion Run",desc:"Build an army as you run. Capture shipyards and stables to open new siege routes. Korean interface."},
             songquiz:{title:"Music Buzzer — 30-Second Song Quiz",desc:"Pick a theme, scan the QR code and race to name the tune on your phones."},
             flagtrip:{title:"Flag Express — Flag Memory Game",desc:"Watch 10 flags flash by, then find 5 of them among 25. Challenge a friend or play together on the big screen."},
             animalface:{title:'Animal Face Reader',desc:'One photo, 468 facial points measured on your device — find your match among 38 animal faces, plus look-alike celebrities and expression GIFs. Photos never leave your phone.',url:'https://game.cocy.io/animalface/en/'},
@@ -481,7 +485,7 @@
             board: ['pingtan', 'connect4', 'gomoku', 'ppingpae'],
             card: ['party21', 'pockettable', 'blackjack', 'jokerrun', 'gostop', 'mahjong'],
             puzzle: ['songquiz', 'flagtrip', 'match3', 'sudoku', 'tileslider', 'blockpuzzle', 'minesweeper', 'blockblast'],
-            arcade: ['stackeye', 'beasthunt', 'arpg', 'devinarok', 'spudsquad', 'snake', 'breakout', 'billiards3d', 'enhance', 'linerush', 'ladder'],
+            arcade: ['skywake', 'bastionrun', 'stackeye', 'beasthunt', 'arpg', 'devinarok', 'spudsquad', 'snake', 'breakout', 'billiards3d', 'enhance', 'linerush', 'ladder'],
             tool: ['d2r', 'd2r-runewords', 'pikmin']
         };
 

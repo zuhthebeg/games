@@ -1,5 +1,33 @@
 [
   {
+    "title": "천해: 잔광의 날개",
+    "icon": "https://game.cocy.io/skywake/icon.svg",
+    "url": "https://game.cocy.io/skywake/",
+    "desc": "파도 위를 날며 해룡을 추격하세요. 아슬아슬하게 피하고 잔광포로 반격하는 3D 공중전.",
+    "platforms": [
+      "WEB"
+    ],
+    "languages": [
+      "🇰🇷"
+    ],
+    "category": "arcade",
+    "registeredAt": 1798218607
+  },
+  {
+    "title": "백명돌파",
+    "icon": "https://game.cocy.io/bastionrun/icon.svg",
+    "url": "https://game.cocy.io/bastionrun/",
+    "desc": "병력을 늘리고 성문을 돌파하세요. 조선소와 목장을 점령하면 다음 전투의 길이 달라져요.",
+    "platforms": [
+      "WEB"
+    ],
+    "languages": [
+      "🇰🇷"
+    ],
+    "category": "arcade",
+    "registeredAt": 1798218606
+  },
+  {
     "title": "파티 블랙잭",
     "icon": "https://game.cocy.io/party21/moon.svg",
     "url": "https://game.cocy.io/party21/",
