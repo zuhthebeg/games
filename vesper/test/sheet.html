@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<canvas width="1250" height="594" id="c"></canvas>
+<script type="module">
+import {loadWarden,drawWarden} from '../js/sprites.mjs'
+let sample=await loadWarden(),c=document.querySelector('canvas'),p=c.getContext('2d')
+p.fillStyle='#151522';p.fillRect(0,0,1250,594)
+for(let j=0;j<3;j++){
+ let x0=j===0?125:156
+ for(let i=0;i<(j===0?5:4);i++){
+  let x=x0*(1+2*i),y=160+j*198
+  let g=p.createRadialGradient(x,y-60,6,x,y-60,130)
+  g.addColorStop(0,'#496473');g.addColorStop(1,'#151522');p.fillStyle=g;p.fillRect(x-x0,y-160,x0*2,198)
+  p.beginPath();p.ellipse(x,y,39,11,0,0,Math.PI*2);p.fillStyle='#090914b0';p.fill()
+  let state=j===0?{heading:i*Math.PI/4}:{action:j===1?'slash':'cleave',phase:[.19,.36,.46,.69][i],heading:Math.PI*.25}
+  drawWarden(p,sample(state),x,y,j===0?1.02:1)
+ }
+}
+window.ready=true
+</script>

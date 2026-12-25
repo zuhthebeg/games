@@ -1,0 +1,65 @@
+<!doctype html>
+<script type="importmap">{"imports":{"three":"../../beasthunt/vendor/three.module.min.js"}}</script>
+<body>
+<script type=module>
+import * as T from 'three'
+import {warden,animate} from '../js/warden.js'
+const model=await warden(),r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
+const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
+const N=320,U=54,alt=.58,h=N/U/2,cam=new T.OrthographicCamera(-h,h,h,-h,.1,60)
+cam.position.set(0,1+12*Math.sin(alt),12*Math.cos(alt));cam.lookAt(0,1,0);cam.updateMatrixWorld()
+r.setSize(N,N)
+let scene=new T.Scene()
+scene.add(model.root)
+function sun(c,x,y,z,i){let a=new T.DirectionalLight(c,i);a.position.set(x,y,z);scene.add(a)}
+sun(0xffdebd,-3,4,2,3.1);sun(0x8ecaff,2,2,-4,5);sun(0xff6627,-3,0,-2,3.6)
+scene.add(new T.HemisphereLight(0xffebdd,0x7879ad,1.64))
+const mat=model.skin.material,prev=mat.onBeforeCompile
+mat.onBeforeCompile=s=>{
+ prev(s)
+ s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+ float facing=dot(normalize(vViewPosition),normal);
+ float lum=dot(outgoingLight,vec3(.30,.59,.11));
+ float bands=lum<.042?.48:lum<.105?.8:lum<.24?1.1:lum<.59?1.23:1.48;
+ outgoingLight=outgoingLight*bands+vec3(.005,.005,.014)+vec3(.17,.27,.31)*(1.-smoothstep(.0,.30,facing));
+ #include <opaque_fragment>`)
+}
+const poses={idle:6,run:12,slash:12,backhand:12,cleave:15,roll:11,hurt:5,fall:8}
+const buf=canvas(N,N).getContext('2d',{willReadFrequently:true})
+function xy(v){let p=v.clone().project(cam);return [Math.round((p.x+1)*N/2),Math.round((1-p.y)*N/2)]}
+const [x0,y0]=xy(new T.Vector3())
+let outline=canvas(N,N).getContext('2d'),clips=0
+function sprite(action,k,count,dir){
+ let phase=k/(count-1),angle=2*Math.PI*k/count
+ animate(model,{action,heading:dir*Math.PI/4,t:action==='idle'?angle/2.6:0,pace:action==='run'?1:0,stride:angle,phase,impact:action==='hurt'?.5*Math.sin(phase*Math.PI):0,dead:action==='fall'})
+ r.render(scene,cam)
+ buf.clearRect(0,0,N,N);buf.drawImage(r.domElement,0,0)
+ let bytes=buf.getImageData(0,0,N,N).data,x1=N,y1=N,x2=0,y2=0
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  if(bytes[4*(y*N+x)+3]<14)continue
+  x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,y);y2=Math.max(y2,y)
+ }
+ if(x1<3||x2>N-4||y1<3||y2>N-4)clips++
+ if(x1>x2)throw Error('empty sprite')
+ outline.clearRect(0,0,N,N)
+ for(let [x,y] of [[0,2],[0,-1],[-1,0],[1,0]])outline.drawImage(buf.canvas,x,y)
+ outline.globalCompositeOperation='source-in';outline.fillStyle='#160f20';outline.fillRect(0,0,N,N)
+ outline.globalCompositeOperation='source-over';outline.drawImage(buf.canvas,0,0)
+ return {sx:x1-3,sy:y1-3,w:x2-x1+7,h:y2-y1+7,blade:[...xy(model.base),...xy(model.tip)]}
+}
+window.bake=actions=>{
+ let atlas=canvas(2048,4096),c=atlas.getContext('2d'),layout={},left=1,top=1,bottom=0
+ for(let action of actions){
+ let count=poses[action];layout[action]=[]
+ for(let d=0;d<8;d++)for(let k=0;k<count;k++){
+ let {sx,sy,w,h,blade}=sprite(action,k,count,d)
+ if(left+w>=2047){left=1;top=bottom+2}
+ c.drawImage(outline.canvas,sx,sy,w,h,left,top,w,h)
+ layout[action].push([left,top,w,h,sx-x0,sy-y0,...blade.map((q,i)=>q-(i%2?y0:x0))])
+ left+=w+2;bottom=Math.max(bottom,top+h)
+ }}
+ if(bottom>4094)throw Error('sheet overflow')
+ let small=canvas(2048,bottom+1);small.getContext('2d').drawImage(atlas,0,0)
+ return {layout,h:small.height,clips,src:small.toDataURL('image/webp',.949).split(',')[1]}
+}
+</script>

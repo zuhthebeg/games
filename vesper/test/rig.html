@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8>
+<script type=importmap>{"imports":{"three":"../../beasthunt/vendor/three.module.min.js"}}</script>
+<body style="margin:0"><script type=module>
+import * as T from 'three'
+import {warden,animate} from '../js/warden.js'
+let scene=new T.Scene(),cam=new T.PerspectiveCamera(39,innerWidth/innerHeight,.1,100),r=new T.WebGLRenderer({antialias:true})
+r.setSize(innerWidth,innerHeight);document.body.append(r.domElement)
+cam.position.set(-.2,4.5,10);cam.lookAt(0,1,0)
+let l=new T.DirectionalLight(0xffdb97,3);l.position.set(-5,6,3);scene.add(l,new T.HemisphereLight(0xe9ffff,0xdec3de,2.5))
+const team=await Promise.all([0,1,2,3].map(warden))
+team.forEach((p,i)=>{p.root.position.x=(i-1.5)*2.35;scene.add(p.root)})
+let error=0,span={},minY=Infinity,low={}
+for(let action of ['slash','backhand','cleave','roll']){
+ let tip=[];low[action]=9
+ for(let i=0;i<=60;i++){
+ let a=team[0];animate(a,{t:i/60,action,phase:i/60})
+ error=Math.max(error,Math.abs(a.tip.distanceTo(a.base)-1.53))
+ tip.push(a.tip.x);low[action]=Math.min(low[action],a.tip.y);minY=Math.min(minY,a.tip.y)
+ }
+ span[action]=Math.max(...tip)-Math.min(...tip)
+}
+function draw(t){team.forEach((p,i)=>animate(p,{t:t/1000,phase:t/1300%1,action:['slash','backhand','cleave','roll'][i]}));r.render(scene,cam);requestAnimationFrame(draw)}
+draw(455)
+let gl=r.getContext(),pixels=new Uint8Array(innerWidth*innerHeight*4)
+gl.readPixels(0,0,innerWidth,innerHeight,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+window.report={triangles:r.info.render.triangles,calls:r.info.render.calls,error,span,minY,low,lit:pixels.filter((n,i)=>i%4===1&&n>10).length,gl:gl.getError(),raw:team[0].raw}
+</script>
