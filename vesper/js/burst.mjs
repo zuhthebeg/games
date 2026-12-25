@@ -1,11 +1,12 @@
 // Immediate UI-space light, world-space debris and timing. Draw trails from the true blade endpoints.
+import {contact} from './tempera.mjs'
 import blade from './arcs.mjs'
 import blows from './maul-arcs.mjs'
 import {timing,shockRadius,impact} from './battle.mjs'
 import {depth,unit,direction,tilt,drawWarden} from './sprites.mjs'
 const {sin,cos,PI,max,min}=Math
 export class Strikes {
- constructor(){this.trails=new Map();this.fallen=[];this.echoes=[];this.bits=[];this.waves=[];this.shake=0;this.stop=0}
+ constructor(local,shared=false){this.local=local;this.shared=shared;this.marks=[];this.trails=new Map();this.fallen=[];this.echoes=[];this.bits=[];this.waves=[];this.shake=0;this.stop=0}
  stamp(a,sample,clock){
   const arcs=a.maul?blows:blade,duration=timing(a)
   let p=this.trails.get(a.id)||[]
@@ -19,7 +20,7 @@ export class Strikes {
   if(a.action==='rush')a={...a,action:'backhand',age:a.age*duration.backhand/duration.rush}
   if(a.action==='toll')a={...a,action:'cleave',age:duration.cleave*(a.age<26?a.age/100:.26+(a.age-26)*.74/22)}
   if(!Object.hasOwn(arcs,a.action)){p.length=0;return}
-  const n=a.action==='cleave'?14:11
+  const n=sample.intervals
   const i=Math.round(a.age*n/duration[a.action])
   if(i<3||p.at(-1)?.i>i){p.length=0;return}
   if(i>Math.ceil(n*.56)||p.at(-1)?.i===i)return
@@ -46,7 +47,26 @@ export class Strikes {
   }
   p.restore()
  }
- event(e){
+ // Shared combat cannot stop the host clock. Hold only the contacting
+ // cel and ribbon; leave feet, cancels, cooldowns and warnings live.
+ pose(p){
+  const h=this.hold
+  if(!h||p.id!==this.local||!p.hp||p.action!==h.action)return p
+  if(h.time<=0&&p.age>=h.at){this.hold=null;return p}
+  const trail=this.trails.get(p.id)
+  h.age??=max(h.at,trail?.action===p.action?trail.age:0)
+  return {...p,age:max(h.age,p.age-5)}
+ }
+ event(e,hero){
+  const owner=e.key==='cut'||e.key==='guard'?e.by:e.id
+  const ally=typeof owner==='string'&&owner!==this.local&&this.local!=null
+  const own=hero&&owner===hero.id
+  const near=!hero||own||Math.hypot(hero.x-e.x,hero.z-e.z)<4
+  if(own&&e.edge&&hero.action===e.action){
+   const mark=contact(e,hero)
+   if(this.marks.length<7)this.marks.push(mark)
+   if(this.hold?.action!==e.action)this.hold={action:e.action,at:mark.age,time:mark.time}
+  }
   if(e.kill&&['verena','azrael'].includes(e.kind))this.glory={...e,t:0}
   // A finisher has one shock front, regardless of how many bodies it catches.
   const heavy=e.key==='quake'||e.key==='peal'||e.key==='slam'
@@ -56,14 +76,19 @@ export class Strikes {
   }
   const col=e.key==='guard'?'#aac8ff':e.key==='peal'?'#65fff3':e.key==='impale'||e.key==='hurt'?'#ff4452':e.key==='perfect'?'#7afbf6':'#ffb04d'
   const y=e.key==='quake'||e.key==='peal'||e.key==='slam'?0:.9
-  if(e.key!=='guard'){this.shake=max(this.shake,heavy?6:2);this.stop=max(this.stop,e.key==='quake'?.086:heavy?.058:.023)}
-  if(heavy||e.key==='perfect'||e.key==='impale')this.waves.push({...e,t:0,col})
-  for(let i=0;i<(heavy?26:e.action==='toll'?5:12)&&this.bits.length<350;i++){
+  if(e.key!=='guard'&&near&&!ally){
+   this.shake=max(this.shake,heavy?6:e.edge&&hero?.maul?3:2)
+   if(!this.shared)this.stop=max(this.stop,e.key==='quake'?.086:heavy?.058:.023)
+  }
+  if(heavy||e.key==='perfect'||e.key==='impale')this.waves.push({...e,t:0,col,ally})
+  for(let i=0;i<(ally?4:heavy?26:e.action==='toll'?5:12)&&this.bits.length<350;i++){
    let r=Math.random(),a=(e.a||0)+Math.random()*PI*2,b=r*7+1
-   this.bits.push({x:e.x,z:e.z,y,t:.16+r*.28,vx:sin(a)*b,vz:cos(a)*b,vy:Math.random()*6-1,col:i%3?col:'#fff9d9'})
+   this.bits.push({x:e.x,z:e.z,y:y+(e.loft||0)/.82,ally,t:.16+r*.28,vx:sin(a)*b,vz:cos(a)*b,vy:Math.random()*6-1,col:i%3?col:'#fff9d9'})
   }
  }
  tick(dt){
+  if(this.hold&&(this.hold.time-=dt)<-.15)this.hold=null
+  this.marks=this.marks.filter(m=>(m.t+=dt)<.19)
   if(this.glory&&(this.glory.t+=dt)>=1.08)this.glory=null
   this.echoes=this.echoes.filter(a=>(a.life-=dt)>0)
   this.fallen=this.fallen.filter(f=>{
@@ -83,12 +108,13 @@ export class Strikes {
  // context already translated to screen position of world (0,0), units pixel per metre
  paint(p,u,clock){
   p.save();p.globalCompositeOperation='lighter'
-  for(let a of this.trails.values()){
+  for(let [id,a] of this.trails){
+   const opacity=id===this.local?.93:.48
    for(let i=1;i<a.length;i++){
     let prev=a[i-1],q=a[i],life=max(0,1-(clock-q.t)/.167)
     if(!life)continue
     for(let [r,g,col] of a.maul?[[-.08,1.25,'#690c0e'],[.23,1.06,'#f55d11'],[.86,1,'#fff5bb']]:[[.37,1.12,'#0b465c'],[.63,1.02,'#21a099'],[.944,1,'#fffbc4']]){
-     p.fillStyle=col;p.globalAlpha=.93*life;p.beginPath()
+     p.fillStyle=col;p.globalAlpha=opacity*life;p.beginPath()
      for(let [pt,t] of [[prev,r],[prev,g],[q,g],[q,r]]){
       let scale=1+(t-1)*min(1,max(0,1-(clock-pt.t)/.167)*1.6)
       p.lineTo((pt.x+scale*(pt.u-pt.x))*u,(pt.y+scale*(pt.v-pt.y))*u)
@@ -98,7 +124,7 @@ export class Strikes {
    }
   }
   for(let w of this.waves){
-   p.strokeStyle=w.col;p.lineWidth=3;p.globalAlpha=1-w.t/.38
+   p.strokeStyle=w.col;p.lineWidth=3;p.globalAlpha=(w.ally?.43:1)*(1-w.t/.38)
    let r=(1-(1-w.t/.38)**4)*u*(w.key==='quake'?shockRadius:1.8)
    if(w.key==='quake'){
     p.save();p.translate(w.x*u,w.z*u*depth);p.scale(1,depth)
@@ -137,7 +163,7 @@ export class Strikes {
    }
   }
   for(let b of this.bits){
-   p.globalAlpha=min(1,b.t*6);p.strokeStyle=b.col;p.lineWidth=1.8
+   p.globalAlpha=min(b.ally?.48:1,b.t*6);p.strokeStyle=b.col;p.lineWidth=1.8
    p.beginPath();p.moveTo(b.x*u,(b.z*depth-b.y*.82)*u)
    p.lineTo((b.x-b.vx*.033)*u,((b.z-b.vz*.033)*depth-(b.y-b.vy*.033)*.82)*u)
    p.stroke()

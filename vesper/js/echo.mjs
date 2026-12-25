@@ -50,6 +50,15 @@ export class Echo{
    const weight=Math.max(0,Math.min(1,steps-fresh-j+1))
    prevX+=(p.x-prevX)*weight;prevZ+=(p.z-prevZ)*weight
   }
+  // Under long RTT the replay may already be winding up the next swing
+  // before this one's sparks even reach us. Keep the confirmed follow-
+  // through visible through 64%; never defer a roll, plunge or bell.
+  const lead=Math.min(3,Math.max(0,Math.round((now-arrival)/ms)))
+  if(combo.includes(a.action)&&p.action!==a.action&&
+     (combo.includes(p.action)||p.action==='idle'||p.action==='run')&&
+     a.age+lead<timing(a)[a.action]*.64){
+   p.action=a.action;p.heading=a.heading;p.age=timing(a)[a.action]-1
+  }
   // Only pose fields leave the replay. Even the HUD uses confirmed values.
   const pose={...a,x:p.x,z:p.z,heading:p.heading,age:p.age,action:p.action,step:p.step}
   // Show the draw immediately, but keep contact near the confirmed strike.
@@ -57,7 +66,7 @@ export class Echo{
   // edge has crossed the target. Compress recovery instead of skipping wind-up.
   if(combo.includes(p.action)||p.action==='toll'){
    const duration=timing(p)[p.action],wind=Math.floor(duration*.21)
-   const reported=a.action===p.action?a.age+Math.min(3,Math.max(0,Math.round((now-arrival)/ms))):0
+   const reported=a.action===p.action?a.age+lead:0
    const contact=p.action==='toll'?31:duration*.46
    const catchUp=Math.max(0,reported-contact)
    pose.age=Math.min(p.age,Math.max(wind,Math.round(reported+1+catchUp)))

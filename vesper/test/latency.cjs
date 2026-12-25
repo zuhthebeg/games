@@ -17,11 +17,11 @@ server.listen(0,'127.0.0.1',async()=>{
    `}))
    await p.route('**/js/game.mjs',async r=>{
     const src=await (await r.fetch()).text()
-    await r.fulfill({contentType:'text/javascript',body:src.replace('paint(elapsed);request','paint(elapsed);window.observe?.(hero,battle.tick);request')})
+    await r.fulfill({contentType:'text/javascript',body:src.replace('paint(elapsed);request','paint(elapsed);window.observe?.(fx.pose(hero),battle.tick,fx.marks.length);request')})
    })
    await p.addInitScript(delay=>{
     window.trace=[]
-    window.observe=(a,t)=>trace.push([performance.now(),'draw',a.action,a.x,a.z,t,a.age])
+    window.observe=(a,t,m)=>trace.push([performance.now(),'draw',a.action,a.x,a.z,t,a.age,m])
     for(const name of ['keydown','keyup','pointerdown','pointerup'])addEventListener(name,e=>trace.push([performance.now(),name,e.code||e.target.closest('button')?.id]),true)
     const Native=WebSocket
     window.WebSocket=class extends Native{
@@ -58,7 +58,7 @@ server.listen(0,'127.0.0.1',async()=>{
    const trace=await g.evaluate(()=>trace)
    const cuts=trace.filter(e=>e[1]==='cut').map(([t,_,act,age])=>{
     const pose=trace.find(e=>e[0]>=t&&e[1]==='draw')
-    return [act,age,pose?.[2],pose?.[6]]
+    return [act,age,pose?.[2],pose?.[6],pose?.[7]]
    }).filter(c=>c[2])
    console.log('strike at confirmation vs pose',cuts)
    if(dir)require('fs').writeFileSync(dir+'/contact.json',JSON.stringify(trace))

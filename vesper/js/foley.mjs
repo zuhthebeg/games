@@ -6,6 +6,9 @@ const envelopes={
  slash:[.33,.84,.54,0,.04,0],backhand:[.31,.82,.74,0,.08,0],
  cleave:[.47,1,.32,.27,.04,0],roll:[.34,.63,.22,.06,0,.18],
  bite:[.3,.6,.25,.09,.08,0],warn:[.24,.08,.4,0,.17,.2],
+ // Sharp tang, low casting knock and brief rising scrape at lift-off.
+ shear:[.29,.47,.74,.41,.33,.16],knock:[.47,.21,.13,.88,.39,.38],
+ heave:[.54,.45,.24,.74,.33,.32],
  cut:[.36,.18,.44,.63,.23,.21],shatter:[.61,.12,.5,.52,.23,.62],
  quake:[.97,.57,.15,1,.29,.96],slam:[.78,.31,.18,.96,.14,.53],hurt:[.4,.27,.11,.74,.09,.32],
  rush:[.37,1,.43,.58,.12,.12],toll:[.65,.78,.24,.36,.25,.1],peal:[1.48,.55,.1,1,.64,.58],
@@ -33,6 +36,14 @@ export function strikeBuffer(key,hz){
   let thud=body*(sin(phase)+.51*lo)*exp(-v*8)
   let f=(key==='omen'?413:key==="peal"?262:key==='perfect'?1823:key==='warn'?967:657+1301*cut)*2*PI*t
   let ring=metal*(sin(f)+.63*sin(f*1.497)+.41*sin(f*2.427))*exp(-v*5)
+  if(key==='knock'||key==='heave'){
+   const a=t*2*PI,up=key==='heave'
+   ring=metal*(sin(172*a)+.61*sin(395*a)+.42*sin(707*a))*exp(-t*12)
+   if(up)wind+=(lo-hi)*1.7*exp(-(((t-.114)/.072)**2))
+  }else if(key==='shear'){
+   const a=t*2*PI
+   ring=metal*(sin(1317*a)+.53*sin(2247*a)+.34*sin(3944*a))*exp(-t*22)
+  }
   if(key==='vespers'){
    // One heavy cast-bronze strike. The split rim and hum decay independently.
    const a=2*PI*t
@@ -50,6 +61,13 @@ export function strikeBuffer(key,hz){
   for(let i=out.length-1;i>=d;i--)out[i]+=out[i-d]*gain
  }
  return out
+}
+export function voice(e,listener){
+ if(e.key==='motion')return e.action
+ if(e.kill)return 'shatter'
+ if(e.key!=='cut'||!e.edge||e.by!==listener.id)return e.key
+ if(!listener.maul)return 'shear'
+ return e.action==='backhand'?'heave':e.action==='slash'?'knock':e.key
 }
 export class Foley{
  constructor(button){
@@ -92,11 +110,16 @@ export class Foley{
  play(e,listener){
   const c=this.ctx
   if(!c||this.muted||document.hidden||this.active>=16)return
-  const key=e.key==='motion'?e.action:e.kill?'shatter':e.key
+  const key=voice(e,listener)
+  const owner=e.key==='cut'||e.key==='guard'?e.by:e.id
+  const ally=typeof owner==='string'&&owner!==listener.id
+  // Ally chatter must never pre-empt a local hit of the same type.
+  const slot=ally?'peer:'+key:key
+  if(ally&&this.active>=10)return
   if(!Object.hasOwn(envelopes,key))return
   let dx=e.x-listener.x,d=Math.hypot(dx,e.z-listener.z),t=c.currentTime
-  if(d>10||t<this.next.get(key))return
-  this.next.set(key,t+(key==='warn'?.19:key==='bite'||key==='arc'||key==='aegis'?.1:.044))
+  if(d>10||t<this.next.get(slot))return
+  this.next.set(slot,t+(key==='warn'?.19:key==='bite'||key==='arc'||key==='aegis'?.1:.044))
   if(!this.samples.has(key)){
    const warm=this.clips.get(key),hz=warm?44100:c.sampleRate
    const data=warm||strikeBuffer(key,hz),sample=c.createBuffer(1,data.length,hz)
@@ -106,7 +129,7 @@ export class Foley{
   let src=c.createBufferSource(),gain=c.createGain(),pan=c.createStereoPanner()
   src.buffer=this.samples.get(key);src.playbackRate.value=(e.maul?.69:.95)+Math.random()*.1
   pan.pan.value=max(-.8,min(.8,dx/6))
-  gain.gain.value=(key==='warn'?.65:1)/(1+d*.23)
+  gain.gain.value=(ally?.45:key==='warn'?.65:1)/(1+d*.23)
   src.connect(gain).connect(pan).connect(this.bus)
   this.active++;src.onended=()=>this.active--
   src.start(t)

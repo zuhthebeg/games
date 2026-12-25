@@ -66,6 +66,7 @@ function hit(w,p,f,amount,stun,push,spell=false){
  if(!spell&&p.action==='cleave'&&!p.arcSpent&&p.relics?.includes(4)){
   p.arcSpent=true;p.spark=f
  }
+ const edge=!spell&&combo.includes(p.action)?{edge:p.age,...(f.lift?{loft:Math.round(f.lift*100)/100}:{})}:null
  let a=face(p,f)
  if(!spell&&p.relics?.includes(1)&&combo.includes(p.action))amount=Math.round(amount*1.35)
  if(p.relics?.includes(2)&&p.action==='rush')amount=Math.round(amount*1.6)
@@ -79,7 +80,7 @@ function hit(w,p,f,amount,stun,push,spell=false){
   f.struck=w.tick;f.hp=max(0,f.hp-amount)
   if(!spell&&!deflect&&p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?12:8))
   if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
-  event(w,deflect?'guard':'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action,
+  event(w,deflect?'guard':'cut',f,{...edge,by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action,
    ...(!f.hp&&f.kind==='azrael'?{open:f.open}:{})})
   if(!f.hp)event(w,f.kind==='censer'?'slam':'peal',f)
   return
@@ -90,7 +91,7 @@ function hit(w,p,f,amount,stun,push,spell=false){
    amount=Math.ceil(amount*.22);f.hp=max(0,f.hp-amount);f.struck=w.tick
    if(!spell)p.charge=min(100,p.charge+(p.relics?.includes(3)?3:2))
    if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
-   event(w,'guard',f,{by:p.id,amount,kill:!f.hp,kind:f.kind,a,heading:f.heading,action:p.action})
+   event(w,'guard',f,{...edge,by:p.id,amount,kill:!f.hp,kind:f.kind,a,heading:f.heading,action:p.action})
    return
   }
   amount=Math.round(amount*1.3);push*=.35;stun=min(stun,18)
@@ -98,7 +99,7 @@ function hit(w,p,f,amount,stun,push,spell=false){
  f.hp=max(0,f.hp-amount);f.vx=sin(a)*push;f.vz=cos(a)*push;f.struck=w.tick;f.stun=max(stun,f.air||0,spell?f.stun:0);f.phase='track';f.wait=0
  if(!spell&&p.action!=='toll')p.charge=min(100,p.charge+(p.relics?.includes(3)?8:5))
  if(!f.hp&&p.relics?.includes(1))p.hp=min(p.maxHP,p.hp+4)
- event(w,'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
+ event(w,'cut',f,{...edge,by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
  if(!f.hp&&f.kind==='smith')protect(w,p,10,f)
 }
 function beam(w,p,from,f,ice){

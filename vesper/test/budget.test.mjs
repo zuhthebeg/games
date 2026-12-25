@@ -27,22 +27,27 @@ test('both weapons retain every socket; all source rectangles fit and have a cle
    return key==='choir'?{enemy:{file:'choir.webp',frames:data}}:data
   }
   const full=groups(''),small=groups('pocket/')
+  const occupied=new Map()
   for(const [k,a] of Object.entries(full)){
    const b=small[k]
    assert.equal(b.frames.length,a.frames.length)
    const bytes=load('pocket/'+b.file)
    assert.equal(bytes.toString('ascii',12,16),'VP8X')
    const w=bytes.readUIntLE(24,3)+1,h=bytes.readUIntLE(27,3)+1
+   const boxes=occupied.get(b.file)||[]
+   occupied.set(b.file,boxes)
    for(const [i,f] of a.frames.entries()){
     assert.deepEqual(b.frames[i].slice(0,-4),f)
     const [x,y,r,s]=b.frames[i].slice(-4)
     assert.ok(x>=2&&y>=2&&x+r<=w-2&&y+s<=h-2&&r>0&&s>0)
+    for(const [l,t,right,bottom] of boxes)assert.ok(x>=right+2||y>=bottom+2||x+r+2<=l||y+s+2<=t)
+    boxes.push([x,y,x+r,y+s])
     if(key!=='choir')assert.ok(f[2]<=224&&f[3]<=224)
     count++
    }
   }
  }
- assert.equal(count,1576)
+ assert.equal(count,1704)
 })
 test('opening scene is already populated at tick zero, stale empty frame cannot signal victory',()=>{
  const w=world()

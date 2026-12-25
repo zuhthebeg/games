@@ -25,7 +25,7 @@ mat.onBeforeCompile=s=>{
  outgoingLight=outgoingLight*bands+vec3(.005,.005,.014)+vec3(.17,.27,.31)*(1.-smoothstep(.0,.30,facing));
  #include <opaque_fragment>`)
 }
-const poses={idle:6,run:12,slash:12,backhand:12,cleave:15,roll:11,hurt:5,fall:8}
+const poses={idle:6,run:12,slash:18,backhand:14,cleave:15,roll:11,hurt:5,fall:8}
 const buf=canvas(N,N).getContext('2d',{willReadFrequently:true})
 function xy(v){let p=v.clone().project(cam);return [Math.round((p.x+1)*N/2),Math.round((1-p.y)*N/2)]}
 const [x0,y0]=xy(new T.Vector3())
@@ -74,6 +74,20 @@ window.bake=actions=>{
  left+=w+2;bottom=Math.max(bottom,top+h)
  }}
  if(bottom>4094)throw Error('sheet overflow')
+ // Pack taller weapon sweeps together before encoding. Sort references
+ // only: action and direction indices in layout remain in motion order.
+ {
+  const packed=canvas(2048,4096),dst=packed.getContext('2d')
+  left=top=1;bottom=0
+  for(const f of Object.values(layout).flat().sort((a,b)=>b[3]-a[3])){
+   const [x,y,w,h]=f
+   if(left+w>=2047){left=1;top=bottom+2}
+   dst.drawImage(atlas,x,y,w,h,left,top,w,h)
+   f[0]=left;f[1]=top;left+=w+2;bottom=Math.max(bottom,top+h)
+  }
+  if(bottom>4094)throw Error('packed sheet overflow')
+  atlas=packed
+ }
  let small=canvas(2048,bottom+1);small.getContext('2d').drawImage(atlas,0,0)
  return {layout,h:small.height,clips,src:small.toDataURL('image/webp',maul?.89:.949).split(',')[1]}
 }

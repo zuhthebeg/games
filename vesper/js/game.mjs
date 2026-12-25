@@ -23,6 +23,7 @@ import {Foley} from './foley.mjs'
 import {choir,foretell} from './choir.mjs'
 import {loadWarden,drawWarden,emerge,depth,unit} from './sprites.mjs'
 import {loadCourt} from './court.mjs'
+import {strokes} from './tempera.mjs'
 import {Strikes,aimQuake} from './burst.mjs'
 import {player,world,dt,timing,cooldown} from './battle.mjs'
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false})
@@ -122,7 +123,7 @@ function openField(){
  prism=new Prism()
  offering=new Offering()
  icons(hero)
- wounded=-1;fx=new Strikes();done=false;active=true;acc=0;overAt=0;stampTick=-1
+ wounded=-1;fx=new Strikes(hero.id,!!party);done=false;active=true;acc=0;overAt=0;stampTick=-1
  $('#gate').hidden=$('#over').hidden=true;$('#exit').hidden=false;$('#notice').textContent=''
  if(battle.run?.stage!==3){held.clear();stick=attackID=null}
  hit=dash=ring=press=false
@@ -239,7 +240,7 @@ function paint(elapsed){
    ctx.strokeStyle=!a.hp?'#ff5343':mine?'#91ffe2e0':colors[battle.players.indexOf(a)];ctx.lineWidth=mine?2:1.4;ctx.beginPath();ctx.ellipse(x,y,u*.59,u*.59*depth,0,0,Math.PI*2);ctx.stroke()
    if(a.hp){
     if(!mine&&a.z>=hero.z&&a.z-hero.z<2.6&&Math.abs(a.x-hero.x)<.85)ctx.globalAlpha=.5
-    drawWarden(ctx,pose(a),x,y,k)
+    drawWarden(ctx,pose(fx.pose(a)),x,y,k)
     ctx.globalAlpha=1
 
    }
@@ -281,8 +282,9 @@ function paint(elapsed){
  // Re-establish the local silhouette after stacked body art and flashes,
  // but below every warning edge, countdown and health marker.
  if(hero.hp&&(battle.run?.site||battle.run?.eclipse||units.some(a=>a!==hero&&a.z>=hero.z-.45&&a.z-hero.z<2.84&&Math.abs(a.x-hero.x)<1.08))){
-  emerge(ctx,pose(hero),hero.x*u,hero.z*u*depth,k)
+  emerge(ctx,pose(fx.pose(hero)),hero.x*u,hero.z*u*depth,k)
  }
+ strokes(ctx,fx.marks,u,reduced)
  if(battle.run?.stage===1)foundry(ctx,battle,u,true)
  if(grave)epitaph(ctx,battle,u,true,reduced)
  moonlight(ctx,battle,u,true,reduced)
@@ -461,14 +463,18 @@ function results(){
 function play(events){
  for(let a of events){
   if(a.key==='hurt'&&a.id===hero.id)wounded=wall
-  prism.event(a);offering.event(a);fx.event(a)
+  prism.event(a);offering.event(a);fx.event(a,hero)
   if(a.id!==hero.id||!echo.confirmed(a,performance.now()))foley.play(a,hero)
  }
+}
+function stampPose(a){
+ const actor=fx.pose(a)
+ fx.stamp(actor,pose(actor),wall)
 }
 function stamp(){
  if(stampTick===battle.tick)return
  stampTick=battle.tick
- for(let a of battle.players)if(a.hp&&!a.away)fx.stamp(a,pose(a),wall)
+ for(let a of battle.players)if(a.hp&&!a.away)stampPose(a)
 }
 function checkRoom(){
  if(battle.run?.altar){
@@ -533,7 +539,7 @@ function frame(now){
    hero=echo.draw(next,party.uid,keys,n,now,arrival,e=>foley.play(e,e))
    battle={...battle,players:battle.players.map(a=>a.id===party.uid?hero:a)}
   }
-  for(const p of battle.players)if(p.hp&&!p.away)fx.stamp(p,pose(p),wall)
+  for(const p of battle.players)if(p.hp&&!p.away)stampPose(p)
  }else if(!done&&(!party||party.connected)){
   acc+=elapsed*(fx.stop>0?.1:1)
   const pending=[]

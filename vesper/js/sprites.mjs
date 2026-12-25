@@ -20,7 +20,7 @@ export async function loadWarden(name='warden'){
  return ({action='idle',phase=0,heading=0})=>{
  const {file,frames}=actions[action],n=frames.length/8
  const i=n*direction(heading)+Math.min(n-1,Math.max(0,Math.round(phase*(n-1))))
- return {image:sheets[file],f:frames[i]}
+ return {image:sheets[file],f:frames[i],intervals:n-1}
  }
 }
 export function drawWarden(ctx,sample,x,y,s=1){

@@ -23,8 +23,8 @@ test('all packed frames fit the atlas and the flash tile',()=>{
 test('dense swing bridges stop at baked tips, leave no recovery trail; debris, corpses and echoes expire',()=>{
  const fx=new Strikes(),w=world(),p=player(w,'self'),frames=asset('warden').slash.frames
  for(let age=1;age<=12;age++){
-  let f=frames[Math.round(11*age/25)]
-  fx.stamp({...p,action:'slash',age},{f},age/60)
+  let f=frames[Math.round(17*age/25)]
+  fx.stamp({...p,action:'slash',age},{f,intervals:17},age/60)
   if(age>=6)assert.ok(Math.abs(fx.trails.get(p.id).at(-1).u*54-f[8])<.001)
  }
  assert.ok(fx.trails.get(p.id).length>8)

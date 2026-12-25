@@ -125,3 +125,20 @@ test('walking on 30–144 Hz panels under 175 ms lag does not rewind or outrun t
   assert.ok(echo.inputs.length<hz*.6)
  }
 })
+test('195ms+ lag: the next predicted combo does not steal the confirmed contact, but a roll does',()=>{
+ const w=world(),a=player(w,'guest')
+ spawn(w,0,1.5,'anvil')
+ for(let i=0;i<10;i++)step(w,{guest:{attack:true}})
+ assert.equal(a.action,'slash')
+ const b=unpack(pack(w,w.events,1))
+ b.sync=[[1,10,0,0,0,7]]
+ const echo=new Echo(),sounds=[]
+ echo.draw(b,'guest',{attack:true},1,0,0,e=>sounds.push(e.action))
+ const hit=echo.draw(b,'guest',{attack:true},2,275,275,e=>sounds.push(e.action))
+ assert.equal(hit.action,'slash')
+ assert.ok(hit.age>=10&&hit.age<14)
+ assert.deepEqual(sounds,[])
+ const roll=echo.draw(b,'guest',{dodge:true},3,292,275,e=>sounds.push(e.action))
+ assert.equal(roll.action,'roll')
+ assert.deepEqual(sounds,['roll'])
+})

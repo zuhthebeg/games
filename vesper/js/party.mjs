@@ -36,6 +36,9 @@ export function unpack(d){
   }else if(a[9]==='cantor'?a.length!==13:![10,11].includes(a.length))throw Error('enemy')
  }
  for(const e of d.e){
+  if(e.edge!==undefined&&(!['cut','guard'].includes(e.key)||!['slash','backhand','cleave'].includes(e.action)||
+    !Number.isInteger(e.edge)||e.edge<1||e.edge>32||!Number.isFinite(e.a)||!d.p.some(p=>p[0]===e.by)))throw Error('edge')
+  if(e.loft!==undefined&&(!Number.isFinite(e.loft)||e.loft<0||e.loft>2))throw Error('loft')
   if(e.open!==undefined&&![0,1,2].includes(e.open))throw Error('wings')
   if(['arc','mirror','aegis'].includes(e.key)&&![e.sx,e.sz].every(x=>Number.isFinite(x)&&Math.abs(x)<=12))throw Error('beam')
   if(typeof e.key!=='string'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||e.kill&&(!Number.isFinite(e.a)||!Number.isFinite(e.heading)))throw Error('event')
