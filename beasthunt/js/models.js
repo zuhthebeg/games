@@ -1,22 +1,22 @@
-import {fitFox} from './fox-hunter.js?v=20261225bh329';
-import {buildMonsterActor} from './monster-actor.js?v=20261225bh329';
+import {fitFox} from './fox-hunter.js?v=20261225bh330';
+import {buildMonsterActor} from './monster-actor.js?v=20261225bh330';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl } from './asset-opt.js?v=20261225bh329';
+import { assetUrl } from './asset-opt.js?v=20261225bh330';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261225bh329';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261225bh329';
-import { buildDualBlade } from './db-blade.js?v=20261225bh329';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261225bh329';
-import { syncHunterHammer } from './hammer-motion.js?v=20261225bh329';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261225bh329';
-import { attachArmorKit } from './armor-kit.js?v=20261225bh329';
-import { attachScarf } from './dye.js?v=20261225bh329';
-import { attachTrophy } from './trophy.js?v=20261225bh329';
-import { dressBow } from './bow-look.js?v=20261225bh329';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261225bh330';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261225bh330';
+import { buildDualBlade } from './db-blade.js?v=20261225bh330';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261225bh330';
+import { syncHunterHammer } from './hammer-motion.js?v=20261225bh330';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261225bh330';
+import { attachArmorKit } from './armor-kit.js?v=20261225bh330';
+import { attachScarf } from './dye.js?v=20261225bh330';
+import { attachTrophy } from './trophy.js?v=20261225bh330';
+import { dressBow } from './bow-look.js?v=20261225bh330';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -851,7 +851,7 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
     }
   }
   // tufts / shards inside the arena (no collision)
-  const tufts = inst(cone(.14, .5, 3), M(biome === 'forest' ? 0x86b356 : biome === 'snow' ? 0xb6cad9 : biome === 'crystal' ? 0x4c5a86 : B.tuft || 0x5a3a34), 220, (i, o) => { const a = hash(i, 11) * 6.283, r = Math.sqrt(hash(i, 12)) * (R + 3); o.position.set(Math.cos(a) * r, .22, Math.sin(a) * r); o.scale.setScalar(.7 + hash(i, 13)); o.rotation.set(hash(i, 14) * .5 - .25, hash(i, 15) * 6, hash(i, 16) * .5 - .25); });
+  const tufts = inst(cone(.14, .5, 3), M(biome === 'forest' ? 0x86b356 : biome === 'snow' ? 0xb6cad9 : biome === 'crystal' ? 0x4c5a86 : B.tuft || 0x5a3a34), 640, (i, o) => { const a = hash(i, 11) * 6.283, r = Math.sqrt(hash(i, 12)) * (R + 3); o.position.set(Math.cos(a) * r, .22, Math.sin(a) * r); o.scale.setScalar(.7 + hash(i, 13)); o.rotation.set(hash(i, 14) * .5 - .25, hash(i, 15) * 6, hash(i, 16) * .5 - .25); });
   tufts.userData.tufts = true; // grass-bend.js leans these away from feet (#95)
   // Sparse collision-free field props, dense perimeter.
   inst(new THREE.DodecahedronGeometry(1,0), M(biome === 'snow' ? 0xf1f6fa : biome === 'forest' ? 0x7b8170 : B.pebble || 0x292b32), 34, (i,o)=>{const a=hash(i,41)*6.283,r=12+hash(i,42)*(R-15),s=.25+hash(i,43)*.65;o.position.set(Math.cos(a)*r,s*.3,Math.sin(a)*r);o.scale.set(s*1.5,s*.65,s);o.rotation.set(0,a,.2);});
