@@ -36,6 +36,18 @@ server.listen(0,'127.0.0.1',async()=>{
   await h.keyboard.down('j')
   await Promise.all([g,h].map(p=>p.waitForSelector('#altar')))
   await h.keyboard.up('j')
+  if(process.env.DISBAND){
+   await h.tap('#leave')
+   await g.waitForSelector('#dismissed',{timeout:5000})
+   assert.equal(await g.locator('[data-gift]').count(),0)
+   await g.keyboard.press('1')
+   if(process.argv[2])await g.screenshot({path:process.argv[2]+'/disband.png'})
+   await g.tap('#leave')
+   await g.waitForSelector('#solo')
+   assert.deepEqual(errors,[])
+   console.log('altar disband → home')
+   return
+  }
   await g.evaluate(()=>relay.close())
   await h.waitForFunction(()=>!document.querySelector('#council svg')&&!document.querySelector('#council i'))
   await h.tap('[data-gift="4"]')

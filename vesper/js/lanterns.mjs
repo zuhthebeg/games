@@ -115,3 +115,47 @@ export function beacon(c,W,H,used,dx,dy,top,bottom,p,i,bits){
  }
  c.restore()
 }
+
+// An opening lancet window, one leaf per keeper. Rooted at the threshold
+// (not the moving player); behind danger marks, never a target indicator.
+const light=['','#ff9350','#e1a3ff','#7bf4ef','#ffcd74']
+export function ingress(c,w,u,reduced){
+ const r=w.run
+ if(!r?.stage||reduced)return
+ const t=(w.tick-r.since)/34
+ if(t<0||t>=1)return
+ const hue=light[r.stage],split=1-(1-t)**3
+ c.save()
+ c.translate(0,[0,2.6,2.6,9,3.4][r.stage]*u*depth)
+ c.scale(u,u)
+ const beam=c.createLinearGradient(0,-4,0,.12)
+ beam.addColorStop(0,hue+'00');beam.addColorStop(.78,hue+'88');beam.addColorStop(1,'#fff4bd')
+ for(const [i,p] of w.players.entries()){
+  if(p.away)continue
+  c.save()
+  c.translate((i-(w.players.length-1)/2)*(r.stage===3?1.3:r.stage===4?1.28:1.25),0)
+  const f=1-t*t
+  c.globalAlpha=.74*f*f
+  c.fillStyle=beam
+  c.fillRect(-.49,-4,.98,4)
+  for(let sign of [-1,1]){
+   c.save()
+   c.scale(sign,1);c.translate(.52*split,0)
+   c.fillStyle=hue+'83';c.strokeStyle='#ffe9ad';c.lineWidth=.028
+   c.beginPath();c.moveTo(0,0);c.lineTo(.31,-.21)
+   c.quadraticCurveTo(.6,-1.63,0,-2.45)
+   c.lineTo(.18,-1.1);c.closePath();c.fill();c.stroke()
+   for(let j=0;j<6;j++){
+    const h=(t*(1.7+j*.13)+j*.43)%2.75
+    c.save();c.translate(.19+.19*sin(2*h+j),-h)
+    c.rotate(.2*cos(j+t*4));c.scale(.047,.11)
+    c.fillStyle=j%2?hue:'#ffefaf'
+    c.beginPath();c.moveTo(0,-1);c.lineTo(1,0);c.lineTo(0,1);c.lineTo(-1,0);c.fill()
+    c.restore()
+   }
+   c.restore()
+  }
+  c.restore()
+ }
+ c.restore()
+}

@@ -197,3 +197,17 @@ body.sunrise #over:has(#dawn){background:transparent}
 #keys.down{opacity:.32;pointer-events:none}
 #rescue.paused:not(:empty){width:max-content;left:50%;transform:translateX(-50%);color:#ffe7af;padding:8px 16px;border-block:1px solid #ddae6b;background:linear-gradient(90deg,transparent,#140f1df5 9% 91%,transparent);font:700 14px system-ui;font-variant-numeric:tabular-nums}
 #over #council span{display:inline;margin:0;width:21px;font:bold 18px system-ui;color:inherit}
+
+/* Keep the entire formation inside the arch on a narrow handset. */
+#dawn .procession{width:98%;height:47%;top:51%;bottom:auto;transform:translate(-50%,-50%);mask-image:linear-gradient(black 79%,transparent)}
+#dawn section{background:radial-gradient(ellipse closest-side,#0b0917ab,transparent)}
+@media(max-height:610px){
+ #dawn .procession{top:44%;height:44%}
+}
+body:has(#over:not([hidden]) span#dismissed) #notice{display:none}
+#over #dismissed h2{letter-spacing:.17em;color:#ffd298}
+#requiem{width:min(268px,86vw)}
+#requiem svg{height:clamp(58px,15vh,116px)}
+#requiem h2{font:700 clamp(22px,4vh,32px) serif;letter-spacing:.13em;margin:6px 0 18px;color:#ffdeb3}
+#over #requiem span{margin:0 0 12px}
+#over #requiem #again+#leave{background:#130e19ad;border-color:#866245;box-shadow:none}

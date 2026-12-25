@@ -1,5 +1,5 @@
 import {aidMask,channel,reach as aidReach} from './aid.mjs'
-import {shrine,wings,halo,beacon} from './lanterns.mjs'
+import {ingress,shrine,wings,halo,beacon} from './lanterns.mjs'
 import {epitaph,omen} from './epitaph.mjs'
 import {density,Governor} from './budget.mjs'
 import {Prism} from './prism.mjs'
@@ -110,7 +110,7 @@ async function prepare(button,go,coop=true){
  button.textContent=label;go()
 }
 let sunriseAt=null
-function openField(){
+function openField(walking=false){
  sunriseAt=null
  document.body.classList.remove('sunrise')
  clearCels()
@@ -126,8 +126,11 @@ function openField(){
  offering=new Offering()
  icons(hero)
  wounded=-1;fx=new Strikes(hero.id,!!party);done=false;active=true;acc=0;overAt=0;stampTick=-1
+ $('#over').replaceChildren()
  $('#gate').hidden=$('#over').hidden=true;$('#exit').hidden=false;$('#notice').textContent=''
- if(battle.run?.stage!==3){held.clear();stick=attackID=null}
+ // Only uninterrupted crossings carry continuous controls. A checkpoint
+ // can enter those same rooms but must not inherit a dead player's input.
+ if(!walking){held.clear();stick=attackID=null}
  hit=dash=ring=press=false
  if(battle.run?.stage&&battle.tick-battle.run.since<16){
   play([{key:'perfect',id:hero.id,x:hero.x,z:hero.z}])
@@ -162,11 +165,21 @@ function input(){
  press=dash=ring=hit=false;return out
 }
 addEventListener('keydown',e=>{
- if(!active||done||!praying||overAt||choice||hero.pick||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+ if(!active||done||party?.closed||!praying||overAt||choice||hero.pick||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  const digit=/^(?:Digit|Numpad)([1-6])$/.exec(e.code)?.[1]
  if(digit)$('#altar [aria-keyshortcuts="'+digit+'"]')?.click()
 })
-addEventListener('keydown',e=>{if(!active||done||battle.run?.altar)return;if(e.code==='Space')e.preventDefault();held.add(e.code);if(e.code==='KeyJ'&&!e.repeat)hit=true;if(e.code==='KeyL'&&!e.repeat)dash=true;if(e.code==='KeyK'&&!e.repeat)ring=true;if(e.code==='Space'&&!e.repeat)press=true})
+addEventListener('keydown',e=>{
+ if(!active||done||battle.run?.altar||party?.closed)return
+ if(e.code==='Space')e.preventDefault()
+ // A key still down from a previous round must not latch on auto-repeat.
+ if(e.repeat)return
+ held.add(e.code)
+ if(e.code==='KeyJ')hit=true
+ if(e.code==='KeyL')dash=true
+ if(e.code==='KeyK')ring=true
+ if(e.code==='Space')press=true
+})
 addEventListener('keyup',e=>held.delete(e.code))
 addEventListener('blur',()=>{held.clear();attackID=stick=null;hit=dash=ring=press=false})
 canvas.onpointerdown=e=>{if(stick)return;canvas.setPointerCapture(e.pointerId);stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}}
@@ -221,6 +234,7 @@ function paint(elapsed){
  if(finale)tower(ctx,battle,u)
  if(altarView)chapel(ctx,battle,u)
  if(battle.run?.stage===1)foundry(ctx,battle,u,false,reduced)
+ ingress(ctx,battle,u,reduced)
  if(grave||altarView&&!boss)shrines(ctx,battle,u)
  if(hero.hp&&hero.maul&&hero.action==='cleave')aimQuake(ctx,hero,u)
  if(grave)epitaph(ctx,battle,u,false,reduced)
@@ -487,6 +501,14 @@ function finish(){
   overAt=wall+sunrise
  }else overAt=wall+(battle.run?.stage===2&&!battle.foes.length?1.14:.65)
 }
+const brokenBell=`<svg aria-hidden="true" viewBox="-90 -47 180 102" fill="#311828" stroke="#ffb064" stroke-width="1.6" stroke-linejoin="round">
+ <path d="M-86 10H-43M86 10H43M-76 15H-54M76 15H54M0 -43V-29M-6 -37H6" fill="none"/>
+ <path d="M-4 -29C-31 -24 -14 0 -36 13L-37 22L-9 18L-3 5L-14 7L-5 -6L-10 -8Z"/>
+ <path d="M2 -29C32 -23 13 0 35 18L34 25L-3 20L7 -1L-5 2L5 -11L-2 -12Z"/>
+ <path d="M-25 14L-12 12M6 14L28 18M-16 -19L-6 -21M5 -21L15 -18" stroke-width="3"/>
+ <path d="M-8 25L1 28L3 36L-5 42L-12 37Z" fill="#ab2930"/>
+ <path d="M-31 -12L-40 -28L-34 -10ZM33 -9L41 -18L34 -5ZM-19 29L-26 39L-23 29ZM13 29L21 35L19 30Z" fill="#fc6336" stroke="none"/>
+</svg>`
 function results(){
  if(battle.run?.altar){
   altar(battle,hero,i=>{
@@ -502,9 +524,9 @@ function results(){
  const again=retry?(battle.run.stage===4?'종탑에서 재도전':'묘지에서 재도전'):'다시 도전'
  if(!lost&&battle.run?.stage===4){
   const first=sunriseAt.first
-  dawn($('#over'),guest,battle.moon,first)
+  dawn($('#over'),guest,battle.moon,first,battle.players)
   foley.play({key:'vespers',x:hero.x,z:hero.z},hero)
- }else $('#over').innerHTML='<div><h2>'+(lost?'종이 멎었다':roomName(battle)+' 확보')+'</h2>'+
+ }else $('#over').innerHTML='<div id="requiem">'+(lost?brokenBell:'')+'<h2>'+(lost?'종이 멎었다':roomName(battle)+' 확보')+'</h2>'+
   (guest?'<span>방장의 재도전 대기 중</span>':'<button id="again">'+again+'</button>')+
   '<button id="leave">성당 나가기</button></div>'
  $('#over').hidden=false;$('#leave').onclick=home
@@ -533,10 +555,11 @@ function checkRoom(){
  }else if(!done&&(!battle.players.some(a=>a.hp&&!a.away)||!battle.foes.length&&!roaming(battle)))finish()
 }
 function receive(b,fresh){
+ const crossing=!fresh&&next?.run?.stage>=2&&b.run?.stage===next.run.stage+1
  fresh=fresh||next?.run?.stage!==b.run?.stage
  prev=fresh?null:next;next=b;arrival=performance.now()
  battle=b;hero=b.players.find(a=>a.id===party.uid)
- if(fresh)openField()
+ if(fresh)openField(crossing)
  play(b.events)
  checkRoom()
 }
@@ -571,6 +594,27 @@ $('#enter').onclick=()=>{
 }
 $('#code').onkeydown=e=>{if(e.key==='Enter')$('#enter').click()}
 for(let b of document.querySelectorAll('.back'))b.onclick=home
+// A terminal relay notice is not a reconnect. Do not leave a frozen
+// touchscreen, a votable altar or a promise of another round behind it.
+// A confirmed win still plays all the way to the illustrated ending.
+function disband(){
+ const over=$('#over')
+ if(over.querySelector('#dismissed'))return
+ if(done&&!over.hidden){
+  const target=over.querySelector('span,#again')
+  if(target){
+   const message=document.createElement('span')
+   message.id='dismissed'
+   message.textContent=$('#notice').textContent
+   target.replaceWith(message)
+   return
+  }
+ }
+ praying=false;overAt=0
+ over.innerHTML='<div id="dismissed"><h2>일행 해산</h2><button id="leave">성당 나가기</button></div>'
+ $('#leave').onclick=home
+ over.hidden=false
+}
 function frame(now){
  let elapsed=Math.min(.075,(now-last)*.001);last=now;wall+=elapsed
  if(!active){
@@ -580,6 +624,16 @@ function frame(now){
   requestAnimationFrame(frame);return
  }
  frame.drawn=false
+ if(party?.closed&&(!done||!overAt)){
+  disband()
+  requestAnimationFrame(frame);return
+ }
+ // The opaque final illustration has its own animation. Retain the live
+ // relay heartbeat and rematch listener, not a second hidden render loop.
+ if(done&&sunriseAt&&!overAt){
+  if(party?.host)party.transmit(battle,[],now,true)
+  requestAnimationFrame(frame);return
+ }
  fx.tick(elapsed)
  if(party&&!party.host){
   const keys=input(),driving=!done&&party.online
@@ -607,7 +661,7 @@ function frame(now){
    let events=progress(battle,keys)
    if(!party&&battle.run?.lights!==lights)mark(battle)
    if(battle.run?.stage!==stage){
-    hero=battle.players[0];openField()
+    hero=battle.players[0];openField(stage>=2)
    }
    play(events);pending.push(...events);stamp()
    if(party&&!battle.players.some(p=>p.hp&&!p.away))party.line.check(battle,party.live,now,party.ctrl.keys)

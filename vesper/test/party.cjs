@@ -66,6 +66,8 @@ server.listen(0,'127.0.0.1',async()=>{
    console.log('guest impact',got.at(-1).p[1].slice(1,10),'frames',got.length,'max bytes',Math.max(...sent.map(d=>JSON.stringify(d).length)))
    await g.keyboard.up('j')
    await Promise.all([h.waitForSelector('#again',{timeout:30000}),g.waitForSelector('#leave',{timeout:30000})])
+   await shot(h,'defeat')
+   await shot(g,'defeat-guest')
    const end=sent.at(-1)
    assert.deepEqual(got.at(-1).p,end.p);assert.deepEqual(got.at(-1).f,end.f)
    assert.equal(await h.innerText('h2'),await g.innerText('h2'))
@@ -113,6 +115,9 @@ server.listen(0,'127.0.0.1',async()=>{
   await h.click('#exit')
   await g.waitForFunction(()=>document.querySelector('#notice').textContent.includes('종료'))
   assert.deepEqual(errors,[])
+  await g.waitForSelector('#dismissed')
+  await g.click('#leave')
+  await g.waitForSelector('#solo')
   console.log('host exit ok')
  }catch(e){
   console.error(e.message, sent.length,got.length,cmd.length)

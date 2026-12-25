@@ -268,7 +268,27 @@ server.listen(0,'127.0.0.1',async()=>{
    }
    console.log('rescues',JSON.stringify(rescues[0]))
    for(const log of rescues)assert.deepEqual(log,rescues[0])
+   for(const [i,p] of squad.entries()){
+    const arms=await p.locator('#dawn .pilgrim').evaluateAll(nodes=>nodes.map(n=>n.dataset.arm))
+    assert.deepEqual(arms,packets[i].p.map(a=>a[14]?'maul':'blade'))
+   }
+   if(process.argv[2]){
+    await host.locator('#dawn').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
+    await Promise.all(squad.map((p,i)=>p.screenshot({path:process.argv[2]+'/rise'+i+'.png'})))
+   }
    console.log('tower cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
+   if(process.env.REMATCH){
+    await host.click('#again')
+    await Promise.all(squad.map(p=>p.waitForFunction(()=>document.querySelector('#label').textContent.includes('회랑')&&document.querySelector('#over').hidden)))
+    for(const d of packets){
+     assert.equal(d.r,2)
+     assert.equal(d.run.stage,0)
+     assert.equal(d.p.length,4)
+     assert.ok(d.f.length)
+     assert.deepEqual(d.g,[[0],[0],[0],[0]])
+    }
+    console.log('rematch',packets.map(d=>[d.r,d.t]))
+   }
   }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}
  finally{if(browser)await browser.close();server.close()}
