@@ -1,9 +1,10 @@
 // All run state lives on the host. stage changes preserve tick + enemy sequence.
 import {step,player,spawn,wound} from './battle.mjs'
 import {enthrone} from './martyr.mjs'
+import {vigil} from './vigil.mjs'
 import {populate} from './encounter.mjs'
 
-export const rooms=['회랑','주조 공방','순교자의 제단']
+export const rooms=['회랑','주조 공방','순교자의 제단','잿빛 묘지']
 export const gifts=[
  ['핏빛 장미','기본 공격 +35%','처치 시 체력 +4','#ff8672'],
  ['매의 깃','돌파 피해 +60%','돌파 대기 −40%','#f7c36b'],
@@ -75,7 +76,8 @@ export function progress(w,inputs){
  if(!r)return w.events
  if(r.stage===1)furnace(w)
  for(const e of w.events)if(e.kill&&e.kind==='cantor')r.glass++
- if(!w.foes.length&&w.players.some(p=>p.hp&&!p.away)&&r.stage<rooms.length-1){
+ if(r.stage===2||r.stage===3)vigil(w)
+ else if(!w.foes.length&&w.players.some(p=>p.hp&&!p.away)&&r.stage<rooms.length-1){
   r.altar=w.tick
   for(let a of w.players){a.action='idle';a.age=0;a.revive=0}
  }

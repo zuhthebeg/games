@@ -126,14 +126,42 @@ server.listen(0,'127.0.0.1',async()=>{
    console.log('Verena',packets.map(d=>d.t),packets[0].f.map(a=>a[4]))
    await Promise.all(squad.map(p=>p.keyboard.down('j')))
    await fight()
+   console.log('altar clear',packets[0].t,packets[0].p.map(a=>a[4]))
+   async function walk(x,z,arrived){
+    const keys=squad.map(()=>new Set()),until=Date.now()+10000
+    while(!arrived(packets[0])&&Date.now()<until){
+     await Promise.all(squad.map(async(p,i)=>{
+      const a=packets[i].p[i],next=new Set()
+      if(Math.abs(a[1]-x)>450)next.add(a[1]<x?'d':'a')
+      if(Math.abs(a[2]-z)>450)next.add(a[2]<z?'s':'w')
+      for(let k of keys[i])if(!next.has(k))await p.keyboard.up(k)
+      for(let k of next)if(!keys[i].has(k))await p.keyboard.down(k)
+      keys[i]=next
+     }))
+     await new Promise(r=>setTimeout(r,64))
+    }
+    assert.ok(arrived(packets[0]))
+    for(const [i,p] of squad.entries())for(const k of keys[i])await p.keyboard.up(k)
+   }
+   await walk(0,-7000,d=>d.run.stage===3)
+   await Promise.all(squad.map(p=>p.waitForFunction(()=>document.querySelector('#label').textContent.includes('묘지'))))
+   for(const [x,z,index,lights] of [[8000,4000,2,2],[0,-8000,3,6],[-8000,4000,1,7]]){
+    await walk(x,z,d=>!!d.f.length)
+    assert.equal(packets[0].run.site,index)
+    await Promise.all(squad.map(p=>p.keyboard.down('j')))
+    await fight()
+    assert.equal(packets[0].run.lights,lights)
+    console.log('vigil',index,packets[0].t,packets[0].p.map(a=>a[4]))
+   }
    await Promise.all(squad.map(p=>p.waitForSelector('#leave:visible')))
    for(const d of packets){
     if(process.env.MAUL)assert.deepEqual(d.p.map(p=>p[14]),[1,0,1,0])
     assert.deepEqual(d.p,packets[0].p)
+    assert.equal(d.run.lights,7)
     assert.equal(d.f.length,0)
    }
    assert.deepEqual(errors,[])
-   console.log('altar cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
+   console.log('garden cleared',packets.map(d=>d.t),packets[0].p.map(a=>a[4]))
   }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}
  finally{if(browser)await browser.close();server.close()}

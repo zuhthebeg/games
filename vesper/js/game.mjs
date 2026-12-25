@@ -1,3 +1,6 @@
+import {mark,recall} from './cairn.mjs'
+import {roaming,lit} from './vigil.mjs'
+import {cemetery,shrines,route,mist,lantern,danger} from './necropolis.mjs'
 import {isIdol} from './martyr.mjs'
 import {effigy,warning,tethers,life,title,doom,chapel,absolution} from './iconostasis.mjs'
 import {progress,start,roomName} from './pilgrimage.mjs'
@@ -26,8 +29,17 @@ let wounded=-1,party,active=false,prev,next,arrival,overAt,stampTick=-1
 let offering,choice=0,praying=false
 let maul=false,hammer,loading
 const bladeIcon=$('#attack').innerHTML
+function checkpoint(){
+ const save=recall(maul)
+ $('#resume').hidden=!save
+ $('#resume').textContent=save?'묘지 계속 · '+lit(save.run)+'/3':''
+ $('#solo').textContent=save?'처음부터':'홀로 출정'
+ $('#solo').classList.toggle('primary',!save)
+ delete $('#solo').dataset.label
+ delete $('#resume').dataset.label
+}
 function arm(value){
- maul=value
+ maul=value;checkpoint()
  $('#sword').setAttribute('aria-pressed',String(!value))
  $('#maul').setAttribute('aria-pressed',String(value))
  $('#portrait img').src='assets/'+(value?'maul':'warden')+'-portrait.webp'
@@ -65,7 +77,8 @@ function openField(){
  icons(hero)
  wounded=-1;fx=new Strikes();done=false;active=true;acc=0;overAt=0;stampTick=-1
  $('#gate').hidden=$('#over').hidden=true;$('#exit').hidden=false;$('#notice').textContent=''
- held.clear();stick=attackID=null;hit=dash=ring=press=false
+ if(battle.run?.stage!==3){held.clear();stick=attackID=null}
+ hit=dash=ring=press=false
  if(battle.run?.stage&&battle.tick-battle.run.since<16){
   play([{key:'perfect',id:hero.id,x:hero.x,z:hero.z}])
  }
@@ -118,30 +131,36 @@ function follow(pos,extent,half,limit){
 const colors=['#ffc978','#82d2ff','#d59aff','#a9ed82']
 function paint(elapsed){
  const boss=battle.foes.find(f=>f.kind==='verena')
- const altarView=battle.run?.stage===2
+ const altarView=battle.run?.stage===2,grave=battle.run?.stage===3
  const top=W>740?52:130
- const u=altarView?Math.min(W/10.2,(H-top)/8.9,65):U,k=u/unit
+ // Hold the boss framing through the shattering, then ease back to exploration.
+ const slide=altarView&&!boss?Math.max(0,Math.min(1,(battle.tick-battle.run.passage-38)/38)):0
+ const framing=altarView?1-slide*slide*(3-2*slide):0
+ const u=U+(Math.min(W/10.2,(H-top)/8.9,65)-U)*framing,k=u/unit
  ctx.setTransform(D,0,0,D,0,0)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,shake=reduced?0:fx.shake
  ctx.translate(Math.sin(201*wall)*shake,Math.cos(148*wall)*shake*.7)
  ctx.fillStyle='#100e1b';ctx.fillRect(0,0,W,H)
  // Keep the saint's head below the health bar on a low screen.
  const shift=(top+5.53*u-H/2)/(u*depth)+hero.z
- const cameraZ=altarView?hero.z-Math.max(0,Math.min(shift,(H*.5-2*u)/(u*depth))):hero.z
- const cameraX=altarView?hero.x-Math.max(-.76,Math.min(.76,hero.x*.36)):hero.x
+ const cameraZ=hero.z-framing*Math.max(0,Math.min(shift,(H*.5-2*u)/(u*depth)))
+ const cameraX=hero.x-framing*Math.max(-.76,Math.min(.76,hero.x*.36))
  const cx=follow(cameraX*unit,battle.bound*unit,W/(2*k),1200)/unit
  const cz=follow(cameraZ*unit*depth,battle.bound*unit*depth,H/(2*k),848)/(unit*depth)
- floor(ctx,cx,cz,W,H,u)
+ if(grave)cemetery(ctx,cx,cz,W,H,u,wall)
+ else floor(ctx,cx,cz,W,H,u)
  ctx.save();ctx.translate(W/2-cx*u,H/2-cz*u*depth)
  if(altarView)chapel(ctx,battle,u)
  if(battle.run?.stage===1)foundry(ctx,battle,u)
+ if(grave||altarView&&!boss)shrines(ctx,battle,u)
  if(hero.hp&&hero.maul&&hero.action==='cleave')aimQuake(ctx,hero,u)
  const units=[...fx.fallen,...battle.foes,...battle.players.filter(a=>!a.away)].sort((a,b)=>a.z-b.z)
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
   ellipse(x,y,u*.54,u*.16,'#0d0917a8')
   if(!a.kind&&a.action==='toll')bell(ctx,a,u,a===hero)
-  if(a.kind==='cantor')sigil(ctx,a,u)
+  if(a.kind==='wisp')danger(ctx,a,u)
+  else if(a.kind==='cantor')sigil(ctx,a,u)
   else if(a.kind==='smith')hazard(ctx,a,u)
   else if(isIdol(a))warning(ctx,a,u)
   else foretell(ctx,a,u)
@@ -180,24 +199,32 @@ function paint(elapsed){
     ctx.rotate((a.id%2?1:-1)*a.lift*.46)
     ctx.translate(-x,-y+.67*u)
    }
-   ;(isIdol(a)?effigy:a.kind==='cantor'?drawCantor:a.kind==='smith'?smith:drawFoe)(ctx,a,battle.tick,u,hero)
+   ;(isIdol(a)?effigy:a.kind==='wisp'?lantern:a.kind==='cantor'?drawCantor:a.kind==='smith'?smith:drawFoe)(ctx,a,battle.tick,u,hero)
    ctx.restore()
    if(a===boss&&!boss.open)tethers(ctx,battle,u)
   }
  }
- floor.motes(ctx,cx,cz,u,W,H,wall)
+ if(grave)mist(ctx,u,wall)
+ else floor.motes(ctx,cx,cz,u,W,H,wall)
  for(const a of battle.players)if(a.action==='toll'&&!a.away)apparition(ctx,a,u,a===hero)
  fx.paint(ctx,u,wall)
  if(battle.run?.stage===1)foundry(ctx,battle,u,true)
- for(let f of battle.foes)(isIdol(f)?warning:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
+ for(let f of battle.foes)(isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true)
  if(boss){life(ctx,battle,u);doom(ctx,battle,hero,u)}
  ctx.restore()
  ctx.setTransform(D,0,0,D,0,0)
  let shade=ctx.createRadialGradient(W*.5,H*.5,0,W*.5,H*.5,Math.hypot(W,H)*.57)
  shade.addColorStop(.35,'#06061600');shade.addColorStop(.95,wall-wounded<.23?'rgba(185,12,30,'+(.6*(1-(wall-wounded)/.23))+')':hero.hp<hero.maxHP*.23?'#80122180':'#060616be');ctx.fillStyle=shade;ctx.fillRect(0,0,W,H)
  // Point to distant holdouts without filling the edges during a swarm.
- if(!done&&battle.foes.length<=4){
-  for(const f of battle.foes){
+ if(!done&&(battle.foes.length<=4||grave)){
+  let targets=battle.foes
+  if(targets.length>4){
+   // Peers may have triggered a distant tomb. Only mark the nearest threat
+   // when nothing from that wave can be seen on this player's viewport.
+   const range=f=>Math.max(Math.abs(f.x-cx)*u/(W/2-22),Math.abs((f.z-cz)*depth-.81)*u/(H/2-65))
+   targets=targets.some(f=>range(f)<=1)?[]:[targets.reduce((a,b)=>range(a)<range(b)?a:b)]
+  }
+  for(const f of targets){
    const dx=(f.x-cx)*u,dy=((f.z-cz)*depth-.81)*u
    const k=Math.max(Math.abs(dx)/(W/2-22),Math.abs(dy)/(H/2-65))
    if(k<=1)continue
@@ -210,6 +237,7 @@ function paint(elapsed){
    ctx.restore()
   }
  }
+ if(!done)route(ctx,battle,cx,cz,u,W,H)
  if(party&&!done&&!praying){
   // Keep numbered ally seals visible when a large melee obscures their feet.
   ctx.save();ctx.font='bold 11px system-ui';ctx.textAlign='center'
@@ -275,12 +303,13 @@ function paint(elapsed){
  $('#toll').disabled=hero.charge<100||!hero.hp
  $('#toll').style.setProperty('--fill',hero.charge*3.6+'deg')
  $('#mana').style.width=hero.charge+'%'
- $('#label').textContent=altarView?'순교자의 제단':roomName(battle)+' · 잔당 '+battle.foes.length
+ $('#label').textContent=grave?'묘지 '+lit(battle.run)+'/3'+(battle.foes.length?' · 잔당 '+battle.foes.length:''):altarView?'순교자의 제단':roomName(battle)+' · 잔당 '+battle.foes.length
  $('#glass').textContent=battle.run?.glass?'◆ '+battle.run.glass:''
  offering.draw(ctx,elapsed,W,H,u,cx,cz,depth,reduced)
  $('#dodge').style.opacity=hero.recover?.46:1
 }
 function menu(tab){
+ if(tab==='home')checkpoint()
  $('#arms').hidden=tab==='room'
  for(let id of ['home','invited','room'])$('#'+id).hidden=tab!==id
  $('#rescue').textContent='';$('#gate').hidden=false;$('#exit').hidden=true;$('#over').hidden=true
@@ -303,11 +332,12 @@ function results(){
   return
  }
  const guest=party&&!party.host
+ const retry=!party&&!hero.hp&&battle.run?.stage===3&&recall(hero.maul)
  $('#over').innerHTML='<div><h2>'+(!battle.players.some(a=>a.hp&&!a.away)?'종이 멎었다':roomName(battle)+' 확보')+'</h2>'+
-  (guest?'<span>방장의 재도전 대기 중</span>':'<button id="again">다시 도전</button>')+
+  (guest?'<span>방장의 재도전 대기 중</span>':'<button id="again">'+(retry?'묘지에서 재도전':'다시 도전')+'</button>')+
   '<button id="leave">성당 나가기</button></div>'
  $('#over').hidden=false;$('#leave').onclick=home
- if(!guest)$('#again').onclick=()=>party?party.start():reset()
+ if(!guest)$('#again').onclick=()=>party?party.start():retry?resume(retry):reset()
 }
 function play(events){
  for(let a of events){
@@ -323,7 +353,7 @@ function stamp(){
 function checkRoom(){
  if(battle.run?.altar){
   if(!praying){praying=true;overAt=wall+.78}
- }else if(!done&&(!battle.players.some(a=>a.hp&&!a.away)||!battle.foes.length))finish()
+ }else if(!done&&(!battle.players.some(a=>a.hp&&!a.away)||!battle.foes.length&&!roaming(battle)))finish()
 }
 function receive(b,fresh){
  fresh=fresh||next?.run?.stage!==b.run?.stage
@@ -348,6 +378,12 @@ function connect(host,code){
  $('#launch').onclick=()=>party.start()
 }
 $('#exit').onclick=()=>{if(party?.closed||confirm('전투를 끝내고 나갈까?'))home()}
+function resume(save){
+ if(!save)return checkpoint()
+ battle=save;hero=save.players[0]
+ held.clear();stick=attackID=null;openField()
+}
+$('#resume').onclick=e=>prepare(e.currentTarget,()=>resume(recall(maul)),false)
 $('#solo').onclick=e=>prepare(e.currentTarget,()=>reset(),false)
 $('#create').onclick=e=>prepare(e.currentTarget,()=>connect(true,newCode()))
 $('#join').onclick=()=>{menu('invited');$('#code').focus()}
@@ -383,8 +419,9 @@ function frame(now){
     a.away=!party.live.has(a.id)
     keys[a.id]=party.ctrl.take(a.id,now)
    }
-   const stage=battle.run?.stage
+   const stage=battle.run?.stage,lights=battle.run?.lights
    let events=progress(battle,keys)
+   if(!party&&battle.run?.lights!==lights)mark(battle)
    if(battle.run?.stage!==stage){
     hero=battle.players[0];openField()
    }

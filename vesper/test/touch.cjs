@@ -41,5 +41,26 @@ server.listen(0,'127.0.0.1',async()=>{
   assert.equal(await p.$eval('#mana',e=>parseFloat(e.style.width)),charge)
   assert.deepEqual(errors,[])
   console.log('390: stick + strike + cancel into roll, touchCancel released all; charge',charge)
+  await p.evaluate(()=>{
+   localStorage.setItem('vesper.maul','1')
+   localStorage.setItem('vesper.cairn.1.maul',JSON.stringify({hp:92,charge:100,relics:[2,3],lights:3}))
+  })
+  await p.reload()
+  await p.waitForSelector('#resume')
+  await touch('touchStart',await point('#resume',1));await touch('touchEnd')
+  await p.waitForSelector('#exit')
+  assert.equal(await p.getAttribute('#attack','aria-label'),'강타 J')
+  left.x=65
+  await touch('touchStart',left)
+  left.y-=55
+  await touch('touchMove',left)
+  await p.evaluate(()=>tick(222))
+  await touch('touchEnd')
+  assert.match(await p.textContent('#label'),/묘지 2.3 · 잔당 9/)
+  await touch('touchStart',await point('#toll',1));await touch('touchEnd')
+  await p.evaluate(()=>tick(46))
+  assert.equal(await p.$eval('#mana',e=>parseFloat(e.style.width)),0)
+  assert.deepEqual(errors,[])
+  console.log('390: resume maul, walk to final tomb, toll',await p.textContent('#label'))
  }finally{if(browser)await browser.close();server.close()}
 })

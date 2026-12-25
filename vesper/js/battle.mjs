@@ -263,6 +263,20 @@ function smith(w,f,target){
   }else f.phase='track'
  }
 }
+export const fuse=49,blast=2.55
+// A wounded lantern loses its fuse; killing it early prevents all blast damage.
+function lantern(w,f,target){
+ if(f.phase==='track'){
+  f.heading=face(f,target)
+  if(dist(f,target)>1.66)advance(w,f,sin(f.heading)*dt*3.64,cos(f.heading)*dt*3.64)
+  else{f.phase='wind';f.wait=fuse;f.vx=f.vz=0;event(w,'hiss',f)}
+ }else if(--f.wait<=0){
+  f.hp=0
+  event(w,'slam',f)
+  event(w,'cut',f,{kill:true,kind:f.kind,heading:f.heading,a:f.heading,action:'burst'})
+  for(const p of w.players)if(p.hp&&!p.away&&dist(f,p)<=blast)wound(w,f,p,30)
+ }
+}
 function enemy(w,f){
  if(f.kind==='anvil'||!f.hp)return
  if(isIdol(f))return rite(w,f,wound)
@@ -274,6 +288,7 @@ function enemy(w,f){
  if(f.stun>0){f.stun--;return}
  let target=nearest(f,w.players,99)
  if(!target)return
+ if(f.kind==='wisp')return lantern(w,f,target)
  if(f.kind==='smith')return smith(w,f,target)
  if(f.kind==='cantor')return cantor(w,f,target)
  if(f.phase==='track'){
@@ -303,8 +318,8 @@ export function step(w,inputs={}){
    let d=dist(a,b)
    if(d>=a.radius+b.radius-.04)continue
    let k=(a.radius+b.radius-.04-d)*.32,s=sin(face(b,a))*k,c=cos(face(b,a))*k
-   if(a.kind!=='smith')advance(w,a,s,c)
-   if(b.kind!=='smith')advance(w,b,-s,-c)
+   if(a.kind!=='smith'&&!(a.kind==='wisp'&&a.phase==='wind'))advance(w,a,s,c)
+   if(b.kind!=='smith'&&!(b.kind==='wisp'&&b.phase==='wind'))advance(w,b,-s,-c)
   }
  }
  if(w.players.length>1)rescue(w)

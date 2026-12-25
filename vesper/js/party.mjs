@@ -33,9 +33,15 @@ export function unpack(d){
   if(typeof e.key!=='string'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||e.kill&&(!Number.isFinite(e.a)||!Number.isFinite(e.heading)))throw Error('event')
  }
  if(d.run){
-  const {stage,since,glass,altar,deadline}=d.run
-  if(![stage,since,glass,altar,deadline].every(x=>Number.isSafeInteger(x)&&x>=0)||stage>=rooms.length||since>d.t||altar>d.t||altar&&stage===rooms.length-1||
-   !Array.isArray(d.g)||d.g.length!==d.p.length||d.g.some(a=>!Array.isArray(a)||a.length!==stage+1||a.some((x,i)=>!Number.isInteger(x)||x<(i?1:0)||x>gifts.length)))throw Error('relic')
+  const {stage,since,glass,altar,deadline,passage,lights,site,pulse}=d.run
+  if(stage===2&&!d.f.length&&(!Number.isSafeInteger(passage)||passage<since||passage>d.t))throw Error('passage')
+  // Last lantern can take the final survivor with it. Keep the site unlit
+  // and deliver that terminal frame even though no enemies remain.
+  const mutual=site&&!d.f.length&&!d.p.some(a=>a[4]&&!a[12])
+  if(stage===3&&(![lights,site,pulse].every(Number.isSafeInteger)||lights<0||lights>7||site<0||site>3||pulse<0||pulse>2||
+    !!pulse!==!!site||(!mutual&&!!site!==!!d.f.length)||(site&&(lights&(1<<(site-1))))))throw Error('grave')
+  if(![stage,since,glass,altar,deadline].every(x=>Number.isSafeInteger(x)&&x>=0)||stage>=rooms.length||since>d.t||altar>d.t||altar&&stage>=2||
+   !Array.isArray(d.g)||d.g.length!==d.p.length||d.g.some(a=>!Array.isArray(a)||a.length!==Math.min(stage,2)+1||a.some((x,i)=>!Number.isInteger(x)||x<(i?1:0)||x>gifts.length)))throw Error('relic')
  }
  const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
  return {tick:d.t,bound:d.b,events:d.e,run:d.run,

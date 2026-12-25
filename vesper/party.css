@@ -93,3 +93,5 @@ body:has(#over:not([hidden])) #panel{visibility:hidden}
  #portrait{height:clamp(86px,calc(100vh - 385px),195px)}
 }
 @media(max-height:490px) and (max-width:614px){#portrait{display:none}#gate header p,#gate header small{display:none}}
+#expedition:has(#resume:not([hidden])){display:grid;grid-template-columns:2fr 3fr;gap:9px}
+#gate #resume{color:#bcfff2;background:linear-gradient(110deg,#143c43,#24645f,#153740);border-color:#77d6bd;letter-spacing:.02em}
