@@ -5,9 +5,9 @@
 // fade after PRINTS.life s. Hard ground (forest grass, cliff rock, crystal, abyss) keeps none.
 // Every hunter on screen leaves them; nothing here touches the sim.
 import * as THREE from 'three';
-export const PRINTS = Object.freeze({ max: 40, life: 7, fade: 2.5, w: .1, l: .17, scuff: Object.freeze({ w: .22, l: .6 }) });
+export const PRINTS = Object.freeze({ max: 40, life: 7, fade: 2.5, w: .12, l: .2, scuff: Object.freeze({ w: .15, l: .75 }) });
 export const PRINT_LOOK = Object.freeze({
-  snow: Object.freeze({ c: 0x5d6f8a, a: .5 }), dune: Object.freeze({ c: 0x6a4a26, a: .42 }), swamp: Object.freeze({ c: 0x1c1e10, a: .55 }),
+  snow: Object.freeze({ c: 0x52637e, a: .58 }), dune: Object.freeze({ c: 0x6a4a26, a: .42 }), swamp: Object.freeze({ c: 0x1c1e10, a: .55 }),
   shore: Object.freeze({ c: 0x3e4c50, a: .45 }), volcano: Object.freeze({ c: 0x120e0c, a: .45 }),
 });
 export const softGround = (biome) => !!PRINT_LOOK[biome];
