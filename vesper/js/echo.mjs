@@ -5,6 +5,7 @@ import {previewStep,dt,combo,timing} from './battle.mjs'
 const ms=dt*1000
 export class Echo{
  constructor(){
+  this.lead=0
   this.inputs=[]
   this.sounds=new Map()
  }
@@ -15,6 +16,7 @@ export class Echo{
  }
  draw(b,id,keys,n,now,arrival,play){
   const i=b.players.findIndex(p=>p.id===id),a=b.players[i],sync=b.sync?.[i]
+  this.lead=0
   const history=this.inputs
   if(!sync||!a.hp||a.away||b.run?.altar||now-arrival>300){
    history.length=0;this.last=null
@@ -34,6 +36,9 @@ export class Echo{
   }
   const p={...a,travel:travel/1000,link,chain,buffer,iframes:0,victims:[]}
   const steps=Math.min(18,Math.max(0,Math.round((now-origin)/ms)))
+  // Age of the newest authority frame plus an input trip. The acknowledged
+  // tick is itself playable. Do not move a damage frame or predict a hit.
+  this.lead=marker?Math.max(0,steps-1):0
   let at=0,prevX=p.x,prevZ=p.z
   const last=this.last,elapsed=last?Math.max(0,now-last.time):ms
   const fresh=elapsed/ms

@@ -1,5 +1,7 @@
 import {aidMask,channel,reach as aidReach} from './aid.mjs'
-import {ingress,shrine,wings,halo,beacon} from './lanterns.mjs'
+import {afterglass} from './afterglass.mjs'
+import {instinct} from './instinct.mjs'
+import {slot,ingress,shrine,wings,halo,beacon} from './lanterns.mjs'
 import {epitaph,omen} from './epitaph.mjs'
 import {density,Governor} from './budget.mjs'
 import {Prism} from './prism.mjs'
@@ -224,7 +226,10 @@ function paint(elapsed){
  ctx.fillStyle='#100e1b';ctx.fillRect(0,0,W,H)
  // Keep the saint's head below the health bar on a low screen.
  const shift=(top+(finale?6.4:5.53)*u-H/2)/(u*depth)+hero.z
- const cameraZ=hero.z-framing*Math.max(0,Math.min(shift,(H*.5-2*u)/(u*depth)))
+ // Short landscape phones: leave one medallion between the party HUD
+ // and our helmet. Keep the saint camera and portrait composition unchanged.
+ const headroom=Math.max(0,81+2.06*u+21-H/2)*(1-framing)
+ const cameraZ=hero.z-headroom/(u*depth)-framing*Math.max(0,Math.min(shift,(H*.5-2*u)/(u*depth)))
  const cameraX=hero.x-framing*Math.max(-.76,Math.min(.76,hero.x*.36))
  const cx=follow(cameraX*unit,battle.bound*unit,W/(2*k),1200)/unit
  const cz=follow(cameraZ*unit*depth,battle.bound*unit*depth,H/(2*k),848)/(unit*depth)
@@ -263,6 +268,10 @@ function paint(elapsed){
  if(fx.glory)absolution(ctx,fx.glory,u,reduced)
  if(finale)scrape(ctx,battle,u,reduced)
  fx.shadows(ctx,u)
+ if(fx.glint){
+  const sample=(hero.maul?hammer:blade)({action:'idle',phase:0,heading:fx.glint.a})
+  afterglass(ctx,fx.glint,sample,u,reduced)
+ }
  for(let a of units){
   let x=a.x*u,y=a.z*u*depth
   if(!a.kind){
@@ -337,9 +346,17 @@ function paint(elapsed){
  moonlight(ctx,battle,u,true,reduced)
  for(let f of battle.foes)(f.kind==='azrael'?sentence:isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true,battle.moon,reduced)
  if(finale)backlash(ctx,battle,u,true,reduced)
- if(grave)omen(ctx,battle,hero,u)
- moonSign(ctx,battle,hero,u)
- if(boss){life(ctx,battle,u);doom(ctx,battle,hero,u)}
+ const beat=!done&&(!party||party.host||party.online&&before-arrival<300)&&instinct(battle,hero,party&&!party.host?echo.lead:0)
+ const cue=beat?.cue||''
+ if(paint.cue!==cue){
+  paint.cue=cue
+  if(cue)$('#dodge').dataset.beat=cue
+  else delete $('#dodge').dataset.beat
+ }
+ if(boss)life(ctx,battle,u)
+ doom(ctx,hero,u,beat)
+ // Keep personal marks over party bars even during a shoulder stack.
+ const signal=grave||battle.run?.eclipse?ctx.getTransform():null
  ctx.restore()
  ctx.setTransform(D,0,0,D,0,0)
  let shade=ctx.createRadialGradient(W*.5,H*.5,0,W*.5,H*.5,Math.hypot(W,H)*.57)
@@ -390,6 +407,14 @@ function paint(elapsed){
   ctx.save()
   const spots=hero.hp?[{x:W/2+(hero.x-cx)*u,y:H/2+(hero.z-cz)*u*depth}]:[]
   const occupied=hero.hp?[{x:W/2+(hero.x-cx)*u,y:Math.max(17,H/2+(hero.z-cz)*u*depth-u*1.98),r:10}]:[]
+  const topInset=boss&&W<=740?143:85,listEnd=(boss&&W<=740?137:hero.relics?.length?103:71)+row*20+11
+  if(hero.hp){
+   const {x,y}=spots[0]
+   // Reserve the local head and the moon/tomb medallion above it.
+   for(let j=1;j<1.92;j+=.22)occupied.push({x,y:y-u*j,r:.36*u})
+   if(signal)for(let j=-15;j<=15;j+=15)occupied.push({x,y:y-u*2.06-21+j,r:17})
+   if(beat)for(let j=-.58;j<=.6;j+=.29)occupied.push({x,y:y+j*u,r:.85*u})
+  }
   if(boss){
    const x=W/2+(boss.x-cx)*u,y=H/2+((boss.z-cz)*depth-1.9)*u
    // Reserve the face as well as the lock. If only the jewel is
@@ -402,9 +427,8 @@ function paint(elapsed){
    // Classify by the actual sprite, not the padded arrow inset. On a
    // landscape boss camera the keeper's feet sit inside that inset.
    const visible=Math.abs(dx)<W/2-16&&dy>16-H/2&&dy<H/2-5
-   const ratio=visible?1:Math.max(1,Math.abs(dx)/(W/2-26),Math.abs(dy)/(H/2-85))
-   const x=W/2+dx/ratio,y=H/2+dy/ratio
-   if(ratio===1){
+   if(visible){
+    const x=W/2+dx,y=H/2+dy
     const near=a!==hero&&Math.abs(a.x-hero.x)*u<40&&Math.abs(a.z-hero.z)*u*depth<20
     // Put the ally number on the outside of the pair when shoulder
     // to shoulder. Leave the local chevron and warning badge clear.
@@ -429,22 +453,20 @@ function paint(elapsed){
      ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillStyle=colors[i];ctx.fillText(i+1,side*19,1)
     }
     ctx.restore()
-   }
-   if(ratio>1){
-    spots.push({x,y})
-    ctx.save();ctx.translate(x,y)
+   }else{
+    const pin=slot(spots,dx,dy,W,H,topInset,listEnd)
+    ctx.save();ctx.translate(pin.x,pin.y)
     ellipse(0,0,15,15,'#170f1eef')
     ctx.strokeStyle=colors[i];ctx.lineWidth=2
     ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke()
     ctx.font='bold 12px system-ui';ctx.fillStyle='#ffdf9d';ctx.textAlign='center';ctx.fillText(i+1,0,4)
-    ctx.rotate(Math.atan2(dy,dx));ctx.fillStyle=colors[i]
-    ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(18,-5);ctx.lineTo(18,5);ctx.fill()
+    ctx.rotate(pin.angle);ctx.fillStyle=colors[i]
+    ctx.beginPath();ctx.moveTo(25,0);ctx.lineTo(18,-5);ctx.lineTo(18,5);ctx.closePath();ctx.strokeStyle='#160e23';ctx.lineWidth=3;ctx.stroke();ctx.fill()
     ctx.restore()
    }
   }
   for(const [i,a] of battle.players.entries())if(!a.away&&!a.hp){
-   beacon(ctx,W,H,spots,(a.x-cx)*u,(a.z-cz)*u*depth,boss&&W<=740?143:85,
-    (boss&&W<=740?137:a.relics?.length?103:71)+row*20+11,a,i,helping(a))
+   beacon(ctx,W,H,spots,(a.x-cx)*u,(a.z-cz)*u*depth,topInset,listEnd,a,i,helping(a))
   }
   ctx.restore()
   const hint=battle.pause?'전투 정지 · 재접속 대기 '+battle.pause+'초':hero.hp?'':helping(hero)?'구출 중':hero.revive?'구출 중단':'동료의 구출을 기다리는 중'
@@ -452,6 +474,12 @@ function paint(elapsed){
  }else $('#rescue').textContent=''
  if(paint.paused!==!!battle.pause){
   paint.paused=!!battle.pause;$('#rescue').classList.toggle('paused',paint.paused)
+ }
+ if(signal){
+  ctx.save();ctx.setTransform(signal)
+  if(grave)omen(ctx,battle,hero,u)
+  moonSign(ctx,battle,hero,u)
+  ctx.restore()
  }
  if(stick){
   let d=Math.max(1,Math.hypot(stick.dx,stick.dy)/40)

@@ -62,6 +62,7 @@ export class Strikes {
   const ally=typeof owner==='string'&&owner!==this.local&&this.local!=null
   const own=hero&&owner===hero.id
   const near=!hero||own||Math.hypot(hero.x-e.x,hero.z-e.z)<4
+  if(own&&e.evade)this.glint={...e,t:0}
   if(own&&e.edge&&hero.action===e.action){
    const mark=contact(e,hero)
    if(this.marks.length<7)this.marks.push(mark)
@@ -80,7 +81,7 @@ export class Strikes {
    this.shake=max(this.shake,heavy?6:e.edge&&hero?.maul?3:2)
    if(!this.shared)this.stop=max(this.stop,e.key==='quake'?.086:heavy?.058:.023)
   }
-  if(heavy||e.key==='perfect'||e.key==='impale')this.waves.push({...e,t:0,col,ally})
+  if(heavy||e.key==='perfect'&&!(own&&e.evade)||e.key==='impale')this.waves.push({...e,t:0,col,ally})
   for(let i=0;i<(ally?4:heavy?26:e.action==='toll'?5:12)&&this.bits.length<350;i++){
    let r=Math.random(),a=(e.a||0)+Math.random()*PI*2,b=r*7+1
    this.bits.push({x:e.x,z:e.z,y:y+(e.loft||0)/.82,ally,t:.16+r*.28,vx:sin(a)*b,vz:cos(a)*b,vy:Math.random()*6-1,col:i%3?col:'#fff9d9'})
@@ -89,6 +90,7 @@ export class Strikes {
  tick(dt){
   if(this.hold&&(this.hold.time-=dt)<-.15)this.hold=null
   this.marks=this.marks.filter(m=>(m.t+=dt)<.19)
+  if(this.glint&&(this.glint.t+=dt)>=.46)this.glint=null
   if(this.glory&&(this.glory.t+=dt)>=1.08)this.glory=null
   this.echoes=this.echoes.filter(a=>(a.life-=dt)>0)
   this.fallen=this.fallen.filter(f=>{

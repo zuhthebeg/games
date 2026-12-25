@@ -1,7 +1,7 @@
-import {fuse,threatened} from './reverb.mjs'
+import {fuse} from './reverb.mjs'
 import {partner,bonus,afterglow,windowTicks} from './unison.mjs'
 import {free} from './budget.mjs'
-import {moves,contains} from './martyr.mjs'
+import {moves} from './martyr.mjs'
 import {depth} from './sprites.mjs'
 const {sin,cos,PI,min,max}=Math, tau=PI*2
 const ink='#140e1c',gold='#fdd486',copper='#995034',blue='#7affee'
@@ -316,26 +316,22 @@ export function title(c,f,W,H,w,p){
 }
 // A small countdown at the sole is still legible on the far side of a hazard,
 // or when the censer and the saint cast on the same player.
-export function doom(c,w,p,u){
- if(!p.hp)return
- const scar=w.run?.scar
- const f=scar&&!scar.broken&&scar.at>w.tick&&threatened(scar,p)?{wait:scar.at-w.tick}:
-  w.foes.filter(a=>a.phase==='wind'&&contains(a,p)).sort((a,b)=>a.wait-b.wait)[0]
+export function doom(c,p,u,f){
  if(!f)return
  c.save();c.translate(p.x*u,p.z*u*depth);c.scale(u,u*depth)
  // A pair of gold brackets closes with the incoming beat. The teal
  // center only appears when the local roll can meet the perfect window.
- if(f.wait<=25&&!p.recover&&p.action!=='toll'){
-  const ready=f.wait<=9
+ if(f.cue){
+  const ready=f.cue==='parry'
   for(const s of [-1,1]){
-   c.save();c.scale(s,1);c.translate(.86+max(0,f.wait-9)*.039,0)
+   c.save();c.scale(s,1);c.translate(.86+max(0,f.left-9)*.039,0)
    path(c,'M0 0L.34 -.39L.25 0L.34 .39Z',ready?blue:gold,ink,.06)
    c.restore()
   }
  }
  circle(c,0,0,.78,null,'#250414',.16)
  circle(c,0,0,.78,null,'#e72731',.085)
- c.beginPath();c.arc(0,0,.78,-PI/2,tau*f.wait/(f.pattern?moves[f.pattern].wind:fuse)-PI/2)
+ c.beginPath();c.arc(0,0,.78,-PI/2,tau*f.wait/f.total-PI/2)
  c.lineWidth=.105;c.strokeStyle=f.wait<16?'#fff8b8':'#ffac64';c.stroke()
  path(c,'M-.15 1.22L0 .92L.15 1.22Z','#fff0ab',ink,.04)
  c.restore()

@@ -37,7 +37,7 @@ server.listen(0,'127.0.0.1',async()=>{
 import {ascend} from './carillon.mjs'
 import {enterGarden} from './vigil.mjs'
 import {spawn} from './battle.mjs'
-window.drill=async()=>{
+window.drill=async(rounds)=>{
  hammer=await loadWarden('maul')
  moon=true
  reset(['a','b','c','d'])
@@ -62,20 +62,31 @@ window.drill=async()=>{
  const end=stamps.slice(-148)
  const intervals=end.slice(1).map((t,i)=>t-end[i])
  const pct=a=>{a.sort((a,b)=>a-b);return [.5,.95,1].map(n=>+a[Math.ceil(a.length*n)-1].toFixed(2))}
- const levels=[mem()]
- battle.foes=[]
- for(let i=1;i<=4;i++){
-  if(i<3){
-   battle.foes=[];battle.run.altar=battle.tick
-   for(const a of battle.players)a.pick=i
-   progress(battle,{})
-  }else if(i===3){battle.foes=[];enterGarden(battle)}
-  else ascend(battle,player,spawn)
-  hero=battle.players[0];openField();active=false;paint(dt)
-  levels.push(mem())
+ const levels=[mem()],loops=[]
+ for(let round=0;round<rounds;round++){
+  if(round){
+   for(const [i,a] of battle.players.entries())a.maul=i%2===1
+   const times=[]
+   for(let n=0;n<148;n++){
+    times.push(await new Promise(resolve=>requestAnimationFrame(resolve)))
+    go()
+   }
+   loops.push({round,interval:pct(times.slice(1).map((t,i)=>t-times[i])),mem:mem()})
+  }
+  battle.foes=[]
+  for(let i=1;i<=4;i++){
+   if(i<3){
+    battle.foes=[];battle.run.altar=battle.tick
+    for(const a of battle.players)a.pick=i
+    progress(battle,{})
+   }else if(i===3){battle.foes=[];enterGarden(battle)}
+   else ascend(battle,player,spawn)
+   hero=battle.players[0];openField();active=false;paint(dt)
+   levels.push(mem())
+  }
+  reset(['a','b','c','d']);active=false;paint(dt);levels.push(mem())
  }
- reset(['a','b','c','d']);active=false;paint(dt);levels.push(mem())
- return {ready:window.loaded,boot,levels,cpu:pct(samples),interval:pct(intervals),over25:intervals.filter(n=>n>25).length}
+ return {ready:window.loaded,boot,loops,levels,cpu:pct(samples),interval:pct(intervals),over25:intervals.filter(n=>n>25).length}
 }
 window.loaded=performance.now()
 `})
@@ -84,13 +95,14 @@ window.loaded=performance.now()
   await page.addInitScript(arg=>{window.shoot=arg},!!dir)
   await page.goto('http://127.0.0.1:'+server.address().port+'/vesper/')
   await page.waitForFunction(()=>!!window.drill)
-  const result=await page.evaluate(async()=>({...await drill(),webp:performance.getEntriesByType('resource').filter(e=>e.name.endsWith('.webp')).reduce((s,r)=>s+r.encodedBodySize,0)}))
+  const result=await page.evaluate(async n=>({...await drill(n),webp:performance.getEntriesByType('resource').filter(e=>e.name.endsWith('.webp')).reduce((s,r)=>s+r.encodedBodySize,0)}),+(process.env.SOAK||1))
   console.log(JSON.stringify({ram,rate,...result,errors}))
   assert.deepEqual(errors,[])
   if(!process.env.BASE){
    assert.ok(result.boot[0]<(ram<=4?66:148))
    assert.ok(Math.max(...result.levels.map(a=>a[1]))<20)
-   assert.ok(result.levels[5][1]<=result.levels[0][1]+.2)
+   for(let i=5;i<result.levels.length;i+=5)assert.ok(result.levels[i][1]<=result.levels[0][1]+.2)
+   assert.ok(result.loops.every(x=>x.mem[0]===result.boot[0]))
   }
  }finally{await browser.close();server.close()}
 })

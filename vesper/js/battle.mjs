@@ -312,7 +312,7 @@ export function wound(w,f,p,damage){
  if(perfectWindow(p))prime(w,f,p)
  if(perfectWindow(p)&&!p.perfect){
   if(p.relics?.includes(5)){p.cool=0;p.counter=true}
-  p.perfect=true;p.recover=10;p.charge=min(100,p.charge+25);event(w,'perfect',p)
+  p.perfect=true;p.recover=10;p.charge=min(100,p.charge+25);event(w,'perfect',p,{evade:true,a:p.heading})
  }
  if(!p.iframes){
   let amount=w.moon?Math.round(damage*1.26):damage
@@ -377,6 +377,7 @@ function lantern(w,f,target){
   for(const p of w.players)if(p.hp&&!p.away&&dist(f,p)<=blast)wound(w,f,p,30)
  }
 }
+export const bites=(f,p)=>dist(p,f)<=2.08&&cos(face(f,p)-f.heading)>=.47
 function enemy(w,f){
  if(f.kind==='anvil'||!f.hp)return
  if(isIdol(f))return rite(w,f,wound)
@@ -400,7 +401,7 @@ function enemy(w,f){
   if(f.phase==='wind'){
    event(w,'bite',f,{a:f.heading})
    for(let p of w.players){
-    if(!p.hp||p.away||dist(p,f)>2.08||cos(face(f,p)-f.heading)<.47)continue
+    if(!p.hp||p.away||!bites(f,p))continue
     wound(w,f,p,13)
    }
    f.wait=44;f.phase='rest'

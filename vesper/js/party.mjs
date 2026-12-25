@@ -47,6 +47,8 @@ export function unpack(d){
   }else if(a[9]==='cantor'?a.length!==13:![10,11].includes(a.length))throw Error('enemy')
  }
  for(const e of d.e){
+  if(e.evade!==undefined&&(e.evade!==true||e.key!=='perfect'||!d.p.some(p=>p[0]===e.id)||
+    !Number.isFinite(e.a)||![e.x,e.z].every(x=>Number.isFinite(x)&&Math.abs(x)<=12)))throw Error('evade')
   if(e.key==='mercy'&&(!d.p.some(p=>p[0]===e.id)||!Number.isInteger(e.heal)||e.heal<1||e.heal>14))throw Error('heal')
   if(['thorn','returning','chalice'].includes(e.key)&&(!d.p.some(p=>p[0]===e.id)||
     ![e.x,e.z].every(n=>Number.isFinite(n)&&Math.abs(n)<=12)||

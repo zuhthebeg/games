@@ -211,3 +211,7 @@ body:has(#over:not([hidden]) span#dismissed) #notice{display:none}
 #requiem h2{font:700 clamp(22px,4vh,32px) serif;letter-spacing:.13em;margin:6px 0 18px;color:#ffdeb3}
 #over #requiem span{margin:0 0 12px}
 #over #requiem #again+#leave{background:#130e19ad;border-color:#866245;box-shadow:none}
+/* Paired with the brackets at the keeper's feet. No looping pulse. */
+#dodge[data-beat]{color:#ffe2aa;border-color:#ffd083;box-shadow:0 0 0 2px #481322,0 0 0 4px #ffb55b,inset 0 0 17px #f05018}
+#dodge[data-beat=parry]{color:#ebfffa;border-color:white;background:#106666;box-shadow:0 0 0 2px #082932,0 0 0 4px #74ffef,0 0 19px #59ffed,inset 0 0 16px #6affdd}
+#dodge[data-beat=parry] svg path:first-child{fill:#48dbc2}

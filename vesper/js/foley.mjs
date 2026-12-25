@@ -21,6 +21,7 @@ const envelopes={
  stain:[.71,.36,.21,.13,.42,.19],
  unison:[1.04,.18,.43,.57,.42,.4],
  rekindle:[1.23,.53,.55,.24,.45,.19],
+ glass:[.62,.43,1,.26,.49,.21],
  perfect:[.82,.36,.81,.11,.42,.13]
 }
 export const cues=Object.keys(envelopes)
@@ -47,6 +48,11 @@ export function strikeBuffer(key,hz){
   }else if(key==='shear'){
    const a=t*2*PI
    ring=metal*(sin(1317*a)+.53*sin(2247*a)+.34*sin(3944*a))*exp(-t*22)
+  }
+  if(key==='glass'){
+   const a=t*2*PI
+   ring=metal*(sin(1237*a)+.58*sin(2378*a)+.32*sin(3733*a))*exp(-t*9)
+   wind+=(lo-hi)*1.8*exp(-(((t-.095)/.054)**2))
   }
   if(key==='rekindle'){
    const a=t*2*PI
@@ -77,6 +83,7 @@ export function strikeBuffer(key,hz){
  return out
 }
 export function voice(e,listener){
+ if(e.evade&&e.id===listener.id)return 'glass'
  if(e.key==='quench')return 'perfect'
  if(e.key==='aegisTone')return 'aegis'
  if(e.key==='crystal')return 'mirror'
