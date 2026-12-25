@@ -110,3 +110,15 @@ export class Offering{
   c.restore()
  }
 }
+
+// Render the same seals and stats the player chose, not a second catalogue.
+export function restCard(w,p){
+ const giftsHeld=(p.relics||[]).map(id=>{
+  const [name,a,b,color]=gifts[id-1]||crowns[id]
+  return '<section>'+seal(id-1)+'<strong style="color:'+color+'">'+name+'</strong><small>'+a+'<br>'+b+'</small></section>'
+ }).join('')
+ return '<div id="rest" role="region" aria-label="일시 정지"><small>'+(w.moon?'혈월':'순례')+'　·　'+rooms[w.run.stage]+'</small>'+
+  '<h2>일시 정지</h2><div>'+(p.maul?'향로추':'성흔검')+'　 <b>♥ '+p.hp+' / '+p.maxHP+'</b></div>'+
+  (giftsHeld?'<article>'+giftsHeld+'</article>':'')+
+  '<button id="continue">계속하기</button><button id="retire">성당 나가기</button></div>'
+}

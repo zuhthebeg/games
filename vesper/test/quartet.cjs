@@ -1,6 +1,11 @@
 // Four isolated storage partitions share only the live relay, fifth must not join.
 const assert=require('node:assert/strict'),{chromium}=require('playwright'),server=require('./serve.cjs')
-server.listen(0,'127.0.0.1',async()=>{
+const live=process.env.LIVE==='1'
+async function run(url){
+ if(live){
+  assert.ok(process.env.MIXED&&!process.env.MOON,'Use fresh profiles and the public campaign')
+  console.log('live',url)
+ }
  let browser,errors=[],packets=[],initial=[]
  const rites=Array.from({length:4},()=>new Map())
  const links=[[],[],[],[]]
@@ -11,7 +16,6 @@ server.listen(0,'127.0.0.1',async()=>{
  const crowns=process.env.CROWNS
  const picks=crowns?[[4,5,3,6],[11,12,13,13]]:prism?[[4,5,3,6],[1,2,6,5]]:[[1,2,3,1],[3,1,1,3]]
  const procs=Array.from({length:4},()=>new Set())
- const url='http://127.0.0.1:'+server.address().port+'/vesper/'
  try{
   browser=await chromium.launch()
   const pages=await Promise.all([320,390,844,390,320].map(async(width,i)=>{
@@ -299,5 +303,7 @@ server.listen(0,'127.0.0.1',async()=>{
    }
   }
  }catch(e){console.error(e.stack,errors.slice(0,2),packets[0]?.p.map(a=>a.slice(1,6)),packets[0]?.f.slice(0,3));process.exitCode=1}
- finally{if(browser)await browser.close();server.close()}
-})
+ finally{if(browser)await browser.close();if(!live)server.close()}
+}
+if(live)run('https://game.cocy.io/vesper/')
+else server.listen(0,'127.0.0.1',()=>run('http://127.0.0.1:'+server.address().port+'/vesper/'))

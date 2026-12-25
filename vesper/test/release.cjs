@@ -27,7 +27,7 @@ async function run(url){
  try{
   const host=await open(0,url)
   assert.equal(await host.locator('[property="og:image"]').getAttribute('content'),target+'assets/invitation.jpg')
-  for(const file of ['assets/invitation.jpg','js/game.mjs','js/battle.mjs','js/party.mjs','js/choir.mjs','js/tempera.mjs']){
+  for(const file of ['assets/invitation.jpg','party.css','js/votive.mjs','js/game.mjs','js/battle.mjs','js/party.mjs','js/choir.mjs','js/tempera.mjs']){
    const r=await host.request.get(url+file)
    assert.equal(r.status(),200,file)
    assert.ok((await r.body()).equals(fs.readFileSync(__dirname+'/../'+file)),file)
@@ -43,7 +43,10 @@ async function run(url){
    await host.click('#exit')
    await host.waitForSelector('#solo')
   }
-  await leave()
+  await host.keyboard.press('Escape')
+  await host.click('#continue')
+  await host.click('#exit')
+  await host.click('#retire')
   await host.click('#create')
   await host.waitForFunction(()=>document.querySelector('#waiting').textContent.includes('1 / 4'))
   const code=await host.innerText('#number')
@@ -54,6 +57,8 @@ async function run(url){
   await g.waitForSelector('#company[data-order="01:1"]')
   await host.click('#launch')
   await g.waitForSelector('#exit')
+  await host.keyboard.press('Escape')
+  assert.equal(await host.locator('#rest').count(),0)
   await host.keyboard.down('j')
   const c=await g.context().newCDPSession(g)
   const touch=(type,...touchPoints)=>c.send('Input.dispatchTouchEvent',{type,touchPoints})

@@ -267,3 +267,26 @@ body:has(#over:not([hidden]) span#dismissed) #notice{display:none}
  @keyframes strike-in{from{transform:rotate(-22deg) scale(.85)}60%{transform:rotate(4deg) scale(1.1)}to{transform:none}}
 }
 :root{--vesper-ready:1}
+#exit.solo{display:grid;place-content:center}
+#exit.solo:before{content:"";width:5px;height:15px;border-inline:4px solid currentColor}
+body:has(#rest) #notice{display:none}
+#rest{width:min(302px,90vw);padding:14px 8px;border-block:1px solid #95683e;background:linear-gradient(90deg,transparent,#171423ed,transparent)}
+#rest h2{font:700 25px serif;letter-spacing:.15em;margin:10px auto}
+#rest b{color:#ffa399;font:600 14px system-ui}
+#rest>div{margin-bottom:10px;font:bold 15px serif}
+#rest article{display:flex;justify-content:center;gap:6px;margin:14px auto}
+#rest section{width:49%;border:1px solid #735338;background:#100d19cf;padding:8px 0}
+#rest svg{display:block;width:36px;margin:auto}
+#rest strong{font:bold 15px serif}
+#rest small{display:block;color:#e1d0bc;font:13px/1.5 system-ui;margin-top:4px}
+#over #retire{background:#120f19;border-color:#80593c;box-shadow:none}
+@media(max-height:460px){
+ #rest{width:min(444px,85vw);padding:5px}
+ #rest h2{font-size:20px;margin:4px auto}
+ #rest article{margin:6px auto}
+ #rest section{padding:4px}
+ #rest svg{float:left;margin:10px 0 0 6px}
+ #rest small{margin:0;font-size:12px}
+ #over #rest button{width:47%;margin:4px 1%;letter-spacing:0}
+}
+body:has(#rest) canvas{object-fit:cover}

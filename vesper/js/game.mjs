@@ -19,7 +19,7 @@ import {progress,start,roomName} from './pilgrimage.mjs'
 import {articulated,clearCels} from './cels.mjs'
 import {hazard} from './smith.mjs'
 import {release as drop1,foundry} from './foundry.mjs'
-import {altar,waiting,icons,Offering,colors} from './votive.mjs'
+import {restCard,altar,waiting,icons,Offering,colors} from './votive.mjs'
 import {sigil,bell,apparition,fracture} from './reliquary.mjs'
 import {badge} from './seals.mjs'
 import {Echo} from './echo.mjs'
@@ -33,14 +33,16 @@ import {Strikes,aimQuake} from './burst.mjs'
 import {player,world,dt,timing,cooldown} from './battle.mjs'
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false})
 const foley=new Foley($('#sound'))
-let W,H,U,D,hero,battle,fx,stick,attackID,hit=false,last=0,acc=0,wall=0,done=false,held=new Set(),press=false,ring=false,dash=false
+let paused=false,W,H,U,D,hero,battle,fx,stick,attackID,hit=false,last=0,acc=0,wall=0,done=false,held=new Set(),press=false,ring=false,dash=false
 const governor=new Governor()
 function size(){
  W=innerWidth;H=innerHeight;D=density(W,H,Math.min(devicePixelRatio,governor.cap));U=Math.max(37,Math.min(W/9.6,H/7.5,74))
  if(canvas.width!==Math.floor(W*D))canvas.width=W*D
  if(canvas.height!==Math.floor(H*D))canvas.height=H*D
 }
-size();addEventListener('resize',size)
+// Keep the last frame behind the rest sheet on rotation. Changing a
+// canvas dimension immediately discards its pixels, even while frozen.
+size();addEventListener('resize',()=>{if(!paused)size()})
 // Optional relay script must not prevent solo boot. A failed download
 // can be retried without invalidating already decoded characters.
 let client,arming
@@ -129,6 +131,14 @@ function learned(){
 }
 let shoulders
 function openField(walking=false){
+ if(paused)size()
+ paused=false
+ const exit=$('#exit')
+ exit.classList.toggle('solo',!party)
+ exit.textContent=party?'×':''
+ exit.setAttribute('aria-label',party?'성당 나가기':'일시 정지')
+ if(party)exit.removeAttribute('aria-keyshortcuts')
+ else exit.setAttribute('aria-keyshortcuts','Escape')
  shoulders=new Shoulders()
  sunriseAt=null
  document.body.classList.remove('sunrise')
@@ -190,6 +200,11 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keydown',e=>{
  if(!active||done||battle.run?.altar||party?.closed)return
+ if(!party&&e.code==='Escape'){
+  if(!e.repeat)paused?unpause():pause()
+  return
+ }
+ if(paused)return
  if(e.code==='Space')e.preventDefault()
  // A key still down from a previous round must not latch on auto-repeat.
  if(e.repeat)return
@@ -200,7 +215,31 @@ addEventListener('keydown',e=>{
  if(e.code==='Space')press=true
 })
 addEventListener('keyup',e=>held.delete(e.code))
-addEventListener('blur',()=>{held.clear();attackID=stick=null;hit=dash=ring=press=false})
+function releaseControls(){
+ held.clear();attackID=stick=null;hit=dash=ring=press=false
+}
+// Never stop a shared clock or cover an altar, defeat or ending.
+function pause(){
+ if(party||paused||!active||done||praying||battle.run?.altar)return
+ releaseControls()
+ paused=true
+ $('#over').innerHTML=restCard(battle,hero)
+ $('#over').hidden=false
+ $('#retire').onclick=home
+ $('#continue').onclick=unpause
+ $('#continue').focus({preventScroll:true})
+}
+function unpause(){
+ if(!paused)return
+ releaseControls()
+ $('#over').hidden=true
+ $('#over').replaceChildren()
+ size()
+ paused=false
+}
+function away(){releaseControls();pause()}
+addEventListener('blur',away)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away()})
 canvas.onpointerdown=e=>{if(stick)return;canvas.setPointerCapture(e.pointerId);stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}}
 canvas.onpointermove=e=>{if(stick?.id!==e.pointerId)return;stick.dx=e.clientX-stick.x;stick.dy=e.clientY-stick.y
  if(Math.hypot(stick.dx,stick.dy)>10)learned()
@@ -665,7 +704,7 @@ function connect(host,code){
  party=new Party(host,code,receive,reset,maul,moon,company)
  $('#launch').onclick=()=>party.start()
 }
-$('#exit').onclick=()=>{if(party?.closed||confirm('전투를 끝내고 나갈까?'))home()}
+$('#exit').onclick=()=>{if(!party)return pause();if(party.closed||confirm('전투를 끝내고 나갈까?'))home()}
 function resume(save){
  if(!save)return checkpoint()
  battle=save;hero=save.players[0]
@@ -729,7 +768,10 @@ function disband(){
  over.hidden=false
 }
 function frame(now){
- let elapsed=Math.min(.075,(now-last)*.001);last=now;wall+=elapsed
+ let elapsed=Math.min(.075,(now-last)*.001);last=now
+ if(active&&!party&&!paused&&document.hidden)pause()
+ if(paused){requestAnimationFrame(frame);return}
+ wall+=elapsed
  if(!active){
   if(!frame.drawn||frame.width!==W||frame.height!==H){
    floor(ctxWithScale(),0,-9,W,H,U);frame.drawn=true;frame.width=W;frame.height=H
