@@ -4,4 +4,4 @@ One line per running job. Add a line before you start, delete it when your chang
 
 | Since (KST) | Tool | Area | Files | Quest no. |
 |---|---|---|---|---|
-| 12-26 07:44 | Claude (작업장) | 비스트헌트 #97 콤보: 태도 B 이어치기 찌르기·올려베기 번갈아 | beasthunt/js/db-dance.js, js/game.js | - |
+| 12-26 07:44 | Claude (작업장) | 비스트헌트 #97 콤보: 쌍검 B 이어치기 찌르기·올려베기 번갈아 | beasthunt/js/db-dance.js, js/game.js | - |

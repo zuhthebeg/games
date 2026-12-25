@@ -15,5 +15,5 @@ test('dual-blade B from neutral is its own double thrust, not light 1 again', ()
 
 test('the thrust lands with streaks along the stab, not the side-cut marks', () => {
   const g = fs.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
-  assert.match(g, /const thrust = p\.combo === 3 && !p\.cur\?\.dance;/);
+  assert.match(g, /const thrust = p\.combo === 3 && !p\.cur\?\.dance( && !rise)?;/);
 });
