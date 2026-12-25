@@ -1,21 +1,49 @@
 // Immediate UI-space light, world-space debris and timing. Draw trails from the true blade endpoints.
-import {depth,unit} from './sprites.mjs'
+import arcs from './arcs.mjs'
+import {duration} from './battle.mjs'
+import {depth,unit,direction,tilt,drawWarden} from './sprites.mjs'
 const {sin,cos,PI,max,min}=Math
 export class Strikes {
- constructor(){this.trails=new Map();this.bits=[];this.waves=[];this.shake=0;this.stop=0}
+ constructor(){this.trails=new Map();this.fallen=[];this.echoes=[];this.bits=[];this.waves=[];this.shake=0;this.stop=0}
  stamp(a,sample,clock){
   let p=this.trails.get(a.id)||[]
   if(!this.trails.has(a.id))this.trails.set(a.id,p)
-  if(!['slash','backhand','cleave'].includes(a.action)){p.length=0;return}
-  if(p.length&&p[p.length-1].age===a.age)return
+  if(a.action==='roll'&&a.age%3===1&&this.echoes.length<28)
+   this.echoes.push({sample,x:a.x,z:a.z,life:.155})
+  if(!Object.hasOwn(arcs,a.action)){p.length=0;return}
+  const n=a.action==='cleave'?14:11
+  const i=Math.round(a.age*n/duration[a.action])
+  if(i<3){p.length=0;return}
+  if(i>Math.ceil(n*.56)||p.at(-1)?.i===i)return
+  // Connect adjacent baked cels via their dense blade capture, not a chord.
+  const prev=p.at(-1),stop=Math.round(i*80/n)
+  let heading=direction(a.heading)*PI/4,s=sin(heading),c=cos(heading)
+  if(prev){
+   for(let j=prev.stop+1;j<stop;j++){
+    const [ax,ay,az,bx,by,bz]=arcs[a.action][j],k=(j-prev.stop)/(stop-prev.stop)
+    const x=prev.px*(1-k)+a.x*k,y=(prev.pz*(1-k)+a.z*k)*depth
+    p.push({x:x+(ax*c+az*s)*.001,y:y+((az*c-ax*s)*depth-ay*cos(tilt))*.001,
+     u:x+(bx*c+bz*s)*.001,v:y+((bz*c-bx*s)*depth-by*cos(tilt))*.001,t:prev.t*(1-k)+clock*k})
+   }
+  }
   let [,,,,,,x,y,X,Y]=sample.f
-  const next={age:a.age,x:a.x+x/unit,y:a.z*depth+y/unit,u:a.x+X/unit,v:a.z*depth+Y/unit,t:clock}
-  if(p.length&&p[p.length-1].age>a.age)p.length=0
-  p.push(next);while(p.length>22||clock-p[0].t>.153)p.shift()
+  p.push({i,stop,px:a.x,pz:a.z,x:a.x+x/unit,y:a.z*depth+y/unit,u:a.x+X/unit,v:a.z*depth+Y/unit,t:clock})
+  while(p.length>1&&clock-p[0].t>.17)p.shift()
+ }
+ shadows(p,u){
+  p.save();p.globalCompositeOperation='lighter'
+  for(const a of this.echoes){
+   p.globalAlpha=a.life*1.9
+   drawWarden(p,a.sample,a.x*u,a.z*depth*u,u/unit)
+  }
+  p.restore()
  }
  event(e){
   const heavy=e.action==='cleave'||e.key==='slam'
   if(!['cut','hurt','slam','perfect'].includes(e.key))return
+  if(e.kill&&this.fallen.length<40){
+   this.fallen.push({...e,time:0,dead:true})
+  }
   const col=e.key==='hurt'?'#ff4452':e.key==='perfect'?'#7afbf6':'#ffb04d'
   const y=e.key==='slam'?0:.9
   this.shake=max(this.shake,heavy?6:2);this.stop=max(this.stop,heavy?.058:.023)
@@ -26,6 +54,13 @@ export class Strikes {
   }
  }
  tick(dt){
+  this.echoes=this.echoes.filter(a=>(a.life-=dt)>0)
+  this.fallen=this.fallen.filter(f=>{
+   f.time+=dt
+   let d=dt*(f.action==='cleave'?6:3)*max(0,1-f.time*3)
+   f.x+=d*sin(f.a);f.z+=d*cos(f.a)
+   return f.time<.56
+  })
   this.shake=max(0,this.shake-dt*42);this.stop=max(0,this.stop-dt)
   for(let i=this.bits.length-1;i>=0;i--){
    let b=this.bits[i]
@@ -41,9 +76,12 @@ export class Strikes {
    for(let i=1;i<a.length;i++){
     let prev=a[i-1],q=a[i],life=max(0,1-(clock-q.t)/.167)
     if(!life)continue
-    for(let [r,g,col] of [[.02,1.18,'#115479'],[.27,1.05,'#169992'],[.91,1,'#fffbc4']]){
+    for(let [r,g,col] of [[.37,1.12,'#0b465c'],[.63,1.02,'#21a099'],[.944,1,'#fffbc4']]){
      p.fillStyle=col;p.globalAlpha=.93*life;p.beginPath()
-     for(let [pt,t] of [[prev,r],[prev,g],[q,g],[q,r]])p.lineTo((pt.x+t*(pt.u-pt.x))*u,(pt.y+t*(pt.v-pt.y))*u)
+     for(let [pt,t] of [[prev,r],[prev,g],[q,g],[q,r]]){
+      let scale=1+(t-1)*min(1,max(0,1-(clock-pt.t)/.167)*1.6)
+      p.lineTo((pt.x+scale*(pt.u-pt.x))*u,(pt.y+scale*(pt.v-pt.y))*u)
+     }
      p.closePath();p.fill()
     }
    }

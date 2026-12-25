@@ -1,8 +1,9 @@
+import {abbey,motes} from './abbey.mjs'
 // Bronze inlay on individually cut basalt pavers. Bake once; draw cropped region only.
 import {unit,depth} from './sprites.mjs'
 const {sin,cos,PI}=Math, TAU=2*PI
 export function arena(seed=70){
- const canvas=document.createElement('canvas'),w=canvas.width=1920,h=canvas.height=1200
+ const canvas=document.createElement('canvas'),w=canvas.width=2400,h=canvas.height=1696
  const p=canvas.getContext('2d',{willReadFrequently:true})
  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  function choice(a){return a[Math.floor(a.length*random())]}
@@ -11,7 +12,7 @@ export function arena(seed=70){
  function haze(x,y,r,t){let a=p.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,t);a.addColorStop(1,'rgba(8,9,19,0)');p.fillStyle=a;p.fillRect(x-r,y-r,r*2,r*2)}
  p.fillStyle='#101322';p.fillRect(0,0,w,h)
  p.translate(w/2,h/2);p.scale(1,depth)
- for(let j=-15;j<=15;j++)for(let i=-10;i<=10;i++){
+ for(let j=-10;j<=10;j++)for(let i=-8;i<=8;i++){
   const x=i*105+(j%2)*51,y=j*75
   p.save();p.translate(x,y)
   let tile=choice(['#30343e','#292e38','#262b34','#262b37','#363843','#292c35'])
@@ -70,25 +71,22 @@ export function arena(seed=70){
   haze(400*s,-382,490,'#207c9870')
   haze(498*s,330,460,'#cd57304c')
  }
+ const flames=abbey(p,random)
  let pix=p.getImageData(0,0,w,h)
  for(let i=0;i<pix.data.length;i+=4){
   let dx=(i/4%w-w/2)/w,dy=(Math.floor(i/4/w)-h/2)/h
-  let v=1.08-.9*(dx*dx+dy*dy),noise=(random()-.5)*9
+  let edge=Math.max(Math.abs(dx),Math.abs(dy))
+  let v=(1.07-1.36*(dx*dx+dy*dy))*Math.min(1,(.5-edge)*14),noise=(random()-.5)*9
   for(let k=0;k<3;k++)pix.data[i+k]=pix.data[i+k]*v+noise
  }
  p.putImageData(pix,0,0)
- return (ctx,x,z,W,H,u)=>{
+ const draw=(ctx,x,z,W,H,u)=>{
   const f=u/unit
   let dx=W/2-x*u-w*.5*f,dy=H/2-z*u*depth-h*.5*f
   let tw=w*f,th=h*f
-  // Reflect the dark edge pavers outward at the far limits, never show a hard crop.
-  for(let i=Math.floor(-dx/tw);i<=Math.floor((W-dx)/tw);i++)for(let j=Math.floor(-dy/th);j<=Math.floor((H-dy)/th);j++){
-   let a=i&1,b=j&1
-   ctx.save()
-   ctx.translate(dx+tw*(i+a),dy+th*(j+b))
-   ctx.scale(a?-1:1,b?-1:1)
-   ctx.drawImage(canvas,0,0,tw+.55,th+.55)
-   ctx.restore()
-  }
+  ctx.fillStyle='#030411';ctx.fillRect(-10,-10,W+20,H+20)
+  ctx.drawImage(canvas,dx,dy,tw,th)
  }
+ draw.motes=(ctx,x,z,u,W,H,t)=>motes(ctx,flames,x,z,u,W,H,t)
+ return draw
 }

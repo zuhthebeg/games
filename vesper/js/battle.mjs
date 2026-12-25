@@ -44,9 +44,9 @@ export function cut(p,f,lo,hi){
 }
 function hit(w,p,f,amount,stun,push){
  let a=face(p,f)
- f.hp=max(0,f.hp-amount);f.vx=sin(a)*push;f.vz=cos(a)*push;f.stun=stun;f.phase='track';f.wait=0
+ f.hp=max(0,f.hp-amount);f.vx=sin(a)*push;f.vz=cos(a)*push;f.struck=w.tick;f.stun=stun;f.phase='track';f.wait=0
  p.charge=min(100,p.charge+4)
- event(w,'cut',f,{by:p.id,a,amount,kill:!f.hp,action:p.action})
+ event(w,'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
 }
 function control(w,p,inp){
  if(!p.hp)return

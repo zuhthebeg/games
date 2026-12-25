@@ -1,0 +1,87 @@
+// Combat foley, no audio downloads. Render short mono one-shots once at device rate.
+// Layers: moving noise band, falling body impulse, inharmonic metal and early stone reflections.
+const {sin,PI,exp,min,max,tanh}=Math
+const envelopes={
+ // duration, air, cutoff multiplier, body, metal, scatter
+ slash:[.33,.84,.54,0,.04,0],backhand:[.31,.82,.74,0,.08,0],
+ cleave:[.47,1,.32,.27,.04,0],roll:[.34,.63,.22,.06,0,.18],
+ bite:[.3,.6,.25,.09,.08,0],warn:[.24,.08,.4,0,.17,.2],
+ cut:[.36,.18,.44,.63,.23,.21],shatter:[.61,.12,.5,.52,.23,.62],
+ slam:[.78,.31,.18,.96,.14,.53],hurt:[.4,.27,.11,.74,.09,.32],
+ perfect:[.82,.36,.81,.11,.42,.13]
+}
+export function strikeBuffer(key,hz){
+ let [duration,air,cut,body,metal,scatter]=envelopes[key]
+ let out=new Float32Array(Math.ceil((duration+.17)*hz)),seed=key.charCodeAt(0)*773
+ const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648-1)
+ let lo=0,hi=0,phase=0,crackle=0,swipe=['slash','backhand','cleave','roll','bite'].includes(key)
+ for(let i=0;i<duration*hz;i++){
+  let t=i/hz,v=t/duration,n=noise()
+  let q=swipe?exp(-(((v-.38)/.21)**2)):exp(-t*17)
+  let band=1-exp(-cut*(.092+.52*q)*44100/hz)
+  lo+=band*(n-lo);hi+=band*.22*(lo-hi)
+  let wind=(lo-hi)*air*q*1.5
+  phase+=2*PI*(46+cut*62+151*exp(-t*42))/hz
+  let thud=body*(sin(phase)+.51*lo)*exp(-v*8)
+  let f=(key==='perfect'?1823:key==='warn'?967:657+1301*cut)*2*PI*t
+  let ring=metal*(sin(f)+.63*sin(f*1.497)+.41*sin(f*2.427))*exp(-v*5)
+  if(noise()>.999)crackle=1
+  crackle*=exp(-300/hz)
+  let debris=scatter*n*(crackle+.4)*exp(-v*4)
+  out[i]=tanh((wind+thud+ring+debris)*1.55)*min(t*800,1,(1-v)*10)
+ }
+ for(let [lag,gain] of [[.043,.14],[.081,.09],[.157,.05]]){
+  const d=Math.round(lag*hz)
+  for(let i=out.length-1;i>=d;i--)out[i]+=out[i-d]*gain
+ }
+ return out
+}
+export class Foley{
+ constructor(button){
+  this.button=button;this.samples=new Map();this.next=new Map();this.active=0
+  try{this.muted=localStorage.getItem('vesper.muted')==='1'}catch{}
+  this.update()
+  button.onclick=()=>{
+   this.muted=!this.muted
+   try{localStorage.setItem('vesper.muted',this.muted?'1':'0')}catch{}
+   this.update();this.unlock()
+  }
+  for(const k of ['pointerdown','keydown'])addEventListener(k,()=>this.unlock(),true)
+  document.addEventListener('visibilitychange',()=>this.update())
+ }
+ update(){
+  this.button.setAttribute('aria-pressed',String(!!this.muted))
+  if(this.ctx)this.master.gain.setTargetAtTime(this.muted||document.hidden?0:.49,this.ctx.currentTime,.012)
+ }
+ unlock(){
+  if(this.muted||!globalThis.AudioContext)return
+  if(!this.ctx){
+   try{this.ctx=new AudioContext()}catch{return}
+   const c=this.ctx,lim=c.createDynamicsCompressor()
+   lim.threshold.value=-15;lim.knee.value=7;lim.ratio.value=9;lim.attack.value=.002;lim.release.value=.11
+   this.master=c.createGain()
+   lim.connect(this.master).connect(c.destination);this.bus=lim;this.update()
+  }
+  if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{})
+ }
+ play(e,listener){
+  const c=this.ctx
+  if(!c||this.muted||document.hidden||this.active>=16)return
+  const key=e.key==='motion'?e.action:e.kill?'shatter':e.key
+  if(!Object.hasOwn(envelopes,key))return
+  let dx=e.x-listener.x,d=Math.hypot(dx,e.z-listener.z),t=c.currentTime
+  if(d>10||t<this.next.get(key))return
+  this.next.set(key,t+(key==='warn'?.19:key==='bite'?.1:.044))
+  if(!this.samples.has(key)){
+   let data=strikeBuffer(key,c.sampleRate),sample=c.createBuffer(1,data.length,c.sampleRate)
+   sample.copyToChannel(data,0);this.samples.set(key,sample)
+  }
+  let src=c.createBufferSource(),gain=c.createGain(),pan=c.createStereoPanner()
+  src.buffer=this.samples.get(key);src.playbackRate.value=.95+Math.random()*.1
+  pan.pan.value=max(-.8,min(.8,dx/6))
+  gain.gain.value=(key==='warn'?.65:1)/(1+d*.23)
+  src.connect(gain).connect(pan).connect(this.bus)
+  this.active++;src.onended=()=>this.active--
+  src.start(t)
+ }
+}

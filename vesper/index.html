@@ -16,10 +16,13 @@ button:active{background:#bd704d}
 #dodge{min-width:58px;height:58px;font-size:14px}
 #over{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#0a0b12d9}
 #over[hidden]{display:none}
+#sound{position:fixed;top:max(12px,env(safe-area-inset-top));right:5vw;width:44px;height:44px;min-width:44px;display:grid;place-items:center}
+#sound[aria-pressed=true] .waves,#sound[aria-pressed=false] .cross{display:none}
 </style>
 </head><body>
 <canvas></canvas>
 <div id="panel">만 종 <b id="label"></b><div class="val"><i id="hp"></i></div><div class="val"><i id="mana"></i></div></div>
+<button id="sound" aria-label="음소거"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path class="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/><path class="cross" d="M16 9L22 15M16 15L22 9"/></svg></button>
 <div id="keys"><button id="dodge">회피</button><button id="attack">참격</button></div>
 <div id="over">성당에 들어가는 중</div>
 <script type=module src="js/game.mjs"></script>
