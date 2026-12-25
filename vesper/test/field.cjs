@@ -3,12 +3,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const root=path.resolve(__dirname,'..'),out=process.argv[2]
-const server=http.createServer((req,res)=>{
- let file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/^\/vesper/,'').replace(/\/$/,'/index.html'))
- if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){res.writeHead(404).end();return}
- res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.webp':'image/webp','.json':'application/json'})[path.extname(file)]||'application/octet-stream')
- fs.createReadStream(file).pipe(res)
-})
+const server=require('./serve.cjs')
 server.listen(0,'127.0.0.1',async()=>{
  let b
  try{
@@ -28,6 +23,7 @@ server.listen(0,'127.0.0.1',async()=>{
    })
    await page.goto(url)
    await page.waitForSelector('#over[hidden]',{state:'attached',timeout:6000})
+   await page.locator('#solo').dispatchEvent('click')
    const tick=n=>page.evaluate(n=>ticks(n),n)
    async function shot(name){
     if(!out)return
@@ -43,6 +39,7 @@ server.listen(0,'127.0.0.1',async()=>{
     assert.ok(await page.evaluate(()=>sounds>0))
     await page.locator('#sound').dispatchEvent('click')
     await page.reload();await page.waitForSelector('#over[hidden]',{state:'attached'})
+   await page.locator('#solo').dispatchEvent('click')
     assert.equal(await page.locator('#sound').getAttribute('aria-pressed'),'true')
     await page.keyboard.down('w');await tick(175);await shot('north')
     assert.equal(await page.evaluate(()=>sounds),0)

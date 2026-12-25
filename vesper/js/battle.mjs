@@ -17,7 +17,7 @@ export function spawn(w,x,z,kind='thrall'){
 function event(w,key,a,more={}){w.events.push({key,t:w.tick,id:a.id,x:a.x,z:a.z,...more})}
 function nearest(point,list,reach){
  let chosen=null
- for(let f of list)if(f.hp>0&&dist(point,f)<reach){chosen=f;reach=dist(point,f)}
+ for(let f of list)if(f.hp>0&&!f.away&&dist(point,f)<reach){chosen=f;reach=dist(point,f)}
  return chosen
 }
 function advance(w,p,x,z){p.x=limit(p.x+x,-w.bound,w.bound);p.z=limit(p.z+z,-w.bound,w.bound)}
@@ -49,7 +49,7 @@ function hit(w,p,f,amount,stun,push){
  event(w,'cut',f,{by:p.id,a,amount,kill:!f.hp,kind:f.kind,heading:f.heading,action:p.action})
 }
 function control(w,p,inp){
- if(!p.hp)return
+ if(!p.hp||p.away)return
  for(const k of ['iframes','recover','link','buffer'])if(p[k]>0)p[k]--
  let x=Number.isFinite(inp.x)?limit(inp.x,-1,1):0,z=Number.isFinite(inp.z)?limit(inp.z,-1,1):0
  let norm=hypot(x,z),walking=norm>.08,ang=walking?atan2(x,z):p.heading
@@ -110,7 +110,7 @@ function enemy(w,f){
   if(f.phase==='wind'){
    event(w,'bite',f,{a:f.heading})
    for(let p of w.players){
-    if(!p.hp||dist(p,f)>2.08||cos(face(f,p)-f.heading)<.47)continue
+    if(!p.hp||p.away||dist(p,f)>2.08||cos(face(f,p)-f.heading)<.47)continue
     if(p.action==='roll'&&p.age<=9&&!p.perfect){
      p.perfect=true;p.recover=10;p.charge=min(100,p.charge+25);event(w,'perfect',p)
     }
@@ -136,6 +136,20 @@ export function step(w,inputs={}){
    advance(w,a,s,c);advance(w,b,-s,-c)
   }
  }
+ if(w.players.length>1)rescue(w)
  w.foes=w.foes.filter(f=>f.hp>0)
  return w.events
+}
+
+// A conscious ally stays within the seal for 1.2 s. Progress decays if separated.
+export function rescue(w){
+ for(let p of w.players){
+  if(p.hp||p.away)continue
+  let aid=w.players.some(a=>a.hp&&!a.away&&dist(a,p)<1.65)
+  p.revive=max(0,(p.revive||0)+(aid?1:-2))
+  if(p.revive>=72){
+   p.revive=0;p.hp=Math.ceil(p.maxHP*.45);p.iframes=100;p.action='idle';p.age=0;p.buffer=0
+   event(w,'perfect',p)
+  }
+ }
 }

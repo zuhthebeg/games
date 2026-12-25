@@ -1,0 +1,23 @@
+[hidden]{display:none!important}
+#gate{position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;text-align:center;overflow:auto;touch-action:pan-y;background:linear-gradient(#06061025,#07091599 38%,#060914ee);padding:18px 14px}
+#gate article{width:min(330px,100%)}
+#gate small{color:#75d7cc;font:600 11px serif;letter-spacing:.55em;padding-left:.55em}
+h1{margin:9px 0 4px;font:900 clamp(44px,9vh,76px) serif;letter-spacing:.4em;padding-left:.4em;color:#ffdfab;text-shadow:0 2px #ba5d34,0 0 28px #e2904555}
+#gate p{margin:0 0 26px;font:14px serif;letter-spacing:.32em;color:#eed9b2}
+#gate button,#gate input,#over button{border-radius:3px;min-height:46px;height:auto;min-width:0;font:bold 15px serif;padding:11px;width:100%;color:#ffdcaa;background:#100e19cf;border:1px solid #846244;box-shadow:none;letter-spacing:.12em}
+#gate button.primary,#over button{background:linear-gradient(110deg,#691b27,#a63730,#691b27);color:#ffefc0;border-color:#dd9861;box-shadow:inset 0 0 10px #e74c3640}
+#gate button:active{filter:brightness(1.6)}
+#gate button:disabled{opacity:.45}
+#gate .row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
+#gate input{text-align:center;text-transform:uppercase;user-select:text;touch-action:auto;font-size:16px}
+#gate output{display:block;font:700 34px monospace;color:#88f6e0;letter-spacing:.13em;margin:10px 0}
+#gate aside,#gate span,#over span{display:block;font:13px/1.7 system-ui;letter-spacing:0;margin:14px 0 0;color:#d3c9b9}
+#waiting{min-height:22px}
+#notice{position:fixed;top:15%;width:100%;text-align:center;pointer-events:none;color:#ffe5b2;font:700 14px serif;text-shadow:1px 1px 3px #000}
+#exit{position:fixed;right:calc(5vw + 51px);top:max(12px,env(safe-area-inset-top));height:44px;min-width:44px;font-size:19px}
+#sound{z-index:1}
+#over>div{min-width:200px}
+#over button{margin:6px 0}
+@media(max-height:500px){#gate{padding:6px}#gate p{margin-bottom:10px}#gate aside{margin-top:5px}h1{font-size:32px;margin:0}#gate output{margin:0}}
+body:has(#gate:not([hidden])) :is(#keys,#panel,#notice){display:none}
+#rescue{position:fixed;top:64%;width:100%;text-align:center;color:#98ffec;font:bold 15px serif;text-shadow:0 2px 4px #000,0 0 8px #000;pointer-events:none}

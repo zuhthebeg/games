@@ -1,0 +1,159 @@
+// Vesper uses the common DO's volatile rt channel only. No plugin state or
+// nominal sender in payload. The host simulates; other peers supply controls.
+const quant=n=>Math.round(n*1000)
+const acts=['idle','run','slash','backhand','cleave','roll'], phases=['track','wind','rest']
+const clean=n=>Number.isFinite(n)?Math.max(-1,Math.min(n,1)):0
+export function pack(b,events,round){
+ return {v:1,r:round,t:b.tick,b:b.bound,
+  p:b.players.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,a.maxHP,acts.indexOf(a.action),a.age,quant(a.step),a.charge,a.recover,a.revive||0,+!!a.away]),
+  f:b.foes.map(a=>[a.id,quant(a.x),quant(a.z),quant(a.heading),a.hp,phases.indexOf(a.phase),a.wait,a.stun,a.struck??-1,a.kind]),
+  e:events.map(a=>({...a,x:quant(a.x)/1000,z:quant(a.z)/1000,a:a.a==null?undefined:quant(a.a)/1000,heading:a.heading==null?undefined:quant(a.heading)/1000}))}
+}
+export function unpack(d){
+ if(!Number.isSafeInteger(d.t)||!Number.isSafeInteger(d.r)||d.p.length>4||d.f.length>150||!Array.isArray(d.e))throw Error('snapshot')
+ if(d.t<0||d.r<1||!Number.isFinite(d.b)||d.b<1||d.e.length>512)throw Error('bounds')
+ for(const a of d.p){
+  if(typeof a[0]!=='string'||a.length!==13||!a.slice(1).every(Number.isFinite)||!acts[a[6]]||a[5]<=0)throw Error('player')
+ }
+ for(const a of d.f){
+  if(a.length!==10||!a.slice(0,9).every(Number.isFinite)||!phases[a[5]]||typeof a[9]!=='string'||!a[9])throw Error('enemy')
+ }
+ for(const e of d.e){
+  if(typeof e.key!=='string'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||e.kill&&(!Number.isFinite(e.a)||!Number.isFinite(e.heading)))throw Error('event')
+ }
+ const base=([id,x,z,h,hp])=>({id,x:x/1000,z:z/1000,heading:h/1000,hp})
+ return {tick:d.t,bound:d.b,events:d.e,
+  players:d.p.map(a=>({...base(a),maxHP:a[5],action:acts[a[6]]||'idle',age:a[7],step:a[8]/1000,charge:a[9],recover:a[10],revive:a[11],away:!!a[12]})),
+  foes:d.f.map(a=>({...base(a),phase:phases[a[5]],wait:a[6],stun:a[7],struck:a[8],kind:a[9]}))}
+}
+export class Controls{
+ constructor(){this.keys=new Map()}
+ set(id,d,now){
+  const old=this.keys.get(id)
+  if(!Number.isSafeInteger(d.n)||d.n<=(old?.n??-1))return
+  this.keys.set(id,{n:d.n,now,x:clean(d.x),z:clean(d.z),attack:!!d.attack,tap:!!d.attack||!!old?.tap,dodge:!!d.dodge||!!old?.dodge})
+ }
+ take(id,now){
+  const k=this.keys.get(id)
+  if(!k||now-k.now>300)return {}
+  let i={x:k.x,z:k.z,attack:k.attack||k.tap,dodge:k.dodge}
+  k.tap=k.dodge=false;return i
+ }
+}
+// Render between two accepted frames. Never mutate the authoritative samples.
+export function blend(prev,next,k){
+ if(!prev||k>=1)return next
+ const mix=(old,a)=>{
+  if(!old||old.id!==a.id)return a
+  let p={...a,x:old.x+(a.x-old.x)*k,z:old.z+(a.z-old.z)*k}
+  if(old.action&&old.action===a.action&&a.age>=old.age)p.age=Math.round(old.age+(a.age-old.age)*k)
+  return p
+ }
+ let foes=new Map(prev.foes.map(a=>[a.id,a]))
+ return {...next,players:next.players.map((a,i)=>mix(prev.players[i],a)),foes:next.foes.map(a=>mix(foes.get(a.id),a))}
+}
+const $=s=>document.querySelector(s)
+const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const random=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>alphabet[x%32]).join('')
+export class Party{
+ constructor(host,code,onFrame,onBegin){
+  this.host=host;this.code=code;this.round=0;this.onFrame=onFrame;this.onBegin=onBegin
+  this.ctrl=new Controls();this.live=new Set();this.team=[];this.ready=new Set()
+  this.uid='v-'+random(12)
+  try{
+   this.uid=sessionStorage.getItem('vs:'+code)||this.uid
+   sessionStorage.setItem('vs:'+code,this.uid)
+  }catch{}
+  this.last=performance.now();this.sent=-100;this.n=0;this.queue=[]
+  this.ws=new MultiplayerWSClient({room:'VS-'+code,gameType:'vesper',userId:this.uid,workerBase:'wss://relay-do-poc.zuhejbeg.workers.dev'})
+  const ws=this.ws
+  ws.onOpen=()=>{if(this.closed)return;this.connected=true;this.last=performance.now()}
+  ws.onPreStartFail=()=>{
+   if(this.closed)return
+   this.connected=false;$('#launch').disabled=true;this.status('연결이 끊겼어 · 다시 연결 중')
+   clearTimeout(this.retry);this.retry=setTimeout(()=>{this.retry=null;ws.connect()},900)
+  }
+  ws.onRoomClosed=()=>this.fail('방이 닫혔어')
+  ws.onNotice=()=>this.fail('연결할 수 없는 방이야')
+  ws.onRoster=d=>{
+   if(this.closed)return
+   if(!this.owner){
+    if(host!==(d.hostUser===this.uid))return this.fail(host?'이미 사용 중인 코드야':'열려 있는 방이 아니야')
+    this.owner=d.hostUser
+   }
+   this.live=new Set(d.players.map(p=>p.user))
+   for(let id of this.ready)if(!this.live.has(id)){this.ready.delete(id);this.ctrl.keys.delete(id)}
+   if(!host)this.send({hello:1})
+   this.refresh()
+  }
+  ws.onRt=(from,d)=>{
+   if(d?.v!==1||this.closed)return
+   if(host){
+    if(!this.live.has(from)||from===this.uid)return
+    if(d.hello){
+     if((this.round&&!this.team.includes(from))||(!this.round&&!this.ready.has(from)&&this.ready.size>=3)){
+      this.send({full:from});return
+     }
+     this.ready.add(from);this.refresh()
+    }
+    if(d.r===this.round&&this.team.includes(from))this.ctrl.set(from,d,performance.now())
+   }else if(from===this.owner){
+    if(d.bye)return this.fail('방장이 전투를 종료했어')
+    if(d.full===this.uid)return this.fail('이미 출정했거나 자리가 없어')
+    if(d.wait){this.last=performance.now();this.status(d.wait+' / 4 · 방장이 출정을 결정해');return}
+    if(d.r<this.round||d.r===this.round&&d.t<this.tick)return
+    let b
+    try{b=unpack(d)}catch{return}
+    if(!b.players.some(a=>a.id===this.uid))return
+    this.last=performance.now();this.status('')
+    if(d.r===this.round&&d.t===this.tick)return
+    const fresh=this.round!==d.r
+    this.round=d.r;this.tick=d.t;this.onFrame(b,fresh)
+   }
+  }
+  this.timer=setInterval(()=>{
+   // A suspended tab or a peer that never echoes a close frame can keep
+   // a WebSocket CLOSING for 30s. Detach its late callbacks before retrying.
+   const socket=ws._ws
+   if(socket.readyState===2&&!this.retry){
+    socket.onclose=socket.onmessage=null
+    ws.onPreStartFail()
+   }
+   if(host&&!this.round)this.refresh()
+   if(!host&&performance.now()-this.last>15000&&!this.live.has(this.owner))return this.fail('방장과의 연결이 끊겼어')
+   if(!host&&performance.now()-this.last>2600){
+    this.status('방장 응답 대기 중')
+    this.send({hello:1})
+   }
+  },1000)
+ }
+ status(s){$('#notice').textContent=s;$('#waiting').textContent=s}
+ fail(s){this.close();this.status(s);$('#launch').disabled=true}
+ send(d){if(this.connected&&!this.closed&&this.ws._ws.bufferedAmount<32768)this.ws.sendRt({v:1,...d})}
+ refresh(){
+  if(this.closed||!this.host||!this.owner||!this.connected)return
+  if(this.round){this.status('');return}
+  let n=this.ready.size+1
+  this.send({wait:n});this.status(n+' / 4 · '+(n>1?'출정 가능':'동료를 기다리는 중'))
+  $('#launch').disabled=n<2
+ }
+ start(){
+  if(this.closed||!this.connected||!this.ready.size&&!this.round)return
+  if(!this.round)this.team=[this.uid,...this.ready]
+  this.round++;this.ctrl=new Controls();this.queue=[];this.sent=-100
+  this.onBegin(this.team)
+ }
+ transmit(b,events,now,finish){
+  this.queue.push(...events)
+  if(this.queue.length>512)this.queue.splice(0,this.queue.length-512)
+  if(now-this.sent<(finish?500:50)&&!events.some(e=>e.kill)&&b.players.some(a=>a.hp&&!a.away))return
+  if(finish&&now-this.sent<500)return
+  this.send(pack(b,this.queue.splice(0),this.round));this.sent=now
+ }
+ drive(input,now){
+  if(now-this.sent<40&&!input.dodge&&input.attack===this.attack)return
+  this.send({...input,r:this.round,n:++this.n});this.sent=now;this.attack=input.attack
+ }
+ close(){if(this.host&&this.owner)this.send({bye:1});this.closed=true;clearTimeout(this.retry);clearInterval(this.timer);this.ws.leaveRoom()}
+}
+export const newCode=()=>random(6)
