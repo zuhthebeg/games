@@ -2,15 +2,8 @@
 // Project the rig into the same oblique plane as the keeper; redraw facets in camera space.
 function penitent(p,angle,frame){
  const {sin,cos,PI,abs,max,min}=Math
- const s=sin(angle),c=cos(angle),rear=c<-.1
- const gait=frame<10?frame*PI/5:0,step=sin(gait),bounce=abs(cos(gait))
- const wind=frame<10?0:frame<16?(frame-9)/6:frame<24?[.8,.38,0,0,0,0,0,0][frame-16]:0
- const swing=frame>=16&&frame<24?[.25,.72,1,.97,.8,.48,.15,0][frame-16]:0
- const pain=frame<24?0:frame<28?[1,.85,.52,.26][frame-24]:1
- const fall=frame>=28?(frame-27)/7:0
- const shoulder=56+3*bounce+wind*7-swing*10+pain*4,lean=6-14*wind+16*swing-20*pain
+ const {s,c,rear,gait,step,wind,swing,fall,shoulder,lean,proj,head,tilt,grip,r}=rig(angle,frame)
  const ink='#100d18',bone='#d5c2a0',light='#fff2ce',steel='#89999e',rust='#994635',fire='#ff4d27',gold='#d69151'
- const proj=(x,h,z=0)=>[x*c+z*s,(z*c-x*s)*.548-h]
  const at=([x,y],fn,scale=1,r=0)=>{p.save();p.translate(x,y);p.rotate(r);p.scale(scale,1);fn();p.restore()}
  function poly(fill,points,stroke=ink,width=1.4){
   const path=typeof points==='string'?new Path2D(points):new Path2D()
@@ -44,7 +37,7 @@ function penitent(p,angle,frame){
   let lift=blade?wind:-wind*.2,reach=blade?swing:.15
   const a=proj(i*17,shoulder,lean)
   const elbow=proj(i*(24+lift*8),shoulder-16+26*lift+reach*6,lean-4+reach*15)
-  const hand=proj(i*(22+lift*4-reach*26),shoulder-31+58*lift+reach*24,lean+9+reach*30-step*i*9)
+  const hand=blade?grip:proj(i*(22+lift*4-reach*26),shoulder-31+58*lift+reach*24,lean+9+reach*30-step*i*9)
   limb(a,elbow,7,'#762e31');limb(elbow,hand,6,'#6a6261')
   at(a,()=>{
    poly('#493842','M-8 -4L0 -10L12 -6L16 6L11 4L16 13L-5 6Z')
@@ -55,10 +48,6 @@ function penitent(p,angle,frame){
   },i*(c<0?-1:1))
   if(blade){
    // Hooked executioner's bill, locking forward at the damage beat.
-   const side=c<-.1?1:-1
-   const rest=side*(.64+.1*step-.92*wind)-s*.4
-   const strike=Math.atan2(s-.35*c,-c*.55-.18)
-   let r=rest+Math.atan2(sin(strike-rest),cos(strike-rest))*swing
    at(hand,()=>{
     line([0,10],[0,-32],5,ink);line([0,9],[0,-31],2.4,'#ac6841')
     poly('#5a5058','M-4 -9L-6 -34L0 -49L5 -35L17 -28L14 -26L18 -23L13 -8L5 -4L9 -15L2 -19L2 -10Z')
@@ -88,7 +77,6 @@ function penitent(p,angle,frame){
  },1,s*(.16+wind*.24-swing*.4))
  if(!rear&&swing<.5)arm(near)
  // Lead-sealed funeral hood with a broken brass reliquary and wax tears.
- const head=proj(0,shoulder+11,lean+8)
  at(head,()=>{
   for(let i=-1;i<=1;i++){
    let a=i*.52
@@ -113,7 +101,7 @@ function penitent(p,angle,frame){
   else{
    poly('#8b593d','M-5 -3L0 -9L6 -2L0 6Z');shade('#ff6737','M-2 -3L0 -6L2 -2L0 3Z')
   }
- },1,.1*step-s*.16)
+ },1,tilt)
  if(rear||swing>=.5)arm(near)
  p.restore()
 }

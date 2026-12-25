@@ -34,3 +34,19 @@ test('dense swing bridges stop at baked tips, leave no recovery trail; debris, c
  for(let i=0;i<40;i++)fx.tick(1/60)
  assert.deepEqual([fx.echoes.length,fx.fallen.length,fx.bits.length,fx.waves.length],[0,0,0,0])
 })
+
+test('hook ribbons stay on the baked hand and tip through every downswing',async()=>{
+ const {sockets,sweep}=await import('../js/choir-rig.mjs')
+ for(const [d,arc] of sweep.entries()){
+  assert.equal(arc.length,25)
+  for(let i=0;i<arc.length;i++){
+   const {tip:[x,y],grip:[a,b]}=arc[i]
+   assert.ok(Math.abs(Math.hypot(x-a,y-b)-49)<1e-8)
+   if(i%8)continue
+   const frame=15+i/8
+   assert.deepEqual([x,y],sockets[d][frame].tip)
+   const [,,w,h,X,Y]=asset('choir')[d*35+frame]
+   assert.ok(x*1.5>=X&&x*1.5<=X+w&&y*1.5>=Y&&y*1.5<=Y+h)
+  }
+ }
+})

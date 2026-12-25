@@ -1,3 +1,4 @@
+import {dress,masks,hook} from './visors.mjs'
 import {assets} from './budget.mjs'
 import {sheet,direction,unit,depth} from './sprites.mjs'
 
@@ -14,14 +15,20 @@ export async function choir(){
  const [data,image]=await Promise.all([fetch(url).then(r=>r.json()),sheet(new URL('choir.webp',url))])
  // Shared scratch tile instead of a second full-size hit flash atlas.
  const tile=document.createElement('canvas');tile.width=tile.height=336
- const q=tile.getContext('2d')
- return (p,a,tick,u,hero)=>{
-  let [a0,b0,w,h,x,y,sx=a0,sy=b0,sw=w,sh=h]=data[direction(a.heading)*35+cel(a,tick)]
+ const q=tile.getContext('2d'),parts=masks()
+ return (p,a,tick,u,hero,moon,reduced)=>{
+  const d=direction(a.heading),i=cel(a,tick)
+  let [a0,b0,w,h,x,y,sx=a0,sy=b0,sw=w,sh=h]=data[d*35+i]
   const k=u/unit/1.5,X=a.x*u+x*k,Y=a.z*u*depth+y*k
   p.save()
   if(a.z>=hero.z&&Math.abs(hero.x-a.x)<.72&&a.z-hero.z<2.66)p.globalAlpha=.48
   if(a.dead)p.globalAlpha*=Math.min(1,Math.max(0,(.56-a.time)*4))
   const flash=a.stun>0&&tick-a.struck<4,hot=a.phase==='wind'&&a.wait<10
+  if(i>=16&&i<=18&&!reduced){
+   p.save();p.translate(a.x*u,a.z*u*depth);p.scale(u/unit,u/unit)
+   hook(p,a,d,i)
+   p.restore()
+  }
   if(flash||hot){
    q.clearRect(0,0,sw,sh)
    q.drawImage(image,sx,sy,sw,sh,0,0,sw,sh)
@@ -30,6 +37,10 @@ export async function choir(){
    q.globalCompositeOperation='source-over'
    p.drawImage(tile,0,0,sw,sh,X,Y,w*k,h*k)
   }else p.drawImage(image,sx,sy,sw,sh,X,Y,w*k,h*k)
+  if(a.id%3){
+   p.translate(a.x*u,a.z*u*depth);p.scale(u/unit,u/unit)
+   dress(p,parts,a,d,i,flash,reduced)
+  }
   p.restore()
  }
 }

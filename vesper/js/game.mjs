@@ -510,6 +510,17 @@ function paint(elapsed){
   lastBell(ctx,W,H,x,y,Math.min(sunrise,wall-sunriseAt.start),battle.moon,reduced)
  }
  if(boss)title(ctx,boss,W,H,battle,hero)
+ // Show the current stroke even during prediction; only the authority
+ // knows how much of the between-strokes link remains after a release.
+ const sync=battle.sync?.[battle.players.indexOf(hero)]
+ const link=sync?sync[3]:hero.link,chain=sync?sync[4]:hero.chain
+ const bar=(!hero.hp||done||praying||hero.action==='toll')?0:
+  hero.action==='cleave'?3:hero.action==='backhand'||hero.action==='rush'?2:
+  hero.action==='slash'?1:link&&chain<2?chain+1:0
+ if(paint.bar!==bar){
+  paint.bar=bar
+  $('#attack').dataset.stroke=bar
+ }
  const ward=hero.ward?String(hero.ward):''
  if($('#ward').textContent!==ward)$('#ward').textContent=ward
  $('#hp').style.width=100*hero.hp/hero.maxHP+'%'

@@ -36,6 +36,22 @@ function nearest(point,list,reach){
  for(let f of list)if(f.hp>0&&!f.away&&dist(point,f)<reach){chosen=f;reach=dist(point,f)}
  return chosen
 }
+// A deliberate stick can pick a flank at the start of each combo beat.
+// Keep the close assist if the indicated direction has no reachable body.
+function focus(w,p,ang,norm){
+ const list=w.foes[0]?.kind==='verena'&&sealed(w)?w.foes.slice(1):w.foes
+ let chosen,score=Infinity
+ if(norm>=.42)for(const f of list){
+  if(!f.hp||f.away)continue
+  const d=dist(p,f)
+  if(d<.2||d>2.48)continue
+  const aim=cos(ang-face(p,f))
+  if(aim<.64)continue
+  const weight=d+(1-aim)*3.2
+  if(weight<score){score=weight;chosen=f}
+ }
+ return chosen||nearest(p,list,3.18)
+}
 function advance(w,p,x,z){p.x=limit(p.x+x,-w.bound,w.bound);p.z=limit(p.z+z,-w.bound,w.bound)}
 function begin(w,p,action,angle){
  p.action=action;p.age=0;p.arcSpent=false;p.victims=[];p.heading=angle
@@ -243,7 +259,7 @@ function control(w,p,inp){
  else if(inp.rush&&!p.cool&&p.action!=='roll')plunge(w,p,ang,walking)
  if(p.action==='idle'||p.action==='run'){
   if(p.buffer){
-   const f=nearest(p,w.foes[0]?.kind==='verena'&&sealed(w)?w.foes.slice(1):w.foes,3.18)
+   const f=focus(w,p,ang,norm)
    let a=f?face(p,f):ang
    if(f&&!walking&&dist(f,p)<.2)a=p.heading
    p.chain=p.link?(p.chain+1)%3:0;p.buffer=0
@@ -271,6 +287,12 @@ function control(w,p,inp){
    // Walk-attack, rush, recoil and roll still commit to their full travel.
    if(step&&(walking||!w.players?.some(a=>!a.hp&&!a.away&&dist(p,a)<aidReach&&
       hypot(p.x+s*step-a.x,p.z+c*step-a.z)>=aidReach)))advance(w,p,s*step,c*step)
+  }
+  // Step out of the follow-through only when pursuing through open
+  // space. Contact, the blade path and the close-range cancel stay planted.
+  if(l>.62&&walking&&inp.attack&&!nearest(p,w.foes,2.86)){
+   const speed=3.85*dt/max(1,norm)*sin(PI*(l-.62)/.38)
+   advance(w,p,x*speed,z*speed)
   }
   if(!w.preview&&strong&&p.maul){
    if(q<.45&&l>=.45){

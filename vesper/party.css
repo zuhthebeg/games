@@ -255,4 +255,15 @@ body:has(#over:not([hidden]) span#dismissed) #notice{display:none}
  #company div{height:43px}
  #gate #waiting{margin-top:3px}
 }
+/* A three-stone bezel, lit by the current stroke. No extra hit boxes. */
+#attack{position:relative}
+#attack:before{content:'';position:absolute;top:1px;left:calc(50% - 4px);width:8px;height:8px;transform:rotate(45deg);border:1px solid #f2c385;box-sizing:border-box;pointer-events:none;
+ background:var(--second,#341423);box-shadow:-7px 13px 0 -1px var(--first,#341423),-7px 13px 0 #d29762,13px -7px 0 -1px var(--third,#341423),13px -7px 0 #d29762}
+#attack:is([data-stroke="1"],[data-stroke="2"],[data-stroke="3"]){--first:#ffde7a}
+#attack:is([data-stroke="2"],[data-stroke="3"]){--second:#fff0a1}
+#attack[data-stroke="3"]{--third:#fff9e1;color:#fff6c0;border-color:#fff1ae;background:radial-gradient(closest-side,#bb5021e6,#792233 74%,#ffdf91 84%,#692529 89%)}
+@media(prefers-reduced-motion:no-preference){
+ #attack[data-stroke="3"] svg{animation:strike-in .29s ease-out}
+ @keyframes strike-in{from{transform:rotate(-22deg) scale(.85)}60%{transform:rotate(4deg) scale(1.1)}to{transform:none}}
+}
 :root{--vesper-ready:1}

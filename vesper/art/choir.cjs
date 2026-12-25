@@ -4,6 +4,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
  const b=await chromium.launch()
  try{
   const page=await b.newPage()
+  const {rig}=await import('../js/choir-rig.mjs')
+  await page.addScriptTag({content:'const {sin,cos,PI,abs}=Math;'+rig.toString()})
   await page.addScriptTag({path:path.join(__dirname,'penitent.js')})
   const {atlas,frames,proof}=await page.evaluate(()=>{
    const canvas=(w,h)=>{let s=document.createElement('canvas');s.width=w;s.height=h;return s.getContext('2d',{willReadFrequently:true})}
