@@ -129,7 +129,7 @@ export function retaliate(w){
  }
  if(fired)w.foes=w.foes.filter(f=>f.hp)
 }
-function protect(w,p,value,source){
+export function protect(w,p,value,source){
  if((p.ward||0)>=value)return
  p.ward=value
  event(w,'aegis',p,{sx:source.x,sz:source.z})
@@ -412,3 +412,5 @@ export function rescue(w){
 // Reflected moonfire uses real armor, posture and kill rules. A single
 // parry cannot hit more than once even when two allied seals overlap.
 export function lunarRiposte(w,p,f){hit(w,p,f,49,21,2.3)}
+// Tomb counters use the same armor but cannot feed the first keeper extra charge per victim.
+export function tombRiposte(w,p,f){hit(w,p,f,49,21,2.3,true)}

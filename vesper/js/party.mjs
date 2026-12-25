@@ -46,7 +46,10 @@ export function unpack(d){
  if(!validMoon(d))throw Error('moon')
  if(d.run){
   const {stage,since,glass,altar,deadline,passage,lights,site,pulse}=d.run
-  const {wings}=d.run
+  const {wings,chime,answer}=d.run
+  if(stage===3&&site&&chime===undefined||
+     chime!==undefined&&(stage!==3||!site||!Number.isSafeInteger(chime)||chime<since||chime>d.t)||
+     answer!==undefined&&(chime===undefined||!Number.isSafeInteger(answer)||answer<chime||answer>d.t))throw Error('grave')
   if(wings!==undefined&&(stage!==4||!Number.isSafeInteger(wings)||wings<since||wings>d.t))throw Error('wings')
   // A campaign cannot end on an empty corridor or foundry frame.
   // Never show a phantom victory before the first populated scene arrives.

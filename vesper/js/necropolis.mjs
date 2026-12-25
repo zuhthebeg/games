@@ -1,3 +1,4 @@
+import {reliquary} from './epitaph.mjs'
 import {free} from './budget.mjs'
 import {belfry} from './carillon.mjs'
 import {unit,depth} from './sprites.mjs'
@@ -216,8 +217,11 @@ function beacon(c,s,t,lit,locked){
   }
  }
  glow(c,0,y,44,ink+'b0')
+ if(tombs.includes(s))reliquary(c,tombs.indexOf(s),y,ink,t)
+ else{
  shape(c,[0,y-23,11,y,0,y+18,-11,y],ink,'#fff3c9',2)
  shape(c,[0,y-18,0,y+12,-8,y],'#365570')
+ }
  for(let i=0;i<14;i++){
   const f=(i*23+t*.52)%94
   c.fillStyle=ink+'ac';c.fillRect(sin(i*43+t*.018)*37,-45-f,1.5,2+i%5)
@@ -230,17 +234,28 @@ export function shrines(c,w,u){
  if(w.run.stage===2||w.run.lights===7)for(let s of paths(w))beacon(c,s,w.tick,false,false)
  c.restore()
 }
-export function route(c,w,cx,cz,u,W,H){
+export function route(c,w,cx,cz,u,W,H,hero){
  const labels=[]
  for(let s of paths(w)){
   let dx=(s.x-cx)*u,dy=(s.z-cz)*u*depth
   const ratio=Math.max(1,Math.abs(dx)/(W/2-46),Math.abs(dy)/(H/2-100))
   let x=W/2+dx/ratio,y=H/2+dy/ratio
   if(ratio===1)y+=min(49,u*.98)
-  // Keep names out of the touch cluster. Separate collinear edge arrows.
-  y=max(105,min(H-(x>W-180?193:64),y))
-  for(let j=0;j<4&&labels.some(p=>Math.abs(p.x-x)<73&&Math.abs(p.y-y)<29);j++)
-   y+=y>H/2?-31:31
+  // Label the approach, not the keeper. Try the two sides and the
+  // space above the monument before falling back to a screen edge.
+  const hx=W/2+(hero.x-cx)*u,hy=H/2+(hero.z-cz)*u*depth
+  let best=Infinity,pos
+  const shift=min(98,36+u)
+  for(const [px,py] of [[x,y],[x+shift,y-28],[x-shift,y-28],[x,y-3.5*u],[x,y+32],[x,y-32],[x,y+64],[x,y-64],[x,y+96]]){
+   const X=max(46,min(W-46,px)),Y=max(105,min(H-(X>W-180?193:64),py))
+   const body=Math.abs(X-hx)<35+.68*u&&Y>hy-2.2*u-12&&Y<hy+22
+   const other=labels.some(p=>Math.abs(p.x-X)<73&&Math.abs(p.y-Y)<29)
+   const allies=w.players.length>1&&X<116&&Y<164
+   const score=3000*other+2000*body+900*allies+Math.hypot(X-x,Y-y)+Math.hypot(X-px,Y-py)
+   if(score<best){best=score;pos=[X,Y]}
+   if(!score)break
+  }
+  ;[x,y]=pos
   labels.push({x,y})
   c.save();c.translate(x,y)
   c.fillStyle='#0c1122ed';c.beginPath();c.roundRect(-34,-12,68,24,4);c.fill()

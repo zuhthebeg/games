@@ -2,7 +2,7 @@
 import {eclipse} from './bloodmoon.mjs'
 import {step,player,spawn,wound,retaliate} from './battle.mjs'
 import {enthrone} from './martyr.mjs'
-import {vigil} from './vigil.mjs'
+import {vigil,strikeTomb} from './vigil.mjs'
 import {populate} from './encounter.mjs'
 
 export const rooms=['회랑','주조 공방','순교자의 제단','잿빛 묘지','종탑 심부']
@@ -86,6 +86,7 @@ export function progress(w,inputs){
  step(w,inputs)
  if(!r)return w.events
  if(r.stage===1)furnace(w)
+ if(r.stage===3)strikeTomb(w)
  if(w.moon)eclipse(w)
  retaliate(w)
  for(const e of w.events)if(e.kill&&e.kind==='cantor')r.glass++

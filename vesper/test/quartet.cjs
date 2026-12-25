@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict'),{chromium}=require('playwright'),server=require('./serve.cjs')
 server.listen(0,'127.0.0.1',async()=>{
  let browser,errors=[],packets=[],initial=[]
+ const rites=Array.from({length:4},()=>new Map())
  const prism=process.env.PRISM
  const picks=prism?[[4,5,3,6],[1,2,6,5]]:[[1,2,3,1],[3,1,1,3]]
  const procs=Array.from({length:4},()=>new Set())
@@ -18,6 +19,15 @@ server.listen(0,'127.0.0.1',async()=>{
    p.on('websocket',ws=>ws.on(i?'framereceived':'framesent',({payload})=>{
     let d=JSON.parse(payload).data
     if(d?.p){
+     if(d.run?.site&&i<4){
+      const {site,chime,answer}=d.run
+      const item=rites[i].get(site)||{chime,frames:0,impacts:0}
+      if(item.chime!==chime)errors.push('rite restarted')
+      if(answer)item.answer=answer
+      item.frames++
+      if(d.t>=chime+62)item.impacts++
+      rites[i].set(site,item)
+     }
      initial[i]??=d;packets[i]=d
      for(const e of d.e)if(['aegis','arc','mirror'].includes(e.key))procs[i].add(e.key)
     }
@@ -175,6 +185,13 @@ server.listen(0,'127.0.0.1',async()=>{
     await Promise.all(squad.map(p=>p.keyboard.down('j')))
     await fight()
     assert.equal(packets[0].run.lights,lights)
+    for(const m of rites){
+     const sample=m.get(index)
+     assert.ok(Number.isSafeInteger(sample?.chime)&&sample.impacts)
+     assert.equal(sample.chime,rites[0].get(index).chime)
+     assert.equal(sample.answer,rites[0].get(index).answer)
+    }
+    console.log('knell',index,rites[0].get(index))
     console.log('vigil',index,packets[0].t,packets[0].p.map(a=>a[4]))
    }
    await walk(0,0,d=>d.run.stage===4)

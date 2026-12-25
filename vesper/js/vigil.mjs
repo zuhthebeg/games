@@ -1,4 +1,5 @@
 // World coordinates shared by navigation, markers, spawning and capture.
+import {knell} from './knell.mjs'
 import {ascend,belfry} from './carillon.mjs'
 import {player,spawn} from './battle.mjs'
 export const crossing={x:0,z:-7,name:'묘지로',ink:'#85ffec'}
@@ -47,6 +48,9 @@ function summon(w){
  r.pulse++
  w.events.push({key:'grind',id:0,x:site.x,z:site.z})
 }
+export function strikeTomb(w){
+ if(w.run.site)knell(w,tombs[w.run.site-1])
+}
 export function vigil(w){
  const r=w.run
  if(!w.players.some(a=>a.hp&&!a.away))return
@@ -63,11 +67,11 @@ export function vigil(w){
  if(!r.site){
   const index=tombs.findIndex((s,i)=>!(r.lights&(1<<i))&&near(w,s))
   if(index<0)return
-  r.site=index+1
+  r.site=index+1;r.chime=w.tick
   summon(w)
  }else if(r.pulse===1&&w.foes.length<=1+lit(r))summon(w)
  else if(!w.foes.length){
-  r.lights|=1<<(r.site-1);r.site=r.pulse=0
+  r.lights|=1<<(r.site-1);r.site=r.pulse=0;delete r.chime;delete r.answer
   // A completed vigil rekindles the whole party, including fallen companions.
   const count=w.players.filter(a=>!a.away).length
   const pool=(w.moon?15:30)+Math.min(5,r.glass)*(w.moon?3:6)

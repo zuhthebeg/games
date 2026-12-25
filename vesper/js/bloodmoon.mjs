@@ -1,23 +1,29 @@
 // A pursuing eclipse. Seal one footprint per living keeper, not one per
 // client. Shared footprints merge; overlapping bursts never stack damage.
+import {interval,wind} from './knell.mjs'
 import {wound,lunarRiposte,perfectWindow} from './battle.mjs'
 export const radius=2.04,warning=57,fade=21
 export function eclipse(w){
  const r=w.run
- if(!w.foes.length){
+ // A single finisher can clear wave one in the step before wave two
+ // spawns. This is still combat; keep the armed seal and its clock.
+ if(!w.foes.length&&!(r.stage===3&&r.site&&r.pulse===1)){
   delete r.eclipse;delete r.nextMoon
   return
  }
  const alive=w.players.filter(p=>p.hp&&!p.away)
  if(!alive.length)return
- if(!r.nextMoon)r.nextMoon=w.tick+44
+ // In the graveyard, alternate tomb and lunar beats. Two overlapping
+ // countdowns at the same feet hide which danger resolves first.
+ const vigil=r.stage===3&&r.chime!=null
+ if(!r.nextMoon)r.nextMoon=vigil?r.chime+wind+10:w.tick+44
  if(w.tick===r.nextMoon){
   const marks=[]
   for(const {x,z} of alive){
    if(marks.every(m=>Math.hypot(m.x-x,m.z-z)>1.45))marks.push({x,z})
   }
   r.eclipse={at:w.tick+warning,marks}
-  r.nextMoon=w.tick+(r.stage===4?137:167)
+  r.nextMoon=w.tick+(vigil?interval:r.stage===4?137:167)
   for(const m of marks)w.events.push({...m,key:'omen',id:0})
  }
  const e=r.eclipse

@@ -1,3 +1,4 @@
+import {epitaph,omen} from './epitaph.mjs'
 import {density,Governor} from './budget.mjs'
 import {Prism} from './prism.mjs'
 import {honor,medals} from './honors.mjs'
@@ -214,6 +215,7 @@ function paint(elapsed){
  if(battle.run?.stage===1)foundry(ctx,battle,u)
  if(grave||altarView&&!boss)shrines(ctx,battle,u)
  if(hero.hp&&hero.maul&&hero.action==='cleave')aimQuake(ctx,hero,u)
+ if(grave)epitaph(ctx,battle,u,false,reduced)
  moonlight(ctx,battle,u,false,reduced)
  const units=[...fx.fallen,...battle.foes,...battle.players.filter(a=>!a.away)].sort((a,b)=>a.z-b.z)
  for(let a of units){
@@ -278,12 +280,14 @@ function paint(elapsed){
  prism.paint(ctx,battle,hero,u,elapsed,reduced)
  // Re-establish the local silhouette after stacked body art and flashes,
  // but below every warning edge, countdown and health marker.
- if(hero.hp&&(battle.run?.eclipse||units.some(a=>a!==hero&&a.z>=hero.z-.45&&a.z-hero.z<2.84&&Math.abs(a.x-hero.x)<1.08))){
+ if(hero.hp&&(battle.run?.site||battle.run?.eclipse||units.some(a=>a!==hero&&a.z>=hero.z-.45&&a.z-hero.z<2.84&&Math.abs(a.x-hero.x)<1.08))){
   emerge(ctx,pose(hero),hero.x*u,hero.z*u*depth,k)
  }
  if(battle.run?.stage===1)foundry(ctx,battle,u,true)
+ if(grave)epitaph(ctx,battle,u,true,reduced)
  moonlight(ctx,battle,u,true,reduced)
  for(let f of battle.foes)(f.kind==='azrael'?sentence:isIdol(f)?warning:f.kind==='wisp'?danger:f.kind==='cantor'?sigil:f.kind==='smith'?hazard:foretell)(ctx,f,u,true,battle.moon,reduced)
+ if(grave)omen(ctx,battle,hero,u)
  moonSign(ctx,battle,hero,u)
  if(boss){life(ctx,battle,u);doom(ctx,battle,hero,u)}
  ctx.restore()
@@ -312,7 +316,7 @@ function paint(elapsed){
    ctx.restore()
   }
  }
- if(!done)route(ctx,battle,cx,cz,u,W,H)
+ if(!done)route(ctx,battle,cx,cz,u,W,H,hero)
  if(party&&!done&&!praying){
   // Keep numbered ally seals visible when a large melee obscures their feet.
   ctx.save();ctx.font='bold 11px system-ui';ctx.textAlign='center'

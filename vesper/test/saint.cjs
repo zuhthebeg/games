@@ -128,7 +128,7 @@ server.listen(0,'127.0.0.1',async()=>{
   }
   console.log('bell',w.tick,w.players[0].hp,w.foes,errors)
   assert.equal(w.run.stage,4);assert.equal(w.foes.length,0)
-  await frames(18);await photo('shatter');await frames(80)
+  await frames(18);await photo('shatter');await frames(100) // 1.75 s sunrise before results
   assert.equal(await p.textContent('h2',{timeout:1000}),'만종이 울렸다')
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('vesper.cairn.1.blade')))
   assert.equal(saved.lights,7)

@@ -139,7 +139,7 @@ test('saves are per weapon, never mid-fight or shared; bad storage fails closed'
 test('last lantern and last keeper dying together is a valid remote defeat, not a cleared site',()=>{
  const w=setup()
  enterGarden(w)
- w.run.site=2;w.run.pulse=2
+ w.run.site=2;w.run.pulse=2;w.run.chime=0
  const [p,q]=w.players
  p.hp=23;q.hp=0
  Object.assign(spawn(w,p.x,p.z,'wisp'),{phase:'wind',wait:1})
