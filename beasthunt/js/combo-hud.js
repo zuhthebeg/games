@@ -1,4 +1,4 @@
-import { shellCapacity } from './data.js?v=20261225bh321';
+import { shellCapacity } from './data.js?v=20261225bh322';
 // Read-only presentation: stages are accepted actions, totals are landed local hits.
 export class ComboHUD {
  constructor(root,id){Object.assign(this,{id,hits:0,damage:0,stage:0,ttl:0,weapon:null,full:false});if(!root?.ownerDocument)return;const d=root.ownerDocument;if(!d.getElementById('bh-combo-style')){const s=d.createElement('style');s.id='bh-combo-style';s.textContent=STYLE;d.head.appendChild(s);}this.el=d.createElement('div');this.el.className='bh-combo';this.el.hidden=true;const t=d.createElement('div');t.className='bh-combo-track';t.textContent='1 › 2 › 3 › FINISH';this.stageEl=d.createElement('strong');this.totalEl=d.createElement('small');this.ammoEl=d.createElement('small');this.el.append(t,this.stageEl,this.totalEl,this.ammoEl);root.appendChild(this.el);this.allyEl=d.createElement('div');this.allyEl.className='bh-ally-proc';this.allyEl.hidden=true;root.appendChild(this.allyEl);}

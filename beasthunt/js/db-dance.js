@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261225bh321';
+import { WTYPES } from './data.js?v=20261225bh322';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261225bh321';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261225bh322';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -134,7 +134,11 @@ export const KT_STEP = {
   returnCut: { step: [[0, 0], [.25, .05], [.45, .24], [.68, .26], [.9, .08], [1, 0]], fwd: [[0, 0], [.3, .02], [.48, .13], [.68, .14], [.92, .03], [1, 0]], drop: [[0, 0], [.45, .05], [.72, .04], [1, 0]] },
   v: { step: [[0, 0], [.3, .08], [.5, .42], [.72, .44], [.9, .14], [1, 0]], fwd: [[0, 0], [.33, -.04], [.52, .24], [.74, .25], [.92, .05], [1, 0]], drop: [[0, 0], [1, 0]] },
   ktFinish: { step: [[0, 0], [.28, .1], [.45, .4], [.68, .42], [.88, .14], [1, 0]], fwd: [[0, 0], [.3, .03], [.47, .2], [.68, .22], [.9, .05], [1, 0]], drop: [[0, 0], [1, 0]] },
-  iai: { step: [[0, .06], [.2, .1], [.36, .46], [.66, .48], [.88, .16], [1, 0]], fwd: [[0, 0], [.2, .02], [.38, .28], [.66, .3], [.9, .06], [1, 0]], drop: [[0, 0], [1, 0]] },
+  // iai (#90): a full draw now drives in deep and stays low through the cut (zanshin); a tap
+  // draw (IAI_LOW, mixed in by p.frac) is a short step that is back on its feet quickly.
+  iai: { step: [[0, .06], [.2, .1], [.36, .62], [.7, .64], [.9, .2], [1, 0]], fwd: [[0, 0], [.2, .02], [.38, .38], [.7, .4], [.92, .08], [1, 0]], drop: [[0, 0], [.3, .06], [.4, .13], [.72, .12], [.9, .04], [1, 0]] },
+  // draw (#90): the parry riposte steps in with the return cut instead of swinging from planted feet.
+  draw: { step: [[0, .04], [.25, .08], [.42, .34], [.66, .36], [.88, .1], [1, 0]], fwd: [[0, 0], [.28, .02], [.44, .18], [.66, .2], [.9, .04], [1, 0]], drop: [[0, 0], [.42, .05], [.7, .04], [1, 0]] },
 };
 // Dual blades footwork (round 2026-12-21): the same idea for the twin blades, but the foot
 // follows the blade that cuts: a right-hand cut steps in with the right foot, the mirrored
@@ -148,7 +152,11 @@ export const DB_STEP = {
   h3: { foot: 'R', step: [[0, 0], [.28, .08], [.46, .32], [.68, .34], [.9, .1], [1, 0]], fwd: [[0, 0], [.3, .03], [.48, .17], [.68, .18], [.9, .04], [1, 0]], drop: [[0, 0], [1, 0]] },
 };
 export const dbStep = (name, u) => { const S = DB_STEP[name]; return S ? { foot: S.foot, step: curve(S.step, u), fwd: curve(S.fwd, u), drop: curve(S.drop, u) } : null; };
-export const ktStep = (name, u) => { const S = KT_STEP[name]; return S ? { step: curve(S.step, u), fwd: curve(S.fwd, u), drop: curve(S.drop, u) } : null; };
+export const IAI_LOW = Object.freeze({ step: [[0, .04], [.2, .06], [.36, .28], [.6, .3], [.82, .08], [1, 0]], fwd: [[0, 0], [.38, .14], [.6, .15], [.85, .03], [1, 0]], drop: [[0, 0], [1, 0]] });
+// frac: how far the draw was charged (only the iai uses it; leave it out for a full draw).
+export const ktStep = (name, u, frac = 1) => { const S = KT_STEP[name]; if (!S) return null;
+  const k = name === 'iai' ? Math.max(0, Math.min(1, Number.isFinite(frac) ? frac : 1)) : 1, L = IAI_LOW, mix = (a, b) => k >= 1 ? curve(b, u) : curve(a, u) * (1 - k) + curve(b, u) * k;
+  return name === 'iai' ? { step: mix(L.step, S.step), fwd: mix(L.fwd, S.fwd), drop: mix(L.drop, S.drop) } : { step: curve(S.step, u), fwd: curve(S.fwd, u), drop: curve(S.drop, u) }; };
 // Right foot forward by `step`, hips forward by `fwd` and down by `drop`; the left foot stays put.
 function stepIn(n, st, fwdW, w) {
   const hips = n.Hips; if (!hips || !n.LeftFoot || !n.RightFoot) return;
@@ -272,7 +280,7 @@ export class DbDance {
     // chest faces relative to the hunter and turn it to the authored yaw.
     const chestYaw = this.chestYaw(n, rq), dy = angWrap(yaw - chestYaw) * w;
     for (const s of ['Spine', 'Spine1', 'Spine2']) { twist(n[s], UP, dy / 3); twist(n[s], right, pitch / 3 * w); }
-    const kst = !move ? null : p.weapon === 'kt' ? ktStep(name, u) : p.weapon === 'db' && !p.cur?.dance ? dbStep(name, u) : null;
+    const kst = !move ? null : p.weapon === 'kt' ? ktStep(name, u, p.cur?.drawCounter ? 1 : p.frac) : p.weapon === 'db' && !p.cur?.dance ? dbStep(name, u) : null;
     if (kst) stepIn(n, { foot: kst.foot, step: kst.step, fwd: kst.fwd, drop: kst.drop + Math.max(0, drop) }, fwd, w);
     else if (drop > 0) crouch(n, drop, fwd, w);
     n.Spine2.updateWorldMatrix(true, true);

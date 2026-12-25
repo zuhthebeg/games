@@ -13,7 +13,7 @@ test('every katana light cut and the draw have a step', () => {
 test('the step peaks through the hit window and the hips trail the front foot', () => {
   for (const a of [...WTYPES.kt.light, WTYPES.kt.heavy]) {
     const n = name(a), hit = ktStep(n, dbPathU({ cur: a, t: (a.h0 + a.h1) / 2 })), wind = ktStep(n, dbPathU({ cur: a, t: a.h0 * .3 }));
-    assert.ok(hit.step >= .2 && hit.step <= .5, n + ' step ' + hit.step);
+    assert.ok(hit.step >= .2 && hit.step <= (n === 'iai' ? .7 : .5), n + ' step ' + hit.step);
     assert.ok(hit.step > wind.step && hit.fwd > wind.fwd, n);
     assert.ok(hit.fwd > .1 && hit.fwd < hit.step, n + ' hips trail');
   }
@@ -26,7 +26,7 @@ test('start and end at rest, so blends never pop', () => {
 });
 test('db-dance applies the katana steps to the katana', () => {
   const src = fs.readFileSync(new URL('../js/db-dance.js', import.meta.url), 'utf8');
-  assert.match(src, /p\.weapon === 'kt' \? ktStep\(name, u\)/);
+  assert.match(src, /p\.weapon === 'kt' \? ktStep\(name, u, p\.cur\?\.drawCounter \? 1 : p\.frac\)/);
 });
 test('the B finish has its own rising cut instead of replaying the third chop', async () => {
   const { WTYPES } = await import('../js/data.js'); const fin = WTYPES.kt.combo.moves[5];
