@@ -1,10 +1,13 @@
 // Presentation-only R19. No simulation, save, transport or action timing writes.
-import {soundVolume} from './gs-sound.js?v=20261225bh330';
+import {soundVolume} from './gs-sound.js?v=20261225bh331';
 const supported=p=>(p?.weapon==='db'||p?.weapon==='kt')||p?.weapon==='bow';
 // Swing timing (#93): the blade whoosh used to play the instant an attack started, so on a long
 // wind-up (katana finish, dual-blade spins) it was heard before the blade moved. It now waits
 // until SWING_LEAD s before the first contact frame; a spin (sw 'spin') whooshes again halfway
 // through its hit window. A hit, a new attack or a cancel plays or drops what is still waiting.
+// Katana hits (#96): there is no katana hit recording, and 'kt_hit' had no synth either, so every
+// katana hit was silent. A katana cut now plays the blade-hit recording a little deeper.
+export const hitCue=p=>p?.weapon==='kt'?{name:'db_hit',opt:{pitch:.86}}:{name:p.weapon+'_hit',opt:null};
 export const SWING_LEAD=.05;
 // One blade action, read from fields that survive replication (not object identity).
 const swingSig=p=>[p.attackTick??p.startTick??'',p.combo??'',p.cur?.sw??'',p.cur?.h0??'',p.cur?.h1??''].join(':');
@@ -26,7 +29,7 @@ export class WeaponSoundView {
   // Called every frame for the local hunter (remote hunters go through update).
   tick(players,listener){for(const id of [...this.wait.keys()]){const p=players.find(q=>q.id===id);if(!p){this.wait.delete(id);continue;}this.due(p,listener);}}
   once(key){if(this.seen.has(key))return false;this.seen.set(key,true);if(this.seen.size>128)this.seen.delete(this.seen.keys().next().value);return true;}
-  emit(name,p,listener){const volume=soundVolume(p,listener);if(volume>.02)this.play(name,{volume});}
+  emit(name,p,listener,opt){const volume=soundVolume(p,listener);if(volume>.02)this.play(name,opt?{volume,...opt}:{volume});}
   begin(events){
     this.hitActors.clear();let actor;
     // Existing hit UI events identify the real attacking player. Consume once:
@@ -34,7 +37,7 @@ export class WeaponSoundView {
     for(const e of events){if(e.type==='hit')actor=e.playerId;
       if(e.type==='sound'&&(e.name==='hit'||e.name==='hitBig')){if(actor!==undefined)this.hitActors.set(e,actor);actor=undefined;}}
   }
-  hit(p,listener,key){if(supported(p)&&this.once('hit:'+p.id+':'+key)){this.due(p,listener,true);this.emit(p.weapon+'_hit',p,listener);}}
+  hit(p,listener,key){if(supported(p)&&this.once('hit:'+p.id+':'+key)){this.due(p,listener,true);const h=hitCue(p);this.emit(h.name,p,listener,h.opt);}}
   shot(p,listener,key){if(this.once('shot:'+p.id+':'+key)){this.emit('bow_release',p,listener);this.emit('bow_flight',p,listener);}}
   event(e,players,listener,tick,arrows=[],active=true){
     let p=players.find(p=>p.id===(e.playerId??this.hitActors.get(e)));
