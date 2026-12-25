@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261225bh331';
+import { WTYPES } from './data.js?v=20261225bh332';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261225bh331';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261225bh332';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -81,6 +81,18 @@ const KTT_R = [
  K(.80, [-.24, -.16, .30], [-.1, .2, 1]),
  K(1, GUARD_R, RD)
 ];
+// Katana B again after the thrust (round #97): node 3 links to itself, so mashing B replayed the
+// same stab. Every other node-3 blow is now a rising cut (kiriage): the blade drops to the right
+// hip, edge up, and cuts up across the front past the left shoulder before it comes back to guard.
+const KTR_R = [
+ K(0, GUARD_R, RD),
+ K(.26, [-.40, -.48, .22], [-.45, -.75, .45]),
+ K(.40, [-.12, -.22, .52], [.05, .3, .95]),
+ K(.52, [.20, .10, .48], [.5, .7, .5]),
+ K(.66, [.34, .30, .18], [.45, .85, -.25]),
+ K(.84, [.08, -.08, .34], [.1, -.3, .95]),
+ K(1, GUARD_R, RD)
+];
 const KTS_R = [
  K(0, GUARD_R, RD),
  K(.30, [-.56, -.04, -.14], [-.6, .1, -.8]),
@@ -111,6 +123,7 @@ const MOVES = {
     pitch:[[0,.64],[.22,.68],[.41,.49],[.67,.15],[1,0]],drop:[[0,.36],[.20,.38],[.38,.29],[.68,.055],[.78,.04],[1,0]]},
   ktFinish:{R:KF_R,L:H_L,yaw:[[0,0],[.28,.5],[.42,.1],[.58,-.45],[.7,-.62],[.84,-.3],[1,0]],pitch:[[0,0],[.28,.36],[.44,.12],[.62,-.14],[.8,.12],[1,0]],drop:[[0,0],[.28,.2],[.45,.1],[.66,0],[.82,.06],[1,0]]},
   ktThrust:{R:KTT_R,L:H_L,yaw:[[0,0],[.26,.38],[.42,-.08],[.7,-.04],[1,0]],pitch:[[0,0],[.26,-.08],[.42,.24],[.62,.2],[1,0]],drop:[[0,0],[.26,.06],[.42,.12],[.7,.07],[1,0]]},
+  ktRise:{R:KTR_R,L:H_L,yaw:[[0,0],[.26,-.45],[.42,-.05],[.6,.5],[.75,.45],[1,0]],pitch:[[0,0],[.26,.3],[.44,.05],[.62,-.16],[.8,.05],[1,0]],drop:[[0,0],[.26,.12],[.45,.06],[.7,0],[1,0]]},
   ktSweep:{R:KTS_R,L:H_L,yaw:[[0,0],[.3,-1.05],[.5,.15],[.68,1.0],[.85,.7],[1,0]],pitch:[[0,0],[.5,.1],[1,0]],drop:[[0,0],[.3,.12],[.5,.18],[.75,.1],[1,0]]},
   returnCut:{R:RETURN_R,L:H_L,yaw:[[0,0],[.3,.51],[.7,-.63],[1,0]],pitch:[[0,0],[.5,.14],[1,0]]},
   draw:{R:DRAW_R,L:H_L,yaw:[[0,.72],[.15,.8],[.37,-.12],[.66,-.87],[1,0]],pitch:[[0,.54],[.38,.35],[.65,.19],[1,0]],drop:[[0,.28],[.4,.19],[.7,.1],[1,0]]},
@@ -130,6 +143,7 @@ const MOVES = {
 export const KT_STEP = {
   h: { step: [[0, 0], [.25, .06], [.42, .3], [.66, .32], [.88, .1], [1, 0]], fwd: [[0, 0], [.3, .02], [.45, .17], [.66, .18], [.9, .04], [1, 0]], drop: [[0, 0], [.42, .07], [.7, .05], [1, 0]] },
   ktThrust: { step: [[0, 0], [.24, .04], [.42, .46], [.66, .48], [.9, .12], [1, 0]], fwd: [[0, 0], [.28, .01], [.45, .26], [.66, .28], [.9, .06], [1, 0]], drop: [[0, 0], [.45, .06], [.7, .05], [1, 0]] },
+  ktRise: { step: [[0, 0], [.24, .06], [.42, .34], [.66, .36], [.88, .1], [1, 0]], fwd: [[0, 0], [.28, .02], [.45, .18], [.66, .19], [.9, .04], [1, 0]], drop: [[0, 0], [.42, .06], [.7, .04], [1, 0]] },
   ktSweep: { step: [[0, 0], [.3, .06], [.5, .3], [.72, .32], [.9, .1], [1, 0]], fwd: [[0, 0], [.32, .02], [.5, .16], [.72, .17], [.92, .04], [1, 0]], drop: [[0, 0], [.5, .08], [.75, .06], [1, 0]] },
   returnCut: { step: [[0, 0], [.25, .05], [.45, .24], [.68, .26], [.9, .08], [1, 0]], fwd: [[0, 0], [.3, .02], [.48, .13], [.68, .14], [.92, .03], [1, 0]], drop: [[0, 0], [.45, .05], [.72, .04], [1, 0]] },
   v: { step: [[0, 0], [.3, .08], [.5, .42], [.72, .44], [.9, .14], [1, 0]], fwd: [[0, 0], [.33, -.04], [.52, .24], [.74, .25], [.92, .05], [1, 0]], drop: [[0, 0], [1, 0]] },
@@ -205,6 +219,8 @@ export function dbPathU(p) {
 }
 // The counter (p.counter) plays the dash, not the whirl. A remote hunter without the flag keeps the whirl.
 export const isDbRush = p => p?.weapon === 'db' && p.state === 'atk' && !!p.counter && p.combo === -1 && p.cur?.sw === 'spin';
+// Every other katana node-3 blow in a row is the rising cut (round #97): thrust, rise, thrust...
+export const ktAltName = (name, prev) => name === 'ktThrust' && prev === 'ktThrust' ? 'ktRise' : name;
 export function dbMoveName(p) {
   if (p.state !== 'atk' || !p.cur) return null;
   if (p.weapon==='kt' && (p.cur.draw||p.cur.drawCounter)) return 'iai';
@@ -243,7 +259,14 @@ export class DbDance {
   // Called after the mixer and the normal-pose bridge, before floor grounding.
   apply(p, dt, clock) {
     if (!this.ok) return;
-    const b = this.b, n = b.bones, name = dbMoveName(p), move = name && MOVES[name];
+    const b = this.b, n = b.bones, base = dbMoveName(p);
+    // A new blow picks its move once (the katana B chain alternates, see ktAltName).
+    if (base) {
+      const mk = (p.attackTick ?? '') + ':' + (p.combo ?? '') + ':' + base;
+      if (mk !== this.altKey || (p.t || 0) < (this.altT ?? 0) - 1e-6) { this.move = ktAltName(base, this.move); this.altKey = mk; }
+      this.altT = p.t || 0;
+    }
+    const name = base ? this.move : null, move = name && MOVES[name];
     const armed = !['roll', 'drink', 'dead', 'down', 'stun', 'hit'].includes(p.state);
     const want = move ? 1 : armed ? 1 : 0, k = dt > 0 ? 1 - Math.exp(-14 * dt) : 0;
     this.stance += (want - this.stance) * k;
