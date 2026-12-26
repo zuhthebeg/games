@@ -68,16 +68,23 @@ VIO = material('GolemViolet', (.62, .4, .95), (.55, .3, 1.), 1.6, .12, .1)
 ICE = material('GolemPale', (.78, .9, 1.), (.5, .75, 1.), 1.2, .1)
 CORE = material('GolemCore', (.95, .85, 1.), (.8, .6, 1.), 7., .2)
 EYE = material('GolemEye', (.8, .95, 1.), (.6, .9, 1.), 6., .3)
+HEART = material('GolemHeart', (.7, .42, 1.), (.62, .3, 1.), 3.4, .12, .1)
+STONE = material('GolemStone', (.27, .28, .37), rough=.85)
+MOUTH = material('GolemMouth', (.6, .4, 1.), (.55, .32, 1.), 3., .3)
 
 # Head: a crown of crystals (head), glowing eyes.
 for j in range(5):
     a = (j - 2) * .35; b = V(S(a) * .25, -.3 + C(a) * -.05, 3.95)
     to_bone(crystal(f'BRK_head_tip{j}', b, b + V(S(a) * .4, .1, .75 - abs(j - 2) * .15), .13, VIO if j % 2 == 0 else ICE, sides=5, facet=.45), 'Head')
 to_bone(ico('BRK_head_stub', V(0, -.35, 3.98), .12, CORE), 'Head')
-for sx in (1, -1): to_bone(ico(f'eye{sx}', V(sx * .14, -.72, 3.75), .06, EYE), 'Head')
-# Heart crystal in the chest.
-to_bone(crystal('heart', V(0, -.95, 3.0), V(0, -1.15, 3.45), .22, CORE, sides=6, facet=.3), 'Chest')
-to_bone(ico('heartglow', V(0, -.98, 3.2), .2, CORE), 'Chest')
+for sx in (1, -1): to_bone(ico(f'eye{sx}', V(sx * .15, -.88, 3.74), .075, EYE), 'Head')
+# Heart crystal in the chest: a violet gem (not a white blown-out disc) with a small hot core.
+to_bone(crystal('heart', V(0, -.9, 3.2), V(0, -1.0, 3.56), .19, HEART, sides=6, facet=.55, flat=.62), 'Chest')
+to_bone(crystal('heartLow', V(0, -.9, 3.2), V(0, -.96, 2.9), .19, HEART, sides=6, facet=.6, flat=.62), 'Chest')
+for j in range(6):   # a ring of dark stone teeth round the gem
+    a = j / 6 * math.tau + .5; b = V(C(a) * .3, -.86, 3.21 + S(a) * .38)
+    to_bone(crystal(f'heartRim{j}', b, b + V(C(a) * .1, -.1, S(a) * .1), .07, STONE, sides=4, facet=.6), 'Chest')
+to_bone(ico('heartglow', V(0, -.9, 3.18), .1, CORE), 'Chest')
 # Fists: crystal knuckles (arms), a bracelet of pale shards on each wrist.
 for s, n in ((1, 'L'), (-1, 'R')):
     sh, el, wr, tip = ARM[n]
@@ -101,6 +108,42 @@ for j in range(6):
 for s, n in ((1, 'L'), (-1, 'R')):
     k = LEG[n][1]; to_bone(crystal(f'knee{n}', k + V(0, -.35, 0), k + V(.05 * s, -.6, .25), .1, ICE, sides=4, facet=.5), f'LegA.{n}')
     for j in range(3): to_bone(crystal(f'toe{n}{j}', LEG[n][2] + V((j - 1) * .2, -.55, -.2), LEG[n][2] + V((j - 1) * .24, -.75, -.22), .06, ICE, sides=4), f'Foot.{n}')
+# Stone armour plates (fixed): flat faceted slabs set on the skin along its normal, so the
+# one-piece sculpt reads as a stacked rock giant (brow, jaw, chest, shoulders, forearms, thighs).
+from mathutils.bvhtree import BVHTree
+_bv = BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], [list(f.vertices) for f in body.data.polygons])
+
+
+def plate(name, at, d, w, h, thick, bname, mat=STONE, spin=0., lift=.0, n=6):
+    """Raycast from `at` along `d` to the skin; a slab w x h (local XY), `thick` out along the normal."""
+    hit, nrm, _, _ = _bv.ray_cast(Vector(at), Vector(d).normalized())
+    if hit is None: raise SystemExit(f'plate {name} missed the body')
+    if nrm.dot(Vector(d)) > 0: nrm = -nrm
+    out = [(w * C(i / n * math.tau + .4) * (1 + .12 * S(i * 2.3)), h * S(i / n * math.tau + .4) * (1 + .1 * C(i * 1.7))) for i in range(n)]
+    o = kit.slab(name, out, thick, mat, (0, 0, 0), 'Z')
+    q = Vector((0, 0, 1)).rotation_difference(nrm); q = q @ __import__('mathutils').Quaternion((0, 0, 1), math.radians(spin))
+    o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = q; o.location = hit + nrm * lift
+    return to_bone(o, bname)
+
+
+# Face: a heavy brow over the eyes, a jutting jaw and a glowing slit of a mouth between.
+to_bone(horn('brow', [V(-.38, -.78, 3.86), V(-.16, -.9, 3.92), V(.16, -.9, 3.92), V(.38, -.78, 3.86)], [.07, .12, .12, .07], STONE, 5), 'Head')
+to_bone(horn('jaw', [V(-.3, -.76, 3.5), V(-.12, -.93, 3.47), V(.12, -.93, 3.47), V(.3, -.76, 3.5)], [.08, .13, .13, .08], STONE, 5), 'Head')
+to_bone(horn('mouth', [V(-.2, -.86, 3.6), V(0, -.9, 3.6), V(.2, -.86, 3.6)], [.018, .028, .018], MOUTH, 4), 'Head')
+for s, n in ((1, 'L'), (-1, 'R')):
+    sh, el, wr, tip = ARM[n]
+    plate(f'pec{n}', (.5 * s, -3, 3.3), (0, 1, 0), .34, .28, .09, 'Chest', spin=12 * s)
+    plate(f'gut{n}', (.32 * s, -3, 2.65), (0, 1, 0), .26, .2, .07, 'Spine', spin=-8 * s)
+    plate(f'shPad{n}', (sh.x + .08 * s, sh.y, 6), (0, 0, -1), .42, .34, .12, f'Shoulder.{n}', spin=20 * s)
+    plate(f'upArm{n}', sh.lerp(el, .5) + V(3 * s, 0, 0), (-s, 0, 0), .2, .3, .08, f'ArmA.{n}')
+    plate(f'foreArm{n}', el.lerp(wr, .45) + V(3 * s, 0, 0), (-s, 0, 0), .24, .34, .1, f'ArmB.{n}', spin=8 * s)
+    plate(f'foreTop{n}', el.lerp(wr, .5) + V(0, -3, 0), (0, 1, 0), .18, .26, .07, f'ArmB.{n}')
+    hip, knee, ank, toe = LEG[n]
+    plate(f'thigh{n}', hip.lerp(knee, .5) + V(0, -3, 0), (0, 1, 0), .24, .3, .09, f'LegA.{n}')
+    plate(f'thighOut{n}', hip.lerp(knee, .45) + V(3 * s, 0, 0), (-s, 0, 0), .2, .28, .07, f'LegA.{n}')
+    plate(f'shin{n}', knee.lerp(ank, .55) + V(0, -3, 0), (0, 1, 0), .2, .24, .07, f'LegB.{n}')
+    plate(f'flank{n}', (3 * s, -.05, 2.55), (-s, 0, 0), .26, .3, .08, 'Spine')
+
 # The floating shards.
 for i, p in enumerate(ORBS):
     to_bone(crystal(f'orb{i}', p - V(0, 0, .18), p + V(0, 0, .3), .13, VIO if i % 2 else ICE, sides=4, facet=.3), f'Orb{i}')
