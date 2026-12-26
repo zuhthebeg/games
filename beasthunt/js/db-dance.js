@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261225bh340';
+import { WTYPES } from './data.js?v=20261225bh341';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261225bh340';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261225bh341';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -224,6 +224,9 @@ function curve(pairs, u) {
   return a + (b - a) * s;
 }
 // Sim action time -> path u: windup, contact window and recovery each get a band.
+// Bridge time for a chained blow: a good part of its wind-up, always done well before it lands.
+export const DB_CHAIN = Object.freeze({ min: .07, max: .16, frac: .55 });
+export const chainBlendT = (a) => Math.max(DB_CHAIN.min, Math.min(DB_CHAIN.max, (a?.h0 || 0) * DB_CHAIN.frac));
 export function dbPathU(p) {
   const a = p.cur; if (!a) return 0;
   const t = Math.max(0, Math.min(a.dur, p.t || 0));
@@ -376,11 +379,13 @@ export class DbDance {
       aimTool(hand, b.blades[S === 'R' ? 'Right' : 'Left'], TIP, EDGE, dir, edge || null, w);
     };
     side('R'); side('L');
-    // A new act bridges from the last drawn overlay for 70ms, never a pop.
-    if (restarted && this.prev && dt > 0) this.blend = { from: this.prev.map(q => q.clone()), t: 0 };
+    // A new act bridges from the last drawn overlay for 70ms, never a pop. A blow chained straight
+    // out of another (round #103/#105) bridges for longer, into its wind-up, because the last blow
+    // left the blades far from guard: 70ms made the hands jump half a metre in two frames.
+    if (restarted && this.prev && dt > 0) this.blend = { from: this.prev.map(q => q.clone()), t: 0, T: this.lastKey && this.lastKey !== 'stance' ? chainBlendT(p.cur) : DB_CHAIN.min };
     if (this.blend && !(dt > 0)) this.blend = null;
     if (this.blend) {
-      this.blend.t += Math.max(0, dt); const s = Math.min(1, this.blend.t / .07), e = s * s * (3 - 2 * s);
+      this.blend.t += Math.max(0, dt); const s = Math.min(1, this.blend.t / (this.blend.T || DB_CHAIN.min)), e = s * s * (3 - 2 * s);
       this.chain.forEach((bone, i) => bone.quaternion.slerpQuaternions(this.blend.from[i], bone.quaternion.clone(), e));
       if (s >= 1) this.blend = null;
     }
