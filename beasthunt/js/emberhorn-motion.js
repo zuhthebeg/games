@@ -1,4 +1,4 @@
-import { plant } from './bramble-motion.js?v=20261225bh333';
+import { plant } from './bramble-motion.js?v=20261225bh334';
 
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 const pulse=(t,a,b,c)=>ease((t-a)/(b-a))*(1-ease((t-b)/(c-b)));

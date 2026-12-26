@@ -32,5 +32,5 @@ test('the tired pose hunches forward and clearing restores the bones exactly', (
 test('game.js clears it first and poses it last in syncHunter', () => {
   const src = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   assert.match(src, /this\.tiredClear\?\.\(H\); this\.bounceClear\?\.\(H\);/);
-  assert.match(src, /this\.bouncePose\?\.\(H\); this\.tiredPose\?\.\(H,p,dt\); \} \}/);
+  assert.match(src, /this\.bouncePose\?\.\(H\); this\.tiredPose\?\.\(H,p,dt\); (this\.breathPuff\?\.\(H,p,dt\); )?\} \}/);
 });
