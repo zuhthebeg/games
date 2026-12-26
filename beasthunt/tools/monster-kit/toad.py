@@ -47,13 +47,33 @@ for s in (1, -1):
     tube(hip, knee, .6, .42); tube(knee, ank, .42, .28); tube(ank, toe, .24, .16)
     sh, el, wr, tip = ARM['L' if s > 0 else 'R']
     tube(sh, el, .34, .26); tube(el, wr, .26, .2); ball(wr + V(.05 * s, -.2, 0), .24, 1.2, 1.4, .6)
+    # Toad shape: long parotoid glands behind the eyes and a lumpy ridge down each side of the back.
+    ball(V(.98 * s, -.5, 1.68), .4, 1.0, 1.65, .55)
+    for k in range(5): ball(V((.8 - k * .03) * s, -.05 + k * .36, 1.86 - k * .07), .19 - k * .012, 1.0, 1.35, .7)
+    ball(V(1.25 * s, -.15, .72), .42, .8, 1.6, .55)   # belly fold above the arm
+# Warts sculpted into the back (not separate pieces): a golden-angle scatter on the body dome.
+for i in range(18):
+    a = i * 2.39996; rr = math.sqrt((i + .5) / 18)
+    x, y = 1.15 * rr * math.cos(a), .45 + 1.25 * rr * math.sin(a)
+    q = 1 - (x / 1.45) ** 2 - ((y - .4) / 1.67) ** 2
+    if q <= .05 or abs(abs(x) - .8) < .15 or abs(x) < .12: continue
+    ball(V(x, y, 1.15 + 1.02 * math.sqrt(q) - .06), .085 + .035 * ((i * 7) % 3) / 2)
+ball(V(0, -1.3, .99), .95, 1.15, .85, .07, neg=True)   # lip line splitting the head
 
 
 def warty(p, n, c):
-    """Olive-brown back with dark blotches and pale warts, a cream belly, a dark lip line."""
-    if n.z < -.3: return c.lerp(Vector((.82, .78, .52)), .6)
+    """Olive-brown back with dark blotches and pale warts, a cream belly, a dark lip line,
+    a pale stripe down the spine and ochre parotoid glands."""
+    if n.z < -.3:
+        c = c.lerp(Vector((.82, .78, .52)), .6)
+        return c.lerp(Vector((.3, .28, .16)), .5) if math.sin(p.x * 9) * math.sin(p.y * 8) > .8 else c
+    if abs(p.x) < .07 and n.z > .5 and p.y > -.7: return c.lerp(Vector((.7, .66, .38)), .55)
+    for sx in (1, -1):
+        d = ((p.x - .98 * sx) / .42) ** 2 + ((p.y + .5) / .66) ** 2
+        if d < 1 and p.z > 1.5: c = c.lerp(Vector((.55, .45, .14)), .55 * (1 - d))
     blot = (math.sin(p.x * 3.1 + p.y * 1.7) * math.sin(p.y * 2.9 - p.x) + 1) * .5
-    if blot > .72: c = c.lerp(Vector((.12, .16, .06)), .55)
+    if blot > .78: c = c.lerp(Vector((.07, .09, .03)), .7)
+    elif blot > .68: c = c.lerp(Vector((.18, .2, .08)), .45)
     wart = (math.sin(p.x * 13) * math.sin(p.y * 12) * math.sin(p.z * 11) + 1) * .5
     if wart > .86 and n.z > .2: c = c.lerp(Vector((.7, .72, .45)), .6)
     if abs(p.z - .95) < .06 and p.y < -1.1: c = c.lerp(Vector((.08, .05, .04)), .7)
@@ -66,10 +86,10 @@ rig = kit.make_rig('Toad', body, rigid=['Sac', 'Hand.L', 'Hand.R'])
 EYE = material('ToadEye', (.95, .72, .12), (.9, .6, .1), .8, .15)
 PUPIL = material('ToadPupil', (.02, .02, .02), rough=.1)
 HORN = material('ToadHorn', (.2, .16, .1), rough=.45)
-VENOM = material('ToadVenom', (.55, 1., .25), (.45, 1., .2), 2.5, .2)
-SAC = material('ToadSac', (.55, .85, .3), (.4, .9, .2), 1.2, .3)
+VENOM = material('ToadVenom', (.5, .78, .22), (.45, .9, .2), .8, .25)
+SAC = material('ToadSac', (.62, .78, .36), (.4, .8, .2), .45, .35)
 TONGUE = material('ToadTongue', (.85, .32, .38), rough=.4)
-CORE = material('ToadCore', (.6, 1., .3), (.5, 1., .2), 3.)
+CORE = material('ToadCore', (.6, 1., .3), (.5, 1., .2), 1.8)
 CLAW = material('ToadClaw', (.18, .15, .1), rough=.3)
 
 # Eyes: big gold domes with a slot pupil, set on top of the head.
@@ -108,11 +128,8 @@ for s, n in ((1, 'L'), (-1, 'R')):
 for k in range(7):
     a = (k / 6 - .5) * 2.2
     b = V(math.sin(a) * .7, 1.25 + math.cos(a) * .2, 1.85 - abs(a) * .15)
-    to_bone(crystal(f'BRK_tail_tip{k}', b, b + V(math.sin(a) * .2, .25, .42), .14, VENOM, sides=5, facet=.45), 'Hips')
+    to_bone(ico(f'BRK_tail_tip{k}', b + V(math.sin(a) * .05, .06, .04), .17 - abs(k - 3) * .012, VENOM, 1), 'Hips')
 to_bone(ico('BRK_tail_stub', V(0, 1.25, 1.9), .26, CORE), 'Hips')
-for s in (1, -1):
-    for k in range(4):
-        to_bone(ico(f'gland{s}{k}', V(.85 * s, -.2 + k * .45, 1.72 - k * .02), .13, VENOM), 'Hips')
 
 # ---------------------------------------------------------------- animation
 SIDES = (('L', 1), ('R', -1))
