@@ -2,16 +2,18 @@ import { observeProfile, displayName, seatName } from '../lib/party/profile.mjs?
 let memberName = ''
 import { scoreboard } from './scoreboard.mjs?v=score1'
 import { canonical } from './wordpack.mjs?v=i18n1'
-import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=single1'
+import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=pairs1'
 import { heatScreen } from './heat.mjs?v=single1'
 import { prepareWords } from '../wordheat/space.mjs?v=i18n1'
+import { pairScreen } from './pairboard.mjs?v=pairs1'
 import { towerScreen, animateTower, handset, updateClock } from './skyline.mjs?v=i18n1'
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=single1'
+import { Cup, labels, games } from './cup.mjs?v=pairs1'
 import { isTable } from './tables.mjs?v=i18n1'
 import { felt, cue, chips } from './felt.mjs?v=i18n1'
 const music = (k) => games[k]?.[0] === 'song'
 const tipFor = (k) =>
+  k === 'pairs' ? t('20초 안에 두 장을 뒤집어. 같은 그림이면 1점 더하고 한 번 더!') :
   k === 'heat'
     ? t('3문제 · 30초씩 5턴. 정답 5점 · 가장 가까운 오답 2점, 아무도 못 맞히면 3점!')
     : k === 'tower'
@@ -33,7 +35,7 @@ const tipFor = (k) =>
                     : t('각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.')
 import { catalog, deck, select, shelves, surprise, resolveTheme } from '../songquiz/topics.mjs?v=up1'
 import { update, stop, prepare } from './player.mjs?v=i18n1'
-import { randomTheme, assistant, leader } from './mc.mjs?v=i18n1'
+import { randomTheme, assistant, leader } from './mc.mjs?v=pairs1'
 
 import { dealerLine } from './dealer.mjs?v=split1'
 initLanguage()
@@ -83,6 +85,7 @@ const board = (people, score = 'score') =>
         '<div class="rank"><strong>' +
         esc(p.name) +
         '</strong>' +
+        (p.pairs == null ? '' : '<small>' + t('찾은 짝') + ' ' + p.pairs + '</small>') +
         (p.height == null ? '' : '<small>' + t('최고') + ' ' + p.height + t('층') + '</small>') +
         '<b>' +
         p[score] +
@@ -175,6 +178,7 @@ function lobby(s) {
         t('게임') +
         '">' +
         Object.entries({
+          pairs: t('카드 짝 맞추기'),
           tower: t('탑쌓기'),
           heat: t('단어 온도'),
           arcade: t('3종 연속 · 음악 → 국기 → 탑쌓기'),
@@ -304,7 +308,7 @@ function recordList(s) {
               const stat =
                 v === undefined
                   ? ''
-                  : e.kind === 'heat'
+                  : (e.kind === 'heat' || e.kind === 'pairs')
                     ? v + t('점')
                     : e.kind === 'tower'
                       ? v + t('층')
@@ -385,6 +389,7 @@ function display(s) {
             : t('종합 순위')) +
       '</h2>' +
       board(
+        s.latest?.kind === 'pairs' ? s.people.map((p,i) => ({...p,pairs:s.latest.raw[i]})) :
         s.latest?.kind === 'tower' ? s.people.map((p, i) => ({ ...p, height: s.latest.raw[i] })) : s.people,
       ) +
       (waiting
@@ -399,6 +404,7 @@ function display(s) {
     )
   }
   if (phone && !s.me) return '<h2>' + t('관전 중') + '</h2>' + board(s.people)
+  if (s.kind === 'pairs') return pairScreen(s,esc)
   if (s.kind === 'heat') return heatScreen(s, phone, esc)
   if (s.kind === 'tower') return towerScreen(s, phone, esc)
   if (isTable(s.kind)) return felt(g, s.kind !== 'blackjack', esc)
@@ -583,6 +589,12 @@ function talk(s) {
           ? t('제시된 주제에서 한 단어씩 적어 줘.')
           : t('다음 힌트를 확인해 봐.')
     voice = !!g.answer || (g.turn === 1 && g.phase === 'guess')
+  } else if (s.stage === 'live' && s.kind === 'pairs' && g) {
+    tag += ':' + g.turn + ':' + g.phase
+    text = g.phase === 'result' ? t('모든 짝을 찾았어!') :
+      g.phase === 'hit' ? t('한 번 더!') : g.phase === 'miss' ? t('위치를 기억해!') :
+      g.people[g.turn].name + ' · ' + t('카드 두 장을 골라 줘.')
+    voice = g.phase === 'result' || g.phase === 'pick'
   } else if (s.stage === 'live' && s.kind === 'tower' && g) {
     tag += ':' + g.turn + ':' + g.phase
     const name = g.people[g.turn].name
@@ -700,6 +712,11 @@ function receive(s, ack) {
   }
   if (host) mc.table(s.stage === 'live' && ['blackjack', 'seven'].includes(s.kind) ? s.game : null)
   talk(s)
+  if (s.stage === 'live' && s.kind === 'pairs' && s.game &&
+      app.querySelector('.pairRoom')?.dataset.key === [s.match,s.game.rev,s.game.me].join('/')) {
+    if (s.game.phase === 'pick') $('pairTime').textContent = s.game.seconds + t('초')
+    return
+  }
   if (s.stage === 'live' && s.kind === 'tower' && s.game && updateClock(s)) return
   if (
     phone &&
@@ -942,6 +959,11 @@ async function query(action, text) {
   const s = state
   if (!s) return
   const g = s.game
+  if (s.stage === 'live' && g && s.kind === 'pairs') {
+    if (action === 'rules') return tipFor('pairs')
+    if (action === 'report') return g.phase === 'result' ? t('모든 짝을 찾았어!') :
+      g.people[g.turn].name + ' · ' + t('차례') + ' · ' + g.people.reduce((n,p)=>n+p.score,0) + ' / 8'
+  }
   if (s.stage === 'live' && g && s.kind === 'heat') {
     if (action === 'rules' && g.limit === 7)
       return t('일곱 턴 안에 두 단어를 찾아. 단어 하나를 내면 두 온도가 나와. 정답은 각각 5점이야.')
@@ -1049,6 +1071,7 @@ async function query(action, text) {
     [
       'heat',
       'tower',
+      'pairs',
       'song',
       'flags',
       'blackjack',
@@ -1073,7 +1096,7 @@ async function query(action, text) {
               text.toLowerCase().replaceAll(' ', '').includes(songs.t(v).toLowerCase().replaceAll(' ', '')),
           )
     if (action === 'song' || key) type = 'song'
-    if (['heat', 'tower', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all'].includes(action))
+    if (['pairs','heat', 'tower', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all'].includes(action))
       type = action
     topic = key || topic
     if ($('type')) {
@@ -1150,6 +1173,10 @@ document.addEventListener('click', (e) => {
   if (!b || !state || tv) return
   const g = state.game,
     match = state.match
+  if (phone && b.dataset.flip != null && g && state.kind === 'pairs') {
+    if (!link?.busy) send({op:'flip',index:+b.dataset.flip,rev:+b.dataset.rev,match})
+    return
+  }
   if (phone && b.dataset.act && g && isTable(state.kind)) {
     if (b.classList.contains('risk') && !confirm(t('남은 칩을 모두 걸까?'))) return
     return send({ op: b.dataset.act, amount: Number(b.dataset.amount), match, round: g.round, rev: g.rev })

@@ -29,6 +29,7 @@ export function intent(text) {
   if (/\b(start|play|begin)\b|開始|來玩|我要玩|開玩/.test(v)) {
     if (randomTheme(v)) return 'song'
     for (const [re, action] of [
+      [/memory|pairs|記憶翻牌|配對/, 'pairs'],
       [/tower|stack|疊塔|疊疊塔/, 'tower'],
       [/word|猜詞|溫度計/, 'heat'],
       [/seven|stud|七張|梭哈/, 'seven'],
@@ -47,6 +48,7 @@ export function intent(text) {
   if (/규칙|방법|어떻게/.test(q)) return 'rules'
   if (/상황|몇번째|진행률|남았|리포트/.test(q)) return 'report'
   if (/단어온도|단어게임/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'heat'
+  if (/짝맞|짝찾|카드뒤집|메모리게임/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'pairs'
   if (/탑쌓|탑싸|타워/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'tower'
   if (randomTheme(text) && /시작|하자|틀어|가자|해줘|골라/.test(q)) return 'song'
   if (/시작|하자|틀어|부터|가자|다음게임/.test(q))

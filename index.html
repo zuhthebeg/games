@@ -459,6 +459,7 @@
 
         // 카테고리 매핑 (URL 기반)
         const partyGames = {
+            pairs:{path:'/partymc/?game=pairs',ko:['카드 짝 맞추기','TV · 1~8명','두 장씩 뒤집고 위치를 기억해! 같은 동물을 찾으면 한 번 더.'],en:['Memory Pairs','TV · 1–8 players','Find matching animals and take another turn!'],'zh-TW':['記憶翻牌','大螢幕 · 1–8 人','翻兩張牌，找到相同動物就能再翻！']},
             stackeye:{path:'/partymc/?game=tower',ko:['탑쌓기','TV · 1~8명','한 명씩 20초! 폰에서 쌓고 TV로 최고층에 도전해.'],en:['Tower Stack','TV · 1–8 players','Take turns stacking on your phone. Beat the top floor in 20 seconds!'],'zh-TW':['疊疊塔','大螢幕 · 1–8 人','輪流挑戰 20 秒！在手機上疊方塊，大螢幕同步轉播。']},
             wordheat:{path:'/partymc/?game=heat',ko:['단어 온도','TV · 1~8명','폰에 한 단어씩 적어 봐. 동시에 열린 온도를 보고 정답을 찾아!'],en:['Word Heat','TV · 1–8 players','Guess on your phone. Compare temperatures together to find the secret word.'],'zh-TW':['猜詞溫度計','大螢幕 · 1–8 人','用手機猜詞，全員同步揭曉溫度，越熱就越接近答案！']},
             flagtrip: {path:'/flagtrip/party/', ko:['국기특급','TV · 2~8명','함께 국기를 외우고 각자 폰에서 기억나는 국기를 찾아.'],en:['Flag Express','TV · 2–8 players','Memorize flags on TV, then pick the ones you saw on your phone.'],'zh-TW':['國旗特快車','大螢幕 · 2–8 人','一起看大螢幕記國旗，再用手機選出看過的旗子。']},
@@ -591,7 +592,7 @@
             }
 
             empty.style.display = 'none';
-            grid.innerHTML = filtered.map((app, i) => {
+            grid.innerHTML = (party || currentFilter==='multi' ? partyCard('pairs','/partymc/pairs.svg') : '') + filtered.map((app, i) => {
                 if(party || (currentFilter==="multi" && ["stackeye","wordheat"].includes(getGameId(app.url))))return partyCard(getGameId(app.url),app.icon);
                 const txt = appText(app);
                 const delay = (-(i * 0.37) % 3.2).toFixed(2);

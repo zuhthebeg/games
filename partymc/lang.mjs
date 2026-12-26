@@ -1,5 +1,16 @@
 import { language } from '../songquiz/lang.mjs'
 const data = new Map([
+  ['찾은 짝', ['Pairs', '配對數']],
+  ['카드 짝 맞추기', ['Memory Pairs','記憶翻牌']],
+  ['20초 안에 두 장을 뒤집어. 같은 그림이면 1점 더하고 한 번 더!', ['Flip two cards in 20 seconds. Match to score a point and play again!', '20 秒內翻兩張牌。配對成功得 1 分，還能再翻！']],
+  ['내 차례', ['Your turn','輪到你']],
+  ['차례', ['Turn','回合']],
+  ['한 번 더!', ['Go again!', '再翻一次！']],
+  ['뒤집기', ['Flip','翻牌']],
+  ['아쉬워!', ['No match', '沒配對']],
+  ['위치를 기억해!', ['Remember those spots!', '記住位置！']],
+  ['모든 짝을 찾았어!', ['All pairs found!', '全部配對成功！']],
+  ['카드 두 장을 골라 줘.', ['Pick two cards.', '選兩張牌。']],
   ['활동 점수', ['Activity points', '活動分數']],
   [
     '활동 점수가 있는 참가자야.',
