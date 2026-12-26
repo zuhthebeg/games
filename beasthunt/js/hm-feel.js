@@ -23,3 +23,16 @@ export function hmJetYaws(j, yaw) {
   if (j.all) return Array.from({ length: j.n }, (_, i) => yaw + i * Math.PI * 2 / j.n);
   return Array.from({ length: j.n }, () => yaw + j.side * Math.PI / 2);
 }
+// Spinning charge (round #99): held past spinAt, the hammer whirls and clips the beast every
+// 0.35 s, but each contact landed like a tiny normal blow: the same small crush ring and puff.
+// Now a contact grinds: sparks and grit sling off along the spin (to the hunter's left of the
+// line to the hit), a flat streak follows the whirl, and both grow with how long it has spun,
+// so the build-up to the release reads in the hits. Stops stay tiny so the whirl keeps flowing.
+export const HM_SPIN = Object.freeze({ n: [5, 11], sp: [7, 13], len: [1.7, 2.9], roll: .06, up: 1.2, stop: [.012, .028], shake: [.14, .3], fov: [.35, .9], ring: .75 });
+// f: 0 at the start of the spin, 1 once it has spun spinFull seconds.
+export function hmSpinFeel(spun, full = 1.2) {
+  const f = Math.max(0, Math.min(1, (spun || 0) / full)), S = HM_SPIN, l = (a) => a[0] + (a[1] - a[0]) * f;
+  return { f, n: Math.round(l(S.n)), sp: l(S.sp), len: l(S.len), roll: S.roll, up: S.up, stop: l(S.stop), shake: l(S.shake), fov: l(S.fov), ring: f >= S.ring };
+}
+// Sling yaw: along the whirl, a quarter turn to the hunter's left of the line from hunter to hit.
+export const hmSpinYaw = (p, e) => Math.atan2(e.x - p.x, e.z - p.z) + Math.PI / 2;
