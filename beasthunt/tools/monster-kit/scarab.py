@@ -100,13 +100,56 @@ EGG = material('ScarabEgg', (1., .72, .3), (1., .55, .15), 3.2)
 EYE = material('ScarabEye', (1., .82, .35), (1., .7, .2), 3.5)
 CORE = material('ScarabCore', (1., .55, .2), (1., .45, .12), 2.4)
 
-# Shell: elytra ridges either side of the seam and glowing vents along the rim (fixed).
-for s in (1, -1):
-    for j in range(5):
-        y = -.25 + j * .42
-        to_bone(crystal(f'ridge{s}{j}', V(.42 * s, y, 2.3 - abs(y - .5) * .25), V(.5 * s, y + .3, 2.38 - abs(y - .5) * .25), .09, SHELL, sides=4, flat=.45), 'Hips')
-        to_bone(ico(f'vent{s}{j}', V(1.18 * s, y + .1, 1.38 - abs(y - .5) * .1), .08, LAVA), 'Hips')
-    to_bone(crystal(f'flare{s}', V(.85 * s, 1.35, 1.45), V(1.05 * s, 1.75, 1.38), .14, SHELL, sides=4, flat=.4), 'Hips')
+# Shell: two split wing covers (elytra) over the dome, each with a raised keel, a flared rim and
+# two glowing magma cracks across it; the split between them glows down the middle (fixed).
+def shell_patch(name, c, r, th, ph, keel=None, lip=0., cracks=(), mats=(SHELL, LAVA), thick=.07):
+    """Thick ellipsoid patch: th = list of polar params along Y (0..1 of pi), ph = list of angles
+    from the top (0) round to the side. keel = (phi, height, width) ridge; lip flares the last ring."""
+    bm = bmesh.new(); grid = []
+    for k, sc in enumerate((1., 1. - thick)):
+        g2 = []
+        for i, u0 in enumerate(th):
+            row = []
+            for j, f in enumerate(ph):
+                u = u0 + (.035 * math.sin(j * 1.9 + i) if any(i in (cr, cr + 1) for cr in cracks) else 0.)   # wavy cracks
+                a = math.pi * u; R = max(.04, math.sin(a)) ** .8
+                b = 1. + (keel[1] * math.exp(-((abs(f) - keel[0]) / keel[2]) ** 2) if keel else 0)
+                b *= 1. + lip * max(0., (abs(f) - abs(ph[-2])) / max(1e-4, abs(ph[-1]) - abs(ph[-2]))) if abs(f) >= abs(ph[-2]) and lip else 1.
+                rr = R * b * sc
+                row.append(bm.verts.new(Vector((c.x + math.sin(f) * rr * r.x, c.y - math.cos(a) * r.y, c.z + math.cos(f) * rr * r.z))))
+            g2.append(row)
+        grid.append(g2)
+    o, n = grid; faces = []
+    I, J = len(th), len(ph)
+    for i in range(I - 1):
+        for j in range(J - 1):
+            f = bm.faces.new([o[i][j], o[i + 1][j], o[i + 1][j + 1], o[i][j + 1]])
+            f.material_index = 1 if (i in cracks and 0 < j < J - 2) else 0
+            bm.faces.new([n[i][j + 1], n[i + 1][j + 1], n[i + 1][j], n[i][j]])
+    for i in range(I - 1):
+        for j in (0, J - 1):
+            q = [o[i][j], o[i + 1][j], n[i + 1][j], n[i][j]]
+            bm.faces.new(q if j == J - 1 else q[::-1])
+    for i in (0, I - 1):
+        for j in range(J - 1):
+            q = [o[i][j], o[i][j + 1], n[i][j + 1], n[i][j]]
+            bm.faces.new(q if i == 0 else q[::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = kit._obj(name, bm, mats[0]); obj.data.materials.append(mats[1])
+    return obj
+
+
+EC, ER = V(0, .55, 1.32), V(1.14, 1.38, .94)
+ETH = [.12, .2, .28, .36, .42, .445, .52, .6, .68, .74, .765, .82, .88, .93]
+EPH = [.07, .28, .5, .72, .94, 1.15, 1.34, 1.48]
+for s, n in ((1, 'L'), (-1, 'R')):
+    to_bone(shell_patch(f'elytra{n}', EC, ER, ETH, [f * s for f in EPH], keel=(.62, .07, .16), lip=.06, cracks=(4, 9)), 'Hips')
+# Magma glowing down the split between the covers.
+to_bone(horn('seamGlow', [EC + V(0, -math.cos(math.pi * u) * ER.y, max(.04, math.sin(math.pi * u)) ** .8 * ER.z * .94) for u in (.13, .3, .5, .7, .85, .92)],
+             [.06, .07, .07, .06, .05, 0], LAVA, 5), 'Hips')
+# Pronotum shield: one curved plate over the neck, its front lip curling up under the horn.
+to_bone(shell_patch('pronShield', V(0, -.62, 1.28), V(.84, .6, .62), [.08, .2, .35, .5, .65, .8, .92],
+                    [-1.6, -1.25, -.9, -.55, -.2, .2, .55, .9, 1.25, 1.6], keel=(.0, .05, .3), lip=.05, mats=(SHELL, LAVA)), 'Chest')
 # Pronotum horn (fixed): the upper jaw of the pincer the two horns make.
 to_bone(horn('pronHorn', [V(0, -.55, 1.82), V(0, -.95, 2.1), V(0, -1.45, 2.05)], [.17, .1, 0], HORN, 6), 'Chest')
 for s in (1, -1):
@@ -117,27 +160,34 @@ for s, n in ((1, 'L'), (-1, 'R')):
     to_bone(ico(f'eye{n}', V(.3 * s, -1.3, 1.28), .075, EYE), 'Head')
     to_bone(horn(f'mand{n}', [V(.16 * s, -1.42, 1.02), V(.22 * s, -1.62, .98), V(.08 * s, -1.74, .92)], [.07, .05, 0], TIP, 5), 'Head')
     to_bone(crystal(f'BRK_head_tipBrow{n}', V(.22 * s, -1.25, 1.4), V(.34 * s, -1.5, 1.62), .06, HORN, sides=4), 'Head')
-to_bone(horn('BRK_head_tipHorn', [V(0, -1.36, 1.36), V(0, -1.9, 1.62), V(0, -2.3, 2.25), V(0, -2.2, 3.0)], [.28, .22, .13, 0], HORN, 7), 'Head')
+_horn = [horn('BRK_head_tipHorn', [V(0, -1.36, 1.36), V(0, -1.96, 1.58), V(0, -2.34, 2.12), V(0, -2.3, 2.68), V(0, -2.08, 3.0)], [.36, .29, .2, .11, 0], HORN, 8)]
+for sx in (1, -1):   # rhinoceros-beetle fork just under the tip
+    _horn.append(horn(f'hornFork{sx}', [V(0, -2.33, 2.42), V(.16 * sx, -2.45, 2.56), V(.27 * sx, -2.44, 2.78)], [.1, .07, 0], HORN, 6))
+to_bone(kit.join(_horn, 'BRK_head_tipHorn'), 'Head')
 to_bone(ico('BRK_head_stub', V(0, -1.4, 1.42), .13, CORE), 'Head')
 
 # Forelegs: armoured femur, a broad tibia with three spikes, a hooked claw (arms break).
 for s, n in ((1, 'L'), (-1, 'R')):
     sh, el, wr, tip = ARM[n]
-    to_bone(horn(f'armA{n}', [sh, sh.lerp(el, .5) + V(0, 0, .08), el], [.15, .19, .15], PLATE, 7), f'ArmA.{n}')
-    to_bone(ico(f'elbow{n}', el, .16, TIP), f'ArmA.{n}')
-    to_bone(horn(f'armB{n}', [el, el.lerp(wr, .5) + V(.05 * s, 0, .05), wr], [.18, .27, .2], PLATE, 7), f'ArmB.{n}')
+    to_bone(horn(f'armA{n}', [sh, sh.lerp(el, .5) + V(0, 0, .1), el], [.2, .27, .2], PLATE, 7), f'ArmA.{n}')
+    to_bone(ico(f'elbow{n}', el, .21, TIP), f'ArmA.{n}')
+    to_bone(horn(f'armB{n}', [el, el.lerp(wr, .45) + V(.08 * s, 0, .06), wr], [.22, .36, .25], PLATE, 7), f'ArmB.{n}')
+    for p0 in (el, wr):   # dark joint collars
+        dd = (wr - el).normalized(); to_bone(horn(f'armRing{n}{int(p0 == wr)}', [p0 - dd * .06, p0 + dd * .06], [.27, .27], TIP, 7), f'ArmB.{n}')
     for j in range(3):
-        b = el.lerp(wr, .25 + j * .27) + V(.1 * s, 0, 0)
+        b = el.lerp(wr, .25 + j * .27) + V(.17 * s, 0, 0)
         to_bone(crystal(f'BRK_arms_tip{n}{j}', b, b + V(.36 * s, -.1, .14), .07, TIP, sides=4), f'ArmB.{n}')
     to_bone(horn(f'BRK_arms_tip{n}C', [wr, wr.lerp(tip, .55) + V(0, -.12, .05), tip], [.13, .09, 0], TIP, 6), f'Claw.{n}')
     to_bone(ico(f'BRK_arms_stub{n}', wr, .14, CORE), f'Claw.{n}')
 
 # Walking legs: three tapering segments, dark joints, sharp tips.
 for (i, n), (root, knee, foot, tip, dd) in LEGPTS.items():
-    r0 = .19 - i * .01
-    to_bone(horn(f'leg{i}a{n}', [root, root.lerp(knee, .5) + V(0, 0, .06), knee], [r0, r0 * 1.2, r0 * .85], PLATE, 6), f'Leg{i}A.{n}')
-    to_bone(ico(f'knee{i}{n}', knee, r0 * .95, TIP), f'Leg{i}A.{n}')
-    to_bone(horn(f'leg{i}b{n}', [knee, knee.lerp(foot, .5) + dd * .08, foot], [r0 * .85, r0 * .75, r0 * .55], PLATE, 6), f'Leg{i}B.{n}')
+    r0 = .25 - i * .015
+    to_bone(horn(f'leg{i}a{n}', [root, root.lerp(knee, .5) + V(0, 0, .08), knee], [r0, r0 * 1.32, r0 * .88], PLATE, 7), f'Leg{i}A.{n}')
+    to_bone(ico(f'knee{i}{n}', knee, r0 * 1.05, TIP), f'Leg{i}A.{n}')
+    to_bone(horn(f'leg{i}b{n}', [knee, knee.lerp(foot, .45) + dd * .1, foot], [r0 * .9, r0 * .95, r0 * .6], PLATE, 7), f'Leg{i}B.{n}')
+    for k, (q0, q1, rr, bn) in enumerate(((knee, foot, r0 * 1.0, f'Leg{i}B.{n}'), (foot, tip, r0 * .68, f'Leg{i}C.{n}'))):
+        dq = (q1 - q0).normalized(); to_bone(horn(f'legRing{i}{n}{k}', [q0 - dq * .04, q0 + dq * .06], [rr, rr * .95], TIP, 7), bn)
     to_bone(horn(f'leg{i}c{n}', [foot, foot.lerp(tip, .5), tip], [r0 * .5, r0 * .35, .012], TIP, 5), f'Leg{i}C.{n}')
     for k in range(2):
         b = knee.lerp(foot, .35 + k * .3)
@@ -145,8 +195,6 @@ for (i, n), (root, knee, foot, tip, dd) in LEGPTS.items():
 
 # Abdomen: banded plates and a clutch of glowing eggs, then the cannon (tail breaks).
 to_bone(horn('abdo', [TP[0], TP[0].lerp(TP[1], .5) + V(0, 0, .04), TP[1]], [.36, .38, .3], PLATE, 8), 'Tail1')
-for j, (dx, dy, dz) in enumerate(((.18, -.08, .3), (-.18, -.02, .3), (0, .14, .38))):
-    to_bone(ico(f'egg{j}', TP[0].lerp(TP[1], .45) + V(dx, dy, dz), .14, EGG), 'Tail1')
 to_bone(ico('BRK_tail_stub', TP[1], .2, CORE), 'Tail2')
 to_bone(horn('BRK_tail_tipBarrel', [TP[1], TP[1].lerp(TP[2], .5), TP[2]], [.3, .27, .34], SHELL, 9), 'Tail2')
 for j, k in enumerate((.3, .82)):
