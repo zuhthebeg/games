@@ -29,7 +29,8 @@ export function intent(text) {
   if (/\b(start|play|begin)\b|開始|來玩|我要玩|開玩/.test(v)) {
     if (randomTheme(v)) return 'song'
     for (const [re, action] of [
-      [/sing along|singalong|接唱/, 'chorus'],
+      [/word relay|接龍/, 'relayword'],
+      [/faces|人物/, 'faces'],
       [/lyrics?|歌詞/, 'lyrics'],
       [/memory|pairs|記憶翻牌|配對/, 'pairs'],
       [/tower|stack|疊塔|疊疊塔/, 'tower'],
@@ -50,7 +51,8 @@ export function intent(text) {
   if (/규칙|방법|어떻게/.test(q)) return 'rules'
   if (/상황|몇번째|진행률|남았|리포트/.test(q)) return 'report'
   if (/단어온도|단어게임/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'heat'
-  if (/후렴|이어부르/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'chorus'
+  if (/이어말|네글자/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'relayword'
+  if (/인물/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'faces'
   if (/가사/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'lyrics'
   if (/짝맞|짝찾|카드뒤집|메모리게임/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'pairs'
   if (/탑쌓|탑싸|타워/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'tower'

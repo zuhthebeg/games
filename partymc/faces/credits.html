@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인물 사진 출처 · Photo credits · COCY</title>
+<style>body{font:16px/1.5 system-ui;background:#18182f;color:#ffedca;max-width:800px;margin:auto;padding:20px}a{color:#88f3cf}article{padding:14px 0;border-top:1px solid #485071;overflow-wrap:anywhere}h2{font-size:18px;margin:0}</style>
+<h1>사진 출처 · Photo credits</h1>
+<p>Wikimedia Commons · 파일별 출처 및 이용 조건 · Images as supplied, no edits.</p>
+<main></main>
+<script type="module">
+import {portraits} from '../portraits.mjs'
+function tag(name,text,url){
+ const el=document.createElement(name)
+ el.textContent=text
+ if(url)el.href=url
+ return el
+}
+for(const {names,credit:[source,license,url,author]} of portraits){
+ const row=tag('article','')
+ row.append(tag('h2',names.join(' · ')),tag('a',author,source),' · ',tag(url?'a':'span',license,url))
+ document.querySelector('main').append(row)
+}
+</script></html>
