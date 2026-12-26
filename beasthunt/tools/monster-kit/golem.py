@@ -68,9 +68,9 @@ VIO = material('GolemViolet', (.62, .4, .95), (.55, .3, 1.), 1.6, .12, .1)
 ICE = material('GolemPale', (.78, .9, 1.), (.5, .75, 1.), 1.2, .1)
 CORE = material('GolemCore', (.95, .85, 1.), (.8, .6, 1.), 7., .2)
 EYE = material('GolemEye', (.8, .95, 1.), (.6, .9, 1.), 6., .3)
-HEART = material('GolemHeart', (.7, .42, 1.), (.62, .3, 1.), 3.4, .12, .1)
-STONE = material('GolemStone', (.27, .28, .37), rough=.85)
-MOUTH = material('GolemMouth', (.6, .4, 1.), (.55, .32, 1.), 3., .3)
+HEART = material('GolemHeart', (.66, .36, 1.), (.58, .22, 1.), 1.25, .12, .1)
+STONE = material('GolemStone', (.36, .37, .49), rough=.85)
+MOUTH = material('GolemMouth', (.6, .4, 1.), (.55, .3, 1.), 1.6, .3)
 
 # Head: a crown of crystals (head), glowing eyes.
 for j in range(5):
