@@ -1,6 +1,6 @@
-import { WTYPES } from './data.js?v=20261225bh337';
+import { WTYPES } from './data.js?v=20261225bh338';
 import * as THREE from 'three';
-import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261225bh337';
+import { PoseScratch, twoBone, aimTool, twist, crouch } from './limb-ik.js?v=20261225bh338';
 // Dual-blade choreography (2026-12-13). The Mixamo source is a one-hand sword
 // set, so the off hand used to hang still. This view-only layer drives BOTH
 // arms with IK along authored blade paths: each light step and the whirlwind
@@ -68,6 +68,19 @@ const DBT_R = [
  K(.78, [-.22, -.22, .30], [-.1, .15, 1]),
  K(1, GUARD_R, RD)
 ];
+// Katana third cut (round #102): light 3 used the dual blades' straight overhead chop with one
+// blade. Now it is a diagonal falling cut (kesa-giri): the blade lifts high over the right
+// shoulder, the body turns and the cut runs down across the front to the lower left before it
+// comes back to guard. Same timing and hit; the B finish keeps its own rising cut.
+const KTV_R = [
+ K(0, GUARD_R, RD),
+ K(.33, [-.34, .44, -.04], [-.35, .5, -.8]),
+ K(.46, [-.20, .18, .48], [-.25, .6, .75]),
+ K(.56, [.06, -.20, .52], [.35, -.45, .82]),
+ K(.68, [.30, -.48, .32], [.55, -.75, .35]),
+ K(.85, [.10, -.30, .30], [.1, -.4, .9]),
+ K(1, GUARD_R, RD)
+];
 // Katana B branches (round #55): after the first cut B (node 3) and after the second (node 4)
 // used to replay light 2 and light 1. Now node 3 is a straight thrust (tsuki): the blade
 // chambers at the right hip, point first, then drives out at chest height on a deep step.
@@ -123,6 +136,7 @@ const MOVES = {
     pitch:[[0,.64],[.22,.68],[.41,.49],[.67,.15],[1,0]],drop:[[0,.36],[.20,.38],[.38,.29],[.68,.055],[.78,.04],[1,0]]},
   ktFinish:{R:KF_R,L:H_L,yaw:[[0,0],[.28,.5],[.42,.1],[.58,-.45],[.7,-.62],[.84,-.3],[1,0]],pitch:[[0,0],[.28,.36],[.44,.12],[.62,-.14],[.8,.12],[1,0]],drop:[[0,0],[.28,.2],[.45,.1],[.66,0],[.82,.06],[1,0]]},
   ktThrust:{R:KTT_R,L:H_L,yaw:[[0,0],[.26,.38],[.42,-.08],[.7,-.04],[1,0]],pitch:[[0,0],[.26,-.08],[.42,.24],[.62,.2],[1,0]],drop:[[0,0],[.26,.06],[.42,.12],[.7,.07],[1,0]]},
+  ktKesa:{R:KTV_R,L:H_L,yaw:[[0,0],[.33,-.45],[.5,0],[.68,.42],[.85,.25],[1,0]],pitch:[[0,0],[.33,-.28],[.56,.42],[.8,.3],[1,0]],drop:[[0,0],[.33,0],[.6,.2],[.85,.14],[1,0]]},
   ktSweep:{R:KTS_R,L:H_L,yaw:[[0,0],[.3,-1.05],[.5,.15],[.68,1.0],[.85,.7],[1,0]],pitch:[[0,0],[.5,.1],[1,0]],drop:[[0,0],[.3,.12],[.5,.18],[.75,.1],[1,0]]},
   returnCut:{R:RETURN_R,L:H_L,yaw:[[0,0],[.3,.51],[.7,-.63],[1,0]],pitch:[[0,0],[.5,.14],[1,0]]},
   draw:{R:DRAW_R,L:H_L,yaw:[[0,.72],[.15,.8],[.37,-.12],[.66,-.87],[1,0]],pitch:[[0,.54],[.38,.35],[.65,.19],[1,0]],drop:[[0,.28],[.4,.19],[.7,.1],[1,0]]},
@@ -143,6 +157,7 @@ const MOVES = {
 export const KT_STEP = {
   h: { step: [[0, 0], [.25, .06], [.42, .3], [.66, .32], [.88, .1], [1, 0]], fwd: [[0, 0], [.3, .02], [.45, .17], [.66, .18], [.9, .04], [1, 0]], drop: [[0, 0], [.42, .07], [.7, .05], [1, 0]] },
   ktThrust: { step: [[0, 0], [.24, .04], [.42, .46], [.66, .48], [.9, .12], [1, 0]], fwd: [[0, 0], [.28, .01], [.45, .26], [.66, .28], [.9, .06], [1, 0]], drop: [[0, 0], [.45, .06], [.7, .05], [1, 0]] },
+  ktKesa: { step: [[0, 0], [.3, .08], [.5, .42], [.72, .44], [.9, .14], [1, 0]], fwd: [[0, 0], [.33, -.04], [.52, .24], [.74, .25], [.92, .05], [1, 0]], drop: [[0, 0], [1, 0]] },
   ktSweep: { step: [[0, 0], [.3, .06], [.5, .3], [.72, .32], [.9, .1], [1, 0]], fwd: [[0, 0], [.32, .02], [.5, .16], [.72, .17], [.92, .04], [1, 0]], drop: [[0, 0], [.5, .08], [.75, .06], [1, 0]] },
   returnCut: { step: [[0, 0], [.25, .05], [.45, .24], [.68, .26], [.9, .08], [1, 0]], fwd: [[0, 0], [.3, .02], [.48, .13], [.68, .14], [.92, .03], [1, 0]], drop: [[0, 0], [.45, .05], [.72, .04], [1, 0]] },
   v: { step: [[0, 0], [.3, .08], [.5, .42], [.72, .44], [.9, .14], [1, 0]], fwd: [[0, 0], [.33, -.04], [.52, .24], [.74, .25], [.92, .05], [1, 0]], drop: [[0, 0], [1, 0]] },
@@ -230,6 +245,7 @@ export function dbMoveName(p) {
   if (p.weapon==='kt' && p.combo===3) return 'ktThrust';
   if (p.weapon==='kt' && p.combo===4) return 'ktSweep';
   if (p.weapon==='kt' && p.cur.sw==='h2') return 'returnCut';
+  if (p.weapon==='kt' && p.cur.sw==='v') return 'ktKesa';
   if (p.weapon==='db' && p.combo===3) return 'dbThrust';
   if (p.weapon==='db' && p.combo===4 && p.cur.sw === 'spin' && !p.counter) return 'dbLow';
   if (p.cur.sw === 'h3') return 'h3';

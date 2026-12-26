@@ -6,8 +6,9 @@ test('katana chain lands harder at every step and the finish is the hardest', ()
   assert.equal(d.ring, true); assert.equal(c.ring, false); assert.equal(a.edge, false);
   assert.ok(d.stop <= .12 && d.shake <= .5, 'finish stays under the generic finisher kick');
 });
-test('a falling cut stands its streak up, side cuts stay flat', () => {
-  assert.ok(Math.abs(ktChainFeel(3, 'v').roll) > 1.2);
+test('a falling cut stands its streak up (the third, diagonal one leans), side cuts stay flat', () => {
+  assert.ok(Math.abs(ktChainFeel(4, 'v').roll) > 1.2);
+  const k = Math.abs(ktChainFeel(3, 'v').roll); assert.ok(k > .6 && k < 1.1, 'the kesa streak leans across');
   assert.ok(Math.abs(ktChainFeel(1, 'h').roll) < .5); assert.ok(Math.abs(ktChainFeel(2, 'h2').roll) < .5);
   assert.equal(ktChainFeel(3, 'v').edge, true);
   assert.deepEqual(ktChainFeel(undefined, 'h'), ktChainFeel(1, 'h'));

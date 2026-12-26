@@ -6,7 +6,7 @@ const { WTYPES } = await import('../js/data.js');
 const { ktStep, KT_STEP, dbPathU, dbMoveName } = await import('../js/db-dance.js');
 const name = a => dbMoveName({ weapon: 'kt', state: 'atk', cur: a });
 test('every katana light cut and the draw have a step', () => {
-  assert.deepEqual(WTYPES.kt.light.map(name), ['h', 'returnCut', 'v']);
+  assert.deepEqual(WTYPES.kt.light.map(name), ['h', 'returnCut', 'ktKesa']);
   assert.equal(name(WTYPES.kt.heavy), 'iai');
   for (const n of ['h', 'returnCut', 'v', 'iai']) assert.ok(KT_STEP[n], n);
 });
@@ -32,7 +32,7 @@ test('the B finish has its own rising cut instead of replaying the third chop', 
   const { WTYPES } = await import('../js/data.js'); const fin = WTYPES.kt.combo.moves[5];
   assert.equal(fin.branch, 'finish');
   assert.equal(dbMoveName({ weapon: 'kt', state: 'atk', cur: fin, combo: 5 }), 'ktFinish');
-  assert.equal(dbMoveName({ weapon: 'kt', state: 'atk', cur: WTYPES.kt.light[2], combo: 2 }), 'v');
+  assert.equal(dbMoveName({ weapon: 'kt', state: 'atk', cur: WTYPES.kt.light[2], combo: 2 }), 'ktKesa');
   assert.equal(dbMoveName({ weapon: 'db', state: 'atk', cur: fin, combo: 5 }), 'v', 'dual blades keep theirs');
   const s = ktStep('ktFinish', dbPathU({ cur: fin, t: (fin.h0 + fin.h1) / 2 }));
   assert.ok(s.step > .3 && s.fwd > .1 && s.fwd < s.step);
