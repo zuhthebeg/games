@@ -6,6 +6,7 @@
 <p>Wikimedia Commons · 파일별 출처 및 이용 조건 · Images as supplied, no edits.</p>
 <main></main>
 <script type="module">
+import {objects} from '../objects.mjs'
 import {portraits} from '../portraits.mjs'
 function tag(name,text,url){
  const el=document.createElement(name)
@@ -13,9 +14,11 @@ function tag(name,text,url){
  if(url)el.href=url
  return el
 }
-for(const {names,credit:[source,license,url,author]} of portraits){
+for(const {names,credit:[source,license,url,author]} of [...portraits,...objects]){
  const row=tag('article','')
+ if(names===objects[0].names)row.id='zoom'
  row.append(tag('h2',names.join(' · ')),tag('a',author,source),' · ',tag(url?'a':'span',license,url))
  document.querySelector('main').append(row)
 }
+if(location.hash==='#zoom')document.querySelector('#zoom').scrollIntoView()
 </script></html>

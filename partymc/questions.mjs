@@ -1,4 +1,5 @@
 import {shuffle} from '../lib/party/random.mjs'
+import {objects} from './objects.mjs'
 import {portraits} from './portraits.mjs'
 
 // First completion is the sample answer; alternatives sharing a prefix are also valid.
@@ -29,19 +30,41 @@ for(const w of new Set(words.split(/\s+/))){
 }
 export function pack(kind,n,mode,lang){
   const word=kind==='relayword', count=word?Math.ceil(8/n)*n:8
-  const pool=word?Object.keys(groups):portraits
+  const pool=word?Object.keys(groups):kind==='zoom'?objects:portraits
   const name=p=>p.names[lang==='en'?1:lang==='zh-TW'?2:0]
   const id=p=>word?p:p.photo
   const key='party.recent.'+kind
   let past=[]
   try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))past=a}catch{}
   const order=shuffle([...pool]).sort((a,b)=>past.indexOf(id(a))-past.indexOf(id(b)))
+  if(kind==='zoom'&&!past.length)order.unshift(...order.splice(order.indexOf(objects[0]),1))
   const chosen=order.slice(0,count)
   try{localStorage.setItem(key,JSON.stringify([...new Set([...past.filter(x=>!chosen.some(p=>id(p)===x)),...chosen.map(id)])].slice(-Math.floor(pool.length*.8))))}catch{}
-  return {mode:word?'word':mode,questions:chosen.map(p=>{
+  return {mode:word?'word':kind==='zoom'?'zoom':mode,questions:chosen.map(p=>{
     if(word)return {prefix:p,tails:groups[p]}
     const answer=name(p)
+    if(kind==='zoom'||mode==='voice')return {photo:p.photo,credit:p.credit,answer,focus:p.focus,
+      aliases:[...p.names,...(p.extra||[]),...(nicknames[p.names[0]]||[])]}
     const options=shuffle([answer,...shuffle(pool.filter(x=>x!==p)).slice(0,3).map(name)])
     return {photo:p.photo,credit:p.credit,answer,options,index:options.indexOf(answer)}
   })}
+}
+
+const nicknames={
+ '아이유':['이지은','Lee Ji Eun'], '페이커':['이상혁','Lee Sang Hyeok'], '싸이':['박재상','사이'],
+ '지드래곤':['GD','지디','권지용','지 드래곤'], '제니':['김제니','블랙핑크 제니'], '지수':['김지수','블랙핑크 지수'],
+ '정국':['전정국','BTS 정국','방탄소년단 정국'], '수지':['배수지'], '비':['정지훈','가수 비'],
+ '공유':['공지철'], '마동석':['돈리','Don Lee'], '성룡':['재키찬','재키 챈'],
+ '레오나르도 디카프리오':['디카프리오','DiCaprio'], '로버트 다우니 주니어':['로다주','로버트 다우니','Robert Downey Jr'],
+ '메시':['리오넬 메시','리오넬 메씨','Messi'], '호날두':['크리스티아누 호날두','Ronaldo','날두'],
+ '마이클 조던':['조던','Jordan'], '우사인 볼트':['볼트','Bolt'], '오타니 쇼헤이':['오타니','Ohtani'],
+ '버락 오바마':['오바마','Obama'], '도널드 트럼프':['트럼프','Trump'], '아인슈타인':['알베르트 아인슈타인','Einstein'],
+ '마리 퀴리':['퀴리부인','퀴리','Curie'], '간디':['마하트마 간디','Gandhi'], '링컨':['에이브러햄 링컨','Lincoln'],
+ '찰리 채플린':['채플린','Chaplin'], '에디슨':['토머스 에디슨','토마스 에디슨','Edison'], '니콜라 테슬라':['테슬라','Tesla'],
+ '베토벤':['루트비히 판 베토벤','Beethoven'], '모차르트':['볼프강 아마데우스 모차르트','Mozart'],
+ '김구':['백범 김구','김구 선생님'], '안중근':['안중근 의사'], '유관순':['유관순 열사'],
+ '오드리 헵번':['오드리 햅번','오드리 헤번'], '넬슨 만델라':['만델라','Mandela'],
+ '엘리자베스 2세':['엘리자베스 여왕','엘리자베스 이세','엘리자베스','Queen Elizabeth'],
+ '스티븐 호킹':['호킹','호킹 박사','Hawking'], '닐 암스트롱':['암스트롱','Armstrong'],
+ '찰스 다윈':['다윈','Darwin'], '반 고흐':['고흐','빈센트 반 고흐','Van Gogh','빈센트 반 고흐']
 }

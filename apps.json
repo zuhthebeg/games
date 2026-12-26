@@ -1,5 +1,19 @@
 [
   {
+    "title": "만종: 침묵의 성당",
+    "icon": "https://game.cocy.io/vesper/icon.svg",
+    "url": "https://game.cocy.io/vesper/",
+    "desc": "성흔검과 향로추로 성당의 저주를 깨세요. 혼자 또는 최대 4인 실시간 협동 핵앤슬래시.",
+    "platforms": [
+      "WEB"
+    ],
+    "languages": [
+      "🇰🇷"
+    ],
+    "category": "arcade",
+    "registeredAt": 1798301927
+  },
+  {
     "title": "천해: 잔광의 날개",
     "icon": "https://game.cocy.io/skywake/icon.svg",
     "url": "https://game.cocy.io/skywake/",

@@ -30,6 +30,7 @@ export function intent(text) {
     if (randomTheme(v)) return 'song'
     for (const [re, action] of [
       [/word relay|接龍/, 'relayword'],
+      [/zoom out|放大猜圖/, 'zoom'],
       [/faces|人物/, 'faces'],
       [/lyrics?|歌詞/, 'lyrics'],
       [/memory|pairs|記憶翻牌|配對/, 'pairs'],
@@ -52,6 +53,7 @@ export function intent(text) {
   if (/상황|몇번째|진행률|남았|리포트/.test(q)) return 'report'
   if (/단어온도|단어게임/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'heat'
   if (/이어말|네글자/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'relayword'
+  if (/확대사진|사진확대/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'zoom'
   if (/인물/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'faces'
   if (/가사/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'lyrics'
   if (/짝맞|짝찾|카드뒤집|메모리게임/.test(q) && /시작|하자|가자|해줘|부터/.test(q)) return 'pairs'

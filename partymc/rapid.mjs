@@ -6,7 +6,9 @@ export function twoLetters(input,prefix){
   if(s.length===4&&s.startsWith(prefix))s=s.slice(2)
   return /^[가-힣]{2}$/.test(s)?s:''
 }
-export const isRapid=k=>k==='relayword'||k==='faces'
+export const isRapid=k=>k==='zoom'||k==='relayword'||k==='faces'
+export const normalizeGuess=s=>typeof s==='string'&&s.length<=64?s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu,''):''
+export const race=m=>m==='voice'||m==='zoom'
 const reject='현재 경기에서 사용할 수 없어.'
 export class Rapid {
   constructor(players,t,kind,items){
@@ -25,16 +27,21 @@ export class Rapid {
     this.round++
     this.seat=this.mode==='word'?(this.first+this.round-1)%this.people.length:-1
     this.phase=this.mode==='buzz'?'buzz':'guess'
-    this.due=t+(this.mode==='word'?12000:9000)
+    this.due=t+(this.mode==='zoom'?20000:this.mode==='voice'?15000:this.mode==='word'?12000:9000)
+    this.retry=this.people.map(()=>0)
+    this.award=0
     this.votes=this.people.map(()=>null)
     this.reply=''
     this.rev++
+  }
+  value(t){
+    return this.mode==='zoom'?Math.max(1,Math.min(5,Math.ceil((this.due-t)/4000))):1
   }
   reveal(t){
     const q=this.questions[this.round-1]
     if(this.mode==='word'&&q.tails.includes(this.reply))this.votes[this.seat]=true
     this.people.forEach((p,i)=>{
-      if(this.mode==='pick'?this.votes[i]===q.index:this.votes[i]===true)p.score++
+      if(this.mode==='pick'?this.votes[i]===q.index:this.votes[i]===true)p.score+=this.award||1
     })
     this.phase=this.mode==='buzz'&&this.seat>=0?'judge':'reveal'
     this.due=this.phase==='judge'?0:t+(this.mode==='word'?4500:3000)
@@ -68,7 +75,21 @@ export class Rapid {
     }
     const me=this.people.findIndex(p=>p.key===key)
     if(me<0||this.votes[me]!==null)return reject
-    if(this.phase==='buzz'&&c.op==='buzz'){
+    if(this.phase==='guess'&&race(this.mode)&&c.op==='guess'){
+      if(t<this.retry[me])return reject
+      const text=normalizeGuess(c.text)
+      if(!text)return reject
+      const q=this.questions[this.round-1]
+      if(!q.aliases.some(x=>normalizeGuess(x)===text)){
+        this.retry[me]=t+1500
+        this.rev++
+        return
+      }
+      this.seat=me
+      this.award=this.value(t)
+      this.votes[me]=true
+      this.reveal(t)
+    }else if(this.phase==='buzz'&&c.op==='buzz'){
       this.phase='speak'
       this.due=t+5000
       this.seat=me
@@ -90,6 +111,8 @@ export class Rapid {
     const show=['judge','reveal','result'].includes(phase)
     return {
       round,seat,mode,phase,rev,me,total:this.questions.length,
+      ...(race(mode)?{value:show?this.award:this.value(t),retry:this.retry[me]||0,
+        ...(mode==='zoom'?{focus:q.focus}:{}),...(!show&&round<this.questions.length?{preload:this.questions[round].photo}:{})}:{}),
       seconds:Math.max(0,Math.ceil((this.due-t)/1000)),
       people:this.people.map(({name,score},i)=>({name,score,ready:this.votes[i]!==null,
         ...(show?{right:mode==='pick'?this.votes[i]===q.index:this.votes[i]===true}:{})})),

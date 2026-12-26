@@ -1,4 +1,4 @@
-import { Rapid,isRapid } from './rapid.mjs'
+import { Rapid,isRapid } from './rapid.mjs?v=zoom1'
 import { Heat } from './heat.mjs?v=single1'
 import { lexicon } from '../wordheat/space.mjs?v=i18n1'
 import { Lyrics, parseLyrics } from './lyrics.mjs?v=verse1'
@@ -8,6 +8,7 @@ import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } fr
 export const games = {
   both: ['song', 'flags'],
   relayword: ['relayword'],
+  zoom: ['zoom'],
   faces: ['faces'],
   lyrics: ['lyrics'],
   pairs: ['pairs'],
@@ -40,6 +41,7 @@ export const labels = {
   flags: '국기특급',
   chorus: '지난 경기',
   relayword: '네 글자 이어말하기',
+  zoom: '확대 사진 퀴즈',
   faces: '인물 사진 퀴즈',
   lyrics: '가사 맞추기',
   pairs: '카드 짝 맞추기',
@@ -231,7 +233,7 @@ export class Cup {
         return
       }
       if (this.stage !== 'live' || c.match !== this.match) return '현재 경기에서 사용할 수 없어.'
-      if (['pairs','lyrics','relayword','faces','tower','heat'].includes(this.kind)) return this.game.command(c, k, t)
+      if (['pairs','lyrics','relayword','zoom','faces','tower','heat'].includes(this.kind)) return this.game.command(c, k, t)
       if (isTable(this.kind)) return playTable(this, c, k, t)
       if (this.kind === 'song' && c.op === 'guess') return this.game.command(c, k, t)
       if (this.kind === 'flags' && ['save', 'submit'].includes(c.Action)) return this.game.command(c, k, t)
@@ -327,7 +329,7 @@ export class Cup {
       if (c.type === 'heat' && !lexicon()) return '단어장을 준비해 줘.'
       const items = c.type === 'lyrics' ? parseLyrics(c.verses) : c.quiz
       if (isRapid(c.type) && (!Array.isArray(items?.questions) || items.questions.length<1 ||
-          items.questions.length>16 || (c.type==='faces' && !['pick','buzz'].includes(items.mode)))) return '게임을 선택해 줘.'
+          items.questions.length>16 || (c.type==='zoom' && items.mode!=='zoom') || (c.type==='faces' && !['pick','buzz','voice'].includes(items.mode)))) return '게임을 선택해 줘.'
       if (c.type === 'lyrics' && !items) return '문제 형식을 확인해 줘.'
       if (c.type === 'pairs' && c.size !== undefined && ![4,5].includes(c.size)) return '게임을 선택해 줘.'
       this.course = [...games[c.type]]

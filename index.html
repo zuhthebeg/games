@@ -363,6 +363,7 @@
         function tt(k){ return (PORTAL_I18N[LANG]||PORTAL_I18N.ko)[k]; }
         // 게임 카드 번체중국어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_TW = {
+            vesper:{title:"晚鐘：寂靜聖堂",desc:"1–4 人合作動作遊戲。閃避、連擊，擊敗聖堂首領。韓文介面。"},
             skywake:{title:"天海：餘暉之翼",desc:"飛越海面追擊巨龍，閃避彈幕，發射餘暉砲反擊。韓文介面。"},
             bastionrun:{title:"百人突破",desc:"集結部隊、攻破城門！奪下造船廠和牧場，開啟新的進攻路線。韓文介面。"},
             songquiz:{title:"音樂搶答 — 30 秒猜歌",desc:"由 DJ 選曲，掃碼加入，搶先用手機猜對歌名！"},
@@ -400,6 +401,7 @@
         };
         // 게임 카드 영어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_EN = {
+            vesper:{title:"Vesper: The Silent Cathedral",desc:"Dodge, slash and fight two bosses solo or in live co-op for up to four. Korean interface."},
             skywake:{title:"Skywake",desc:"Chase the sea dragon, evade incoming fire and unleash a beam of sunlight. Korean interface."},
             bastionrun:{title:"Bastion Run",desc:"Build an army as you run. Capture shipyards and stables to open new siege routes. Korean interface."},
             songquiz:{title:"Music Buzzer — 30-Second Song Quiz",desc:"Pick a theme, scan the QR code and race to name the tune on your phones."},
@@ -460,7 +462,8 @@
         // 카테고리 매핑 (URL 기반)
         const partyGames = {
             relayword:{path:'/partymc/?game=relayword',ko:['네 글자 이어말하기','TV · 1~8명','앞 두 글자를 보고 뒤 두 글자를 말해요. 타이핑도 가능!'],en:['Korean Word Relay','TV · 1–8 players','Speak or type the last two syllables in Korean.'],'zh-TW':['韓語四字接龍','大螢幕 · 1–8 人','用韓語說出或輸入後兩個字。']},
-            faces:{path:'/partymc/?game=faces',ko:['인물 사진 퀴즈','TV · 1~8명','사진을 보고 이름을 외쳐요! 버저 대결 또는 4지선다.'],en:['Name That Face','TV · 1–8 players','Name the face! Buzz in or pick from four answers.'],'zh-TW':['猜猜我是誰','大螢幕 · 1–8 人','看到照片就搶答，或選擇四選一！']},
+            zoom:{path:'/partymc/?game=zoom',ko:['확대 사진 퀴즈','TV · 1~8명','16배에서 시작! 사진이 작아지기 전에 먼저 맞히면 최대 5점.'],en:['Zoom Out','TV · 1–8 players','Name the close-up first. The sooner you guess, the more you score.'],'zh-TW':['放大猜圖','TV · 1–8 人','從 16 倍開始，越快答對分數越高！']},
+            faces:{path:'/partymc/?game=faces',ko:['인물 사진 퀴즈','TV · 1~8명','마이크로 이름 맞히기! 버저와 4지선다도 가능해요.'],en:['Name That Face','TV · 1–8 players','Say the name, buzz in or choose from four.'],'zh-TW':['猜猜我是誰','大螢幕 · 1–8 人','說出名字、搶答或四選一！']},
             lyrics:{path:'/partymc/?game=lyrics',ko:['가사 맞추기','TV · 1~8명','빈칸에 쏙 들어갈 가사는? 15초 안에 다 같이 정답을 골라요.'],en:['Lyric Quiz','TV · 1–8 players','Fill in the missing lyric together in 15 seconds.'],'zh-TW':['猜歌詞','大螢幕 · 1–8 人','一起在 15 秒內選出空格裡的歌詞！']},
             pairs:{path:'/partymc/?game=pairs',ko:['카드 짝 맞추기','TV · 1~8명','두 장씩 뒤집고 위치를 기억해! 같은 동물을 찾으면 한 번 더.'],en:['Memory Pairs','TV · 1–8 players','Find matching animals and take another turn!'],'zh-TW':['記憶翻牌','大螢幕 · 1–8 人','翻兩張牌，找到相同動物就能再翻！']},
             stackeye:{path:'/partymc/?game=tower',ko:['탑쌓기','TV · 1~8명','한 명씩 20초! 폰에서 쌓고 TV로 최고층에 도전해.'],en:['Tower Stack','TV · 1–8 players','Take turns stacking on your phone. Beat the top floor in 20 seconds!'],'zh-TW':['疊疊塔','大螢幕 · 1–8 人','輪流挑戰 20 秒！在手機上疊方塊，大螢幕同步轉播。']},
@@ -485,11 +488,11 @@
         }
         const categories = {
             tv: Object.keys(partyGames),
-            multi: ['stackeye','wordheat','songquiz', 'flagtrip', 'pockettable', 'party21', 'arpg', 'spudsquad', 'pingtan', 'blackjack', 'connect4', 'gomoku', 'gostop', 'mahjong', 'ppingpae', 'enhance'],
+            multi: ['vesper','stackeye','wordheat','songquiz', 'flagtrip', 'pockettable', 'party21', 'arpg', 'spudsquad', 'pingtan', 'blackjack', 'connect4', 'gomoku', 'gostop', 'mahjong', 'ppingpae', 'enhance'],
             board: ['pingtan', 'connect4', 'gomoku', 'ppingpae'],
             card: ['party21', 'pockettable', 'blackjack', 'jokerrun', 'gostop', 'mahjong'],
             puzzle: ['songquiz', 'flagtrip', 'match3', 'sudoku', 'tileslider', 'blockpuzzle', 'minesweeper', 'blockblast'],
-            arcade: ['skywake', 'bastionrun', 'stackeye', 'beasthunt', 'arpg', 'devinarok', 'spudsquad', 'snake', 'breakout', 'billiards3d', 'enhance', 'linerush', 'ladder'],
+            arcade: ['vesper','skywake', 'bastionrun', 'stackeye', 'beasthunt', 'arpg', 'devinarok', 'spudsquad', 'snake', 'breakout', 'billiards3d', 'enhance', 'linerush', 'ladder'],
             tool: ['d2r', 'd2r-runewords', 'pikmin']
         };
 
@@ -595,7 +598,7 @@
             }
 
             empty.style.display = 'none';
-            grid.innerHTML = (party || currentFilter==='multi' ? partyCard('relayword','/partymc/relayword.svg') + partyCard('faces','/partymc/faces.svg') + partyCard('lyrics','/partymc/lyrics.svg') + partyCard('pairs','/partymc/pairs.svg') : '') + filtered.map((app, i) => {
+            grid.innerHTML = (party || currentFilter==='multi' ? partyCard('zoom','/partymc/zoom.svg') + partyCard('relayword','/partymc/relayword.svg') + partyCard('faces','/partymc/faces.svg') + partyCard('lyrics','/partymc/lyrics.svg') + partyCard('pairs','/partymc/pairs.svg') : '') + filtered.map((app, i) => {
                 if(party || (currentFilter==="multi" && ["stackeye","wordheat"].includes(getGameId(app.url))))return partyCard(getGameId(app.url),app.icon);
                 const txt = appText(app);
                 const delay = (-(i * 0.37) % 3.2).toFixed(2);

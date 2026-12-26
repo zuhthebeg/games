@@ -1,5 +1,14 @@
 import { language } from '../songquiz/lang.mjs?v=chorus1'
 const data = new Map([
+  ['확대 사진 퀴즈',['Zoom Out','放大猜圖']],
+  ['4초마다 16배에서 1배까지! 먼저 맞힌 한 명에게 5~1점.',['Zooms out every 4s. First correct guess gets 5 to 1 points!','每 4 秒縮小，第一個答對得 5 到 1 分！']],
+  ['15초 안에 이름을 말하거나 입력해. 첫 정답자 +1점!',['Say or type the name in 15s. First correct guess +1!','15 秒內說出或輸入名字，第一個答對 +1！']],
+  ['마이크 · 선착순',['Mic · First to answer','語音 · 搶答']],
+  ['정답 입력',['Type answer','輸入答案']],
+  ['이름을 말해 줘!',['Name that face!','這是誰？']],
+  ['말하면 바로 제출돼.',['Speech submits automatically.','語音自動送出。']],
+  ['오답! 1.5초 뒤 다시 도전',['Miss! Try again in 1.5s','答錯了！1.5 秒後再試']],
+  ['다시 도전!',['Try again!','再試一次！']],
   ['지난 경기',['Previous game','之前的比賽']],
   ['네 글자 이어말하기',['Korean Word Relay','韓語四字接龍']],
   ['인물 사진 퀴즈',['Name That Face','猜猜我是誰']],
