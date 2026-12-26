@@ -1,11 +1,13 @@
 import { shuffle, draw } from '../lib/party/random.mjs'
 
 export class Pairs {
-  constructor(players, t) {
+  constructor(players, t, size=4) {
     this.people = players.map(({key, name}) => ({key, name, score: 0}))
     this.turn = draw(players.length)
-    this.deck = shuffle(Array.from({length:16}, (_, i) => i % 8))
-    this.claimed = Array(16).fill(-1)
+    const count = size===5 ? 12 : 8
+    this.deck = shuffle(Array.from({length:count*2}, (_,i)=>i%count))
+    if (size===5) this.deck.splice(12,0,null)
+    this.claimed = this.deck.map(face=>face===null ? -2 : -1)
     this.open = []
     this.phase = 'pick'
     this.rev = 1
