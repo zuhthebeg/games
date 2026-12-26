@@ -1,43 +1,44 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261225bh336';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261225bh336';
+import {storyRows, dailyRows} from './quest-board.js?v=20261225bh337';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261225bh337';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261225bh336';
+import { Coop } from './net/coop.js?v=20261225bh337';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, questStars, lootTable, migrateClears, questOpen, questGate, questRec, topWeaponRank, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, ELITE_OPEN, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, PREFIX , plusCap, plusCapNext, carryPlus, plusCoreGrade } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261225bh336';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261225bh336';
+import { CloudSave } from './cloud-save.js?v=20261225bh337';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261225bh337';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261225bh336';
-import { huntRank, recordRank, rankLetter } from './rank.js?v=20261225bh336';
-import { noteRecords } from './records.js?v=20261225bh336';
-import { tradeQuote, buyQuote } from './trade.js?v=20261225bh336';
-import { coreDrop, forgeDrops, forgeCost, coverCores, payCost, richElem, reachedRank, isCore, coreKey, forgeGrade, stepCores } from './forge-materials.js?v=20261225bh336';
-import { monElem } from './mon-elem.js?v=20261225bh336';
-import { RESIST, resistCap, resistOf, resistCost, resistPct, cleanResist } from './armor-res.js?v=20261225bh336';
-import { salvagePlan, salvage, addMats } from './salvage.js?v=20261225bh336';
-import { matSources } from './mat-source.js?v=20261225bh336';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261225bh336';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261225bh336';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261225bh336';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261225bh336';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261225bh336';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261225bh336';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261225bh336';
-import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261225bh336';
-import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261225bh336';
-import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261225bh336';
-import { fieldPay } from './field-goal.js?v=20261225bh336';
-import { STREAK, streakOf, streakShare, noteStreak } from './streak.js?v=20261225bh336';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261225bh336';
-import { attachHuntDebug } from './hunt-debug.js?v=20261225bh336';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261225bh336';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261225bh336';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261225bh337';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261225bh337';
+import { noteRecords } from './records.js?v=20261225bh337';
+import { tradeQuote, buyQuote } from './trade.js?v=20261225bh337';
+import { coreDrop, forgeDrops, forgeCost, coverCores, payCost, richElem, reachedRank, isCore, coreKey, forgeGrade, stepCores } from './forge-materials.js?v=20261225bh337';
+import { monElem } from './mon-elem.js?v=20261225bh337';
+import { RESIST, resistCap, resistOf, resistCost, resistPct, cleanResist } from './armor-res.js?v=20261225bh337';
+import { salvagePlan, salvage, addMats } from './salvage.js?v=20261225bh337';
+import { matSources } from './mat-source.js?v=20261225bh337';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261225bh337';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261225bh337';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261225bh337';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261225bh337';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261225bh337';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261225bh337';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261225bh337';
+import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261225bh337';
+import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261225bh337';
+import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261225bh337';
+import { fieldPay } from './field-goal.js?v=20261225bh337';
+import { STREAK, streakOf, streakShare, noteStreak } from './streak.js?v=20261225bh337';
+import { MAX_MASTERY, masteryWins, masteryLevel, noteMastery } from './mastery.js?v=20261225bh337';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261225bh337';
+import { attachHuntDebug } from './hunt-debug.js?v=20261225bh337';
+import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261225bh337';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261225bh337';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
-import { attachKtChargePresentation } from './kt-charge.js?v=20261225bh336';
-import { attachHmChargePresentation } from './hm-charge.js?v=20261225bh336';
+import { attachKtChargePresentation } from './kt-charge.js?v=20261225bh337';
+import { attachHmChargePresentation } from './hm-charge.js?v=20261225bh337';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
 import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setAudioHidden, preloadPet } from 'bh/audio';
@@ -71,7 +72,7 @@ function load() {
       migrateForge(migrated, Object.keys(WTYPES));
       // Plus upgrades (2026-12-14): wp[type][node] and ap hold the plus, pf the failed tries.
       // Added on first use only, so saves that never touch them keep their exact bytes.
-      for (const k of ['wp', 'pf', 'recs']) if (k in migrated && (!migrated[k] || typeof migrated[k] !== 'object')) delete migrated[k];
+      for (const k of ['wp', 'pf', 'recs', 'mast']) if (k in migrated && (!migrated[k] || typeof migrated[k] !== 'object')) delete migrated[k];
       if ('ap' in migrated && !Number.isInteger(migrated.ap)) delete migrated.ap;
       // Element resistance (2026-12-25): res = { element: level }, written once one is bought.
       if ('res' in migrated && !(migrated.res = cleanResist(migrated.res))) delete migrated.res;
@@ -328,9 +329,15 @@ function chapterMedals(ch, list = QUESTS) {
 }
 function heroGoals(q) {
   const have = earned(save.clears[q.id]), bonus = Math.round(q.shards * .5);
-  return questGoals(q, MONSTERS[q.mon]).map((g) => `<span class="hg ${have & g.bit ? 'on' : ''}"><i></i>${goalName(q, g)}${g.bit > 1 && !(have & g.bit) ? `<em>+${bonus}</em>` : ''}</span>`).join('') + streakTag();
+  return questGoals(q, MONSTERS[q.mon]).map((g) => `<span class="hg ${have & g.bit ? 'on' : ''}"><i></i>${goalName(q, g)}${g.bit > 1 && !(have & g.bit) ? `<em>+${bonus}</em>` : ''}</span>`).join('') + streakTag() + masteryTag();
 }
 // Win streak (streak.js): how many clean wins in a row, and what the next one adds.
+// The current weapon's mastery on the hub's goal line (mastery.js).
+function masteryTag() {
+  if (typeof masteryLevel !== 'function') return '';
+  const L = masteryLevel(masteryWins(save, save.weapon));
+  return `<span class="hg ${L.lv ? 'on' : ''} mst">⚔ ${t('mst_row').replace('{w}', t('w_' + save.weapon))} ${t('mst_lv').replace('{n}', L.lv)}<em>${L.need ? t('mst_need').replace('{n}', L.need) : t('mst_max')}</em></span>`;
+}
 function streakTag() {
   const n = typeof streakOf === 'function' ? streakOf(save) : 0; if (!n) return '';
   return `<span class="hg on strk">🔥 ${t('strk_now').replace('{n}', n)}<em>${t('strk_next').replace('{p}', Math.round(streakShare(n + 1) * 100))}</em></span>`;
@@ -996,7 +1003,7 @@ function onHuntEnd(res) {
     if (!r) sizeRec = '';
   }
   const day = dayKey(), todays = res.win && !duplicate && !q.elite ? bounties(day) : [];
-  let goals = null, bty = [], rankNew = false, strk = null;
+  let goals = null, bty = [], rankNew = false, strk = null, mst = null;
   // A lost hunt ends the streak too (a win is counted below, with the other rewards).
   if (!res.win && !duplicate && typeof noteStreak === 'function') { strk = noteStreak(save, res, 0); if (strk.was) persist(); }
   // Hunt rank (rank.js): shown for every win; paid and kept only for a real, first-time result.
@@ -1011,6 +1018,8 @@ function onHuntEnd(res) {
     if (typeof fieldPay === 'function' && hunt?.stats?.field?.done) save.shards += fieldPay(q.shards) * hunt.stats.field.done;
     // Win streak (streak.js): clean wins in a row raise the reward.
     if (typeof noteStreak === 'function') { strk = noteStreak(save, res, q.shards); save.shards += strk.pay; }
+    // Weapon mastery (mastery.js): every win levels the weapon used; a new level pays once.
+    if (typeof noteMastery === 'function') { mst = noteMastery(save, save.weapon, true, q.shards); save.shards += mst?.pay || 0; }
     persist();
     try { if (typeof SharedWallet !== 'undefined' && SharedWallet._initialized) {
       // Result card owns reward feedback; suppress this call's duplicate debug toast only.
@@ -1040,6 +1049,7 @@ function onHuntEnd(res) {
   if (res.win && res.shed && !trial) rows.push(['🐾 ' + t(res.felled ? 'r_felled' : 'r_shed').replace('{i}', t('mon_' + res.intruder)), Object.entries(res.shed).map(([k, n]) => matName(k) + (n > 1 ? ' ×' + n : '')).join(', ')]);
   for (const b of bty) rows.push(['📜 ' + t('bty_paid'), `${btyName(b)} · ${btyPay(b)}`]);
   if (strk && (strk.n || strk.broke)) rows.push(['🔥 ' + t('strk_row'), strk.n ? t('strk_now').replace('{n}', strk.n) + (strk.pay ? ' · +' + Math.round(strk.share * 100) + '% (+' + strk.pay + ' ' + t('currency') + ')' : ' · ' + t('strk_next').replace('{p}', Math.round(streakShare(strk.n + 1) * 100))) : t('strk_broke').replace('{n}', strk.was)]);
+  if (mst) rows.push(['⚔ ' + t('mst_row').replace('{w}', t('w_' + mst.w)), t('mst_lv').replace('{n}', mst.lv) + (mst.up ? ' · ' + t('mst_up') + (mst.pay ? ' (+' + mst.pay + ' ' + t('currency') + ')' : '') : '') + (mst.need ? ' · ' + t('mst_need').replace('{n}', mst.need) : mst.lv >= MAX_MASTERY ? ' · ' + t('mst_max') : '')]);
   // Hunt records (#62): biggest blow and longest chain, against this weapon's bests.
   { const r = typeof noteRecords === 'function' ? noteRecords(save, save.weapon, st, !duplicate) : null;
     if (r) { if (!duplicate && (r.newHit || r.newChain)) persist();

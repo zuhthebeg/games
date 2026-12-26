@@ -1682,3 +1682,6 @@ Object.assign(D['zh-TW'], { lock_beat: '討伐{m}', lock_rank: '或持有{n}階�
 Object.assign(D.ko, { strk_row: '연승', strk_now: '{n}연승', strk_next: '다음 승리 +{p}%', strk_broke: '연승 끝 ({n}연승)' });
 Object.assign(D.en, { strk_row: 'Win streak', strk_now: '{n} in a row', strk_next: 'next win +{p}%', strk_broke: 'Streak ended ({n} in a row)' });
 Object.assign(D['zh-TW'], { strk_row: '連勝', strk_now: '{n}連勝', strk_next: '下次勝利 +{p}%', strk_broke: '連勝中斷（{n}連勝）' });
+Object.assign(D.ko, { mst_row: '{w} 숙련', mst_lv: 'Lv{n}', mst_up: '레벨 업!', mst_need: '다음까지 {n}승', mst_max: '최고 레벨' });
+Object.assign(D.en, { mst_row: '{w} mastery', mst_lv: 'Lv{n}', mst_up: 'Level up!', mst_need: '{n} wins to next', mst_max: 'max level' });
+Object.assign(D['zh-TW'], { mst_row: '{w}熟練', mst_lv: 'Lv{n}', mst_up: '升級！', mst_need: '再{n}勝升級', mst_max: '最高等級' });

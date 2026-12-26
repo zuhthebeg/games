@@ -21,8 +21,8 @@ test('a faint or a loss ends it; a broken one-win streak is not news', () => {
 test('main.js pays it with the win, ends it on a loss, skips debug and replays, and shows it', () => {
   const m = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
   assert.match(m, /if \(!res\.win && !duplicate && typeof noteStreak === 'function'\)/);
-  assert.match(m, /if \(typeof noteStreak === 'function'\) \{ strk = noteStreak\(save, res, q\.shards\); save\.shards \+= strk\.pay; \}\n\s+persist\(\);/);
+  assert.match(m, /if \(typeof noteStreak === 'function'\) \{ strk = noteStreak\(save, res, q\.shards\); save\.shards \+= strk\.pay; \}\n(\s+\/\/[^\n]*\n\s+if \(typeof noteMastery[^\n]*\n)?\s+persist\(\);/);
   assert.match(m, /rows\.push\(\['🔥 ' \+ t\('strk_row'\)/);
-  assert.match(m, /\.join\(''\) \+ streakTag\(\);/);
+  assert.match(m, /\.join\(''\) \+ streakTag\(\)( \+ masteryTag\(\))?;/);
   for (const k of ['strk_row', 'strk_now', 'strk_next', 'strk_broke']) assert.notEqual(t(k), k, k);
 });
