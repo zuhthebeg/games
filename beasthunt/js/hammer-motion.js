@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261225bh338';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261225bh338';
-import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261225bh338';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261225bh339';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261225bh339';
+import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261225bh339';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
@@ -141,7 +141,7 @@ export function hammerPose(p, spinAt = 1.7) {
     const a = p.cur, M = MOVES[hammerMove(p)], h0 = a.h0, h1 = a.h1, dur = a.dur;
     // A linked blow starts where the last one ended (its follow-through).
     const prev = p.combo > 0 && M === MOVES[LIGHT[p.combo]] ? MOVES[LIGHT[p.combo - 1]] : null;
-    const start = a.sw === 'heavy' ? CHARGE : a.sw === 'bat' ? SPIN : M === MOVES.golf ? MOVES.v.follow : M === MOVES.back ? MOVES.h.follow : p.hmAlt && M === MOVES.h ? MOVES.back.follow : prev ? prev.follow : REST;
+    const start = a.sw === 'heavy' ? CHARGE : a.sw === 'bat' ? SPIN : M === MOVES.golf ? MOVES.v.follow : M === MOVES.back ? MOVES.h.follow : p.hmAlt && M === MOVES.h ? MOVES.back.follow : prev ? prev.follow : p.hmStart || REST;
     // Heave the hammer up (hips sink first, the arms follow), sink deeper into the
     // load for a beat, then the body leads the downswing and the head whips in late.
     const ph = hammerPhase(a), lift = h0 * ph.lift, swing = h0 * ph.swing, deep = deepen(M);
@@ -232,9 +232,13 @@ export function syncHunterHammer(p, H, dt, clock = 0, W = null) {
   if (sig !== hm.sig || (p.t || 0) < (hm.lastT ?? 0) - 1e-6) {
     if (hm.pose) { hm.from = hm.pose; hm.fromAge = 0; }
     hm.alt = p.state === 'atk' && p.combo === 3 && p.cur?.sw === 'h' && hm.move === 'back';
+    // A blow chained straight out of another (round #103), with no authored start of its own (light 1
+    // again after the slam, the B finish or a sweep), winds up from where the last blow left the
+    // hammer instead of hauling it back to the shoulder first.
+    hm.start = p.state === 'atk' && hm.last === 'atk' && hm.pose ? hm.pose : null;
   }
   hm.sig = sig; hm.lastT = p.t || 0;
-  const pa = hm.alt ? { ...p, hmAlt: true } : p;
+  const pa = hm.alt || hm.start ? { ...p, ...(hm.alt ? { hmAlt: true } : {}), ...(hm.start ? { hmStart: hm.start } : {}) } : p;
   hm.move = p.state === 'atk' ? hammerMove(pa) : null;
   let pose = hammerPose(pa, spinAt);
   if (hm.from && hm.fromAge < .1) { pose = mix(hm.from, pose, ease(hm.fromAge / .1)); hm.fromAge += Math.max(0, dt); }
