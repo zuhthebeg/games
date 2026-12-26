@@ -4,4 +4,3 @@ One line per running job. Add a line before you start, delete it when your chang
 
 | Since (KST) | Tool | Area | Files | Quest no. |
 |---|---|---|---|---|
-| 12-26 11:43 | Claude (작업장) | 비스트헌트 #99 손맛: 해머 회전 연타 타격감 | beasthunt/js/hm-feel.js, js/game.js | - |
