@@ -2,7 +2,7 @@
 // more turn into crystals of that monster's element, so old and rank-15 monsters' parts all
 // have a use. Parts still wanted (`reserve`) are always left alone.
 import { QUESTS, PREFIX } from 'bh/data';
-import { coreDrop, isCore } from './forge-materials.js?v=20261225bh335';
+import { coreDrop, isCore } from './forge-materials.js?v=20261225bh336';
 export const SALVAGE = Object.freeze({ batch: 8, hide: 1, fang: 1, horn: 2, blade: 2, claw: 2, tail: 2, gem: 4 });
 const CORE_OF = Object.fromEntries(QUESTS.map((q) => [PREFIX[q.mon], coreDrop(q)?.k]).filter(([, k]) => k));
 const split = (k) => { const i = k.lastIndexOf('_'); return [k.slice(0, i), k.slice(i + 1)]; };
