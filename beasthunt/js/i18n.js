@@ -1685,3 +1685,6 @@ Object.assign(D['zh-TW'], { strk_row: '連勝', strk_now: '{n}連勝', strk_next
 Object.assign(D.ko, { mst_row: '{w} 숙련', mst_lv: 'Lv{n}', mst_up: '레벨 업!', mst_need: '다음까지 {n}승', mst_max: '최고 레벨' });
 Object.assign(D.en, { mst_row: '{w} mastery', mst_lv: 'Lv{n}', mst_up: 'Level up!', mst_need: '{n} wins to next', mst_max: 'max level' });
 Object.assign(D['zh-TW'], { mst_row: '{w}熟練', mst_lv: 'Lv{n}', mst_up: '升級！', mst_need: '再{n}勝升級', mst_max: '最高等級' });
+Object.assign(D.ko, { vine_hint: '가시덩굴이에요. 몬스터를 유인해 밟게 하면 덩굴이 다리를 잠깐 묶어요', vine_snare: '가시덩굴이 몬스터를 묶었다!' });
+Object.assign(D.en, { vine_hint: 'Thorn vines: lure the monster across them and they bind its legs for a moment', vine_snare: 'The thorn vines caught the monster!' });
+Object.assign(D['zh-TW'], { vine_hint: '荊棘藤蔓：引誘魔物踩上去，藤蔓會短暫纏住牠的腿', vine_snare: '荊棘藤蔓纏住了魔物！' });
