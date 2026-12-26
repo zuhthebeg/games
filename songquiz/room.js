@@ -1,7 +1,8 @@
-import {t,canonical,choose,relay,lang} from './page.mjs?v=up1'
+import {recentSongs,notePlaying} from '../songquiz/history.mjs'
+import {t,canonical,choose,relay,lang} from './page.mjs?v=chorus1'
 import {initBreak} from './break.mjs?v=4'
 import {connect} from '../lib/party/link.js?v=lang2'
-import {catalog,select,deck,shelves,priority,surprise,resolveTheme} from './topics.mjs?v=up1'
+import {catalog,select,deck,shelves,priority,surprise,resolveTheme} from './topics.mjs?v=chorus1'
 import {Room} from './game.mjs?v=up1'
 
 const $=id=>document.getElementById(id)
@@ -82,7 +83,7 @@ function setup(){
  api.onerror=fail
  document.head.append(api)
  setTimeout(()=>{if(!ready)fail()},12000)
- $('start').onclick=()=>{warn('');const topic=resolveTheme(tracks,canonical($('topic').value));link.send({op:'start',topic,halftime:true,countdown:true,queue:deck(select(tracks,topic),tracks)})}
+ $('start').onclick=()=>{warn('');const topic=resolveTheme(tracks,canonical($('topic').value));link.send({op:'start',topic,halftime:true,countdown:true,queue:deck(select(tracks,topic),tracks,recentSongs())})}
 }
 function stop(){
  const old=current
@@ -140,6 +141,7 @@ $('join').onsubmit=e=>{
 function receive(s){
  if(s.Error){warn(s.Error);return}
  state=s
+ if(dj)notePlaying(s)
  render()
 }
 function render(force=false){

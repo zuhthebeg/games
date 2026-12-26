@@ -138,8 +138,8 @@ test('all answers stay on theme, all choices unique across entire session includ
   if(pool.filter(s=>priority(s)>0).length>=10)assert.ok(priorities.every(Boolean),topic)
  }
 })
-test('title shelf uses only selected singles and first ten are ten different artists',()=>{
- const leads=select(songs,'타이틀·싱글')
+test('legacy singles query uses only selected singles and first ten are ten different artists',()=>{
+ const leads=select(songs,'싱글')
  assert.ok(leads.length>=190&&leads.every(s=>priority(s)===2))
  for(let i=0;i<100;i++){
   const first=deck(leads).slice(0,10)

@@ -718,3 +718,19 @@ body:has(#sbToggle:not([hidden])) {padding-bottom:calc(80px + env(safe-area-inse
 .verseChoice:is(.selected,.right) b{color:inherit}
 .verseNames{display:flex;flex-wrap:wrap;justify-content:center;color:#ccd6f1;font-size:clamp(14px,1.6vw,18px);gap:6px 16px;margin:16px auto}
 .verseNames b{color:var(--mint)}
+
+#chorusSetup{display:grid;gap:8px;margin:12px 0}
+#chorusSetup[hidden],#savedCue[hidden]{display:none}
+#localSongs{width:100%;min-width:0;font-size:16px}
+.chorusBoard{--mint:#88f3cf;--space:12px;max-width:600px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space);text-align:center;overflow-wrap:anywhere}
+.chorusBoard>b,.chorusBoard h2{color:var(--mint);margin:0}
+.chorusBoard h2{font-size:clamp(26px,5vw,56px)}
+#chorusSecs{color:#ffdc8e;font:900 clamp(26px,5vw,52px) system-ui;font-variant-numeric:tabular-nums}
+#chorusSecs:empty{display:none}
+.chorusBoard button{min-height:52px;touch-action:manipulation;white-space:normal;padding:12px}
+.chorusBoard :is([data-chorus=yes],[data-chorus=advance],[data-chorus=cut]){background:var(--mint);color:#102437}
+.chorusBoard [data-chorus=buzz]{border-radius:50%;width:min(60vw,32svh,260px);aspect-ratio:1;justify-self:center;color:#301c29;background:#ffd280;border:6px solid #ffe5b3;box-shadow:0 7px #965735;font-size:clamp(24px,5vw,42px)}
+.chorusBoard [data-chorus=buzz]:active{transform:translateY(4px);box-shadow:0 3px #965735}
+.chorusBoard .row,#savedCue{display:flex;flex-wrap:wrap;gap:8px}
+.chorusBoard .row button,#savedCue button{flex:1 1 110px}
+#chorusPlayer audio{display:block;width:100%}

@@ -24,3 +24,9 @@ PLAYING event. The DJ can discard an unavailable video without scoring.
 See [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference)
 and [player parameters](https://developers.google.com/youtube/player_parameters).
 Tests: node --test songquiz/*.test.mjs lib/party/*.test.mjs
+
+### Verified shelves
+- Melon domestic YE chart: https://www.melon.com/chart/age/list.htm?idx=1&chartType=YE&chartDate=2023&chartGenre=KPOP (change year, 1996–2025).
+  chart.mjs records only chart membership evidence for matched local entries; it is not a live chart or a full chart dump. Exclude ambiguous artist/title matches. Selected rank is a verified year, not necessarily the all-time peak.
+- Title tracks require an explicit title badge in the corresponding song row at https://www.melon.com/album/detail.htm?albumId=11127145 (replace ID with recorded album ID). Unverified tracks, including broad lead picks, are not eligible. Do not infer title status from chart rank. Recheck both mappings when changing video IDs.
+- Per DJ origin: last 240 started video IDs, shared across Party MC and standalone. Unheard answers first, then oldest first. Never store the unused queue as heard.

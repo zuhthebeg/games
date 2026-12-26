@@ -1,4 +1,4 @@
-import {language} from './lang.mjs?v=up1'
+import {language} from './lang.mjs?v=chorus1'
 const url=new URL(location.href)
 let code=url.searchParams.get('lang')
 try{code ||= localStorage.getItem('buzzer_lang')||localStorage.getItem('portal_lang')}catch{}
@@ -32,6 +32,6 @@ if(home){
  document.querySelector('a.cta').href='room.html?lang='+lang
 }else{
  document.querySelector('header a').textContent='♫ '+t('뮤직버저')
- document.querySelector('#topic').value=t('타이틀·싱글')
+ document.querySelector('#topic').value=t('타이틀곡')
 }
 document.querySelector('header').append(picker)

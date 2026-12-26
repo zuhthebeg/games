@@ -1,3 +1,4 @@
+import {chart,titles} from './chart.mjs?v=chorus1'
 import {picks} from './picks.mjs?v=3'
 import {groupTracks} from './groups.mjs'
 import {shuffle} from '../lib/party/random.mjs'
@@ -30,7 +31,7 @@ export function catalog(data){
 // Keep each shelf short on mobile. All buttons and free-text searches use
 // the same matcher, and the match always precedes the priority sort.
 export const shelves={
- 추천:['타이틀·싱글','노래방 애창곡','대표곡 랜덤','드라마 OST','겨울 감성','전체 랜덤'],
+ 추천:['타이틀곡','멜론 연간 TOP 100','노래방 애창곡','대표곡 랜덤','드라마 OST','겨울 감성','전체 랜덤'],
  아이돌:['걸그룹','보이그룹','K-POP','여자 솔로','남자 솔로','걸그룹 타이틀곡'],
  연대:['7080','90년대','2000년대','2010년대','2020년대','2000년대 발라드','2000년대 걸그룹','2010년대 걸그룹','2020년대 걸그룹'],
  장르:['발라드','댄스','힙합','트로트','밴드','록','인디','R&B','록발라드'],
@@ -38,10 +39,12 @@ export const shelves={
  해외:['팝송','J-POP','팝 록','팝 발라드','애니 OST','90년대 팝송']
 }
 const tagged=tag=>s=>s.tags.includes(tag)
-export const priority=s=>s.tags.includes('lead')?2:s.tags.length?1:0
+export const priority=s=>Object.hasOwn(titles,s.vid)||s.tags.includes('lead')?2:s.tags.length?1:0
 const genre=(tag,pattern)=>s=>s.tags.length?s.tags.includes(tag):pattern.test(norm(s.genre))
 const filters=[
- [/^(타이틀싱글|타이틀곡|타이틀|싱글|titletracks?)/,tagged('lead')],
+ [/^(멜론연간top100|멜론top100|멜론탑100|연간top100|탑100|top100|차트인)/,s=>Object.hasOwn(chart,s.vid)],
+ [/^(싱글)/,tagged('lead')],
+ [/^(타이틀싱글|타이틀곡|타이틀|titletracks?)/,s=>Object.hasOwn(titles,s.vid)],
  [/^(대표곡랜덤|대표곡|히트곡|명곡|인기곡)/,s=>priority(s)>0],
  [/^(7080년대|7080)/,s=>[1970,1980].includes(s.era)],
  [/^(1990년대|90년대|1990s|90s)/,s=>s.era===1990],
@@ -130,7 +133,7 @@ export function resolveTheme(all,text){
  for(const k of shuffle(themes))if(select(all,k).length>=10)return k
  return '전체 랜덤'
 }
-export function deck(pool,all=pool){
+export function deck(pool,all=pool,recent=[]){
  if(pool.length<4)return []
  const seen=new Set()
  const buckets=[[],[],[]]
@@ -151,6 +154,17 @@ export function deck(pool,all=pool){
    const k=norm(s.title)
    if(k&&!seenTitles.has(k))extras.set(k,s)
  }
+ // Stable order keeps the DJ mix for fresh songs. Also suppress alternate
+ // video IDs with the same title across themes, rooms and page reloads.
+ const ages=new Map(recent.map((id,i)=>[id,i+1]))
+ const played=new Map()
+ const identity=s=>norm(s.title.replace(/\s*\(.*/,''))||norm(s.title)
+ for(const song of all){
+  const age=ages.get(song.vid)
+  if(age)played.set(identity(song),Math.max(age,played.get(identity(song))||0))
+ }
+ const age=s=>played.get(identity(s))||0
+ if(played.size)unique.sort((a,b)=>age(a)-age(b))
  const n=Math.min(40,unique.length,Math.floor((unique.length+extras.size)/4))
  const answers=unique.slice(0,n)
  const rest=unique.slice(n)
@@ -158,6 +172,7 @@ export function deck(pool,all=pool){
  const mix=a=>[...shuffle(a.filter(s=>priority(s)>0)),...shuffle(a.filter(s=>!priority(s)))]
  const decoys=mix(rest)
  if(decoys.length<3*n)decoys.push(...mix([...extras.values()]))
+ if(played.size)decoys.sort((a,b)=>age(a)-age(b))
  return answers.map((s,i)=>{
   const options=shuffle([s,...decoys.slice(3*i,3*i+3)])
   return {vid:s.vid,artist:s.artist,choices:options.map(o=>o.title),answer:options.indexOf(s)}

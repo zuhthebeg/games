@@ -4,6 +4,8 @@ const rows=`추천|Picks|推薦
 장르|Genres|曲風
 테마|Mood|主題
 해외|Global|海外
+타이틀곡|Title tracks|主打歌
+멜론 연간 TOP 100|Melon Year-End Top 100|Melon 年度百大
 타이틀·싱글|Title tracks & singles|主打歌與單曲
 노래방 애창곡|Karaoke classics|KTV 必點
 대표곡 랜덤|Random hits|隨機金曲
@@ -15,7 +17,7 @@ const rows=`추천|Picks|推薦
 보이그룹|Boy groups|男團
 여자 솔로|Female soloists|女歌手
 남자 솔로|Male soloists|男歌手
-걸그룹 타이틀곡|Girl group singles|女團主打歌
+걸그룹 타이틀곡|Girl group title tracks|女團主打歌
 7080|70s & 80s|七八〇年代
 90년대|90s|90 年代
 2000년대|2000s|2000 年代

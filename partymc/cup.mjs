@@ -1,3 +1,4 @@
+import { Chorus } from './chorus.mjs'
 import { Heat } from './heat.mjs?v=single1'
 import { lexicon } from '../wordheat/space.mjs?v=i18n1'
 import { Lyrics, parseLyrics } from './lyrics.mjs?v=verse1'
@@ -6,6 +7,7 @@ import { Tower } from './tower.mjs?v=live1'
 import { isTable, beginTable, restoreTable, playTable, tickTable, tableView } from './tables.mjs?v=i18n1'
 export const games = {
   both: ['song', 'flags'],
+  chorus: ['chorus'],
   lyrics: ['lyrics'],
   pairs: ['pairs'],
   tower: ['tower'],
@@ -35,6 +37,7 @@ export const labels = {
   seven: '세븐포커',
   song: '뮤직버저',
   flags: '국기특급',
+  chorus: '후렴 이어 부르기',
   lyrics: '가사 맞추기',
   pairs: '카드 짝 맞추기',
   tower: '탑쌓기',
@@ -56,9 +59,10 @@ export class Cup {
   game = null
   kind = ''
   course = []
-  topic = '타이틀·싱글'
+  topic = '타이틀곡'
   end = 0
   hydrate() {
+    if (this.game && this.kind === 'chorus') return Object.setPrototypeOf(this.game, Chorus.prototype)
     if (this.game && this.kind === 'lyrics') return Object.setPrototypeOf(this.game, Lyrics.prototype)
     if (this.game && this.kind === 'pairs') return Object.setPrototypeOf(this.game, Pairs.prototype)
     if (this.game && this.kind === 'heat') return Object.setPrototypeOf(this.game, Heat.prototype)
@@ -97,6 +101,10 @@ export class Cup {
       this.game = new Heat(this.players, t, heat)
       return
     }
+    if (kind === 'chorus') {
+      this.game = new Chorus(this.players, items)
+      return
+    }
     if (kind === 'lyrics') {
       this.game = new Lyrics(this.players,t,items)
       return
@@ -126,7 +134,7 @@ export class Cup {
     else g.command({ Action: 'start', Revision: g.rev }, null, t)
   }
   settle(t, balances) {
-    if (this.kind === 'heat' || this.kind === 'pairs' || this.kind === 'lyrics') {
+    if (this.kind === 'heat' || this.kind === 'pairs' || this.kind === 'lyrics' || this.kind === 'chorus') {
       const raw = this.game.people.map((p) => p.score)
       this.record(this.practice ? raw : points(raw), t, raw)
     } else if (this.kind === 'tower') {
@@ -170,7 +178,7 @@ export class Cup {
     }
     if (t < this.advanceAt) return
     this.advanceAt = 0
-    if (this.kind === 'tower' || this.kind === 'pairs' || this.kind === 'lyrics') return this.settle(t)
+    if (this.kind === 'tower' || this.kind === 'pairs' || this.kind === 'lyrics' || this.kind === 'chorus') return this.settle(t)
     if (this.kind === 'song') {
       if (g.done >= g.goal || !g.queue.length) this.settle(t)
       else g.command({ op: 'next' }, null, t)
@@ -219,7 +227,7 @@ export class Cup {
         return
       }
       if (this.stage !== 'live' || c.match !== this.match) return '현재 경기에서 사용할 수 없어.'
-      if (['pairs','lyrics','tower','heat'].includes(this.kind)) return this.game.command(c, k, t)
+      if (['pairs','lyrics','chorus','tower','heat'].includes(this.kind)) return this.game.command(c, k, t)
       if (isTable(this.kind)) return playTable(this, c, k, t)
       if (this.kind === 'song' && c.op === 'guess') return this.game.command(c, k, t)
       if (this.kind === 'flags' && ['save', 'submit'].includes(c.Action)) return this.game.command(c, k, t)
@@ -269,6 +277,10 @@ export class Cup {
     ) {
       return this.game.command(c, null, t)
     }
+    if (this.stage === 'live' && this.kind === 'chorus') {
+      if (c.match !== this.match) return '현재 경기에서 사용할 수 없어.'
+      return this.game.command(c, null, t)
+    }
     if (this.stage !== 'lobby') return
     if (c.op === 'remove' && !this.locked && Number.isInteger(c.i) && this.players[c.i]) {
       if (this.log.some((e) => !e.void && e.delta[c.i])) return '활동 점수가 있는 참가자야.'
@@ -309,7 +321,8 @@ export class Cup {
       if (typeof c.type !== 'string' || !Object.hasOwn(games, c.type)) return '게임을 선택해 줘.'
       if (games[c.type][0] === 'song' && !c.queue?.length) return '다른 주제를 골라 줘.'
       if (c.type === 'heat' && !lexicon()) return '단어장을 준비해 줘.'
-      const items = c.type === 'lyrics' ? parseLyrics(c.verses) : null
+      const items = c.type === 'lyrics' ? parseLyrics(c.verses) : c.rounds
+      if (c.type === 'chorus' && (!Number.isInteger(items) || items<1 || items>10)) return '게임을 선택해 줘.'
       if (c.type === 'lyrics' && !items) return '문제 형식을 확인해 줘.'
       if (c.type === 'pairs' && c.size !== undefined && ![4,5].includes(c.size)) return '게임을 선택해 줘.'
       this.course = [...games[c.type]]

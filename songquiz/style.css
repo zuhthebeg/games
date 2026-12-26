@@ -46,7 +46,7 @@ small{color:var(--muted);display:block;margin-top:12px}
 #shelves button{border:0;border-radius:0;border-bottom:3px solid transparent;background:none;padding:6px 0;min-height:44px;font-size:14px;color:var(--muted)}
 #shelves button[aria-pressed=true]{color:var(--lime);border-color:var(--lime)}
 #examples{justify-content:flex-start;gap:6px}
-#examples button{min-height:40px;padding:5px 11px;font-size:13px;line-height:1.25}
+#examples button{min-height:44px;padding:5px 11px;font-size:13px;line-height:1.25}
 #examples button[aria-pressed=true]{border-color:var(--hot);background:#613745;color:#fff0ea}
 #count{font-size:14px;margin:12px 0}
 #topic{margin:10px 0 2px}

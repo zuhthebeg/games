@@ -1,21 +1,24 @@
+import {recentSongs,notePlaying} from '../songquiz/history.mjs'
+import { setupChorus,setSongs,syncChorus,handleChorus,chorusScreen,roundCount } from './chorusboard.mjs'
 import { observeProfile, displayName, seatName } from '../lib/party/profile.mjs?v=nick1'
 let memberName = ''
 import { scoreboard } from './scoreboard.mjs?v=score1'
 import { canonical } from './wordpack.mjs?v=i18n1'
-import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=verse1'
+import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=chorus1'
 import { heatScreen } from './heat.mjs?v=single1'
 import { prepareWords } from '../wordheat/space.mjs?v=i18n1'
-import { lyricsScreen } from './lyricboard.mjs?v=verse1'
-import { parseLyrics } from './lyrics.mjs?v=verse1'
-import { pairScreen } from './pairboard.mjs?v=verse1'
+import { lyricsScreen } from './lyricboard.mjs?v=chorus1'
+import { parseLyrics } from './lyrics.mjs?v=chorus1'
+import { pairScreen } from './pairboard.mjs?v=chorus1'
 import { towerScreen, animateTower, handset, updateClock } from './skyline.mjs?v=i18n1'
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=verse1'
+import { Cup, labels, games } from './cup.mjs?v=chorus1'
 import { isTable } from './tables.mjs?v=i18n1'
 import { felt, cue, chips } from './felt.mjs?v=i18n1'
 const music = (k) => games[k]?.[0] === 'song'
 let pairSize=4, lyricMode='folk', customVerses=''
 const tipFor = (k) =>
+  k === 'chorus' ? t('음악이 멈추면 버저! 가장 빠른 한 명이 5초 안에 이어 불러.') :
   k === 'lyrics' ? t('15초 안에 가사 빈칸을 맞혀 봐. 정답은 모두 1점!') :
   k === 'pairs' ? t('20초 안에 두 장을 뒤집어. 같은 그림이면 1점 더하고 한 번 더!') :
   k === 'heat'
@@ -37,9 +40,9 @@ const tipFor = (k) =>
                   : k === 'flags'
                     ? t('TV에서 본 국기를 기억해 줘.')
                     : t('각 5판 · 최종 칩 순위로 적립. 1인 연습은 이긴 판마다 1점.')
-import { catalog, deck, select, shelves, surprise, resolveTheme } from '../songquiz/topics.mjs?v=up1'
+import { catalog, deck, select, shelves, surprise, resolveTheme } from '../songquiz/topics.mjs?v=chorus1'
 import { update, stop, prepare } from './player.mjs?v=i18n1'
-import { randomTheme, assistant, leader } from './mc.mjs?v=verse1'
+import { randomTheme, assistant, leader } from './mc.mjs?v=chorus1'
 
 import { dealerLine } from './dealer.mjs?v=split1'
 initLanguage()
@@ -183,6 +186,7 @@ function lobby(s) {
         t('게임') +
         '">' +
         Object.entries({
+          chorus: t('후렴 이어 부르기'),
           lyrics: t('가사 맞추기'),
           pairs: t('카드 짝 맞추기'),
           tower: t('탑쌓기'),
@@ -222,6 +226,7 @@ function lobby(s) {
         '</select></div>' +
         '<div id="pairSetup" '+(type==='pairs'?'':'hidden')+'><select id="pairSize" aria-label="'+t('카드 판 크기')+'">'+
         '<option value="4">4 × 4 · 8 '+t('쌍')+'</option><option value="5" '+(pairSize===5?'selected':'')+'>5 × 5 · 12 '+t('쌍')+' + ★</option></select></div>'+
+        '<div id="chorusSetup" '+(type==='chorus'?'':'hidden')+'>'+setupChorus()+'</div>'+
         '<div id="verseSetup" '+(type==='lyrics'?'':'hidden')+'><select id="verseMode" aria-label="'+t('출제 방식')+'">'+
         '<option value="folk">'+t('민요·전래동요 5문제')+'</option><option value="custom" '+(lyricMode==='custom'?'selected':'')+'>'+t('직접 출제')+'</option></select>'+
         '<div id="verseCustom" '+(lyricMode==='custom'?'':'hidden')+'><label for="verseText">'+t('한 줄에 한 문제 · 최대 10개')+'</label>'+
@@ -321,7 +326,7 @@ function recordList(s) {
               const stat =
                 v === undefined
                   ? ''
-                  : (['heat','pairs','lyrics'].includes(e.kind))
+                  : (['heat','pairs','lyrics','chorus'].includes(e.kind))
                     ? v + t('점')
                     : e.kind === 'tower'
                       ? v + t('층')
@@ -402,7 +407,7 @@ function display(s) {
             : t('종합 순위')) +
       '</h2>' +
       board(
-        s.latest?.kind === 'lyrics' ? s.people.map((p,i) => ({...p,hits:s.latest.raw[i]})) :
+        ['chorus','lyrics'].includes(s.latest?.kind) ? s.people.map((p,i) => ({...p,hits:s.latest.raw[i]})) :
         s.latest?.kind === 'pairs' ? s.people.map((p,i) => ({...p,pairs:s.latest.raw[i]})) :
         s.latest?.kind === 'tower' ? s.people.map((p, i) => ({ ...p, height: s.latest.raw[i] })) : s.people,
       ) +
@@ -418,6 +423,7 @@ function display(s) {
     )
   }
   if (phone && !s.me) return '<h2>' + t('관전 중') + '</h2>' + board(s.people)
+  if (s.kind === 'chorus') return chorusScreen(s,host,esc)
   if (s.kind === 'lyrics') return lyricsScreen(s,esc)
   if (s.kind === 'pairs') return pairScreen(s,esc)
   if (s.kind === 'heat') return heatScreen(s, phone, esc)
@@ -604,6 +610,10 @@ function talk(s) {
           ? t('제시된 주제에서 한 단어씩 적어 줘.')
           : t('다음 힌트를 확인해 봐.')
     voice = !!g.answer || (g.turn === 1 && g.phase === 'guess')
+  } else if (s.stage === 'live' && s.kind === 'chorus' && g) {
+    tag += ':'+g.round+':'+g.phase
+    text = tipFor('chorus')
+    voice = false
   } else if (s.stage === 'live' && s.kind === 'lyrics' && g) {
     tag += ':' + g.round + ':' + g.phase
     text = g.phase === 'guess' ? tipFor('lyrics') : t('정답 공개') + ' · ' + g.choices[g.answer]
@@ -681,6 +691,7 @@ function receive(s, ack) {
   scores.update(s)
   if (host) {
     save(s)
+    if(s.kind==='song')notePlaying(s.game)
     update(s, send, warn)
     mc.quiet(!!s.game?.vid)
   }
@@ -731,6 +742,11 @@ function receive(s, ack) {
   }
   if (host) mc.table(s.stage === 'live' && ['blackjack', 'seven'].includes(s.kind) ? s.game : null)
   talk(s)
+  if (s.stage === 'live' && s.kind === 'chorus' && s.game &&
+      app.querySelector('.chorusBoard')?.dataset.key === s.match+'/'+s.game.rev) {
+    $('chorusSecs').textContent = s.game.seconds ? s.game.seconds + t('초') : ''
+    return
+  }
   if (s.stage === 'live' && s.kind === 'lyrics' && s.game &&
       app.querySelector('.verse')?.dataset.key === [s.match,s.game.round,s.game.phase,s.game.mine].join('/')) {
     if (s.game.phase === 'guess') {
@@ -775,6 +791,7 @@ function receive(s, ack) {
   const open = app.querySelector('details[open]')?.querySelector('summary')?.textContent
   app.innerHTML =
     display(s) + recordList(s) + (host && s.stage === 'live' ? button('back', t('경기 중단'), 'mini') : '')
+  if (host) syncChorus(s,send,warn)
   if (range && $('verseText')) {
     $('verseText').focus({preventScroll:true})
     $('verseText').setSelectionRange(...range)
@@ -974,16 +991,16 @@ async function start(course, subject) {
       warn(t('선곡 중…'))
       if (!tracks) tracks = catalog(await (await fetch('../voicematch/catalog.json')).json())
       subject = resolveTheme(tracks, subject)
-      queue = deck(select(tracks, subject), tracks)
+      queue = deck(select(tracks, subject), tracks, recentSongs())
       if (!queue.length) return warn(t('이 주제의 곡이 부족해. 다른 주제를 골라 줘.'))
       await prepare()
     }
     let verses
     if (course === 'lyrics') {
-      verses = lyricMode==='custom' ? customVerses : (await import('./folk.mjs?v=verse1')).folk(lang)
+      verses = lyricMode==='custom' ? customVerses : (await import('./folk.mjs?v=chorus1')).folk(lang)
       if (!parseLyrics(verses)) return warn(t('문제 형식을 확인해 줘.'))
     }
-    if (state.stage === 'lobby') send({ op:'start',queue,topic:subject,type:course,heat,size:pairSize,verses })
+    if (state.stage === 'lobby') send({ op:'start',queue,topic:subject,type:course,heat,size:pairSize,verses,rounds:roundCount() })
   } catch {
     warn(
       course === 'lyrics' ? t('문제를 불러오지 못했어.') : course === 'heat'
@@ -998,6 +1015,7 @@ async function query(action, text) {
   const s = state
   if (!s) return
   const g = s.game
+  if (s.stage === 'live' && g && s.kind === 'chorus') return tipFor('chorus')
   if (s.stage === 'live' && g && s.kind === 'lyrics') {
     if (action === 'rules') return tipFor('lyrics')
     if (action === 'report') return t('가사 맞추기')+' '+g.round+' / '+g.total
@@ -1115,6 +1133,7 @@ async function query(action, text) {
       'heat',
       'tower',
       'pairs',
+      'chorus',
       'lyrics',
       'song',
       'flags',
@@ -1140,14 +1159,14 @@ async function query(action, text) {
               text.toLowerCase().replaceAll(' ', '').includes(songs.t(v).toLowerCase().replaceAll(' ', '')),
           )
     if (action === 'song' || key) type = 'song'
-    if (['lyrics','pairs','heat', 'tower', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all'].includes(action))
+    if (['chorus','lyrics','pairs','heat', 'tower', 'flags', 'blackjack', 'poker', 'seven', 'casino', 'cards', 'all'].includes(action))
       type = action
     topic = key || topic
     if ($('type')) {
       $('type').value = type
       $('topic').value = topic
       $('topic').hidden = !music(type)
-      $('heatSettings').hidden = type !== 'heat'; $('pairSetup').hidden = type !== 'pairs'; $('verseSetup').hidden = type !== 'lyrics'
+      $('heatSettings').hidden = type !== 'heat'; $('pairSetup').hidden = type !== 'pairs'; $('verseSetup').hidden = type !== 'lyrics'; $('chorusSetup').hidden = type !== 'chorus'
       $('tip').textContent = tipFor(type)
       heatTip()
     }
@@ -1167,6 +1186,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='verseText') customVerses=e.target.value
 })
 document.addEventListener('change', (e) => {
+  if (e.target.id==='localSongs') setSongs(e.target)
   if (e.target.id==='pairSize') pairSize=Number(e.target.value)
   if (e.target.id==='verseMode') {
     lyricMode=e.target.value
@@ -1181,7 +1201,7 @@ document.addEventListener('change', (e) => {
   if (e.target.id === 'type') {
     type = e.target.value
     $('topic').hidden = !music(type)
-    $('heatSettings').hidden = type !== 'heat'; $('pairSetup').hidden = type !== 'pairs'; $('verseSetup').hidden = type !== 'lyrics'
+    $('heatSettings').hidden = type !== 'heat'; $('pairSetup').hidden = type !== 'pairs'; $('verseSetup').hidden = type !== 'lyrics'; $('chorusSetup').hidden = type !== 'chorus'
     $('tip').textContent = tipFor(type)
     heatTip()
   }
@@ -1225,6 +1245,10 @@ document.addEventListener('click', (e) => {
   if (!b || !state || tv) return
   const g = state.game,
     match = state.match
+  if (b.dataset.chorus && g && state.kind === 'chorus') {
+    if (!link?.busy) handleChorus(b.dataset.chorus,state,send,warn)
+    return
+  }
   if (phone && b.dataset.lyric != null && g && state.kind === 'lyrics') {
     if (!link?.busy) send({op:'lyric',choice:+b.dataset.lyric,round:+b.dataset.round,match})
     return

@@ -4,9 +4,9 @@ import {language} from './lang.mjs'
 import {Room} from './game.mjs'
 import {shelves} from './topics.mjs'
 import {initBreak} from './break.mjs'
-test('three languages select the same 41 canonical themes',()=>{
+test('three languages select the same 42 canonical themes',()=>{
  const topics=new Set(Object.values(shelves).flat())
- assert.equal(topics.size,41)
+ assert.equal(topics.size,42)
  for(const locale of ['ko','en','zh-TW']){
   const {t,canonical}=language(locale)
   for(const k of [...topics,...Object.keys(shelves)]){
