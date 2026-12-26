@@ -96,16 +96,52 @@ rig = kit.make_rig('Scorp', body, rigid=[b for b in kit.B if b.startswith(('Leg'
 PLATE = material('ScorpPlate', (.72, .55, .3), rough=.5, metal=.05)
 DARK = material('ScorpDark', (.2, .12, .07), rough=.35, metal=.15)
 TIP = material('ScorpTip', (.1, .06, .04), rough=.25, metal=.2)
-VENOM = material('ScorpVenom', (1., .66, .22), (1., .55, .12), 4.)
+VENOM = material('ScorpVenom', (1., .66, .22), (1., .55, .12), 2.4)
+SEAM = material('ScorpSeam', (.95, .6, .2), (1., .5, .12), 1.1, .4)
+from mathutils.bvhtree import BVHTree
+_bv = BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], [list(f.vertices) for f in body.data.polygons])
+
+
+def tergite(name, y0, y1, hw, bname, lift=.06, keel=.05, thick=.05, nv=11):
+    """A back plate laid on the skin: dropped onto the body by raycasts, lifted at its back edge
+    like a shingle, its side edges sunk into the body; the back row is dark umber."""
+    bm = bmesh.new(); rows = []
+    for t in (0., .5, 1.):
+        y = y0 + (y1 - y0) * t; ro, ri = [], []
+        for k in range(nv):
+            u = -1 + 2 * k / (nv - 1); x = u * (hw[0] + (hw[1] - hw[0]) * t if isinstance(hw, tuple) else hw)
+            hit = None
+            for _ in range(12):
+                hit, nrm, _, _ = _bv.ray_cast(Vector((x, y, 6)), Vector((0, 0, -1)))
+                if hit is not None: break
+                x *= .9
+            if hit is None: raise SystemExit(f'{name} missed the body at {x:.2f},{y:.2f}')
+            if nrm.z < 0: nrm = -nrm
+            off = (.025 + lift * t + keel * math.exp(-(u / .16) ** 2)) * (1 - abs(u) ** 4) - .03 * abs(u) ** 4
+            ro.append(bm.verts.new(hit + nrm * off)); ri.append(bm.verts.new(hit + nrm * (off - thick)))
+        rows.append((ro, ri))
+    for r in range(2):
+        (a, ai), (b, bi) = rows[r], rows[r + 1]
+        for k in range(nv - 1):
+            f = bm.faces.new([a[k], a[k + 1], b[k + 1], b[k]]); f.material_index = 1 if r == 1 else 0
+            bm.faces.new([bi[k], bi[k + 1], ai[k + 1], ai[k]])
+        for k in (0, nv - 1): bm.faces.new([a[k], b[k], bi[k], ai[k]])
+    for r in (0, 2):
+        o, i = rows[r]
+        for k in range(nv - 1):
+            f = bm.faces.new([o[k], o[k + 1], i[k + 1], i[k]]); f.material_index = 1 if r == 2 else 0
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = kit._obj(name, bm, PLATE); ob.data.materials.append(DARK)
+    return to_bone(ob, bname)
 EYE = material('ScorpEye', (1., .85, .4), (1., .7, .25), 3.5)
 CORE = material('ScorpCore', (1., .7, .3), (1., .6, .2), 2.2)
 
-# Back: a ridge of dark plate crests along the spine (fixed).
+# Back: a carapace shield and seven overlapping tergites laid on the body, each with a low keel
+# and a dark umber back edge, in place of loose spikes (fixed).
+tergite('carapace', -1.12, -.36, (.42, .76), 'Chest', lift=.04, keel=.04)
 for j in range(7):
-    y = -.9 + j * .3; z = 1.42 - abs(y + .1) * .08
-    to_bone(crystal(f'crest{j}', V(0, y, z - .06), V(0, y + .12, z + .16 + (j % 2) * .05), .1, DARK, sides=4, flat=.5), 'Chest' if y < -.2 else 'Hips')
-    for o in (-.32, .32):
-        to_bone(crystal(f'plate{j}{o}', V(o, y, z - .16), V(o * 1.25, y + .1, z - .02), .07, PLATE, sides=4, flat=.4), 'Chest' if y < -.2 else 'Hips')
+    y0 = -.36 + j * .2; hw = (.84, .84, .82, .78, .7, .6, .48)[j]
+    tergite(f'tergite{j}', y0 - .03, y0 + .22, hw, 'Chest' if y0 < -.2 else 'Hips')
 
 # Head: a cluster of glowing eyes, two fangs (chelicerae) and brow spikes (head breaks).
 for s, n in ((1, 'L'), (-1, 'R')):
@@ -121,33 +157,48 @@ to_bone(ico('BRK_head_stub', V(0, -1.2, 1.25), .1, CORE), 'Head')
 # snap off and leave the glowing palm core.
 for s, n in ((1, 'L'), (-1, 'R')):
     sh, el, wr, palm, tip, hinge, ftip = CLAW[n]
-    to_bone(horn(f'armA{n}', [sh, sh.lerp(el, .5) + V(0, 0, .1), el], [.15, .18, .15], PLATE, 7), f'ArmA.{n}')
-    to_bone(ico(f'elbow{n}', el, .16, DARK), f'ArmA.{n}')
-    to_bone(horn(f'armB{n}', [el, el.lerp(wr, .5) + V(.06 * s, 0, .06), wr], [.15, .2, .22], PLATE, 7), f'ArmB.{n}')
-    to_bone(horn(f'palm{n}', [wr, wr.lerp(palm, .45) + V(0, 0, .04), palm], [.24, .36, .3], PLATE, 8), f'Claw.{n}')
-    to_bone(horn(f'BRK_arms_tip{n}F', [palm + V(0, 0, .04), palm.lerp(tip, .5) + V(.05 * s, 0, .08), tip], [.22, .14, 0], TIP, 6), f'Claw.{n}')
-    to_bone(horn(f'BRK_arms_tip{n}M', [hinge, hinge.lerp(ftip, .55) + V(0, 0, -.08), ftip], [.16, .12, 0], TIP, 6), f'Pinch.{n}')
-    for j in range(3):
-        b = wr.lerp(palm, .15 + j * .3) + V(.08 * s, 0, .25)
-        to_bone(crystal(f'knob{n}{j}', b, b + V(.06 * s, .04, .14), .06, DARK, sides=4), f'Claw.{n}')
+    to_bone(horn(f'armA{n}', [sh, sh.lerp(el, .5) + V(0, 0, .1), el], [.19, .25, .2], PLATE, 7), f'ArmA.{n}')
+    to_bone(ico(f'elbow{n}', el, .2, DARK), f'ArmA.{n}')
+    to_bone(horn(f'armB{n}', [el, el.lerp(wr, .5) + V(.06 * s, 0, .06), wr], [.2, .27, .28], PLATE, 7), f'ArmB.{n}')
+    dw = (wr - el).normalized(); to_bone(horn(f'wristRing{n}', [wr - dw * .07, wr + dw * .04], [.31, .3], DARK, 8), f'ArmB.{n}')
+    # A broad, flattened chela instead of a cone, with a dark granular keel along its top.
+    to_bone(kit.loft(f'palm{n}', [(wr, .24, .22), (wr.lerp(palm, .35) + V(.03 * s, 0, .04), .42, .31), (wr.lerp(palm, .75) + V(.02 * s, 0, .03), .41, .28), (palm, .29, .21)], PLATE, 10), f'Claw.{n}')
+    to_bone(horn(f'palmKeel{n}', [wr + V(.04 * s, -.08, .2), wr.lerp(palm, .5) + V(.06 * s, 0, .33), palm + V(.04 * s, .02, .2)], [.05, .07, .04], DARK, 5), f'Claw.{n}')
+    # Long hooked fingers with a row of teeth on their biting edges (one piece each, so they snap off whole).
+    fx = [palm + V(.08 * s, .02, .03), palm + V(.1 * s, -.34, .05), tip + V(.02 * s, .04, .02), tip + V(-.16 * s, -.2, -.02)]
+    fixed = [horn(f'BRK_arms_tip{n}F', fx[:3], [.21, .16, .095], PLATE, 7), horn(f'fTip{n}', [fx[2] - (fx[3] - fx[2]) * .05, fx[3]], [.1, 0], TIP, 7)]
+    for k in range(4):
+        q = fx[1].lerp(fx[2], k / 3.2) + V(-.07 * s, 0, -.02)
+        fixed.append(crystal(f'toothF{n}{k}', q, q + V(-.14 * s, -.04, -.03), .045, TIP, sides=4))
+    to_bone(kit.join(fixed, f'BRK_arms_tip{n}F'), f'Claw.{n}')
+    mv = [hinge, hinge.lerp(ftip, .5) + V(-.02 * s, 0, -.07), ftip, ftip + V(.1 * s, -.18, .02)]
+    moving = [horn(f'BRK_arms_tip{n}M', mv[:3], [.17, .13, .075], PLATE, 7), horn(f'mTip{n}', [mv[2] - (mv[3] - mv[2]) * .05, mv[3]], [.08, 0], TIP, 7)]
+    for k in range(4):
+        q = mv[1].lerp(mv[2], k / 3.2) + V(.06 * s, 0, .02)
+        moving.append(crystal(f'toothM{n}{k}', q, q + V(.13 * s, -.04, .03), .042, TIP, sides=4))
+    to_bone(kit.join(moving, f'BRK_arms_tip{n}M'), f'Pinch.{n}')
     to_bone(ico(f'BRK_arms_stub{n}', palm + V(0, -.08, 0), .15, CORE), f'Claw.{n}')
 
 # Legs: three tapering segments, dark joints, sharp tips.
 for (i, n), (root, knee, foot, tip, dd) in LEGPTS.items():
-    r0 = .14 - i * .007
-    to_bone(horn(f'leg{i}a{n}', [root, root.lerp(knee, .5) + V(0, 0, .06), knee], [r0, r0 * 1.15, r0 * .85], PLATE, 6), f'Leg{i}A.{n}')
-    to_bone(ico(f'knee{i}{n}', knee, r0 * .95, DARK), f'Leg{i}A.{n}')
-    to_bone(horn(f'leg{i}b{n}', [knee, knee.lerp(foot, .5) + dd * .08, foot], [r0 * .8, r0 * .72, r0 * .55], PLATE, 6), f'Leg{i}B.{n}')
-    to_bone(horn(f'leg{i}c{n}', [foot, foot.lerp(tip, .5), tip], [r0 * .5, r0 * .35, .012], TIP, 5), f'Leg{i}C.{n}')
+    r0 = .17 - i * .008
+    to_bone(horn(f'leg{i}a{n}', [root, root.lerp(knee, .55) + V(0, 0, .07), knee], [r0 * .85, r0 * 1.3, r0 * 1.0], PLATE, 7), f'Leg{i}A.{n}')
+    to_bone(ico(f'knee{i}{n}', knee, r0 * 1.0, DARK), f'Leg{i}A.{n}')
+    to_bone(crystal(f'kneeSpur{i}{n}', knee + V(0, 0, .06), knee + dd * .1 + V(0, 0, .24), .045, DARK, sides=4), f'Leg{i}A.{n}')
+    to_bone(horn(f'leg{i}b{n}', [knee, knee.lerp(foot, .45) + dd * .1, foot], [r0 * .78, r0 * .98, r0 * .7], PLATE, 7), f'Leg{i}B.{n}')
+    dk = (foot - knee).normalized(); to_bone(horn(f'legRing{i}{n}', [knee + dk * .03, knee + dk * .12], [r0 * .92, r0 * .86], DARK, 7), f'Leg{i}B.{n}')
+    dt = (tip - foot).normalized(); to_bone(horn(f'footRing{i}{n}', [foot - dt * .02, foot + dt * .07], [r0 * .72, r0 * .62], DARK, 7), f'Leg{i}C.{n}')
+    to_bone(horn(f'leg{i}c{n}', [foot, foot.lerp(tip, .5), tip], [r0 * .55, r0 * .38, .012], TIP, 5), f'Leg{i}C.{n}')
 
 # Tail: thick banded segments with a pair of knobs each, then the bulb and the barb (tail breaks).
 for i in range(5):
     a, b = TP[i], TP[i + 1]; r = .27 - i * .025
     to_bone(horn(f'tail{i}', [a, a.lerp(b, .5), b], [r, r * 1.1, r * .9], PLATE if i % 2 == 0 else DARK, 8), f'Tail{i + 1}')
     to_bone(ico(f'joint{i}', b, r * .85, DARK), f'Tail{i + 1}')
-    for s in (1, -1):
-        k = a.lerp(b, .5) + V(r * .9 * s, 0, 0)
-        to_bone(crystal(f'tknob{i}{s}', k, k + V(.12 * s, 0, .08), .05, DARK, sides=4), f'Tail{i + 1}')
+    d = (b - a).normalized(); up = d.cross(X).normalized()
+    if up.z < 0: up = -up
+    to_bone(horn(f'tseam{i}', [b - d * .05, b + d * .03], [r * .93, r * .9], SEAM, 10), f'Tail{i + 1}')   # amber light in the joint groove
+    to_bone(horn(f'tkeel{i}', [a.lerp(b, .15) + up * r * .95, a.lerp(b, .55) + up * r * 1.12, a.lerp(b, .9) + up * r * .9], [.035, .05, .03], DARK, 5), f'Tail{i + 1}')
 bulb = TP[5].lerp(STING_TIP, .35)
 to_bone(ico('BRK_tail_stub', TP[5], .14, CORE), 'Sting')
 to_bone(ico('BRK_tail_tipBulb', bulb, .24, VENOM), 'Sting')
