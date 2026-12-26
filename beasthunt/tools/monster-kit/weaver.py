@@ -58,22 +58,33 @@ for s in (1, -1):
 
 
 def stripes(p, n, c):
-    """Toxic chevrons across the abdomen back."""
+    """Bold moss-yellow chevrons across a near-black abdomen (strong enough to read in a dim
+    swamp), pale radial lines on the head shield and a lighter belly."""
+    if n.z < -.35: return c.lerp(Vector((.36, .33, .22)), .5)
     if p.y > .5 and n.z > .1:
         w = abs(p.x) * 1.2 + p.y * 1.6
-        band = max(0., 1 - abs(((w * 1.4) % 1.0) - .5) * 7)
-        c = c.lerp(Vector((.32, .9, .18)), band * .65 * min(1, (p.y - .5) * 2))
+        d = abs(((w * 1.4) % 1.0) - .5)
+        band = max(0., 1 - d * 5)
+        k = min(1, (p.y - .5) * 2)
+        c = c.lerp(Vector((.02, .025, .015)), .5 * k)                     # darker ground between the bands
+        c = c.lerp(Vector((.62, .78, .26)), band * .9 * k)                 # pale moss chevrons
+        if abs(p.x) < .07: c = c.lerp(Vector((.6, .58, .4)), .6 * k)       # thin pale midline
+    elif p.y < .1 and n.z > .3:
+        a = math.atan2(p.x, -(p.y + .55))
+        ray = max(0., 1 - abs(((a / math.tau * 10) % 1.0) - .5) * 5)
+        c = c.lerp(Vector((.5, .48, .32)), ray * .5 * min(1., n.z))
     return c
 
-body = kit.make_body('Weaver', ((.05, .07, .045), (.17, .2, .11), (.4, .36, .24), (.02, .03, .02)), groove=2.6, ratio=.14, colour_fn=stripes)
+body = kit.make_body('Weaver', ((.08, .095, .06), (.22, .25, .14), (.42, .38, .26), (.03, .04, .025)), groove=2.6, ratio=.14, colour_fn=stripes)
 rig = kit.make_rig('Weaver', body, rigid=[b for b in kit.B if b.startswith(('Leg', 'Fang', 'Palp'))])
 
 # ---------------------------------------------------------------- hard parts
 SHELL = material('WeaverShell', (.06, .075, .05), rough=.32, metal=.1)
 BAND = material('WeaverBand', (.25, .3, .12), rough=.45)
 FANG = material('WeaverFang', (.82, .86, .7), (.25, .9, .2), .25, .3)
-VENOM = material('WeaverVenom', (.25, .85, .15), (.35, 1., .2), 2.2, .2)
-EYE = material('WeaverEye', (1., .35, .25), (1., .25, .15), 6.)
+VENOM = material('WeaverVenom', (.3, .78, .18), (.35, 1., .2), .9, .2)
+EYE = material('WeaverEye', (1., .35, .25), (1., .25, .15), 3.)
+PALE = material('WeaverPale', (.58, .55, .38), rough=.55)
 
 for (i, n), (root, knee, foot, tip, dd) in LEGPTS.items():
     s = 1 if n == 'L' else -1
@@ -96,6 +107,15 @@ for (i, n), (root, knee, foot, tip, dd) in LEGPTS.items():
     for k in range(2):
         p = root.lerp(knee, .4 + k * .3) + V(0, 0, r0 * .7)
         to_bone(crystal(f'sp{i}{n}{k}', p, p + V(0, 0, .3) - dd * .08, .05, SHELL, sides=4), f'Leg{i}A.{n}')
+    # Pale bands at each joint and mid-femur so the legs read as jointed in a dark swamp,
+    # and a row of bristles down the tibia.
+    for k, (q0, q1, rr, bn) in enumerate(((root, knee, r0 * 1.12, f'Leg{i}A.{n}'), (knee, foot, r0 * .7, f'Leg{i}B.{n}'))):
+        dq = (q1 - q0).normalized()
+        for t0 in ((.62,) if k == 0 else (.08, .9)):
+            c0 = q0.lerp(q1, t0); to_bone(horn(f'band{i}{n}{k}{int(t0 * 10)}', [c0 - dq * .06, c0 + dq * .06], [rr * (.98 if k == 0 else 1.05)] * 2, PALE, 7), bn)
+    for k in range(3):
+        p = knee.lerp(foot, .25 + k * .22) + V(0, 0, r0 * .55)
+        to_bone(crystal(f'hair{i}{n}{k}', p, p + V(0, 0, .2) + dd * .1, .028, SHELL, sides=3), f'Leg{i}B.{n}')
 
 # Fangs (chelicerae tips) break off; the gland bases stay and glow.
 for s, n in ((1, 'L'), (-1, 'R')):
