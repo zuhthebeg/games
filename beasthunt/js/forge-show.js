@@ -113,7 +113,7 @@ export function startForgeShow(o) {
   const piece = forgePiece(o.kind, o.look, o.armor), P = piece.pivot; scene.add(P);
   const lay = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0, 'YXZ'));
   const flip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), piece.flip ? Math.PI : 0), up = new THREE.Quaternion(), spin = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-  const thick = o.kind === 'bow' ? .1 : Math.min(piece.half, .5), restY = TOP + thick + .01, hit = new THREE.Vector3(o.kind === 'hm' ? .75 : .2, restY + (o.kind === 'bow' ? .05 : piece.half * .9), 0);
+  const upY = TOP + piece.len / 2 + .1, thick = o.kind === 'bow' ? .1 : Math.min(piece.half, .5), restY = TOP + thick + .01, hit = new THREE.Vector3(o.kind === 'hm' ? .75 : .2, restY + (o.kind === 'bow' ? .05 : piece.half * .9), 0);
   const mats = new Set(); P.traverse((m) => { for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (x?.emissive) mats.add(x); });
   const base = [...mats].map((m) => ({ m, e: m.emissive.clone(), i: m.emissiveIntensity, c: m.color.clone() }));
   const red = new THREE.Color(0xff2a04), white = new THREE.Color(0xffa040), hot = new THREE.Color();
@@ -219,7 +219,7 @@ export function startForgeShow(o) {
     // The piece: dropped on the anvil, jolted by each blow; then it rises and stands with its flat
     // swinging past the eye (a +10 turns full circles), or slumps.
     const rise = shown && o.ok ? outBack((after - .12) / .8) : 0, drop = 1 - ease(t / .3), jolt = lit * (shown ? 0 : .04);
-    P.position.set(0, restY + drop * 1.1 + jolt + rise * (1.98 - restY) + (rise ? Math.sin(t * 1.9) * .03 : 0), 0);
+    P.position.set(0, restY + drop * 1.1 + jolt + rise * (upY - restY) + (rise ? Math.sin(t * 1.9) * .03 : 0), 0);
     spin.setFromAxisAngle(Y, max ? az + after * 1.9 : az + Math.sin(after * 1.15) * .75); up.copy(spin).multiply(flip); P.quaternion.copy(lay).slerp(up, Math.max(0, Math.min(1, rise)));
     if (shown && !o.ok) P.rotateOnAxis(Y, Math.sin(after * 34) * .05 * Math.max(0, 1 - after * 2.4));
     P.scale.setScalar(rise ? 1 + .12 * Math.max(0, 1 - after) : 1);
@@ -227,7 +227,7 @@ export function startForgeShow(o) {
     // The smith's hammer: lifted between blows, held high through the hush, gone after the last one.
     let lift = 1; const at = [...T.blows, T.reveal];
     for (let i = 0; i < at.length; i++) { const d = t - at[i]; if (d >= -.11 && d < 0) lift = Math.min(lift, -d / .11); else if (d >= 0 && d < .3) lift = Math.min(lift, ease(d / .3)); }
-    const high = 1 + hush * .55, gone = shown ? ease((after - .1) / .35) : 1 - ease(t / .35);
+    const high = 1 + hush * .12, gone = shown ? ease((after - .1) / .35) : 1 - ease(t / .35);
     smith.position.set(hit.x + gone * 1.4, hit.y + lift * .34 * high + gone * .8, hit.z - gone * 2.2); smith.visible = gone < .98;
     tool.position.set(1.9, 0, 0); tool.rotation.z = -lift * .62 * high + (hush ? Math.sin(t * 60) * .012 * hush : 0); tool.children.forEach((c) => { c.userData.x ??= c.position.x; c.position.x = c.userData.x - 1.9; });
 
@@ -245,9 +245,9 @@ export function startForgeShow(o) {
 
     // Camera: upright phones look along the weapon so it fills the width; the hush leans in.
     const tan = Math.tan(cam.fov * Math.PI / 360);
-    const half = piece.len / 2 * Math.cos(az) + .3, side = half / (tan * asp), stand = (piece.len / 2 + .5) / (tan * (tall ? .62 : .86));
-    const near = tall ? 6 : 4.6, far = Math.max(near, side) * (1 - .15 * hush) * (1 - .04 * lit * (shown ? 0 : 1)), dist = far + (Math.max(stand, near) - far) * ease(rise), J = o.still ? 0 : shake * shake * .12 * (o.shake ?? 1);
-    look.set(0, TOP + .18 + rise * .72, 0); pos.set(Math.sin(az) * dist, look.y + .95 - rise * .45, Math.cos(az) * dist);
+    const half = piece.len / 2 * Math.cos(az) + .3, side = half / (tan * asp), stand = (piece.len / 2 + .62) / (tan * (tall ? .62 : .86));
+    const near = tall ? 6 : 4.6, far = Math.max(near, side) * (1 - .1 * hush) * (1 - .04 * lit * (shown ? 0 : 1)), dist = far + (Math.max(stand, near) - far) * ease(rise), J = o.still ? 0 : shake * shake * .12 * (o.shake ?? 1);
+    look.set(0, TOP + .18 + rise * (upY - TOP - .4), 0); pos.set(Math.sin(az) * dist, look.y + .95 - rise * .45, Math.cos(az) * dist);
     pos.x += (Math.random() - .5) * J; pos.y += (Math.random() - .5) * J; look.x += (Math.random() - .5) * J * .7; look.y += (Math.random() - .5) * J;
     cam.position.copy(pos); cam.lookAt(look); cam.aspect = asp;
     // Words sit under the piece on a tall screen and beside it on a wide one.
