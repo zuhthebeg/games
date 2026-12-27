@@ -1,45 +1,46 @@
+import { fittingRoom } from './tryon.js?v=20261227bh358';
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261227bh357';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261227bh357';
+import {storyRows, dailyRows} from './quest-board.js?v=20261227bh358';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261227bh358';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261227bh357';
+import { Coop } from './net/coop.js?v=20261227bh358';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, questStars, lootTable, migrateClears, questOpen, questGate, questRec, topWeaponRank, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, ELEM_COL, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, ELITE_OPEN, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, PREFIX , plusCap, plusCapNext, carryPlus, plusCoreGrade } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261227bh357';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261227bh357';
+import { CloudSave } from './cloud-save.js?v=20261227bh358';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261227bh358';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261227bh357';
-import { huntRank, recordRank, rankLetter } from './rank.js?v=20261227bh357';
-import { noteRecords } from './records.js?v=20261227bh357';
-import { tradeQuote, buyQuote } from './trade.js?v=20261227bh357';
-import { coreDrop, forgeDrops, forgeCost, coverCores, payCost, richElem, reachedRank, isCore, coreKey, forgeGrade, stepCores } from './forge-materials.js?v=20261227bh357';
-import { monElem } from './mon-elem.js?v=20261227bh357';
-import { RESIST, resistCap, resistOf, resistCost, resistPct, cleanResist } from './armor-res.js?v=20261227bh357';
-import { startForgeShow } from './forge-show.js?v=20261227bh357';
-import { salvagePlan, salvage, addMats } from './salvage.js?v=20261227bh357';
-import { matSources } from './mat-source.js?v=20261227bh357';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261227bh357';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261227bh357';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261227bh357';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261227bh357';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261227bh357';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261227bh357';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261227bh357';
-import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261227bh357';
-import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261227bh357';
-import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261227bh357';
-import { fieldPay } from './field-goal.js?v=20261227bh357';
-import { STREAK, streakOf, streakShare, noteStreak } from './streak.js?v=20261227bh357';
-import { MAX_MASTERY, masteryWins, masteryLevel, noteMastery } from './mastery.js?v=20261227bh357';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261227bh357';
-import { attachHuntDebug } from './hunt-debug.js?v=20261227bh357';
-import { PETS, PET_KINDS, PET_CAP, PET_MAX, petVoice, petMv, migratePets, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261227bh357';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261227bh357';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261227bh358';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261227bh358';
+import { noteRecords } from './records.js?v=20261227bh358';
+import { tradeQuote, buyQuote } from './trade.js?v=20261227bh358';
+import { coreDrop, forgeDrops, forgeCost, coverCores, payCost, richElem, reachedRank, isCore, coreKey, forgeGrade, stepCores } from './forge-materials.js?v=20261227bh358';
+import { monElem } from './mon-elem.js?v=20261227bh358';
+import { RESIST, resistCap, resistOf, resistCost, resistPct, cleanResist } from './armor-res.js?v=20261227bh358';
+import { startForgeShow } from './forge-show.js?v=20261227bh358';
+import { salvagePlan, salvage, addMats } from './salvage.js?v=20261227bh358';
+import { matSources } from './mat-source.js?v=20261227bh358';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261227bh358';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261227bh358';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261227bh358';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261227bh358';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261227bh358';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261227bh358';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261227bh358';
+import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261227bh358';
+import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261227bh358';
+import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261227bh358';
+import { fieldPay } from './field-goal.js?v=20261227bh358';
+import { STREAK, streakOf, streakShare, noteStreak } from './streak.js?v=20261227bh358';
+import { MAX_MASTERY, masteryWins, masteryLevel, noteMastery } from './mastery.js?v=20261227bh358';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261227bh358';
+import { attachHuntDebug } from './hunt-debug.js?v=20261227bh358';
+import { PETS, PET_KINDS, PET_CAP, PET_MAX, petVoice, petMv, migratePets, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261227bh358';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261227bh358';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
-import { attachKtChargePresentation } from './kt-charge.js?v=20261227bh357';
-import { attachHmChargePresentation } from './hm-charge.js?v=20261227bh357';
+import { attachKtChargePresentation } from './kt-charge.js?v=20261227bh358';
+import { attachHmChargePresentation } from './hm-charge.js?v=20261227bh358';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
 import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setBgmDuck, setAudioHidden, preloadPet } from 'bh/audio';
@@ -387,17 +388,17 @@ const medals = () => medalCount(save.clears, QUESTS, MONSTERS);
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 // Hunt trophies (2026-12-16): head pieces made once from a beaten monster's parts.
 function trophyRow() {
-  const own = ownedTrophies(save), cur = wornTrophy(save), lance = save.weapon === 'ln';
+  const own = ownedTrophies(save), cur = wornTrophy(save);
   const card = (tr) => {
     const have = own.includes(tr.id), open = trophyOpen(tr, save.clears), ok = canMakeTrophy(save, tr);
     const cost = Object.entries(tr.mats).map(([k, n]) => `<span class="${(save.mats[k] || 0) >= n ? 'ok' : 'no'}"${srcAt(k, (save.mats[k] || 0) >= n)}>${matName(k)} ${save.mats[k] || 0}/${n}</span>`).join('') + `<span class="${save.shards >= tr.shards ? 'ok' : 'no'}">${t('currency')} ${tr.shards.toLocaleString()}</span>`;
-    return `<div class="trc ${cur === tr.id ? 'on' : ''} ${have ? 'own' : ''}"><i class="tri tri-${tr.id}"></i><b>${t(tr.id==='plume' && save.weapon==='hm'?'plume_hm':'tro_' + tr.id)}</b>`
+    return `<div class="trc ${cur === tr.id ? 'on' : ''} ${have ? 'own' : ''}"><button class="tryBtn" data-try="${tr.id}"><i class="tri tri-${tr.id}"></i><b>${t(tr.id==='plume' && save.weapon==='hm'?'plume_hm':'tro_' + tr.id)}</b><span>${t('try_on')} ›</span></button>`
       + (have ? `<button class="tbtn" data-tro="${cur === tr.id ? 'off' : tr.id}">${cur === tr.id ? t('tro_off') : t('tro_wear')}</button>`
         : !open ? `<small>🔒 ${t('tro_lock').replace('{m}', t('mon_' + tr.mon))}</small>`
         : `<small class="trm">${cost}</small><button class="tbtn" data-trom="${tr.id}" ${ok ? '' : 'disabled'}>${t('tro_make')}</button>`) + '</div>';
   };
   return `<div class="dye tro"><h5>${t('tro')}<em>${cur ? t(cur==='plume' && save.weapon==='hm'?'plume_hm':'tro_' + cur) : t('tro_none')}</em></h5>`
-    + accessories(TROPHIES, cur, own, trophyOpen, canMakeTrophy, card, t('slot_look') + (lance ? '<br>'+t('tro_lance') : '')) + '</div>';
+    + accessories(TROPHIES, cur, own, trophyOpen, canMakeTrophy, card, t('slot_look')) + '</div>';
 }
 function dyeRow() {
   const have = medals(), cur = wornDye(save, have), lance = save.weapon === 'ln';
@@ -812,7 +813,19 @@ function renderHub() {
   $('resBack').textContent = t('back'); $('pauseTitle').textContent = t('paused'); $('resume').textContent = t('resume'); $('abandon').textContent = t('abandon');
 }
 // The enhancement show: anvil, blows and the outcome. False when it can't run, so the panel just updates.
-let forgeShow = null;
+let forgeShow = null, fitting = null;
+function tryAccessory(id){
+  if(!trophyById(id) || fitting || hunt || forgeShow || coop)return;
+  fitting=fittingRoom({
+    renderer,id,weapon:save.weapon,look:weaponLook(save,save.weapon),armor:save.armor,
+    dye:wornDye(save,medals()),worn:wornTrophy(save),owns:k=>ownedTrophies(save).includes(k),
+    onClose(){fitting=null;},
+    onWear(k){
+      if(!wearTrophy(save,k))return;
+      accessoryPage=0;persist();makePreview();refreshPane('Forge');
+    }
+  });
+}
 const popPlus = (ok) => { try { document.querySelector('#forge .plus')?.classList.add(ok ? 'pop' : 'shake'); } catch (_) { /* view only */ } };
 function playForge(kind, id, n, chance, was, ok) {
   const isA = kind === 'armor', now = plusStats(kind, id, n + 1), f = FORGE[id], look = f && ELEM_COL[f.elem] ? { tier: f.rank, color: ELEM_COL[f.elem], elem: f.elem } : f?.rank || 1;
@@ -841,6 +854,7 @@ $('hub').addEventListener('change', e => {
 $('hub').addEventListener('click', (e) => {
   const src = e.target.closest('[data-src]'); if (src) { initAudio(); return showSources(src.dataset.src); }
   const b = e.target.closest('button'); if (!b) return; initAudio();
+  if (b.dataset.try) return tryAccessory(b.dataset.try);
   if (forgePages.includes(b.dataset.bench)) {
     forgePage = b.dataset.bench; accessoryPage = 0; plusMsg = null; return refreshPane('Forge');
   }
@@ -1186,7 +1200,7 @@ function loop(now) {
   if (pendingAdopt && !hunt && !coop) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(pendingAdopt)); } catch (_) { /* full */ } pendingAdopt = null; location.reload(); return; }
   if (pendingReload && !hunt && !coop) { const href = pendingReload; pendingReload = null; location.replace(href); }
   void setHubBgm(!hunt && !document.hidden && $('title').hidden);
-  try { if (hunt) {forgeShow?.end(); hunt.view = huntView; hunt.frame(dt); hunt.musicCue?.(); updatePractice();} else if (forgeShow) { shell?.update(dt, now); if (!forgeShow.hold) forgeShow.frame(dt); } else if (preview) { shell?.update(dt, now); framePreview(dt); } } catch (err) { console.error('[beasthunt]', err); }
+  try { if (hunt) {forgeShow?.end(); hunt.view = huntView; hunt.frame(dt); hunt.musicCue?.(); updatePractice();} else if (fitting) { fitting.render(); } else if (forgeShow) { shell?.update(dt, now); if (!forgeShow.hold) forgeShow.frame(dt); } else if (preview) { shell?.update(dt, now); framePreview(dt); } } catch (err) { console.error('[beasthunt]', err); }
   requestAnimationFrame(loop);
 }
 // Hub shell: title, system menu, key / pad navigation, fades. It drives the hub through its own buttons.
@@ -1194,7 +1208,7 @@ const clickIn = (root, sel) => $(root).querySelector(sel)?.click();
 let shell = null;
 makePreview(); renderHub();
 shell = attachHubShell({ t, sfx, initAudio, renderHub,
-  isBusy: () => !!hunt || !!coop || !!forgeShow || !$('result').hidden || !$('assetLoad').hidden,
+  isBusy: () => !!hunt || !!coop || !!fitting || !!forgeShow || !$('result').hidden || !$('assetLoad').hidden,
   select(dir) { if (tab !== 'quest') $('tabQuest').click(); const cards = [...$('quests').querySelectorAll('[data-q]:not(:disabled)')], i = cards.findIndex(el => el.classList.contains('sel')); if (cards.length > 1) cards[(i + dir + cards.length) % cards.length].click(); },
   weapon(dir) { const ks = Object.keys(WTYPES), i = ks.indexOf(save.weapon); clickIn('loadout', `[data-w="${ks[(i + dir + ks.length) % ks.length]}"]`); },
   toggleTab() { const i = HUB_TABS.findIndex(([k]) => k === tab); $('tab' + HUB_TABS[(i + 1) % HUB_TABS.length][1]).click(); },

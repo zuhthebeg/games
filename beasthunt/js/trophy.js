@@ -1,5 +1,5 @@
 // Hunt trophies (2026-12-16): head pieces the hunter makes at the forge from a beaten
-// monster's parts and wears on Maria, Erika and Arissa (not the lance hunter, like the scarf).
+// monster's parts and wears on each hunter, including the lance helmet.
 // Each one costs that monster's materials once; after that it can be worn or taken off
 // freely. View only: no sim data. Co-op partners see each other's trophy through the lobby
 // profile, the same way as the scarf colour.
@@ -85,7 +85,9 @@ export function wearTrophy(save, id) {
 
 // ---------- view ----------
 // Head ring per skin, in the hunter model's units: [height above the head bone, radius x, radius z, forward].
-const FIT = { maria: [.105, .098, .112, 0], erika: [.088, .1, .128, .012], arissa: [.1, .082, .112, .04] };
+// Fit to the hair / hood / helmet cross-section above the brow, not the neck pivot.
+const FIT = { maria: [.132,.089,.109,0], erika: [.139,.094,.127,.018],
+  arissa: [.143,.09,.12,.026], paladin: [.137,.086,.112,.021] };
 const bonesOf = (model) => { const b = {}; model.traverse((o) => { if (o.isBone) b[o.name.replace('mixamorig:', '').replace('mixamorig', '')] = o; }); return b; };
 function headFrame(model, bone) {
   const g = new THREE.Group(); g.name = 'hunter-trophy';
@@ -741,10 +743,10 @@ const BUILD = {
   // The Crystal Reaper's crown: a ring of violet shards.
   crown(g, [h, rx, rz, dz]) {
     const gold = mat(0xc9a24a, { metalness: .75, roughness: .3 }), crystal = mat(0xb48cff, { emissive: 0x6b3ad6, emissiveIntensity: .9, roughness: .2, transparent: true, opacity: .92 });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .01, 5, 30), gold); ring.rotation.x = Math.PI / 2; ring.scale.set(rx * 1.04, rz * 1.04, 1); ring.position.set(0, h, dz); g.add(ring);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .067, 8, 40), gold); ring.rotation.x = Math.PI / 2; ring.scale.set(rx * 1.04, rz * 1.04, .119); ring.position.set(0, h, dz); g.add(ring);
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2, x = Math.sin(a) * rx * 1.04, z = dz + Math.cos(a) * rz * 1.04, tall = i === 0 ? .075 : .04 + (i % 2) * .015;
-      const c = new THREE.Mesh(new THREE.OctahedronGeometry(.014), crystal); c.scale.set(.8, tall / .028, .8); c.position.set(x, h + tall * .5, z); c.name = 'trophy-piece'; g.add(c);
+      const c = new THREE.Mesh(new THREE.OctahedronGeometry(.014), crystal); c.scale.set(1.22, tall / .028, 1.22); c.position.set(x, h + tall * .5, z); c.name = 'trophy-piece'; g.add(c);
     }
   },
   // Sand-tail sting: a scorpion tail rising from the back of the head and curling forward
@@ -758,11 +760,41 @@ const BUILD = {
   },
 };
 
+// Keep the mounting point of the headwear fixed when scaling extravagant crests.
+// Reuse the head frame in the fitting room, without cloning a hunter on every tap.
+export function dressTrophy(g,id) {
+  const fit = FIT[g.userData.skin], build = BUILD[id];
+  if (!fit || !build || !trophyById(id)) return false;
+  const pieces = new THREE.Group(), [h,rx,rz,dz] = fit;
+  build(pieces,fit);
+  const bounds = new THREE.Box3().setFromObject(pieces,true);
+  const span = bounds.getSize(new THREE.Vector3());
+  const factor = Math.min(1,.44/span.x,.37/span.z,.252/span.y,.225/(bounds.max.y-h));
+  pieces.scale.setScalar(factor);
+  pieces.position.set(0,h*(1-factor),dz*(1-factor));
+  if(factor<1 || h-bounds.min.y>.065){
+    // Seat oversized decorations above the brows on a slim bronze circlet.
+    pieces.position.y += Math.max(0,(h-bounds.min.y)*factor-.028);
+    const band=new THREE.Mesh(new THREE.TorusGeometry(1,.039,6,32),mat(0xd49748,{metalness:.55,roughness:.37}));
+    band.rotation.x=Math.PI/2;
+    band.scale.set(rx/factor,rz/factor,.124/factor);
+    band.position.set(0,(h-pieces.position.y)/factor,dz);
+    pieces.add(band);
+  }
+  const materials=new Set();
+  g.traverse(o=>{ if(o.isMesh){o.geometry.dispose(); materials.add(o.material);} });
+  materials.forEach(m=>m.dispose());
+  g.clear(); g.add(pieces); g.userData.id=id;
+  return true;
+}
+
 export function attachTrophy(model, skin, id) {
-  const fit = FIT[skin], build = BUILD[id], head = bonesOf(model).Head;
-  if (!fit || !build || !head) return null;
+  if (!FIT[skin] || !trophyById(id)) return null;
+  const head = bonesOf(model).Head;
+  if(!head)return null;
   model.updateMatrixWorld(true);
-  const g = headFrame(model, head); build(g, fit);
-  model.userData.trophy = { group: g, id };
+  const g = headFrame(model, head); g.userData.skin=skin;
+  dressTrophy(g,id);
+  model.userData.trophy = { id, g };
   return g;
 }

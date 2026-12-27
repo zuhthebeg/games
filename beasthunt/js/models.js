@@ -1,22 +1,22 @@
-import {fitFox} from './fox-hunter.js?v=20261227bh357';
-import {buildMonsterActor} from './monster-actor.js?v=20261227bh357';
+import {fitFox} from './fox-hunter.js?v=20261227bh358';
+import {buildMonsterActor} from './monster-actor.js?v=20261227bh358';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl } from './asset-opt.js?v=20261227bh357';
+import { assetUrl } from './asset-opt.js?v=20261227bh358';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261227bh357';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261227bh357';
-import { buildDualBlade } from './db-blade.js?v=20261227bh357';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261227bh357';
-import { syncHunterHammer } from './hammer-motion.js?v=20261227bh357';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261227bh357';
-import { attachArmorKit } from './armor-kit.js?v=20261227bh357';
-import { attachScarf } from './dye.js?v=20261227bh357';
-import { attachTrophy } from './trophy.js?v=20261227bh357';
-import { dressBow } from './bow-look.js?v=20261227bh357';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261227bh358';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261227bh358';
+import { buildDualBlade } from './db-blade.js?v=20261227bh358';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261227bh358';
+import { syncHunterHammer } from './hammer-motion.js?v=20261227bh358';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261227bh358';
+import { attachArmorKit } from './armor-kit.js?v=20261227bh358';
+import { attachScarf } from './dye.js?v=20261227bh358';
+import { attachTrophy } from './trophy.js?v=20261227bh358';
+import { dressBow } from './bow-look.js?v=20261227bh358';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -173,7 +173,7 @@ function hunterBowProp(dark,trim,steel,look){
 }
 // dye: the scarf colour id (dye.js), or 'none'; absent means the default colour.
 export function buildHunter(wt,wTier,aTier,dye,tro) {
- return wt==='hm' ? buildHunterHammer(wTier,aTier,dye,tro) : wt==='ln' ? buildHunterLance(wTier,aTier) : wt==='gs' ? buildHunterGS(wTier,aTier,dye,tro) : wt==='bow' ? buildHunterBow(wTier,aTier,dye,tro) : (wt==='db'||wt==='kt') ? buildHunterDb(wTier,aTier,dye,tro,wt==='kt') : buildProceduralHunter(wt,wTier,aTier);
+ return wt==='hm' ? buildHunterHammer(wTier,aTier,dye,tro) : wt==='ln' ? buildHunterLance(wTier,aTier,tro) : wt==='gs' ? buildHunterGS(wTier,aTier,dye,tro) : wt==='bow' ? buildHunterBow(wTier,aTier,dye,tro) : (wt==='db'||wt==='kt') ? buildHunterDb(wTier,aTier,dye,tro,wt==='kt') : buildProceduralHunter(wt,wTier,aTier);
 }
 // Cached textures belong to the page template; geometry/material/skeleton to actor.
 function releaseHunterTree(root) {
@@ -325,7 +325,7 @@ export function buildHunterHammer(wTier,aTier,dye,tro) {
 }
 // Lance hunter: the Paladin knight rig (already shipped as the sword-and-shield
 // fallback) with a code-built lance and tower shield; armour tinted by tier.
-export function buildHunterLance(wTier,aTier) {
+export function buildHunterLance(wTier,aTier,tro) {
  const H=buildProceduralHunter('ln',wTier,aTier);H.weaponColor=wcol(wTier);
  let disposed=false;
  H.dispose=()=>{if(disposed)return;disposed=true;H.ln?.mixer.stopAllAction();if(H.ln)H.ln.mixer.uncacheRoot(H.ln.model);releaseHunterTree(H.root);H.root.clear();H.ln=null;};
@@ -336,6 +336,7 @@ export function buildHunterLance(wTier,aTier) {
   model.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=(Array.isArray(o.material)?o.material:[o.material]).map(source=>paladinMaterial(source,aTier));if(o.material.length===1)o.material=o.material[0];o.castShadow=true;o.frustumCulled=false;}});
   model.updateMatrixWorld(true);
   const trim=aTier>=5?0xe8c35a:0xc6a77b;
+  attachTrophy(model,'paladin',tro);
   const next=createLanceMotion(model,asset.animations,buildLance(wcol(wTier),trim),buildShield(wcol(wTier),trim,ARMOR_COL[aTier-1]));
   releaseHunterTree(H.root);H.root.clear();H.ln=next;H.root.add(model);return H;
  };

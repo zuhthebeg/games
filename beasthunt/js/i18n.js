@@ -1758,3 +1758,9 @@ Object.assign(D['zh-TW'], {
   "trait_penguin": "基礎麻痺時間 +0.25 秒",
   "trait_shrimp": "干擾技冷卻 −3 秒"
 });
+
+Object.assign(D['ko'], {"try_on": "착용 미리보기", "try_close": "닫기", "try_prev": "이전 장식", "try_next": "다음 장식", "try_turn": "회전", "try_face": "얼굴 확대", "try_bust": "상반신", "try_drag": "드래그해서 회전", "try_worn": "착용 중", "try_unowned": "미보유"});
+
+Object.assign(D['en'], {"try_on": "Try on", "try_close": "Close", "try_prev": "Previous", "try_next": "Next", "try_turn": "Rotate", "try_face": "Close-up", "try_bust": "Upper body", "try_drag": "Drag to rotate", "try_worn": "Equipped", "try_unowned": "Not owned"});
+
+Object.assign(D['zh-TW'], {"try_on": "試戴", "try_close": "關閉", "try_prev": "上一件", "try_next": "下一件", "try_turn": "旋轉", "try_face": "臉部特寫", "try_bust": "上半身", "try_drag": "拖曳旋轉", "try_worn": "佩戴中", "try_unowned": "未擁有"});
