@@ -139,7 +139,7 @@ export function buildShield(steelHex = 0xc3c7cf, trimHex = 0xc6a77b, armorHex = 
   // Back (model pass 2026-12-27; the side the camera sees): a dark wooden board inset
   // inside the metal rim, iron battens bent to the curve, leather arm straps with
   // buckles, and rivets round the rim, instead of one flat slab of rim colour.
-  const leather = M(0x2b1d15, { roughness: .9, metalness: 0 }), iron = M(0x3a3f46, { metalness: .6, roughness: .45 });
+  const leather = M(0x2b1d15, { roughness: .9, metalness: 0 }), iron = M(0x9aa3ad, { metalness: .7, roughness: .35 });
   const curve = .7305; // the face's bulge, z = .1 * (1 - (2x / .74)^2), as a per-x^2 term
   const bent = (w, h, d, x, y, z, mat) => { const geo = new THREE.BoxGeometry(w, h, d, 8, 1, 1), pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) { const gx = pos.getX(i) + x; pos.setZ(i, pos.getZ(i) - curve * gx * gx); }
