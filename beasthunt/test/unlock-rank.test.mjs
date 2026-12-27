@@ -31,10 +31,10 @@ test('elite hunts keep their own rule: rank does not open them',()=>{
  for(const q of ELITE_QUESTS){assert.equal(eliteOpen(q,{}),false);assert.equal(questOpen(q,{},[],15),false);}
 });
 const main=fs.readFileSync(new URL('../js/main.js',import.meta.url),'utf8');
-test('the hub, daily bounties, saved list and co-op picker all use the rank',()=>{
+test('the hub, daily bounties and saved list use rank, but co-op does not',()=>{
  assert.match(main,/const top = topWeaponRank\(sv\)/);
  assert.equal((main.match(/questOpen\(q, save\.clears, save\.open, topWeaponRank\(save\)\)/g)||[]).length,2);
- assert.match(fs.readFileSync(new URL('../js/net/coop.js',import.meta.url),'utf8'),/questOpen\(q,this\.save\.clears,this\.save\.open\|\|\[\],topWeaponRank\(this\.save\)\)/);
+ assert.doesNotMatch(fs.readFileSync(new URL('../js/net/coop.js',import.meta.url),'utf8'),/\b(?:questOpen|eliteOpen|pairOpen|topWeaponRank)\b/);
 });
 test('lock hints read right in every language',async()=>{
  const src=main.slice(main.indexOf('function lockHint(q)'),main.indexOf('const ALLQ'));

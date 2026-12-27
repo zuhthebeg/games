@@ -21,3 +21,12 @@ test('only the current host advertises the selected target; no guest unlock depe
  assert.deepEqual(guest.lobbyTargets(),[]);
  guest.roster.hostUser='other';assert.deepEqual(guest.lobbyTargets(),[]);
 });
+test('first-time host has every regular, elite and paired target; no solo unlock writes',()=>{
+ const host=member('host');
+ host.save={clears:{},w:{gs:1},open:[]};
+ const prior=structuredClone(host.save);
+ const list=host.lobbyChoices();
+ assert.deepEqual(list.map(o=>o.id),['pair',...QUESTS.map(q=>q.id),...ELITE_QUESTS.map(q=>q.id)]);
+ assert.ok(list.every(o=>o.label && !o.label.includes('undefined')));
+ assert.deepEqual(prior,host.save);
+});
