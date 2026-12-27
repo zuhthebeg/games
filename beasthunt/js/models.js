@@ -1,22 +1,22 @@
-import {fitFox} from './fox-hunter.js?v=20261227bh350';
-import {buildMonsterActor} from './monster-actor.js?v=20261227bh350';
+import {fitFox} from './fox-hunter.js?v=20261227bh351';
+import {buildMonsterActor} from './monster-actor.js?v=20261227bh351';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl } from './asset-opt.js?v=20261227bh350';
+import { assetUrl } from './asset-opt.js?v=20261227bh351';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261227bh350';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261227bh350';
-import { buildDualBlade } from './db-blade.js?v=20261227bh350';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261227bh350';
-import { syncHunterHammer } from './hammer-motion.js?v=20261227bh350';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261227bh350';
-import { attachArmorKit } from './armor-kit.js?v=20261227bh350';
-import { attachScarf } from './dye.js?v=20261227bh350';
-import { attachTrophy } from './trophy.js?v=20261227bh350';
-import { dressBow } from './bow-look.js?v=20261227bh350';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261227bh351';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261227bh351';
+import { buildDualBlade } from './db-blade.js?v=20261227bh351';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261227bh351';
+import { syncHunterHammer } from './hammer-motion.js?v=20261227bh351';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261227bh351';
+import { attachArmorKit } from './armor-kit.js?v=20261227bh351';
+import { attachScarf } from './dye.js?v=20261227bh351';
+import { attachTrophy } from './trophy.js?v=20261227bh351';
+import { dressBow } from './bow-look.js?v=20261227bh351';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -71,7 +71,7 @@ export const GS_BLADE_STATIONS = len => [
 ];
 // Model pass 2026-12-27: a long clipped point (above) and a sunken fuller down each flat,
 // darker than the face, so the blade reads as a sword and not a slab from behind.
-const GS_FULLER = { from: .26, full: .46, end: 1.36, out: 1.6, depth: .011, half: .042 };
+const GS_FULLER = { from: .26, full: .46, end: 1.36, out: 1.6, depth: .013, half: .055 };
 function gsStation(st, z) {
  for (let i = 0; i < st.length - 1; i++) if (z <= st[i + 1][0]) { const a = st[i], b = st[i + 1], f = (z - a[0]) / (b[0] - a[0]); return a.map((v, k) => k ? v + (b[k] - v) * f : z); }
  return st.at(-1);
@@ -83,7 +83,7 @@ function greatswordBlade(h,len,w,dark,trim,steel){
  // A heavier, squared guard that juts over the edge side.
  horn(g,[[-w*1.45,-.19,-.02],[0,-.29,.035],[w*1.05,-.21,-.02]],.07,trim);
  const face=steel.clone();face.color.multiplyScalar(.48);face.roughness=.42;
- const fuller=steel.clone();fuller.color.multiplyScalar(.2);fuller.roughness=.62;fuller.metalness=.3;
+ const fuller=steel.clone();fuller.color.multiplyScalar(.07);fuller.roughness=.7;fuller.metalness=.2;
  const base=GS_BLADE_STATIONS(len),F=GS_FULLER,bevel=.1;
  const zs=[...new Set([...base.map(r=>r[0]),F.from,F.full,.75,1.05,F.end,1.48,F.out])].sort((a,b)=>a-b);
  const ring=z=>{const [,xs,xe,ts,tb]=gsStation(base,z),xb=Math.min(xs,xe+bevel),wf=xs-xb;
