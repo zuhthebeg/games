@@ -163,29 +163,43 @@ to_bone(ico('BRK_head_stub', V(0, -1.35, 1.6), .14, CORE), 'Head')
 # both lined with teeth. Fingers and teeth snap off; the palm core is left glowing.
 for s, n in ((1, 'L'), (-1, 'R')):
     sh, el, wr, palm, tip, hinge, ftip, k = CLAW[n]
-    to_bone(horn(f'armA{n}', [sh, sh.lerp(el, .5) + V(0, 0, .12), el], [.22, .26, .22], SHELL, 7), f'ArmA.{n}')
-    to_bone(ico(f'elbow{n}', el, .22, SHELL), f'ArmA.{n}')
-    to_bone(horn(f'armB{n}', [el, el.lerp(wr, .5) + V(.08 * s, 0, .08), wr], [.22, .28 * k, .3 * k], SHELL, 7), f'ArmB.{n}')
-    to_bone(horn(f'palm{n}', [wr, wr.lerp(palm, .45) + V(0, 0, .05), palm], [.32 * k, .5 * k, .42 * k], SHELL, 8), f'Claw.{n}')
-    to_bone(horn(f'BRK_arms_tip{n}F', [palm + V(0, 0, .05), palm.lerp(tip, .5) + V(.06 * s, 0, .12), tip], [.3 * k, .2 * k, 0], TIP, 6), f'Claw.{n}')
-    to_bone(horn(f'BRK_arms_tip{n}M', [hinge, hinge.lerp(ftip, .55) + V(0, 0, -.12), ftip], [.22 * k, .16 * k, 0], TIP, 6), f'Pinch.{n}')
-    for j in range(3):
-        a = palm.lerp(tip, .2 + j * .25) + V(0, 0, -.18 * k)
-        to_bone(crystal(f'BRK_arms_tip{n}t{j}', a, a + V(0, -.05, -.22 * k), .06 * k, TIP, sides=4), f'Claw.{n}')
-        b = hinge.lerp(ftip, .3 + j * .22) + V(0, 0, .12 * k)
-        to_bone(crystal(f'BRK_arms_tip{n}u{j}', b, b + V(0, -.05, .2 * k), .055 * k, TIP, sides=4), f'Pinch.{n}')
+    to_bone(horn(f'armA{n}', [sh, sh.lerp(el, .5) + V(0, 0, .12), el], [.24, .3, .24], SHELL, 7), f'ArmA.{n}')
+    to_bone(ico(f'elbow{n}', el, .25, SHELL), f'ArmA.{n}')
+    to_bone(horn(f'armB{n}', [el, el.lerp(wr, .5) + V(.08 * s, 0, .08), wr], [.24, .32 * k, .33 * k], SHELL, 7), f'ArmB.{n}')
+    dw = (wr - el).normalized(); to_bone(horn(f'wristRing{n}', [wr - dw * .08, wr + dw * .05], [.36 * k, .35 * k], TIP, 8), f'ArmB.{n}')
+    # A tall, flat crab chela (deep top to bottom, narrow side to side) with a toothed crest.
+    to_bone(loft(f'palm{n}', [(wr, .28 * k, .3 * k), (wr.lerp(palm, .3) + V(.02 * s, 0, .07), .38 * k, .58 * k), (wr.lerp(palm, .72) + V(.01 * s, 0, .05), .36 * k, .56 * k), (palm + V(0, 0, .02), .29 * k, .42 * k)], SHELL, 10), f'Claw.{n}')
+    crest = [wr + V(.02 * s, -.1, .32 * k), wr.lerp(palm, .5) + V(.03 * s, 0, .55 * k), palm + V(0, .05, .4 * k)]
+    to_bone(horn(f'crest{n}', crest, [.05 * k, .08 * k, .05 * k], TIP, 5), f'Claw.{n}')
     for j in range(4):
-        b = wr.lerp(palm, .1 + j * .25) + V(.1 * s, 0, .3 * k)
-        to_bone(crystal(f'knob{n}{j}', b, b + V(.08 * s, .05, .18), .08, TIP, sides=4), f'Claw.{n}')
+        b = crest[0].lerp(crest[2], .12 + j * .25) + V(0, 0, .06 * k + .05 * math.sin(j * 1.3) * k)
+        to_bone(crystal(f'crestSpur{n}{j}', b, b + V(.03 * s, .08, .14 * k), .045 * k, TIP, sides=4), f'Claw.{n}')
+    # Thick, curved fingers: red at the root, black at the hooked tip (one piece each, they snap off whole).
+    fx = [palm + V(0, .02, .08), palm.lerp(tip, .45) + V(.04 * s, 0, .14), tip + V(0, .05, .06), tip + V(-.06 * s, -.22, .2)]
+    fixed = [horn(f'BRK_arms_tip{n}F', [fx[0], fx[0].lerp(fx[1], .55)], [.32 * k, .26 * k], SHELL, 8), horn(f'fTip{n}', [fx[0].lerp(fx[1], .5), fx[1], fx[2], fx[3]], [.265 * k, .21 * k, .12 * k, 0], TIP, 8)]
+    to_bone(kit.join(fixed, f'BRK_arms_tip{n}F'), f'Claw.{n}')
+    mv = [hinge, hinge.lerp(ftip, .5) + V(0, 0, -.2), ftip + V(0, 0, -.06), ftip + V(-.04 * s, -.2, .18)]
+    moving = [horn(f'BRK_arms_tip{n}M', [mv[0], mv[0].lerp(mv[1], .5)], [.25 * k, .2 * k], SHELL, 8), horn(f'mTip{n}', [mv[0].lerp(mv[1], .45), mv[1], mv[2], mv[3]], [.205 * k, .16 * k, .1 * k, 0], TIP, 8)]
+    to_bone(kit.join(moving, f'BRK_arms_tip{n}M'), f'Pinch.{n}')
+    for j in range(3):
+        a = fx[1].lerp(fx[2], j * .4) + V(0, 0, -.16 * k)
+        to_bone(crystal(f'BRK_arms_tip{n}t{j}', a, a + V(0, -.04, -.2 * k), .065 * k, TIP, sides=4), f'Claw.{n}')
+        b = mv[0].lerp(mv[2], .3 + j * .22) + V(0, 0, .13 * k)
+        to_bone(crystal(f'BRK_arms_tip{n}u{j}', b, b + V(0, -.04, .19 * k), .06 * k, TIP, sides=4), f'Pinch.{n}')
     to_bone(ico(f'BRK_arms_stub{n}', palm + V(0, -.1, 0), .2 * k, CORE), f'Claw.{n}')
 
 # Legs: three tapering segments, banded joints, dark pointed tips.
 for (i, n), (root, knee, foot, tip, dd) in LEGPTS.items():
-    r0 = .25 - i * .015
-    to_bone(horn(f'leg{i}a{n}', [root, root.lerp(knee, .5) + V(0, 0, .08), knee], [r0, r0 * 1.15, r0 * .85], SHELL, 6), f'Leg{i}A.{n}')
-    to_bone(ico(f'knee{i}{n}', knee, r0 * .9, TIP), f'Leg{i}A.{n}')
-    to_bone(horn(f'leg{i}b{n}', [knee, knee.lerp(foot, .5) + dd * .1, foot], [r0 * .8, r0 * .72, r0 * .55], SHELL, 6), f'Leg{i}B.{n}')
-    to_bone(horn(f'leg{i}c{n}', [foot, foot.lerp(tip, .5), tip], [r0 * .5, r0 * .35, .015], TIP, 5), f'Leg{i}C.{n}')
+    r0 = .28 - i * .015
+    to_bone(horn(f'leg{i}a{n}', [root, root.lerp(knee, .5) + V(0, 0, .1), knee], [r0 * .95, r0 * 1.35, r0 * .9], SHELL, 7), f'Leg{i}A.{n}')
+    to_bone(ico(f'knee{i}{n}', knee, r0 * .95, TIP), f'Leg{i}A.{n}')
+    for k2 in range(3):   # a row of short spines along the top of each thigh
+        q = root.lerp(knee, .3 + k2 * .22) + V(0, 0, r0 * 1.2)
+        to_bone(crystal(f'legSpine{i}{n}{k2}', q, q + dd * .08 + V(0, 0, .2), .05, TIP, sides=4), f'Leg{i}A.{n}')
+    to_bone(horn(f'leg{i}b{n}', [knee, knee.lerp(foot, .45) + dd * .12, foot], [r0 * .85, r0 * 1.0, r0 * .62], SHELL, 7), f'Leg{i}B.{n}')
+    dk = (foot - knee).normalized(); to_bone(horn(f'legRing{i}{n}', [knee + dk * .04, knee + dk * .14], [r0 * .95, r0 * .9], TIP, 7), f'Leg{i}B.{n}')
+    dt = (tip - foot).normalized(); to_bone(horn(f'legCuff{i}{n}', [foot - dt * .03, foot + dt * .08], [r0 * .68, r0 * .6], TIP, 7), f'Leg{i}C.{n}')
+    to_bone(horn(f'leg{i}c{n}', [foot, foot.lerp(tip, .5) + dd * .05, tip], [r0 * .55, r0 * .38, .015], TIP, 6), f'Leg{i}C.{n}')
 
 # Lofted and hand-built parts: point every face outward so one-sided shading stays lit.
 for o in list(kit.state['col'].objects):
