@@ -13,8 +13,9 @@ Run:  python golem.py OUT.glb [--preview DIR]
 import sys, math, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit
+import bmesh
 from kit import V, X, Y, Z, S, C, bone, ball, tube, seg, mirror, phases, to_bone, horn, crystal, ico, material
-from mathutils import Vector
+from mathutils import Vector, Quaternion
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'PrismColossus.glb'
 PREVIEW = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv else None
@@ -114,16 +115,43 @@ from mathutils.bvhtree import BVHTree
 _bv = BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], [list(f.vertices) for f in body.data.polygons])
 
 
-def plate(name, at, d, w, h, thick, bname, mat=STONE, spin=0., lift=.0, n=6):
-    """Raycast from `at` along `d` to the skin; a slab w x h (local XY), `thick` out along the normal."""
+ROCK = [material('GolemRockA', (.15, .16, .215), rough=.88), material('GolemRockB', (.19, .2, .26), rough=.88),
+        material('GolemRockC', (.12, .13, .18), rough=.9)]
+_rk = [0]
+
+
+def plate(name, at, d, w, h, thick, bname, mat=None, spin=0., lift=.0, n=7):
+    """A rock plate grown out of the skin: every vertex is dropped back onto the body, so the plate
+    follows its curve; it rises `thick` at the middle and its ragged edge sinks into the body, in
+    the body's own stone tones (one of three, so neighbouring plates differ a little)."""
     hit, nrm, _, _ = _bv.ray_cast(Vector(at), Vector(d).normalized())
     if hit is None: raise SystemExit(f'plate {name} missed the body')
     if nrm.dot(Vector(d)) > 0: nrm = -nrm
-    out = [(w * C(i / n * math.tau + .4) * (1 + .12 * S(i * 2.3)), h * S(i / n * math.tau + .4) * (1 + .1 * C(i * 1.7))) for i in range(n)]
-    o = kit.slab(name, out, thick, mat, (0, 0, 0), 'Z')
-    q = Vector((0, 0, 1)).rotation_difference(nrm); q = q @ __import__('mathutils').Quaternion((0, 0, 1), math.radians(spin))
-    o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = q; o.location = hit + nrm * lift
-    return to_bone(o, bname)
+    t1 = nrm.orthogonal().normalized(); t1 = Quaternion(nrm, math.radians(spin)) @ t1; t2 = nrm.cross(t1)
+    seed = sum(map(ord, name))
+    def onskin(u, v, rise):
+        q = hit + t1 * u + t2 * v
+        h2, n2, _, _ = _bv.ray_cast(q + nrm * .6, -nrm)
+        if h2 is None: h2, n2 = q, nrm
+        return h2 + n2 * rise
+    bm = bmesh.new(); outer, inner = [], []
+    ctr_o = bm.verts.new(onskin(0, 0, thick)); ctr_i = bm.verts.new(onskin(0, 0, -.05))
+    for ring, (rr, rise) in enumerate(((.55, thick * .8), (1., -.025))):
+        ro, ri = [], []
+        for i in range(n):
+            a = i / n * math.tau + .3 + .25 * math.sin(seed + i * 1.7)
+            j = 1 + .2 * math.sin(seed * .7 + i * 2.3)
+            u, v = math.cos(a) * w * rr * j, math.sin(a) * h * rr * j
+            ro.append(bm.verts.new(onskin(u, v, rise))); ri.append(bm.verts.new(onskin(u, v, -.05)))
+        outer.append(ro); inner.append(ri)
+    for i in range(n):
+        k = (i + 1) % n
+        bm.faces.new([ctr_o, outer[0][i], outer[0][k]]); bm.faces.new([ctr_i, inner[0][k], inner[0][i]])
+        bm.faces.new([outer[0][i], outer[1][i], outer[1][k], outer[0][k]]); bm.faces.new([inner[0][k], inner[1][k], inner[1][i], inner[0][i]])
+        bm.faces.new([outer[1][i], inner[1][i], inner[1][k], outer[1][k]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _rk[0] += 1
+    return to_bone(kit._obj(name, bm, mat or ROCK[(seed + _rk[0]) % 3]), bname)
 
 
 # Face: a heavy brow over the eyes, a jutting jaw and a glowing slit of a mouth between.

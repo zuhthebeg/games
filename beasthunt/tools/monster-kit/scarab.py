@@ -96,35 +96,48 @@ PLATE = material('ScarabPlate', (.22, .13, .12), rough=.45, metal=.15)
 HORN = material('ScarabHorn', (.16, .1, .07), rough=.3, metal=.2)
 TIP = material('ScarabTip', (.05, .04, .04), rough=.2, metal=.3)
 LAVA = material('ScarabLava', (1., .45, .1), (1., .38, .06), 5.)
+CRACK = material('ScarabCrack', (1., .5, .12), (1., .42, .08), 3.2)
+SCORCH = material('ScarabScorch', (.16, .06, .035), (.55, .12, .03), .2, .5)
 EGG = material('ScarabEgg', (1., .72, .3), (1., .55, .15), 3.2)
 EYE = material('ScarabEye', (1., .82, .35), (1., .7, .2), 3.5)
 CORE = material('ScarabCore', (1., .55, .2), (1., .45, .12), 2.4)
 
 # Shell: two split wing covers (elytra) over the dome, each with a raised keel, a flared rim and
 # two glowing magma cracks across it; the split between them glows down the middle (fixed).
-def shell_patch(name, c, r, th, ph, keel=None, lip=0., cracks=(), mats=(SHELL, LAVA), thick=.07):
+def shell_patch(name, c, r, th, ph, keel=None, lip=0., cracks=(), mats=(SHELL, LAVA), thick=.07, depth=.06):
     """Thick ellipsoid patch: th = list of polar params along Y (0..1 of pi), ph = list of angles
-    from the top (0) round to the side. keel = (phi, height, width) ridge; lip flares the last ring."""
+    from the top (0) round to the side. keel = (phi, height, width) ridge; lip flares the last ring.
+    Each crack (between th[i] and th[i+1]) is cut as a real groove: two scorched walls slope down to
+    a glowing floor, closed at both ends, so the light sits inside the shell, not painted on top."""
+    rows = []          # (u, crack-row?, groove depth, kind) ; kind: 0 plain, 1 groove wall start, 2 floor start
+    for i, u0 in enumerate(th):
+        cr = any(i in (k, k + 1) for k in cracks)
+        rows.append((u0, cr, 0., 0))
+        if i in cracks:
+            u1 = th[i + 1]
+            rows.append((u0 + (u1 - u0) * .3, True, depth, 1)); rows.append((u0 + (u1 - u0) * .7, True, depth, 2))
     bm = bmesh.new(); grid = []
+    J = len(ph)
     for k, sc in enumerate((1., 1. - thick)):
         g2 = []
-        for i, u0 in enumerate(th):
+        for ri, (u0, cr, dp, kind) in enumerate(rows):
             row = []
             for j, f in enumerate(ph):
-                u = u0 + (.035 * math.sin(j * 1.9 + i) if any(i in (cr, cr + 1) for cr in cracks) else 0.)   # wavy cracks
+                u = u0 + (.022 * math.sin(j * 1.9 + (ri if not cr else 0)) if cr else 0.)   # wavy cracks (both walls shift together)
                 a = math.pi * u; R = max(.04, math.sin(a)) ** .8
                 b = 1. + (keel[1] * math.exp(-((abs(f) - keel[0]) / keel[2]) ** 2) if keel else 0)
                 b *= 1. + lip * max(0., (abs(f) - abs(ph[-2])) / max(1e-4, abs(ph[-1]) - abs(ph[-2]))) if abs(f) >= abs(ph[-2]) and lip else 1.
-                rr = R * b * sc
+                rr = R * b * sc - (dp if (k == 0 and 0 < j < J - 1) else 0.)
                 row.append(bm.verts.new(Vector((c.x + math.sin(f) * rr * r.x, c.y - math.cos(a) * r.y, c.z + math.cos(f) * rr * r.z))))
             g2.append(row)
         grid.append(g2)
-    o, n = grid; faces = []
-    I, J = len(th), len(ph)
+    o, n = grid
+    I = len(rows)
     for i in range(I - 1):
+        kind = rows[i + 1][3] if rows[i + 1][3] else (3 if rows[i][3] == 2 else 0)   # 1 wall in, 2 floor, 3 wall out
         for j in range(J - 1):
             f = bm.faces.new([o[i][j], o[i + 1][j], o[i + 1][j + 1], o[i][j + 1]])
-            f.material_index = 1 if (i in cracks and 0 < j < J - 2) else 0
+            f.material_index = {0: 0, 1: 2, 2: 1, 3: 2}[kind]
             bm.faces.new([n[i][j + 1], n[i + 1][j + 1], n[i + 1][j], n[i][j]])
     for i in range(I - 1):
         for j in (0, J - 1):
@@ -135,15 +148,15 @@ def shell_patch(name, c, r, th, ph, keel=None, lip=0., cracks=(), mats=(SHELL, L
             q = [o[i][j], o[i][j + 1], n[i][j + 1], n[i][j]]
             bm.faces.new(q if i == 0 else q[::-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    obj = kit._obj(name, bm, mats[0]); obj.data.materials.append(mats[1])
+    obj = kit._obj(name, bm, mats[0]); obj.data.materials.append(mats[1]); obj.data.materials.append(mats[2] if len(mats) > 2 else mats[0])
     return obj
 
 
 EC, ER = V(0, .55, 1.32), V(1.14, 1.38, .94)
-ETH = [.12, .2, .28, .36, .42, .445, .52, .6, .68, .74, .765, .82, .88, .93]
+ETH = [.12, .2, .28, .36, .415, .455, .52, .6, .68, .735, .775, .82, .88, .93]
 EPH = [.07, .28, .5, .72, .94, 1.15, 1.34, 1.48]
 for s, n in ((1, 'L'), (-1, 'R')):
-    to_bone(shell_patch(f'elytra{n}', EC, ER, ETH, [f * s for f in EPH], keel=(.62, .07, .16), lip=.06, cracks=(4, 9)), 'Hips')
+    to_bone(shell_patch(f'elytra{n}', EC, ER, ETH, [f * s for f in EPH], keel=(.62, .07, .16), lip=.06, cracks=(4, 9), mats=(SHELL, CRACK, SCORCH)), 'Hips')
 # Magma glowing down the split between the covers.
 to_bone(horn('seamGlow', [EC + V(0, -math.cos(math.pi * u) * ER.y, max(.04, math.sin(math.pi * u)) ** .8 * ER.z * .94) for u in (.13, .3, .5, .7, .85, .92)],
              [.06, .07, .07, .06, .05, 0], LAVA, 5), 'Hips')
