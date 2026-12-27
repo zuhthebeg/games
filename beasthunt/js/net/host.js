@@ -1,8 +1,8 @@
-import {Sim} from '../sim.js?v=20261227bh366';
-import {COOP_FAINTS} from '../data.js?v=20261227bh366';
-import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261227bh366';
-import {HostReplication,GuestReplication} from './replication.js?v=20261227bh366';
-import {HitClaims} from './claims.js?v=20261227bh366';
+import {Sim} from '../sim.js?v=20261228bh367';
+import {COOP_FAINTS} from '../data.js?v=20261228bh367';
+import {envelope,validEnvelope,decodeHunter} from './protocol.js?v=20261228bh367';
+import {HostReplication,GuestReplication} from './replication.js?v=20261228bh367';
+import {HitClaims} from './claims.js?v=20261228bh367';
 // Renderer-free world authority. Even the host's own hunter is an owner peer.
 export class HostSession {
   constructor({quest,roster,seed=1,hunt,host,transport}) {

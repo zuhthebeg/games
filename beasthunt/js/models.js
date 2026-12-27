@@ -1,22 +1,22 @@
-import {fitFox} from './fox-hunter.js?v=20261227bh366';
-import {buildMonsterActor} from './monster-actor.js?v=20261227bh366';
+import {fitFox} from './fox-hunter.js?v=20261228bh367';
+import {buildMonsterActor} from './monster-actor.js?v=20261228bh367';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl } from './asset-opt.js?v=20261227bh366';
+import { assetUrl } from './asset-opt.js?v=20261228bh367';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261227bh366';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261227bh366';
-import { buildDualBlade } from './db-blade.js?v=20261227bh366';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261227bh366';
-import { syncHunterHammer } from './hammer-motion.js?v=20261227bh366';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261227bh366';
-import { attachArmorKit } from './armor-kit.js?v=20261227bh366';
-import { attachScarf } from './dye.js?v=20261227bh366';
-import { attachTrophy } from './trophy.js?v=20261227bh366';
-import { dressBow } from './bow-look.js?v=20261227bh366';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261228bh367';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261228bh367';
+import { buildDualBlade } from './db-blade.js?v=20261228bh367';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261228bh367';
+import { syncHunterHammer } from './hammer-motion.js?v=20261228bh367';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261228bh367';
+import { attachArmorKit } from './armor-kit.js?v=20261228bh367';
+import { attachScarf } from './dye.js?v=20261228bh367';
+import { attachTrophy } from './trophy.js?v=20261228bh367';
+import { dressBow } from './bow-look.js?v=20261228bh367';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -753,8 +753,11 @@ const ROCK_PATCH = { forest: 0x6e8f3e, swamp: 0x6f8a32, cliff: 0x9aab6a, shore: 
 function rockGeo(baseHex, patchHex, patchShare, seed, upright = false) {
  const geo = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), pos = geo.attributes.position, key = v => Math.round(v * 1000);
  for (let i = 0; i < pos.count; i++) {
+  // Smooth lumps (low-frequency waves on the direction) plus a little grain, so the stone
+  // reads as weathered rock rather than a cut gem.
   const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), n = hash(key(x) + seed * 13, key(y) * 7 + key(z) * 3);
-  const k = .8 + n * .34; pos.setXYZ(i, x * k, Math.max(y * k, -.55), z * k);
+  const lump = Math.sin(x * 2.1 + seed) * Math.cos(z * 1.7 - seed * .7) + .6 * Math.sin(y * 2.6 + x * 1.3 + seed * 1.9);
+  const k = .9 + lump * .1 + (n - .5) * .07; pos.setXYZ(i, x * k * 1.08, Math.max(y * k * .82, -.5), z * k);
  }
  geo.computeVertexNormals();
  const base = new THREE.Color(baseHex), patch = patchHex != null ? new THREE.Color(patchHex) : null, col = new Float32Array(pos.count * 3), c = new THREE.Color();
@@ -762,7 +765,7 @@ function rockGeo(baseHex, patchHex, patchShare, seed, upright = false) {
  for (let f = 0; f < pos.count; f += 3) {
   a.fromBufferAttribute(pos, f); b.fromBufferAttribute(pos, f + 1); d.fromBufferAttribute(pos, f + 2);
   const ny = b.sub(a).cross(d.sub(a)).normalize().y, r = hash(f + seed * 31, seed);
-  c.copy(base).multiplyScalar(.82 + r * .32);
+  c.copy(base).multiplyScalar(.9 + r * .16 + ny * .08);
   if (ny < -.3) c.multiplyScalar(.7);
   if (patch && (upright ? ny > .5 : r > 1 - patchShare)) c.lerp(patch, upright ? .5 : .6);
   for (let j = 0; j < 3; j++) c.toArray(col, (f + j) * 3);
