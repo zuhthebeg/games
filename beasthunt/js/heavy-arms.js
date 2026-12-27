@@ -11,12 +11,13 @@ const ring = (r, tube, y, mat, n = 10) => { const t = mesh(new THREE.TorusGeomet
 const darker = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 
 // Lathe-like loft around the local X axis: rings of [x, radius]. Octagonal.
+// Winding faces outward (2026-12-27: it was inside out, so the head showed its far inner walls).
 function xLoft(rings, n = 8, rot = Math.PI / 8) {
   const p = [], ix = [];
   for (const [x, r] of rings) for (let j = 0; j < n; j++) { const a = rot + j / n * Math.PI * 2; p.push(x, Math.cos(a) * r, Math.sin(a) * r); }
-  for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; ix.push(a, c, b, b, c, d); }
+  for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n; ix.push(a, b, c, b, d, c); }
   // Flat end caps (the striking faces).
-  for (const [i, flip] of [[0, true], [rings.length - 1, false]]) { const c = p.length / 3; p.push(rings[i][0], 0, 0); for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; flip ? ix.push(c, a, b) : ix.push(c, b, a); } }
+  for (const [i, flip] of [[0, true], [rings.length - 1, false]]) { const c = p.length / 3; p.push(rings[i][0], 0, 0); for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; flip ? ix.push(c, b, a) : ix.push(c, a, b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }
 
