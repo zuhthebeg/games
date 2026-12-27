@@ -1,22 +1,22 @@
-import {fitFox} from './fox-hunter.js?v=20261227bh349';
-import {buildMonsterActor} from './monster-actor.js?v=20261227bh349';
+import {fitFox} from './fox-hunter.js?v=20261227bh350';
+import {buildMonsterActor} from './monster-actor.js?v=20261227bh350';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl } from './asset-opt.js?v=20261227bh349';
+import { assetUrl } from './asset-opt.js?v=20261227bh350';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261227bh349';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261227bh349';
-import { buildDualBlade } from './db-blade.js?v=20261227bh349';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261227bh349';
-import { syncHunterHammer } from './hammer-motion.js?v=20261227bh349';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261227bh349';
-import { attachArmorKit } from './armor-kit.js?v=20261227bh349';
-import { attachScarf } from './dye.js?v=20261227bh349';
-import { attachTrophy } from './trophy.js?v=20261227bh349';
-import { dressBow } from './bow-look.js?v=20261227bh349';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261227bh350';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261227bh350';
+import { buildDualBlade } from './db-blade.js?v=20261227bh350';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261227bh350';
+import { syncHunterHammer } from './hammer-motion.js?v=20261227bh350';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261227bh350';
+import { attachArmorKit } from './armor-kit.js?v=20261227bh350';
+import { attachScarf } from './dye.js?v=20261227bh350';
+import { attachTrophy } from './trophy.js?v=20261227bh350';
+import { dressBow } from './bow-look.js?v=20261227bh350';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -66,25 +66,44 @@ function hunterBlade(h,len,w,dark,trim,steel,refined=false){if(refined)return gr
 export const GS_BLADE_STATIONS = len => [
  // [z, spine x, edge x, spine half-thickness, flat half-thickness]
  [0, .17, -.21, .034, .026], [.2, .2, -.27, .036, .028], [len * .5, .2, -.3, .034, .026],
- [len * .78, .19, -.29, .03, .022], [len * .92, .13, -.17, .024, .016], [len, .02, .02, 0, 0],
+ [len * .72, .195, -.295, .031, .023], [len * .86, .15, -.22, .026, .018], [len * .95, .07, -.09, .018, .012],
+ [len, .02, .02, 0, 0],
 ];
+// Model pass 2026-12-27: a long clipped point (above) and a sunken fuller down each flat,
+// darker than the face, so the blade reads as a sword and not a slab from behind.
+const GS_FULLER = { from: .26, full: .46, end: 1.36, out: 1.6, depth: .011, half: .042 };
+function gsStation(st, z) {
+ for (let i = 0; i < st.length - 1; i++) if (z <= st[i + 1][0]) { const a = st[i], b = st[i + 1], f = (z - a[0]) / (b[0] - a[0]); return a.map((v, k) => k ? v + (b[k] - v) * f : z); }
+ return st.at(-1);
+}
 function greatswordBlade(h,len,w,dark,trim,steel){
  const g=G();g.rotation.x=-1.25;h.add(g);
  link(g,[0,.14,0],[0,-.25,0],.045,.045,dark);
+ for(let i=0;i<5;i++)link(g,[0,.11-i*.075,0],[0,.095-i*.075,0],.05,.05,trim,6);
  // A heavier, squared guard that juts over the edge side.
  horn(g,[[-w*1.45,-.19,-.02],[0,-.29,.035],[w*1.05,-.21,-.02]],.07,trim);
  const face=steel.clone();face.color.multiplyScalar(.48);face.roughness=.42;
- const st=GS_BLADE_STATIONS(len),bevel=.1,ring=([z,xs,xe,ts,tb])=>{const xb=Math.min(xs,xe+bevel);return [[xs,ts,z],[xb,tb,z],[xe,0,z],[xb,-tb,z],[xs,-ts,z]];};
- const body=[],edge=[],quad=(out,a,b,c,d)=>out.push(...a,...b,...c,...b,...d,...c);
- for(let i=0;i<st.length-1;i++){const r0=ring(st[i]),r1=ring(st[i+1]);
-  for(let j=0;j<5;j++){const k=(j+1)%5,out=j===1||j===2?edge:body;quad(out,r0[j],r0[k],r1[j],r1[k]);}}
- const r=ring(st[0]);body.push(...r[0],...r[2],...r[1],...r[0],...r[3],...r[2],...r[0],...r[4],...r[3]);
+ const fuller=steel.clone();fuller.color.multiplyScalar(.2);fuller.roughness=.62;fuller.metalness=.3;
+ const base=GS_BLADE_STATIONS(len),F=GS_FULLER,bevel=.1;
+ const zs=[...new Set([...base.map(r=>r[0]),F.from,F.full,.75,1.05,F.end,1.48,F.out])].sort((a,b)=>a-b);
+ const ring=z=>{const [,xs,xe,ts,tb]=gsStation(base,z),xb=Math.min(xs,xe+bevel),wf=xs-xb;
+  const k=z<F.from||z>F.out?0:z<F.full?(z-F.from)/(F.full-F.from):z>F.end?(F.out-z)/(F.out-F.end):1;
+  const cx=(xs+xb)/2,gw=Math.min(F.half*(.45+.55*k),wf*.25),sh=Math.min(.02,wf*.1),d=F.depth*k;
+  const t=x=>wf>0?tb+(ts-tb)*(x-xb)/wf:0;
+  const top=[[xs,ts],[cx+gw+sh,t(cx+gw+sh)],[cx+gw,t(cx+gw)-d],[cx-gw,t(cx-gw)-d],[cx-gw-sh,t(cx-gw-sh)],[xb,tb]];
+  return [...top,[xe,0],...top.slice().reverse().map(([x,y])=>[x,-y])].map(([x,y])=>[x,y,z]);};
+ // Ring: 0 spine top, 1-4 fuller (top), 5 face/bevel, 6 edge, 7 bevel, 8-11 fuller (bottom), 12 spine bottom.
+ const body=[],edge=[],groove=[],quad=(out,a,b,c,d)=>out.push(...a,...b,...c,...b,...d,...c);
+ for(let i=0;i<zs.length-1;i++){const r0=ring(zs[i]),r1=ring(zs[i+1]),n=r0.length;
+  for(let j=0;j<n;j++){const k=(j+1)%n,out=j===5||j===6?edge:(j>=1&&j<=3)||(j>=8&&j<=10)?groove:body;quad(out,r0[j],r0[k],r1[j],r1[k]);}}
+ const r=ring(0);for(let j=1;j<r.length-1;j++)body.push(...r[0],...r[j+1],...r[j]);
  const geo=v=>{const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(v,3));e.computeVertexNormals();e.computeBoundingBox();return e;};
  const b=mesh(geo(body),face,0,-.31,0);b.material.side=THREE.DoubleSide;
  b.name='hunter-blade';b.rotation.x=Math.PI/2;g.add(b);
  const edgeMesh=mesh(geo(edge),steel.clone());edgeMesh.name='hunter-edge';edgeMesh.material.side=THREE.DoubleSide;b.add(edgeMesh);
+ const grooveMesh=mesh(geo(groove),fuller);grooveMesh.name='hunter-fuller';grooveMesh.material.side=THREE.DoubleSide;b.add(grooveMesh);
  // A raised rib along the spine reads as the blunt back at game scale.
- const rib=link(b,[.175,0,.2],[.15,0,len*.88],.05,.04,trim,4);rib.scale.set(1,1,.9);
+ const rib=link(b,[.175,0,.2],[.15,0,len*.84],.05,.04,trim,4);rib.scale.set(1,1,.9);
  const pommel=mesh(new THREE.OctahedronGeometry(.065,0),trim,0,.17,0);pommel.scale.set(.8,1.3,.8);g.add(pommel);
  g.userData.weaponColor=steel.color.getHex();return g;
 }
