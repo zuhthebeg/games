@@ -40,21 +40,21 @@ export function buildHammer(steelHex = 0xc3c7cf, trimHex = 0xc6a77b) {
   // Head (model pass 2026-12-27): a squared maul block instead of the round drum, flared
   // square rims, a spike on every rim corner and trim frames, so the outline reads at range.
   const H = new THREE.Group(); H.position.y = -2.0; g.add(H);
-  const body = mesh(xLoft([[-.52, .36], [-.46, .4], [-.4, .33], [-.14, .3], [0, .34], [.14, .3], [.4, .33], [.46, .4], [.52, .36]], 4, Math.PI / 4), head);
+  const body = mesh(xLoft([[-.52, .37], [-.47, .41], [-.42, .36], [0, .33], [.42, .36], [.47, .41], [.52, .37]], 4, Math.PI / 4), head);
   body.scale.z = .82; body.name = 'hammer-head'; H.add(body);
   // Striking plates (bright steel; they glow with the charge).
   for (const s of [-1, 1]) { const pg = new THREE.CylinderGeometry(.22, .27, .06, 4); pg.rotateY(Math.PI / 4); const f = mesh(pg, steel.clone(), s * .54, 0, 0); f.rotation.z = Math.PI / 2; f.scale.x = .82; f.name = 'hunter-blade'; H.add(f); }
   // Trim frames just inside each rim, and a spike out of every rim corner.
   const frame = (x, r, tube, mat) => { const tg = new THREE.TorusGeometry(r, tube, 4, 4); tg.rotateZ(Math.PI / 4); const t = mesh(tg, mat, x, 0, 0); t.rotation.y = Math.PI / 2; t.scale.x = .82; return t; };
   for (const s of [-1, 1]) {
-    H.add(frame(s * .37, .335, .022, trim));
+    H.add(frame(s * .41, .365, .02, trim));
     for (const [y, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const d = new THREE.Vector3(s * .55, y, z * .82).normalize(), sp = mesh(new THREE.ConeGeometry(.05, .17, 4), trim, s * .45 + d.x * .07, y * .27 + d.y * .07, z * .22 + d.z * .07);
       sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); H.add(sp);
     }
   }
   // Rune band around the waist (tier colour; glows while charging).
-  const rune = frame(0, .345, .026, M(steelHex, { emissive: steelHex, emissiveIntensity: .25, metalness: .2, roughness: .3 }));
+  const rune = frame(0, .333, .02, M(steelHex, { emissive: steelHex, emissiveIntensity: .25, metalness: .2, roughness: .3 }));
   rune.name = 'hunter-edge'; H.add(rune);
   // Crown spike past the head along the haft.
   const crown = mesh(new THREE.ConeGeometry(.12, .34, 4), trim, 0, -.43, 0); crown.rotation.x = Math.PI; H.add(crown);
