@@ -25,16 +25,18 @@ export class PillarView {
           const r = Math.hypot(x, z) || 1; pos.setXYZ(v, x + x / r * n * amt, y + n * amt * .4, z + z / r * n * amt); }
         geo.computeVertexNormals(); return geo; };
       mk(rough(new THREE.CylinderGeometry(R * 1.25, R * 1.45, .8, 7, 1), .14, i), this.mat, whole, .4);
-      const blocks = [[R * .98, R * 1.04, 2.4], [R * .92, R * .98, 2.2], [R * .86, R * .93, 2.0]];
+      // [top radius, bottom radius, height]: each block starts narrower than the top of the one
+      // below it, so a ledge shows at every joint (#121), and the blocks sit visibly askew.
+      const blocks = [[R * .98, R * 1.05, 2.4], [R * .84, R * .9, 2.2], [R * .72, R * .78, 2.0]];
       let y = .8;
       blocks.forEach(([r0, r1, h], k) => {
         const m = mk(rough(new THREE.CylinderGeometry(r0, r1, h, 7, 2), .16, i * 3 + k), this.mat, whole, y + h / 2, .2 + k * .45);
-        m.position.x = (k % 2 ? .06 : -.05); y += h;
-        if (k < blocks.length - 1) { const j = mk(new THREE.CylinderGeometry(r0 * (L.glow ? 1.01 : .93), r0 * (L.glow ? 1.01 : .93), L.glow ? .16 : .14, 7), L.glow ? this.acc : this.dark, whole, y, .2 + k * .45); j.position.x = m.position.x; }
+        m.position.x = (k % 2 ? .13 : -.1); m.position.z = (k === 1 ? .08 : -.04); m.rotation.z = (k % 2 ? .025 : -.02); y += h;
+        if (k < blocks.length - 1) { const j = mk(new THREE.CylinderGeometry(r0 * (L.glow ? 1.01 : .97), r0 * (L.glow ? 1.01 : .97), L.glow ? .16 : .12, 7), L.glow ? this.acc : this.dark, whole, y, .2 + k * .45); j.position.x = m.position.x; j.position.z = m.position.z; }
       });
       // Carved face: a sunken panel with a column of rune marks (glowing in glow biomes).
-      const face = mk(new THREE.BoxGeometry(R * .75, H * .48, .12), this.dark, whole, .8 + H * .36); face.position.z = R * .9;
-      for (let k = 0; k < 4; k++) { const rn = mk(new THREE.BoxGeometry(R * (k % 2 ? .3 : .42), .14, .06), L.glow ? this.acc : this.mat, whole, .8 + H * .17 + k * .78); rn.position.z = R * .9 + .035; rn.rotation.z = (k % 2 ? .25 : -.15); }
+      const face = mk(new THREE.BoxGeometry(R * .75, 1.9, .12), this.dark, whole, 2.0); face.position.z = R * .9;
+      for (let k = 0; k < 4; k++) { const rn = mk(new THREE.BoxGeometry(R * (k % 2 ? .3 : .42), .14, .06), L.glow ? this.acc : this.mat, whole, 1.25 + k * .5); rn.position.z = R * .9 + .035; rn.rotation.z = (k % 2 ? .25 : -.15); }
       // Lintel: a rough slab with one corner broken off and tilted.
       const top = y;
       mk(rough(new THREE.BoxGeometry(R * 2.35, .7, R * 2.2, 3, 1, 3), .13, i + 9), this.mat, whole, top + .35, .4);
@@ -45,6 +47,10 @@ export class PillarView {
       else if (L.ice) { for (let k = 0; k < 6; k++) { const a = k * 1.05 + .3, ic = mk(new THREE.ConeGeometry(.13, .7 + (k % 3) * .35, 5), this.acc, whole, top - .3 - (k % 3) * .17); ic.rotation.x = Math.PI; ic.position.x = Math.cos(a) * R * 1.05; ic.position.z = Math.sin(a) * R * 1.05; } }
       else {
         const band = mk(new THREE.CylinderGeometry(R * 1.0, R * 1.06, .45, 7), this.acc, whole, H * .3, .2); band.scale.set(1.02, 1, 1.02);
+        // Moss creeping up the body from the ground in a few long strands (#121).
+        blocks.forEach(([r0, r1, h], k) => { const yb = .8 + blocks.slice(0, k).reduce((a, b) => a + b[2], 0);
+          for (const a0 of [1.1, 3.4, 5.2]) { if ((k + a0 * 2) % 3 < .8) continue; const a = a0 + i * .6 + k * .3, len = h * (.55 + ((k + i) % 3) * .15), rr = (r0 + r1) / 2 + .03;
+            const v = mk(new THREE.BoxGeometry(.28, len, .08), this.acc, whole, yb + len / 2 + .05); v.position.x = Math.cos(a) * rr + (k % 2 ? .13 : -.1); v.position.z = Math.sin(a) * rr; v.rotation.y = -a + Math.PI / 2; } });
         // Moss hanging off the lintel in uneven strands.
         for (let k = 0; k < 7; k++) { const a = k * .9 + i, len = .6 + ((k * 7 + i) % 4) * .45, d = mk(new THREE.BoxGeometry(.32, len, .1), this.acc, whole, top - len / 2 + .05); d.position.x = Math.cos(a) * R * 1.12; d.position.z = Math.sin(a) * R * 1.12; d.rotation.y = -a + Math.PI / 2; }
       }
