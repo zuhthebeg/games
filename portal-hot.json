@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-12-26T12:00:00Z",
+  "asOf": "2026-12-27T12:00:00Z",
   "hot": [
     "voicematch",
-    "wordheat",
-    "skywake",
-    "d2r",
-    "gostop"
+    "beasthunt",
+    "gostop",
+    "vesper",
+    "ppingpae"
   ],
   "order": [
     "voicematch",
-    "wordheat",
-    "skywake",
-    "d2r",
+    "beasthunt",
     "gostop",
-    "songquiz",
+    "vesper",
+    "ppingpae",
     "footprints",
-    "d2r-runewords"
+    "d2r",
+    "gomoku"
   ]
 }
