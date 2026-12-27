@@ -1,22 +1,22 @@
-import {fitFox} from './fox-hunter.js?v=20261227bh362';
-import {buildMonsterActor} from './monster-actor.js?v=20261227bh362';
+import {fitFox} from './fox-hunter.js?v=20261227bh363';
+import {buildMonsterActor} from './monster-actor.js?v=20261227bh363';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl } from './asset-opt.js?v=20261227bh362';
+import { assetUrl } from './asset-opt.js?v=20261227bh363';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261227bh362';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261227bh362';
-import { buildDualBlade } from './db-blade.js?v=20261227bh362';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261227bh362';
-import { syncHunterHammer } from './hammer-motion.js?v=20261227bh362';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261227bh362';
-import { attachArmorKit } from './armor-kit.js?v=20261227bh362';
-import { attachScarf } from './dye.js?v=20261227bh362';
-import { attachTrophy } from './trophy.js?v=20261227bh362';
-import { dressBow } from './bow-look.js?v=20261227bh362';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261227bh363';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261227bh363';
+import { buildDualBlade } from './db-blade.js?v=20261227bh363';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261227bh363';
+import { syncHunterHammer } from './hammer-motion.js?v=20261227bh363';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261227bh363';
+import { attachArmorKit } from './armor-kit.js?v=20261227bh363';
+import { attachScarf } from './dye.js?v=20261227bh363';
+import { attachTrophy } from './trophy.js?v=20261227bh363';
+import { dressBow } from './bow-look.js?v=20261227bh363';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -745,6 +745,30 @@ export function buildWarrok(size = 1) {
 }
 
 function hash(x, z) { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
+// Arena rocks (model pass 2026-12-27): a lumpy, chipped boulder instead of a plain
+// dodecahedron. Each facet is shaded a little lighter or darker, and some carry the biome's
+// lichen, snow or sand (on top when the stone sits upright, scattered when it is tumbled),
+// baked as vertex colours so one instanced draw still draws every stone.
+const ROCK_PATCH = { forest: 0x6e8f3e, swamp: 0x6f8a32, cliff: 0x9aab6a, shore: 0x5aa58a, snow: 0xf4f8fb, dune: 0xd9b27a };
+function rockGeo(baseHex, patchHex, patchShare, seed, upright = false) {
+ const geo = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), pos = geo.attributes.position, key = v => Math.round(v * 1000);
+ for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), n = hash(key(x) + seed * 13, key(y) * 7 + key(z) * 3);
+  const k = .8 + n * .34; pos.setXYZ(i, x * k, Math.max(y * k, -.55), z * k);
+ }
+ geo.computeVertexNormals();
+ const base = new THREE.Color(baseHex), patch = patchHex != null ? new THREE.Color(patchHex) : null, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+ const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
+ for (let f = 0; f < pos.count; f += 3) {
+  a.fromBufferAttribute(pos, f); b.fromBufferAttribute(pos, f + 1); d.fromBufferAttribute(pos, f + 2);
+  const ny = b.sub(a).cross(d.sub(a)).normalize().y, r = hash(f + seed * 31, seed);
+  c.copy(base).multiplyScalar(.82 + r * .32);
+  if (ny < -.3) c.multiplyScalar(.7);
+  if (patch && (upright ? ny > .5 : r > 1 - patchShare)) c.lerp(patch, upright ? .85 : .7);
+  for (let j = 0; j < 3; j++) c.toArray(col, (f + j) * 3);
+ }
+ geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); return geo;
+}
 
 export const BIOMES = {
   forest: { sky: 0x9cc7d6, fog: [70, 170], g: [0x5d8a3c, 0x6f9a45, 0x7d8f4c], sun: 0xfff1cf, amb: [0xcfe8ff, 0x4a5a32], mote: 0xf5ffb0, far: 0x52706a },
@@ -860,7 +884,7 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
   const ring = (i, n, r0, r1) => { const a = i / n * Math.PI * 2 + hash(i, 3) * .5, r = r0 + hash(i, 9) * (r1 - r0); return [Math.cos(a) * r, Math.sin(a) * r, r]; };
   const yAt = (r) => r > R + 5 ? Math.pow(r - R - 5, 1.25) * .32 : 0;
   // boundary stones
-  inst(new THREE.DodecahedronGeometry(1, 0), M(biome === 'snow' ? 0x9fb2c2 : biome === 'volcano' ? 0x1e1717 : biome === 'crystal' ? 0x2a2740 : B.rock || 0x7c7f78), 56, (i, o) => {
+  inst(rockGeo(biome === 'snow' ? 0x9fb2c2 : biome === 'volcano' ? 0x1e1717 : biome === 'crystal' ? 0x2a2740 : B.rock || 0x7c7f78, ROCK_PATCH[biome], .3, 3), M(0xffffff, { vertexColors: true }), 56, (i, o) => {
     const [x, z] = ring(i, 56, R + 2, R + 4.5); const s = .8 + hash(i, 1) * 1.6; o.position.set(x, s * .4, z); o.scale.set(s, s * (.7 + hash(i, 2)), s); o.rotation.set(hash(i, 4) * 3, hash(i, 5) * 3, 0);
   });
   if (biome === 'volcano') {
@@ -885,7 +909,7 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
   const tufts = inst(cone(.14, .5, 3), M(biome === 'forest' ? 0x86b356 : biome === 'snow' ? 0xb6cad9 : biome === 'crystal' ? 0x4c5a86 : B.tuft || 0x5a3a34), 640, (i, o) => { const a = hash(i, 11) * 6.283, r = Math.sqrt(hash(i, 12)) * (R + 3); o.position.set(Math.cos(a) * r, .22, Math.sin(a) * r); o.scale.setScalar(.7 + hash(i, 13)); o.rotation.set(hash(i, 14) * .5 - .25, hash(i, 15) * 6, hash(i, 16) * .5 - .25); });
   tufts.userData.tufts = true; // grass-bend.js leans these away from feet (#95)
   // Sparse collision-free field props, dense perimeter.
-  inst(new THREE.DodecahedronGeometry(1,0), M(biome === 'snow' ? 0xf1f6fa : biome === 'forest' ? 0x7b8170 : B.pebble || 0x292b32), 34, (i,o)=>{const a=hash(i,41)*6.283,r=12+hash(i,42)*(R-15),s=.25+hash(i,43)*.65;o.position.set(Math.cos(a)*r,s*.3,Math.sin(a)*r);o.scale.set(s*1.5,s*.65,s);o.rotation.set(0,a,.2);});
+  inst(rockGeo(biome === 'snow' ? 0xf1f6fa : biome === 'forest' ? 0x7b8170 : B.pebble || 0x292b32, ROCK_PATCH[biome], .22, 7, true), M(0xffffff, { vertexColors: true }), 34, (i,o)=>{const a=hash(i,41)*6.283,r=12+hash(i,42)*(R-15),s=.25+hash(i,43)*.65;o.position.set(Math.cos(a)*r,s*.3,Math.sin(a)*r);o.scale.set(s*1.5,s*.65,s);o.rotation.set(0,a,.2);});
   if(biome === 'snow') inst(loft([[0,0,.32,.32],[.2,1,.25,.3],[.4,2.8,.03,.04]],5),M(0x98d1e4),24,(i,o)=>{const [x,z,r]=ring(i,24,R-3,R+8);o.position.set(x,yAt(r),z);o.scale.setScalar(.7+hash(i,44));o.rotation.set(0,hash(i,45)*6,0);});
   if(biome === 'volcano') inst(loft([[-1,0,.04,.008],[0,0,.12,.01],[1,0,.025,.008]],4),M(0xff692d,{emissive:0xff490c,emissiveIntensity:1.3}),28,(i,o)=>{const a=hash(i,46)*6.283,r=8+hash(i,47)*(R-9);o.position.set(Math.cos(a)*r,.015,Math.sin(a)*r);o.rotation.set(0,a,0);o.scale.set(1,1,2+hash(i,48)*3);});
   // far silhouettes
