@@ -971,3 +971,4 @@ export function plumeCrest(hammer){
  const crest=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,metalness:.24,roughness:.45}));
  crest.name='gale-crest';hammer.add(crest);
 }
+export { hunterBlade, hunterBowProp, katana }; // the enhancement show puts the same weapons on its anvil (forge-show.js)

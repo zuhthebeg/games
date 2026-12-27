@@ -6,7 +6,7 @@ import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 import { Coop } from './net/coop.js?v=20261227bh351';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
-import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, questStars, lootTable, migrateClears, questOpen, questGate, questRec, topWeaponRank, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, ELITE_OPEN, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, PREFIX , plusCap, plusCapNext, carryPlus, plusCoreGrade } from 'bh/data';
+import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, questStars, lootTable, migrateClears, questOpen, questGate, questRec, topWeaponRank, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, ELEM_COL, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, ELITE_OPEN, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, PREFIX , plusCap, plusCapNext, carryPlus, plusCoreGrade } from 'bh/data';
 import { CloudSave } from './cloud-save.js?v=20261227bh351';
 import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261227bh351';
 import { Hunt } from 'bh/game';
@@ -17,6 +17,7 @@ import { tradeQuote, buyQuote } from './trade.js?v=20261227bh351';
 import { coreDrop, forgeDrops, forgeCost, coverCores, payCost, richElem, reachedRank, isCore, coreKey, forgeGrade, stepCores } from './forge-materials.js?v=20261227bh351';
 import { monElem } from './mon-elem.js?v=20261227bh351';
 import { RESIST, resistCap, resistOf, resistCost, resistPct, cleanResist } from './armor-res.js?v=20261227bh351';
+import { startForgeShow } from './forge-show.js?v=20261227bh351';
 import { salvagePlan, salvage, addMats } from './salvage.js?v=20261227bh351';
 import { matSources } from './mat-source.js?v=20261227bh351';
 import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261227bh351';
@@ -41,7 +42,7 @@ import { attachKtChargePresentation } from './kt-charge.js?v=20261227bh351';
 import { attachHmChargePresentation } from './hm-charge.js?v=20261227bh351';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
-import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setAudioHidden, preloadPet } from 'bh/audio';
+import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setBgmDuck, setAudioHidden, preloadPet } from 'bh/audio';
 import { t, tx, getLang, nextLang, matName, partName, LANG_LABEL } from 'bh/i18n';
 
 const $ = (id) => document.getElementById(id);
@@ -780,6 +781,26 @@ function renderHub() {
   $('controls').innerHTML = C.map(([k, v]) => `<span><em>${t(k)}</em><b>${v}</b></span>`).join('');
   $('resBack').textContent = t('back'); $('pauseTitle').textContent = t('paused'); $('resume').textContent = t('resume'); $('abandon').textContent = t('abandon');
 }
+// The enhancement show: anvil, blows and the outcome. False when it can't run, so the panel just updates.
+let forgeShow = null;
+const popPlus = (ok) => { try { document.querySelector('#forge .plus')?.classList.add(ok ? 'pop' : 'shake'); } catch (_) { /* view only */ } };
+function playForge(kind, id, n, chance, was, ok) {
+  const isA = kind === 'armor', now = plusStats(kind, id, n + 1), f = FORGE[id], look = f && ELEM_COL[f.elem] ? { tier: f.rank, color: ELEM_COL[f.elem], elem: f.elem } : f?.rank || 1;
+  const pct = (x) => Math.round(x * 100), next = pct(plusChance(n, save.pf?.[plusKey(kind, id)] | 0)), gear = isA ? `${t(TIERS[save.armor - 1])} ${t('armor')}` : `${EL_ICON[f.elem]} ${(f.src ? t('m_' + f.src) : t('t_iron'))} ${t('w_' + kind)}`;
+  const lines = !ok ? [t('fs_keep'), [t('fs_next'), pct(chance) + '%', next + '%']]
+    : isA ? [[t('def'), was.def, now.def], [t('hp'), was.hp, now.hp]]
+    : [[t('atk'), was.atk, now.atk], ...(ELEM_EFFECT[f.elem] ? [[t('fx_bigp'), was.big + '%', now.big + '%']] : [])];
+  const text = { name: gear, step: `+${n} → +${n + 1}`, rate: t('plus_rate').replace('{p}', pct(chance)), skip: t('fs_skip'), close: t('fs_close'),
+    big: '+' + (ok ? n + 1 : n), title: t(!ok ? 'fs_fail' : n + 1 >= PLUS_MAX ? 'fs_max' : 'fs_ok'), lines, bar: ok ? null : [pct(chance), next] };
+  try {
+    $('hub').classList.add('away'); setBgmDuck(true);
+    forgeShow = startForgeShow({ renderer, stage, kind, look, armor: save.armor, color: (f && ELEM_COL[f.elem]) || 0xffc56b, n: n + 1, risky: chance < 1, ok, low: LOWFX || coarse && settings.quality === 'low',
+      still: matchMedia('(prefers-reduced-motion:reduce)').matches, shake: settings.shake, text, sfx,
+      buzz: (p) => { if (settings.vibrate && input.isTouch) try { navigator.vibrate?.(p); } catch (_) { /* unsupported */ } },
+      onReveal: renderHub, onEnd() { forgeShow = null; setBgmDuck(false); $('hub').classList.remove('away'); popPlus(ok); } });
+    return true;
+  } catch (err) { console.error('[beasthunt] forge show', err); forgeShow = null; document.getElementById('forgeShow')?.remove(); setBgmDuck(false); $('hub').classList.remove('away'); return false; }
+}
 $('hub').addEventListener('keydown', (e) => { const src = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-src]'); if (src) { e.preventDefault(); showSources(src.dataset.src); } });
 $('hub').addEventListener('click', (e) => {
   const src = e.target.closest('[data-src]'); if (src) { initAudio(); return showSources(src.dataset.src); }
@@ -824,13 +845,14 @@ $('hub').addEventListener('click', (e) => {
     const kind = b.dataset.plus, isA = kind === 'armor', id = isA ? null : b.dataset.pid;
     if (!isA && !(WTYPES[kind] && save.wo[kind].includes(id) && FORGE[id])) return;
     const key = plusKey(kind, id), n = plusOf(kind, id), c = plusCostOf(kind, id, n);
-    if (!c || !plusPayable(c)) return;
+    if (forgeShow || !c || !plusPayable(c)) return;
     if (!payCost(save, c)) return; if (c.stones) save.mats[STONE] -= c.stones;
-    const ok = Math.random() < plusChance(n, (save.pf ||= {})[key] | 0);
-    if (ok) { delete save.pf[key]; if (isA) save.ap = n + 1; else ((save.wp ||= {})[kind] ||= {})[id] = n + 1; plusMsg = { key, ok, n: n + 1 }; sfx('forge'); }
-    else { save.pf[key] = (save.pf[key] | 0) + 1; plusMsg = { key, ok, p: Math.round(plusChance(n, save.pf[key]) * 100) }; sfx('ui'); }
-    persist(); renderHub();
-    try { document.querySelector('#forge .plus')?.classList.add(ok ? 'pop' : 'shake'); } catch (_) { /* view only */ }
+    const chance = plusChance(n, (save.pf ||= {})[key] | 0), was = plusStats(kind, id, n), ok = Math.random() < chance;
+    if (ok) { delete save.pf[key]; if (isA) save.ap = n + 1; else ((save.wp ||= {})[kind] ||= {})[id] = n + 1; plusMsg = { key, ok, n: n + 1 }; }
+    else { save.pf[key] = (save.pf[key] | 0) + 1; plusMsg = { key, ok, p: Math.round(plusChance(n, save.pf[key]) * 100) }; }
+    // Paid, rolled and saved here; the show below only plays the outcome (forge-show.js).
+    persist();
+    if (!playForge(kind, id, n, chance, was, ok)) { sfx(ok ? 'forge' : 'ui'); renderHub(); popPlus(ok); }
   }
   else if (b.dataset.equip || b.dataset.forge || b.dataset.tradenode) {
     const k = forgeKind && WTYPES[forgeKind] ? forgeKind : save.weapon, id = b.dataset.equip || b.dataset.forge || b.dataset.tradenode, n = FORGE[id], c = n && WTYPES[k] ? costOf(k, id) : null;
@@ -1123,7 +1145,7 @@ function loop(now) {
   if (pendingAdopt && !hunt && !coop) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(pendingAdopt)); } catch (_) { /* full */ } pendingAdopt = null; location.reload(); return; }
   if (pendingReload && !hunt && !coop) { const href = pendingReload; pendingReload = null; location.replace(href); }
   void setHubBgm(!hunt && !document.hidden && $('title').hidden);
-  try { if (hunt) {hunt.view = huntView; hunt.frame(dt); hunt.musicCue?.(); updatePractice();} else if (preview) { shell?.update(dt, now); framePreview(dt); } } catch (err) { console.error('[beasthunt]', err); }
+  try { if (hunt) {forgeShow?.end(); hunt.view = huntView; hunt.frame(dt); hunt.musicCue?.(); updatePractice();} else if (forgeShow) { shell?.update(dt, now); if (!forgeShow.hold) forgeShow.frame(dt); } else if (preview) { shell?.update(dt, now); framePreview(dt); } } catch (err) { console.error('[beasthunt]', err); }
   requestAnimationFrame(loop);
 }
 // Hub shell: title, system menu, key / pad navigation, fades. It drives the hub through its own buttons.
@@ -1131,7 +1153,7 @@ const clickIn = (root, sel) => $(root).querySelector(sel)?.click();
 let shell = null;
 makePreview(); renderHub();
 shell = attachHubShell({ t, sfx, initAudio, renderHub,
-  isBusy: () => !!hunt || !!coop || !$('result').hidden || !$('assetLoad').hidden,
+  isBusy: () => !!hunt || !!coop || !!forgeShow || !$('result').hidden || !$('assetLoad').hidden,
   select(dir) { if (tab !== 'quest') $('tabQuest').click(); const cards = [...$('quests').querySelectorAll('[data-q]:not(:disabled)')], i = cards.findIndex(el => el.classList.contains('sel')); if (cards.length > 1) cards[(i + dir + cards.length) % cards.length].click(); },
   weapon(dir) { const ks = Object.keys(WTYPES), i = ks.indexOf(save.weapon); clickIn('loadout', `[data-w="${ks[(i + dir + ks.length) % ks.length]}"]`); },
   toggleTab() { const i = HUB_TABS.findIndex(([k]) => k === tab); $('tab' + HUB_TABS[(i + 1) % HUB_TABS.length][1]).click(); },
@@ -1171,6 +1193,6 @@ cloud = new CloudSave({
 cloud.start();
 document.addEventListener('visibilitychange', () => { if (document.hidden) void cloud.flush(); });
 renderHub(); requestAnimationFrame(loop);
-window.__bh = { get hunt() { return hunt; }, get music() { return bgmDebug(); }, save, start: startHunt, end: endHunt, input, get coop() { return coop; }, step(dt, n = 1) { if (!hunt) return; hunt.skipRender = true; for (let i = 0; i < n; i++) hunt.frame(dt); hunt.skipRender = false; } };
+window.__bh = { get hunt() { return hunt; }, get music() { return bgmDebug(); }, save, start: startHunt, end: endHunt, input, get coop() { return coop; }, get forge() { return forgeShow; }, step(dt, n = 1) { if (!hunt) return; hunt.skipRender = true; for (let i = 0; i < n; i++) hunt.frame(dt); hunt.skipRender = false; } };
 
 if (new URLSearchParams(location.search).has("room") || sessionStorage.getItem("bh_room")) $("coop").click();

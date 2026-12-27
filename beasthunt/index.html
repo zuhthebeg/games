@@ -453,6 +453,35 @@ body.hunting .pl,body.hunting .mn,body.hunting #lockBtn,body.hunting #pauseBtn{m
 .fr.plus.pop{animation:plpop .6s cubic-bezier(.2,1.6,.4,1)}.fr.plus.shake{animation:plshk .4s}
 @keyframes plpop{0%{transform:scale(.96);box-shadow:0 0 0 rgba(255,180,70,0)}50%{transform:scale(1.02);box-shadow:0 0 26px rgba(255,180,70,.7)}100%{transform:none;box-shadow:none}}
 @keyframes plshk{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* Enhancement show (forge-show.js): words over the anvil scene. */
+#forgeShow{--fg:#ffc56b;position:absolute;inset:0;z-index:30;cursor:pointer;text-align:center;color:var(--bone);user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow:hidden}
+#forgeShow>*{position:absolute;pointer-events:none}
+.fsVig{inset:0;background:radial-gradient(90% 70% at 50% 48%,transparent 45%,rgba(5,3,2,.8) 100%);transition:background .3s}
+.lose.done .fsVig{background:radial-gradient(90% 70% at 50% 48%,rgba(20,24,34,.35) 20%,rgba(4,5,9,.92) 100%)}
+.fsTop{left:12px;right:12px;top:calc(18px + env(safe-area-inset-top));display:grid;gap:3px;justify-items:center;transition:opacity .25s;text-shadow:0 2px 6px #000}
+.fsTop b{font-size:15px}.fsTop span{font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-size:30px;color:var(--gold);letter-spacing:.03em}.fsTop em{font-style:normal;font-size:14px;color:#d9c9a8}
+.done .fsTop{opacity:0}
+.fsRes{left:50%;bottom:calc(11vh + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,440px);display:grid;justify-items:center;gap:4px;text-shadow:0 2px 10px #000}.fsRes[hidden]{display:none}
+.fsBig,.fsT{font-family:"Black Han Sans","Gowun Dodum",sans-serif;font-style:normal;font-weight:400;line-height:1}
+.fsBig{font-size:clamp(72px,21vmin,132px);color:#fff7e2;text-shadow:0 0 14px var(--fg),0 0 44px var(--fg),0 5px 0 rgba(0,0,0,.4);animation:fsSlam .5s cubic-bezier(.2,1.5,.4,1) both}
+.fsT{font-size:clamp(26px,7.4vmin,42px);color:var(--fg);animation:fsRise .4s .14s ease-out both}
+.fsL{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:6px;font-size:16px;animation:fsRise .4s .34s ease-out both}
+.fsL u{text-decoration:none;opacity:.7}.fsL strong{color:#fff3cf;font-size:1.2em}
+.lose .fsBig{font-size:clamp(46px,13vmin,80px);color:#8d93a0;text-shadow:0 4px 0 rgba(0,0,0,.5);animation:fsDrop .55s ease-in both}
+.lose .fsT{color:#c4c9d4;animation:fsShake .45s .1s both}.lose .fsL strong{color:#ffc56b}
+.fsBar{position:relative;flex:0 0 min(70vw,260px);height:9px;margin-top:4px;border-radius:5px;background:#ffffff1f;overflow:hidden}.fsBar i{position:absolute;top:0;bottom:0;left:0;background:#8d93a0}.fsBar i+i{width:var(--w);background:#ffc56b;box-shadow:0 0 10px #ffb347;animation:fsBar .5s .7s ease-out both}
+.max .fsBig{color:#fff;animation:fsSlam .6s cubic-bezier(.2,1.5,.4,1) both,fsPulse 1.1s .6s ease-in-out infinite alternate}
+.fsHint{left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));font-size:13px;color:#c9bda6;opacity:.75;text-shadow:0 1px 4px #000}
+.fsFlash{inset:0;opacity:0;background:radial-gradient(circle at 50% 45%,#fff,var(--fg) 55%,transparent 100%)}.win.done .fsFlash{animation:fsFlash .6s ease-out}.lose.done .fsFlash{background:#05060a;animation:fsFlash .7s ease-out}
+@media (min-aspect-ratio:17/20){.fsRes{left:auto;right:max(4vw,env(safe-area-inset-right));bottom:auto;top:50%;transform:translateY(-50%);width:min(42vw,440px)}}
+.still .fsFlash{display:none}.still .fsRes *{animation:none!important}
+@keyframes fsSlam{0%{opacity:0;transform:scale(3.2)}45%{opacity:1;transform:scale(.92)}100%{transform:none}}
+@keyframes fsDrop{0%{opacity:0;transform:translateY(-46px) rotate(-5deg)}55%{opacity:1;transform:translateY(8px) rotate(3deg)}100%{transform:none}}
+@keyframes fsRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fsShake{0%{opacity:0;transform:translateX(-14px)}30%{opacity:1;transform:translateX(11px)}55%{transform:translateX(-7px)}80%{transform:translateX(4px)}100%{opacity:1;transform:none}}
+@keyframes fsBar{from{width:0}to{width:var(--w)}}
+@keyframes fsPulse{to{text-shadow:0 0 24px var(--fg),0 0 80px var(--fg),0 5px 0 rgba(0,0,0,.4)}}
+@keyframes fsFlash{0%{opacity:.95}100%{opacity:0}}
 /* Hub tabs and bag (2026-12-15): four tabs share the side column; materials grouped by monster. */
 .tabs .tab{flex:1 1 0;min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 @media (min-width:761px) and (min-aspect-ratio:23/20) and (max-height:560px){.tabs .tab{padding-left:4px;padding-right:4px;font-size:13px}}

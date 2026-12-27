@@ -1688,3 +1688,7 @@ Object.assign(D['zh-TW'], { mst_row: '{w}熟練', mst_lv: 'Lv{n}', mst_up: '升�
 Object.assign(D.ko, { vine_hint: '가시덩굴이에요. 몬스터를 유인해 밟게 하면 덩굴이 다리를 잠깐 묶어요', vine_snare: '가시덩굴이 몬스터를 묶었다!' });
 Object.assign(D.en, { vine_hint: 'Thorn vines: lure the monster across them and they bind its legs for a moment', vine_snare: 'The thorn vines caught the monster!' });
 Object.assign(D['zh-TW'], { vine_hint: '荊棘藤蔓：引誘魔物踩上去，藤蔓會短暫纏住牠的腿', vine_snare: '荊棘藤蔓纏住了魔物！' });
+// Enhancement show (2026-12-27).
+Object.assign(D.ko, { fs_ok: '강화 성공!', fs_max: '최대 강화 달성!', fs_fail: '강화 실패', fs_keep: '장비와 강화 단계는 그대로예요', fs_next: '다음 성공 확률', fs_skip: '터치하면 바로 결과를 봐요', fs_close: '터치하면 대장간으로 돌아가요' });
+Object.assign(D.en, { fs_ok: 'Enhanced!', fs_max: 'Fully enhanced!', fs_fail: 'Enhancement failed', fs_keep: 'Your gear and its level are unchanged', fs_next: 'Next chance', fs_skip: 'Tap to skip to the result', fs_close: 'Tap to return to the forge' });
+Object.assign(D['zh-TW'], { fs_ok: '強化成功！', fs_max: '達到最高強化！', fs_fail: '強化失敗', fs_keep: '裝備與強化等級不變', fs_next: '下次成功率', fs_skip: '點一下直接看結果', fs_close: '點一下回到鍛造' });
