@@ -30,16 +30,18 @@ export class PillarView {
       blocks.forEach(([r0, r1, h], k) => {
         const m = mk(rough(new THREE.CylinderGeometry(r0, r1, h, 7, 2), .16, i * 3 + k), this.mat, whole, y + h / 2, .2 + k * .45);
         m.position.x = (k % 2 ? .06 : -.05); y += h;
-        if (k < blocks.length - 1) { const j = mk(new THREE.CylinderGeometry(r0 * .93, r0 * .93, .14, 7), this.dark, whole, y, .2 + k * .45); j.position.x = m.position.x; }
+        if (k < blocks.length - 1) { const j = mk(new THREE.CylinderGeometry(r0 * (L.glow ? 1.01 : .93), r0 * (L.glow ? 1.01 : .93), L.glow ? .16 : .14, 7), L.glow ? this.acc : this.dark, whole, y, .2 + k * .45); j.position.x = m.position.x; }
       });
       // Carved face: a sunken panel with a column of rune marks (glowing in glow biomes).
       const face = mk(new THREE.BoxGeometry(R * .75, H * .48, .12), this.dark, whole, .8 + H * .36); face.position.z = R * .9;
-      for (let k = 0; k < 4; k++) { const rn = mk(new THREE.BoxGeometry(R * (k % 2 ? .38 : .52), .16, .14), L.glow ? this.acc : this.mat, whole, .8 + H * .17 + k * .78); rn.position.z = R * .93; rn.rotation.z = (k % 2 ? .35 : -.2); }
+      for (let k = 0; k < 4; k++) { const rn = mk(new THREE.BoxGeometry(R * (k % 2 ? .3 : .42), .14, .06), L.glow ? this.acc : this.mat, whole, .8 + H * .17 + k * .78); rn.position.z = R * .9 + .07; rn.rotation.z = (k % 2 ? .25 : -.15); }
       // Lintel: a rough slab with one corner broken off and tilted.
       const top = y;
       mk(rough(new THREE.BoxGeometry(R * 2.35, .7, R * 2.2, 3, 1, 3), .13, i + 9), this.mat, whole, top + .35, .4);
       const chip = mk(rough(new THREE.BoxGeometry(R * .8, .5, R * .7, 1, 1, 1), .1, i + 11), this.mat, whole, top + .85, .9); chip.position.x = R * .55; chip.rotation.z = .28;
-      if (L.glow) { const seam = mk(new THREE.TorusGeometry(R * .97, .09, 4, 14), this.acc, whole, H * .45); seam.rotation.x = Math.PI / 2; mk(new THREE.OctahedronGeometry(.55, 0), this.acc, whole, top + 1.5).scale.set(.8, 1.6, .8); }
+      // Glow biomes light the block joints (above) instead of a round ring, which stuck out of
+      // the seven-sided, offset blocks on one side.
+      if (L.glow) mk(new THREE.OctahedronGeometry(.55, 0), this.acc, whole, top + 1.5).scale.set(.8, 1.6, .8);
       else if (L.ice) { for (let k = 0; k < 6; k++) { const a = k * 1.05 + .3, ic = mk(new THREE.ConeGeometry(.13, .7 + (k % 3) * .35, 5), this.acc, whole, top - .3 - (k % 3) * .17); ic.rotation.x = Math.PI; ic.position.x = Math.cos(a) * R * 1.05; ic.position.z = Math.sin(a) * R * 1.05; } }
       else {
         const band = mk(new THREE.CylinderGeometry(R * 1.0, R * 1.06, .45, 7), this.acc, whole, H * .3, .2); band.scale.set(1.02, 1, 1.02);

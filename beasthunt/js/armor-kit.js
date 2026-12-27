@@ -39,6 +39,16 @@ function pauldron(g, R, p, M, lift) {
   const cap = new THREE.Group(); cap.rotation.z = -.5; cap.scale.set(1, .62, 1.12); cap.position.set(.025, .01 + (lift || 0), 0); g.add(cap);
   cap.add(part(new THREE.SphereGeometry(R, 18, 8, 0, Math.PI * 2, 0, 1.15), M.plate));
   if (p.rims) { const rim = part(new THREE.TorusGeometry(R * Math.sin(1.15), R * .06, 6, 24), M.trim); rim.rotation.x = Math.PI / 2; rim.position.y = R * Math.cos(1.15); cap.add(rim); }
+  if (p.rims) {
+    // Model pass 2026-12-27: an upswept flange on the outer half of the rim and a raised
+    // ridge over the crown, so the plate reads as forged steel (and shows its outline) from
+    // behind, where the camera always is. Inner half stays open toward the neck.
+    const rr = R * Math.sin(1.15), ry = R * Math.cos(1.15), fh = R * (p.big ? .34 : .26);
+    const fl = part(new THREE.CylinderGeometry(rr * 1.34, rr * 1.0, fh, 18, 1, true, Math.PI / 2 - Math.PI * .42, Math.PI * .84), M.plate);
+    fl.position.y = ry + fh * .35; cap.add(fl);
+    const lip = part(new THREE.TorusGeometry(rr * 1.34, R * .045, 5, 16, Math.PI * .84), M.trim); lip.rotation.set(Math.PI / 2, 0, -Math.PI * .42); lip.position.y = ry + fh * .85; cap.add(lip);
+    const ridge = part(new THREE.TorusGeometry(R * 1.01, R * .06, 4, 14, 1.9), M.trim); ridge.rotation.y = Math.PI / 2; ridge.rotation.z = Math.PI / 2 - .95; cap.add(ridge);
+  }
   if (p.lame) {
     const lame = new THREE.Group(); lame.rotation.z = -1.35; lame.scale.set(1, .6, 1.08); lame.position.set(R * .22, -R * .2 + (lift || 0) * .5, 0); g.add(lame);
     lame.add(part(new THREE.SphereGeometry(R * .82, 16, 6, 0, Math.PI * 2, .35, .75), M.plate));

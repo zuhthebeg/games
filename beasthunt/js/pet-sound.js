@@ -1,4 +1,4 @@
-import { PET_KINDS, petVoice } from './pets.js?v=20261227bh364';
+import { PET_KINDS, petVoice } from './pets.js?v=20261227bh365';
 // Read-only presentation of existing solo/replicated pet rows. No new wire events.
 export class PetSoundView {
   constructor(play, preload = () => {}) { this.play = play; this.preload = preload; this.history = new Map(); this.time = 0; this.syncOnly = false; }
