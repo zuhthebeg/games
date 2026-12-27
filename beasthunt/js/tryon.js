@@ -1,7 +1,7 @@
 // A temporary, non-persistent hunter on the same WebGL canvas as the hub.
 import * as T from 'three';
 import {buildHunter,syncHunterGS,syncHunterHammer,syncHunterLance,syncHunterDb,syncHunterBow} from 'bh/models';
-import {dressTrophy,TROPHIES} from './trophy.js?v=20261228bh367';
+import {dressTrophy,TROPHIES} from './trophy.js?v=20261228bh368';
 import {t} from 'bh/i18n';
 
 export function fittingRoom({renderer,weapon,look,armor,dye,id,owns,worn,onWear,onClose}) {

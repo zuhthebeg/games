@@ -1,22 +1,22 @@
-import {fitFox} from './fox-hunter.js?v=20261228bh367';
-import {buildMonsterActor} from './monster-actor.js?v=20261228bh367';
+import {fitFox} from './fox-hunter.js?v=20261228bh368';
+import {buildMonsterActor} from './monster-actor.js?v=20261228bh368';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl } from './asset-opt.js?v=20261228bh367';
+import { assetUrl } from './asset-opt.js?v=20261228bh368';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261228bh367';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261228bh367';
-import { buildDualBlade } from './db-blade.js?v=20261228bh367';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261228bh367';
-import { syncHunterHammer } from './hammer-motion.js?v=20261228bh367';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261228bh367';
-import { attachArmorKit } from './armor-kit.js?v=20261228bh367';
-import { attachScarf } from './dye.js?v=20261228bh367';
-import { attachTrophy } from './trophy.js?v=20261228bh367';
-import { dressBow } from './bow-look.js?v=20261228bh367';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261228bh368';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261228bh368';
+import { buildDualBlade } from './db-blade.js?v=20261228bh368';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261228bh368';
+import { syncHunterHammer } from './hammer-motion.js?v=20261228bh368';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261228bh368';
+import { attachArmorKit } from './armor-kit.js?v=20261228bh368';
+import { attachScarf } from './dye.js?v=20261228bh368';
+import { attachTrophy } from './trophy.js?v=20261228bh368';
+import { dressBow } from './bow-look.js?v=20261228bh368';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -82,9 +82,11 @@ function greatswordBlade(h,len,w,dark,trim,steel){
  for(let i=0;i<5;i++)link(g,[0,.11-i*.075,0],[0,.095-i*.075,0],.05,.05,trim,6);
  // A heavier, squared guard that juts over the edge side.
  horn(g,[[-w*1.45,-.19,-.02],[0,-.29,.035],[w*1.05,-.21,-.02]],.07,trim);
- const face=steel.clone();face.color.multiplyScalar(.48);face.roughness=.42;
+ // Model pass #120 (2026-12-27): a dark tinted flat and a wide bright edge, so the two tones
+ // read as a blade from behind; a gold ricasso band under the guard.
+ const face=steel.clone();face.color.multiplyScalar(.22);face.roughness=.5;
  const fuller=steel.clone();fuller.color.multiplyScalar(.07);fuller.roughness=.7;fuller.metalness=.2;
- const base=GS_BLADE_STATIONS(len),F=GS_FULLER,bevel=.1;
+ const base=GS_BLADE_STATIONS(len),F=GS_FULLER,bevel=.16;
  const zs=[...new Set([...base.map(r=>r[0]),F.from,F.full,.75,1.05,F.end,1.48,F.out])].sort((a,b)=>a-b);
  const ring=z=>{const [,xs,xe,ts,tb]=gsStation(base,z),xb=Math.min(xs,xe+bevel),wf=xs-xb;
   const k=z<F.from||z>F.out?0:z<F.full?(z-F.from)/(F.full-F.from):z>F.end?(F.out-z)/(F.out-F.end):1;
@@ -100,8 +102,10 @@ function greatswordBlade(h,len,w,dark,trim,steel){
  const geo=v=>{const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(v,3));e.computeVertexNormals();e.computeBoundingBox();return e;};
  const b=mesh(geo(body),face,0,-.31,0);b.material.side=THREE.DoubleSide;
  b.name='hunter-blade';b.rotation.x=Math.PI/2;g.add(b);
- const edgeMesh=mesh(geo(edge),steel.clone());edgeMesh.name='hunter-edge';edgeMesh.material.side=THREE.DoubleSide;b.add(edgeMesh);
+ const edgeMat=steel.clone();edgeMat.color.lerp(new THREE.Color(0xffffff),.35);edgeMat.roughness=.18;edgeMat.metalness=.75;
+ const edgeMesh=mesh(geo(edge),edgeMat);edgeMesh.name='hunter-edge';edgeMesh.material.side=THREE.DoubleSide;b.add(edgeMesh);
  const grooveMesh=mesh(geo(groove),fuller);grooveMesh.name='hunter-fuller';grooveMesh.material.side=THREE.DoubleSide;b.add(grooveMesh);
+ const ric=mesh(new THREE.BoxGeometry(.44,.075,.1),trim,-.03,0,.14);b.add(ric);
  // A raised rib along the spine reads as the blunt back at game scale.
  const rib=link(b,[.175,0,.2],[.15,0,len*.84],.05,.04,trim,4);rib.scale.set(1,1,.9);
  const pommel=mesh(new THREE.OctahedronGeometry(.065,0),trim,0,.17,0);pommel.scale.set(.8,1.3,.8);g.add(pommel);
@@ -757,7 +761,7 @@ function rockGeo(baseHex, patchHex, patchShare, seed, upright = false) {
   // reads as weathered rock rather than a cut gem.
   const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), n = hash(key(x) + seed * 13, key(y) * 7 + key(z) * 3);
   const lump = Math.sin(x * 2.1 + seed) * Math.cos(z * 1.7 - seed * .7) + .6 * Math.sin(y * 2.6 + x * 1.3 + seed * 1.9);
-  const k = .9 + lump * .1 + (n - .5) * .07; pos.setXYZ(i, x * k * 1.08, Math.max(y * k * .82, -.5), z * k);
+  const k = .9 + lump * .12 + (n - .5) * .16; pos.setXYZ(i, x * k * 1.14, Math.max(y * k * .66, -.42), z * k * .96);
  }
  geo.computeVertexNormals();
  const base = new THREE.Color(baseHex), patch = patchHex != null ? new THREE.Color(patchHex) : null, col = new Float32Array(pos.count * 3), c = new THREE.Color();
