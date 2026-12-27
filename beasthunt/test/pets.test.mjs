@@ -1,26 +1,26 @@
-// Pets (2026-12-15): three companions (attack, heal, disrupt) that level 1-10 with the hunter.
+// Pets (2026-12-15): three companions (attack, heal, disrupt) that level 1-30 with the hunter.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {QUESTS} from '../js/data.js';
 import {Sim} from '../js/sim.js';
-import {PETS,PET,petLevel,petOf,petGain,petUnlocked,petSkills,ctlPara,healAmt} from '../js/pets.js';
+import {PETS,PET,petNeed,petLevel,petOf,petGain,petUnlocked,petSkills,ctlPara,healAmt} from '../js/pets.js';
 import {encodeMonster,decodeMonster} from '../js/net/protocol.js';
 
 const Q=QUESTS.find(q=>q.id==='q11');
 const CLEARS={q12:{n:1,best:300},q17:{n:1,best:300},q19:{n:1,best:300}};
-const xpFor=lv=>{let x=0;for(let l=1;l<lv;l++)x+=l+2;return x;};
+const xpFor=lv=>{let x=0;for(let l=1;l<lv;l++)x+=petNeed(l);return x;};
 const save=(pet,lv=1,extra={})=>({weapon:'gs',w:{gs:8,db:1,bow:1,hm:1,ln:1},armor:3,we:{gs:'iron8'},clears:CLEARS,pet,pets:{[pet]:xpFor(lv)},...extra});
 const run=(s,sec,each)=>{const out=[];for(let i=0;i<Math.round(sec*60)&&!s.over;i++){s.events=[];each?.(s,i);s.step({});out.push(...s.events);}return out;};
 const near=s=>{s.p.x=0;s.p.z=4;};
 
 test('levels, unlocks and experience',()=>{
- assert.deepEqual(petLevel(0),{lv:1,xp:0,need:3});
+ assert.deepEqual(petLevel(0),{lv:1,xp:0,need:8});
  assert.equal(petLevel(xpFor(5)).lv,5);assert.equal(petLevel(xpFor(10)).lv,10);assert.equal(petLevel(1e6).need,0);
  assert.equal(petUnlocked('reaper',{}),false);assert.equal(petUnlocked('reaper',CLEARS),true);
  assert.equal(petOf({pet:'reaper',clears:{}}),null,'a locked pet stays home');
  assert.deepEqual(petOf(save('lantern',7)),{kind:'lantern',lv:7});
  assert.deepEqual(petOf({pet:'pangolin',pets:{pangolin:xpFor(4)}}),{kind:'pangolin',lv:4},'a co-op loadout carries no clears');
- assert.equal(petGain(true,false),3);assert.equal(petGain(false,false),1);assert.equal(petGain(true,true),6);
+ assert.equal(petGain(true,false),3);assert.equal(petGain(false,false),1);assert.equal(petGain(true,true),4);
  assert.deepEqual(petSkills('reaper',5).map(s=>s.on),[true,true,false]);
  assert.ok(ctlPara(10)>ctlPara(9)*1.8,'level 10 doubles paralysis');
 });

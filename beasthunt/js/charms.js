@@ -1,5 +1,5 @@
 // Hunt charms (2026-12-16): one charm slot, made once from a beaten chapter-1 monster's
-// parts in the bag tab. Each charm gives its hunter one small, clear edge in the hunt.
+// parts in the forge. Each charm gives its hunter one small, clear edge in the hunt.
 // Sim data: only the worn id goes into the player (player.charm), and only when one is
 // worn, so charm-less hunts keep their snapshots byte-identical. Co-op partners send
 // their worn id through the lobby profile, like the trophy.

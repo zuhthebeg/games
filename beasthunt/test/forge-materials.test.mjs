@@ -1,3 +1,4 @@
+import {migratePets} from '../js/pets.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -115,7 +116,7 @@ test('an older save loads whole: weapons, plus, armor, parts, crystals and Luma 
     mats:{b_hide:40,g_blade:3,o_tail:2,core_thunder1:5,up_stone:7},
     wo:{gs:['iron1','raw2','thunder3','thunder11','thunder14','crystal15'],db:['iron1','poison10','ice11'],bow:['iron1'],hm:['iron1','crystal10'],ln:['iron1','raw2'],kt:['iron1','fire15']},
     we:{gs:'crystal15',db:'ice11',bow:'iron1',hm:'crystal10',ln:'raw2',kt:'fire15'},wp:{gs:{crystal15:7,thunder11:4}},pf:{'gs:crystal15':2}};
-  const load=(sv)=>{let kept=null;const no=()=>null,ctx={localStorage:{getItem:()=>JSON.stringify(sv),setItem(k,v){kept=v;}},SAVE_KEY:'s',WTYPES:D.WTYPES,ATK,PETS:{},cleanResist,
+  const load=(sv)=>{let kept=null;const no=()=>null,ctx={localStorage:{getItem:()=>JSON.stringify(sv),setItem(k,v){kept=v;}},SAVE_KEY:'s',WTYPES:D.WTYPES,ATK,PETS:{},migratePets,cleanResist,
     fresh:()=>({v:1,shards:0,mats:{},w:Object.fromEntries(Object.keys(D.WTYPES).map(k=>[k,1])),armor:1,weapon:'gs',clears:{},open:[]}),mealOfSave:no,trapOfSave:no,flashOfSave:no,oilOfSave:no,bombOfSave:no,
     migrateClears:D.migrateClears,keptOpen:D.keptOpen,questOpen:D.questOpen,topWeaponRank:D.topWeaponRank,QUESTS,migrateForge:D.migrateForge,migrateMats:D.migrateMats};
     const out=JSON.parse(JSON.stringify(vm.runInNewContext(code+';load()',ctx)));assert.deepEqual(JSON.parse(kept),out);return out;};

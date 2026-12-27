@@ -1,45 +1,45 @@
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261227bh355';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261227bh355';
+import {storyRows, dailyRows} from './quest-board.js?v=20261227bh356';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261227bh356';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261227bh355';
+import { Coop } from './net/coop.js?v=20261227bh356';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, questStars, lootTable, migrateClears, questOpen, questGate, questRec, topWeaponRank, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, ELEM_COL, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, ELITE_OPEN, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, PREFIX , plusCap, plusCapNext, carryPlus, plusCoreGrade } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261227bh355';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261227bh355';
+import { CloudSave } from './cloud-save.js?v=20261227bh356';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261227bh356';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261227bh355';
-import { huntRank, recordRank, rankLetter } from './rank.js?v=20261227bh355';
-import { noteRecords } from './records.js?v=20261227bh355';
-import { tradeQuote, buyQuote } from './trade.js?v=20261227bh355';
-import { coreDrop, forgeDrops, forgeCost, coverCores, payCost, richElem, reachedRank, isCore, coreKey, forgeGrade, stepCores } from './forge-materials.js?v=20261227bh355';
-import { monElem } from './mon-elem.js?v=20261227bh355';
-import { RESIST, resistCap, resistOf, resistCost, resistPct, cleanResist } from './armor-res.js?v=20261227bh355';
-import { startForgeShow } from './forge-show.js?v=20261227bh355';
-import { salvagePlan, salvage, addMats } from './salvage.js?v=20261227bh355';
-import { matSources } from './mat-source.js?v=20261227bh355';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261227bh355';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261227bh355';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261227bh355';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261227bh355';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261227bh355';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261227bh355';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261227bh355';
-import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261227bh355';
-import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261227bh355';
-import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261227bh355';
-import { fieldPay } from './field-goal.js?v=20261227bh355';
-import { STREAK, streakOf, streakShare, noteStreak } from './streak.js?v=20261227bh355';
-import { MAX_MASTERY, masteryWins, masteryLevel, noteMastery } from './mastery.js?v=20261227bh355';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261227bh355';
-import { attachHuntDebug } from './hunt-debug.js?v=20261227bh355';
-import { PETS, PET_KINDS, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261227bh355';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261227bh355';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261227bh356';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261227bh356';
+import { noteRecords } from './records.js?v=20261227bh356';
+import { tradeQuote, buyQuote } from './trade.js?v=20261227bh356';
+import { coreDrop, forgeDrops, forgeCost, coverCores, payCost, richElem, reachedRank, isCore, coreKey, forgeGrade, stepCores } from './forge-materials.js?v=20261227bh356';
+import { monElem } from './mon-elem.js?v=20261227bh356';
+import { RESIST, resistCap, resistOf, resistCost, resistPct, cleanResist } from './armor-res.js?v=20261227bh356';
+import { startForgeShow } from './forge-show.js?v=20261227bh356';
+import { salvagePlan, salvage, addMats } from './salvage.js?v=20261227bh356';
+import { matSources } from './mat-source.js?v=20261227bh356';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261227bh356';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261227bh356';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261227bh356';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261227bh356';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261227bh356';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261227bh356';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261227bh356';
+import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261227bh356';
+import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261227bh356';
+import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261227bh356';
+import { fieldPay } from './field-goal.js?v=20261227bh356';
+import { STREAK, streakOf, streakShare, noteStreak } from './streak.js?v=20261227bh356';
+import { MAX_MASTERY, masteryWins, masteryLevel, noteMastery } from './mastery.js?v=20261227bh356';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261227bh356';
+import { attachHuntDebug } from './hunt-debug.js?v=20261227bh356';
+import { PETS, PET_KINDS, PET_CAP, PET_MAX, petVoice, petMv, migratePets, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261227bh356';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261227bh356';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
-import { attachKtChargePresentation } from './kt-charge.js?v=20261227bh355';
-import { attachHmChargePresentation } from './hm-charge.js?v=20261227bh355';
+import { attachKtChargePresentation } from './kt-charge.js?v=20261227bh356';
+import { attachHmChargePresentation } from './hm-charge.js?v=20261227bh356';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
 import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setBgmDuck, setAudioHidden, preloadPet } from 'bh/audio';
@@ -81,6 +81,7 @@ function load() {
       // only appear once a pet was first taken along.
       if ('pet' in migrated && !PETS[migrated.pet]) delete migrated.pet;
       if ('pets' in migrated && (!migrated.pets || typeof migrated.pets !== 'object')) delete migrated.pets;
+      migratePets(migrated);
       // Daily bounties: bty = { d: day, m: paid mask, pool: optional story quest ids }.
       // Hunt trophies: tro = { own: [trophy ids], on: worn id or '' }.
       // Hunt charms: chm = { own: [charm ids], on: worn id or '' }.
@@ -244,7 +245,25 @@ function tradeOffer(mats, shards, attr, key = 'tr_btn') {
   return `<div class="trd"><button ${attr} ${can ? '' : 'disabled'} title="${q.items.map((x) => `${matName(x.k)} ×${x.n}: ${x.price}`).join(' · ')}">${t(key).replace('{n}', q.total.toLocaleString())}</button>`
     + `<small>${q.items.map((x) => `${matName(x.k)} ${x.n}`).join(', ')}${can ? '' : ' · ' + t('tr_short').replace('{n}', (all - save.shards).toLocaleString())}</small></div>`;
 }
-let forgeKind = null, forgeSel = null;
+let forgeKind = null, forgeSel = null, forgePage = 'weapon', accessoryPage = 0, petRole = null;
+const forgePages = ['weapon','armor','charm','trophy','dye'];
+function forgeTabs() {
+  return '<div class="benchTabs">' + forgePages.map(key =>
+    `<button data-bench="${key}" aria-pressed="${forgePage === key}">${t('bench_'+key)}</button>`
+  ).join('') + '</div>';
+}
+// Keep both independent slots in the same workshop. Page controls stay above the cards.
+function accessories(items, current, own, open, make, card, hint) {
+  const priority = item => item.id === current ? 0 : own.includes(item.id) ? 1 : make(save,item) ? 2 : open(item,save.clears) ? 3 : 4;
+  const sorted = [...items].sort((a,b)=>priority(a)-priority(b));
+  const pages = Math.ceil(items.length / 2);
+  accessoryPage = Math.max(0,Math.min(pages-1,accessoryPage));
+  const jump = `<select data-access-page aria-label="${t('bench_'+forgePage)}">${Array.from({length:pages},(_,i)=>{
+    const ids = sorted.slice(i*2,i*2+2).map(a=>t((forgePage==='charm'?'chm_':'tro_')+a.id));
+    return `<option value="${i}" ${i===accessoryPage?'selected':''}>${i+1}/${pages} · ${ids.join(' / ')}</option>`;
+  }).join('')}</select>`;
+  return `<div class="slotHint">${hint}</div><div class="slotNav"><button data-page="-1" aria-label="‹" ${!accessoryPage?'disabled':''}>‹</button>${jump}<button data-page="1" aria-label="›" ${accessoryPage>=pages-1?'disabled':''}>›</button></div><div class="trs">${sorted.slice(accessoryPage*2,accessoryPage*2+2).map(card).join('')}</div>`;
+}
 let recipePick = null; // { id, p }: the monster whose parts a first-time rank is priced with
 const costOf = (k, id) => forgeCost(save, k, id, recipePick?.id === id ? recipePick.p : null);
 // Ranks several monsters share: pick whose parts to pay with.
@@ -377,8 +396,8 @@ function trophyRow() {
         : !open ? `<small>🔒 ${t('tro_lock').replace('{m}', t('mon_' + tr.mon))}</small>`
         : `<small class="trm">${cost}</small><button class="tbtn" data-trom="${tr.id}" ${ok ? '' : 'disabled'}>${t('tro_make')}</button>`) + '</div>';
   };
-  return `<div class="dye tro"><h5>${t('tro')}<em>${cur ? t('tro_' + cur) : t('tro_none')}</em></h5><div class="trs">${TROPHIES.map(card).join('')}</div>`
-    + `<p>${t('tro_hint')}${lance ? '<br>' + t('tro_lance') : ''}</p></div>`;
+  return `<div class="dye tro"><h5>${t('tro')}<em>${cur ? t(cur==='plume' && save.weapon==='hm'?'plume_hm':'tro_' + cur) : t('tro_none')}</em></h5>`
+    + accessories(TROPHIES, cur, own, trophyOpen, canMakeTrophy, card, t('slot_look') + (lance ? '<br>'+t('tro_lance') : '')) + '</div>';
 }
 function dyeRow() {
   const have = medals(), cur = wornDye(save, have), lance = save.weapon === 'ln';
@@ -554,24 +573,27 @@ let pendingReload = null;
 
 // ---------- pets (2026-12-15) ----------
 // Skill text with this pet's numbers at its level.
-function petSkillText(id, lv) {
-  const v = { atk_s0: [Math.round((PET.atk.mv0 + PET.atk.mvLv * (lv - 1)) * 100)], atk_s5: [PET.atk.combo.every], atk_s10: [PET.atk.burst.every],
-    ctl_s0: [ctlPara(Math.min(lv, 9)), ctlEvery(lv)], ctl_s5: [PET.ctl.topple.dur], ctl_s10: [],
-    heal_s0: [Math.round(healAmt(lv) * 100), healEvery(lv)], heal_s5: [Math.round(PET.heal.guard.cut * 100)], heal_s10: [Math.round(PET.heal.revive.hp * 100)] }[id] || [];
+function petSkillText(id, lv, k) {
+  const v = { atk_s0: [Math.round(petMv('atk', lv) * 100)], atk_s5: [PETS[k].combo ?? PET.atk.combo.every], atk_s10: [PETS[k].burst ?? PET.atk.burst.every],
+    ctl_s0: [ctlPara(lv,k) / (lv >= 10 ? 2 : 1), ctlEvery(lv,k)], ctl_s5: [PET.ctl.topple.dur], ctl_s10: [],
+    heal_s0: [Math.round(healAmt(lv,k) * 100), healEvery(lv), (PETS[k].below ?? PET.heal.below)*100], heal_s5: [Math.round(PET.heal.guard.cut * 100)], heal_s10: [Math.round(PET.heal.revive.hp * 100)] }[id] || [];
   return v.reduce((s, x, i) => s.replace('{' + i + '}', x), t('pet_' + id));
 }
 function petPanel() {
-  return `<div class="pets">` + PET_KINDS.map((k) => {
+  const role = petRole || PETS[save.pet]?.role || 'atk';
+  const tabs = ['atk','heal','ctl'].map(r => `<button data-petrole="${r}" aria-pressed="${r===role}">${t('pet_r_'+r)}${PETS[save.pet]?.role===r?' •':''}</button>`).join('');
+  return `<div class="benchTabs">${tabs}</div><div class="pets"><p class="pnote">${t('pet_note')}</p>` + PET_KINDS.filter(k=>PETS[k].role===role).map((k) => {
     const d = PETS[k], open = petUnlocked(k, save.clears), L = petLevel(save.pets?.[k]), on = open && save.pet === k;
-    const head = `<div class="ph"><b>${t('pet_' + k)}</b><span class="prole r-${d.role}">${t('pet_r_' + d.role)}</span>${open ? `<span class="plv">Lv ${L.lv}</span>` : ''}</div>`;
-    if (!open) return `<div class="pc lock">${head}<p>${t('pet_lock').replace('{m}', t('mon_' + d.mon))}</p></div>`;
-    return `<div class="pc ${on ? 'on' : ''}" style="--c:${hex(d.col)}">${head}`
+    const head = `<div class="ph"><b>${t('pet_' + k)}</b><span class="prole r-${d.role}">${t('pet_r_' + d.role)}</span>${open ? `<span class="plv">Lv ${L.lv}/${PET_MAX}</span>` : ''}</div>`;
+    const trait = d.voice ? `<strong class="petTrait">${t('trait_' + k)}</strong>` : '';
+    if (!open) return `<div class="pc lock">${head}${trait}<p>${t('pet_lock').replace('{m}', t('mon_' + d.mon))}</p></div>`;
+    return `<div class="pc ${on ? 'on' : ''}" style="--c:${hex(d.col)}">${head}${trait}`
       + `<div class="pxp"><i style="width:${L.need ? Math.round(L.xp / L.need * 100) : 100}%"></i></div><small>${L.need ? `${L.xp}/${L.need} XP` : t('max')}</small>`
-      + `<ul>${petSkills(k, L.lv).map((s) => `<li class="${s.on ? 'on' : ''}"><em>Lv${s.lv}</em>${petSkillText(s.id, L.lv)}</li>`).join('')}</ul>`
+      + `<ul>${petSkills(k, L.lv).map((s) => `<li class="${s.on ? 'on' : ''}"><em>Lv${s.lv}</em>${petSkillText(s.id, L.lv, k)}</li>`).join('')}</ul>`
       + `<button class="up" data-pet="${on ? 'none' : k}">${t(on ? 'pet_off' : 'pet_on')}</button></div>`;
-  }).join('') + `<p class="pnote">${t('pet_note')}</p></div>`;
+  }).join('') + '</div>';
 }
-// Hunt charms (2026-12-16): one slot at the top of the bag, made once from a beaten monster's parts.
+// Hunt charms (2026-12-16): one equipment slot in the forge, made once from a beaten monster's parts.
 function charmPanel() {
   const own = ownedCharms(save), cur = wornCharm(save);
   const card = (c) => {
@@ -582,7 +604,8 @@ function charmPanel() {
         : !open ? `<small>🔒 ${t('chm_lock').replace('{m}', t('mon_' + c.mon))}</small>`
         : `<small class="trm">${cost}</small><button class="tbtn" data-chmm="${c.id}" ${ok ? '' : 'disabled'}>${t('chm_make')}</button>`) + '</div>';
   };
-  return `<div class="dye tro chm"><h5>${t('chm')}<em>${cur ? t('chm_' + cur) : t('chm_none')}</em></h5><div class="trs">${CHARMS.map(card).join('')}</div><p>${t('chm_hint')}</p></div>`;
+  return `<div class="dye tro chm"><h5>${t('chm')}<em>${cur ? t('chm_' + cur) : t('chm_none')}</em></h5>`
+    + accessories(CHARMS, cur, own, charmOpen, canMakeCharm, card, t('slot_buff') + (cur ? ' · '+t('chd_'+cur) : '')) + '</div>';
 }
 // ---------- bag (2026-12-15): materials grouped by the monster they come from ----------
 const BAG_ORDER = [...new Set(QUESTS.map((q) => q.mon))];
@@ -594,7 +617,7 @@ function bagPanel() {
   const groups = mons.map((m) => `<div class="bg b-${MONSTERS[m].biome}"><h5>${t('mon_' + m)}</h5><div class="bis">${chips(byP[PREFIX[m]], m)}</div></div>`)
     .concat(Object.keys(byP).filter((p) => !known.has(p)).map((p) => `<div class="bg"><h5>${t(p === 'core' ? 'recipe_core' : 'bag_other')}</h5><div class="bis">${chips(byP[p], null)}</div></div>`));
   const st = save.mats[STONE] || 0;
-  return `<div class="bag"><div class="btop"><span class="bc"><em>${t('currency')}</em><b>${save.shards.toLocaleString()}</b></span><span class="bc stone"><em>✦ ${matName(STONE)}</em><b>${st}</b></span></div>` + charmPanel() + salvagePanel()
+  return `<div class="bag"><div class="btop"><span class="bc"><em>${t('currency')}</em><b>${save.shards.toLocaleString()}</b></span><span class="bc stone"><em>✦ ${matName(STONE)}</em><b>${st}</b></span></div>` + salvagePanel()
     + (groups.length ? groups.join('') : `<p class="pnote">${t('bag_empty')}</p>`) + `<p class="pnote">${t('bag_note')}</p></div>`;
 }
 function readBoard() {
@@ -768,9 +791,16 @@ function renderHub() {
       <div class="fs">${stat}</div><div class="fc">${costHtml}</div>${u && kind === 'a' && !canPay(u, kind) ? tradeOffer(u[kind], u.shards, `data-tradeup="${key}"`, 'tr_btn_up') : ''}
       ${u ? `<button class="up" data-up="${key}" ${canPay(u, kind) ? '' : 'disabled'}>${t('upgrade')}</button>` : `<span class="mx">${t('max')}</span>`}</div>`;
   };
-  const fk = forgeKind && (forgeKind === 'armor' || WTYPES[forgeKind]) ? forgeKind : save.weapon;
-  $('forge').innerHTML = `<div class="fk">${[...Object.keys(WTYPES), 'armor'].map((k) => `<button class="fkb ${fk === k ? 'on' : ''}" data-fk="${k}" title="${k === 'armor' ? t(k) : t('w_' + k)}">${ICON[k]}<b>${k === 'armor' ? t(k) : t('w_' + k)}</b>${k === 'armor' ? `<span>${save.armor}</span>` : `<span>${EL_ICON[FORGE[save.we[k]].elem]}${save.w[k]}</span>`}</button>`).join('')}</div>`
-    + (fk !== 'armor' ? forgeTree(fk) : row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''} · ${t('potion_heal')}: ${potionHeal(100 + ARMOR[save.armor - 1].hp)}${save.armor < ARMOR.length && potionHeal(100 + ARMOR[save.armor].hp) !== potionHeal(100 + ARMOR[save.armor - 1].hp) ? ' → ' + potionHeal(100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + (fk === 'armor' ? plusPanel('armor', null) + resistPanel() : '') + dyeRow() + trophyRow());
+  const fk = WTYPES[forgeKind] ? forgeKind : save.weapon;
+  if (tab === 'forge') {
+    let content;
+    if (forgePage === 'charm') content = charmPanel();
+    else if (forgePage === 'trophy') content = trophyRow();
+    else if (forgePage === 'dye') content = dyeRow();
+    else if (forgePage === 'armor') content = row('armor', t('armor'), save.armor, 'a', `${t('def')}: ${ARMOR[save.armor - 1].def}${save.armor < ARMOR.length ? ' → ' + ARMOR[save.armor].def : ''} · ${t('hp')}: ${100 + ARMOR[save.armor - 1].hp}${save.armor < ARMOR.length ? ' → ' + (100 + ARMOR[save.armor].hp) : ''} · ${t('potion_heal')}: ${potionHeal(100 + ARMOR[save.armor - 1].hp)}${save.armor < ARMOR.length && potionHeal(100 + ARMOR[save.armor].hp) !== potionHeal(100 + ARMOR[save.armor - 1].hp) ? ' → ' + potionHeal(100 + ARMOR[save.armor].hp) : ''}${save.armor < ARMOR.length ? `<br>${t('look_next')}: ${t('look_' + (save.armor + 1))}` : ''}`) + plusPanel('armor', null) + resistPanel();
+    else content = `<div class="fk">${Object.keys(WTYPES).map(k => `<button class="fkb ${fk===k?'on':''}" data-fk="${k}" title="${t('w_'+k)}">${ICON[k]}<b>${t('w_'+k)}</b><span>${EL_ICON[FORGE[save.we[k]].elem]}${save.w[k]}</span></button>`).join('')}</div>` + forgeTree(fk);
+    $('forge').innerHTML = forgeTabs() + content;
+  }
   if (tab === 'pet') $('pets').innerHTML = petPanel();
   if (tab === 'bag') $('bag').innerHTML = bagPanel();
   // controls
@@ -802,9 +832,20 @@ function playForge(kind, id, n, chance, was, ok) {
   } catch (err) { console.error('[beasthunt] forge show', err); forgeShow = null; document.getElementById('forgeShow')?.remove(); setBgmDuck(false); $('hub').classList.remove('away'); return false; }
 }
 $('hub').addEventListener('keydown', (e) => { const src = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-src]'); if (src) { e.preventDefault(); showSources(src.dataset.src); } });
+function refreshPane(name) {
+  sfx('ui'); renderHub(); $('panel'+name).scrollTop = 0;
+}
+$('hub').addEventListener('change', e => {
+  if (e.target.matches('[data-access-page]')) { accessoryPage = +e.target.value; refreshPane('Forge'); }
+});
 $('hub').addEventListener('click', (e) => {
   const src = e.target.closest('[data-src]'); if (src) { initAudio(); return showSources(src.dataset.src); }
   const b = e.target.closest('button'); if (!b) return; initAudio();
+  if (forgePages.includes(b.dataset.bench)) {
+    forgePage = b.dataset.bench; accessoryPage = 0; plusMsg = null; return refreshPane('Forge');
+  }
+  if (b.dataset.page) { accessoryPage += Number(b.dataset.page); return refreshPane('Forge'); }
+  if (b.dataset.petrole) { petRole = b.dataset.petrole; return refreshPane('Pet'); }
   if (b.dataset.recipe) { recipePick = { id: b.dataset.id, p: b.dataset.recipe }; sfx('ui'); renderHub(); return; }
   if (b.dataset.srcq) return goSource(b.dataset.srcq);
   if (b.dataset.srcx) { $('matSrc').hidden = true; sfx('ui'); return; }
@@ -816,7 +857,7 @@ $('hub').addEventListener('click', (e) => {
     save.weapon = k; save.we[k] = n.id; save.w[k] = n.rank;
     forgeKind = k; forgeSel = n.id; plusMsg = null;
     if(save.weapon==='gs'||save.weapon==='hm'){void preloadGS();void loadHunterGS();} else if(save.weapon==='ln')void preloadGS(); else if(save.weapon==='bow'){void preloadWeapon('bow');void loadHunterBow();} else if(save.weapon==='db'||save.weapon==='kt'){void preloadWeapon('db');void loadHunterDb();} persist(); sfx('ui'); makePreview(); renderHub(); }
-  else if (b.dataset.pet) { const k = b.dataset.pet, greeting = ++petGreeting; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; (save.pets ||= {})[k] ??= 0; void preloadPet(k).then(()=>{ if (greeting===petGreeting && save.pet===k && !hunt && !document.hidden) sfx('pet_'+k,{volume:.45}); }); } sfx('ui'); persist(); renderHub(); }
+  else if (b.dataset.pet) { const k = b.dataset.pet, greeting = ++petGreeting; if (k === 'none') delete save.pet; else { if (!petUnlocked(k, save.clears)) return; save.pet = k; save.petCurve = 2; (save.pets ||= {})[k] ??= 0; void preloadPet(petVoice(k)).then(()=>{ if (greeting===petGreeting && save.pet===k && !hunt && !document.hidden) sfx('pet_'+petVoice(k),{volume:.45}); }); } sfx('ui'); persist(); renderHub(); }
   else if (b.dataset.fk) { recipePick = null; forgeKind = b.dataset.fk; forgeSel = null; plusMsg = null; sfx('ui'); renderHub(); }
   else if (b.dataset.trap) { if (!pickTrap(save)) return; sfx(trapOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.flash) { if (!pickFlash(save)) return; sfx(flashOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
@@ -825,10 +866,10 @@ $('hub').addEventListener('click', (e) => {
   else if (b.dataset.tranq) { if (!pickTranq(save)) return; sfx(tranqOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.bomb) { if (!pickBomb(save)) return; sfx(bombOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
   else if (b.dataset.meal) { if (!pickMeal(save, b.dataset.meal)) return; sfx(mealOfSave(save) ? 'medal' : 'ui'); persist(); renderHub(); }
-  else if (b.dataset.chmm) { if (!makeCharm(save, b.dataset.chmm)) return; sfx('medal'); persist(); renderHub(); }
-  else if (b.dataset.chm !== undefined) { const id = b.dataset.chm === 'off' ? NO_CHARM : b.dataset.chm; if (!wearCharm(save, id)) return; sfx('ui'); persist(); renderHub(); }
-  else if (b.dataset.trom) { if (!makeTrophy(save, b.dataset.trom)) return; sfx('medal'); persist(); makePreview(); renderHub(); }
-  else if (b.dataset.tro !== undefined) { const id = b.dataset.tro === 'off' ? NO_TROPHY : b.dataset.tro; if (!wearTrophy(save, id)) return; sfx('ui'); persist(); makePreview(); renderHub(); }
+  else if (b.dataset.chmm) { if (!makeCharm(save, b.dataset.chmm)) return; accessoryPage = 0; sfx('medal'); persist(); renderHub(); }
+  else if (b.dataset.chm !== undefined) { const id = b.dataset.chm === 'off' ? NO_CHARM : b.dataset.chm; if (!wearCharm(save, id)) return; accessoryPage = 0; sfx('ui'); persist(); renderHub(); }
+  else if (b.dataset.trom) { if (!makeTrophy(save, b.dataset.trom)) return; accessoryPage = 0; sfx('medal'); persist(); makePreview(); renderHub(); }
+  else if (b.dataset.tro !== undefined) { const id = b.dataset.tro === 'off' ? NO_TROPHY : b.dataset.tro; if (!wearTrophy(save, id)) return; accessoryPage = 0; sfx('ui'); persist(); makePreview(); renderHub(); }
   else if (b.dataset.weave === 'moon') {
     if (!save.clears.q24?.n || !weaveMoon(save)) return;
     persist(); sfx('ui'); makePreview(); renderHub();
@@ -1055,7 +1096,7 @@ function onHuntEnd(res) {
   if (res.win && !duplicate && !q.elite) { bty = payBounties(save, day, todays, res, { weapon: save.weapon, topples: hunt?.stats?.topples | 0 }); if (bty.length) persist(); }
   // The pet taken along grows with every hunt (wins more, strengthened beasts double).
   let petUp = null;
-  { const p = petOf(save); if (p && !duplicate) { const all = (save.pets ||= {}), g = petGain(res.win, !!q.elite); all[p.kind] = (all[p.kind] | 0) + g; const L = petLevel(all[p.kind]); petUp = { kind: p.kind, g, lv: L.lv, up: L.lv > p.lv }; persist(); } }
+  { const p = petOf(save); if (p && !duplicate && p.lv < PET_MAX) { save.petCurve = 2; const all = (save.pets ||= {}), g = Math.min(PET_CAP - (all[p.kind] | 0), petGain(res.win, !!q.elite)); all[p.kind] = (all[p.kind] | 0) + g; const L = petLevel(all[p.kind]); petUp = { kind: p.kind, g, lv: L.lv, up: L.lv > p.lv }; persist(); } }
   $('resTitle').textContent = (watched ? t('watch_end') + ' · ' : '') + t(res.win ? 'res_win' : 'res_fail'); $('result').className = 'overlay ' + (res.win ? 'win' : 'fail');
   const st = hunt?.stats || { damage: 0, hits: 0, weak: 0, topples: 0 }, broken = Object.keys(res.broke || {}).filter((k) => res.broke[k]);
   const rows = [[t('time'), fmtT(res.time) + (rec ? ' · ' + t('record') : '') + (trial && !watched ? ' · DEBUG' : '')], [t('faints'), res.carts],
@@ -1123,7 +1164,7 @@ function endHunt() {
   const open = ALLQ.filter(unlocked); if (!open.find((q) => q.id === sel)) sel = QUESTS.filter(unlocked).at(-1).id;
   makePreview(); renderHub();
 }
-$('resForge').onclick = () => { sfx('ui'); tab = 'forge'; shell ? shell.go(endHunt, false) : endHunt(); };
+$('resForge').onclick = () => { sfx('ui'); tab = 'forge'; forgePage = 'weapon'; forgeKind = save.weapon; forgeSel = null; shell ? shell.go(endHunt, false) : endHunt(); };
 $('resBack').onclick = () => { sfx('ui'); const wasCoop=!!hunt?.session; const back = () => { endHunt(); if(wasCoop)coop?.waiting(); }; shell ? shell.go(back, false) : back(); };
 // Co-op host after a hunt: back to the room with the next hunt offered to everyone.
 function coopNext(then) { sfx('ui'); const back = () => { endHunt(); coop?.waiting(); then(); }; shell ? shell.go(back, false) : back(); }

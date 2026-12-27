@@ -3,7 +3,7 @@
 // tendrils shoot up round the beast's legs for the hold, then the patch lies flat and brown and
 // slowly greens up again as it grows back.
 import * as THREE from 'three';
-import { VINE } from './vines.js?v=20261227bh355';
+import { VINE } from './vines.js?v=20261227bh356';
 const TAU = Math.PI * 2, N = 16;
 export class VineView {
   constructor(scene, spot, low = false) {
