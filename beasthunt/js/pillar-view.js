@@ -34,7 +34,7 @@ export class PillarView {
       });
       // Carved face: a sunken panel with a column of rune marks (glowing in glow biomes).
       const face = mk(new THREE.BoxGeometry(R * .75, H * .48, .12), this.dark, whole, .8 + H * .36); face.position.z = R * .9;
-      for (let k = 0; k < 4; k++) { const rn = mk(new THREE.BoxGeometry(R * (k % 2 ? .3 : .42), .14, .06), L.glow ? this.acc : this.mat, whole, .8 + H * .17 + k * .78); rn.position.z = R * .9 + .07; rn.rotation.z = (k % 2 ? .25 : -.15); }
+      for (let k = 0; k < 4; k++) { const rn = mk(new THREE.BoxGeometry(R * (k % 2 ? .3 : .42), .14, .06), L.glow ? this.acc : this.mat, whole, .8 + H * .17 + k * .78); rn.position.z = R * .9 + .035; rn.rotation.z = (k % 2 ? .25 : -.15); }
       // Lintel: a rough slab with one corner broken off and tilted.
       const top = y;
       mk(rough(new THREE.BoxGeometry(R * 2.35, .7, R * 2.2, 3, 1, 3), .13, i + 9), this.mat, whole, top + .35, .4);
