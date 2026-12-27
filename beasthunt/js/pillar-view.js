@@ -47,12 +47,18 @@ export class PillarView {
       else if (L.ice) { for (let k = 0; k < 6; k++) { const a = k * 1.05 + .3, ic = mk(new THREE.ConeGeometry(.13, .7 + (k % 3) * .35, 5), this.acc, whole, top - .3 - (k % 3) * .17); ic.rotation.x = Math.PI; ic.position.x = Math.cos(a) * R * 1.05; ic.position.z = Math.sin(a) * R * 1.05; } }
       else {
         const band = mk(new THREE.CylinderGeometry(R * 1.0, R * 1.06, .45, 7), this.acc, whole, H * .3, .2); band.scale.set(1.02, 1, 1.02);
-        // Moss creeping up the body from the ground in a few long strands (#121).
+        // A moss strand with an uneven width and a ragged, thinning end (#122), not a flat ribbon.
+      const strand = (w, len, seed, hang = false) => { const geo = new THREE.BoxGeometry(w, len, .09, 1, 5, 1), pos = geo.attributes.position;
+        for (let v = 0; v < pos.count; v++) { const y = pos.getY(v), t = y / len + .5, lvl = Math.round(t * 5), h = Math.sin(lvl * 12.9898 + seed * 78.233) * 43758.5453;
+          const end = hang ? t : 1 - t, f = (.5 + .5 * (h - Math.floor(h))) * (end < .25 ? .25 + end * 3 : 1);
+          pos.setX(v, pos.getX(v) * f + (h - Math.floor(h) - .5) * .06); }
+        geo.computeVertexNormals(); return geo; };
+      // Moss creeping up the body from the ground in a few long strands (#121).
         blocks.forEach(([r0, r1, h], k) => { const yb = .8 + blocks.slice(0, k).reduce((a, b) => a + b[2], 0);
           for (const a0 of [1.1, 3.4, 5.2]) { if ((k + a0 * 2) % 3 < .8) continue; const a = a0 + i * .6 + k * .3, len = h * (.55 + ((k + i) % 3) * .15), rr = (r0 + r1) / 2 + .03;
-            const v = mk(new THREE.BoxGeometry(.28, len, .08), this.acc, whole, yb + len / 2 + .05); v.position.x = Math.cos(a) * rr + (k % 2 ? .13 : -.1); v.position.z = Math.sin(a) * rr; v.rotation.y = -a + Math.PI / 2; } });
+            const v = mk(strand(.3, len, k * 7 + i + a0), this.acc, whole, yb + len / 2 + .05); v.position.x = Math.cos(a) * rr + (k % 2 ? .13 : -.1); v.position.z = Math.sin(a) * rr; v.rotation.y = -a + Math.PI / 2; } });
         // Moss hanging off the lintel in uneven strands.
-        for (let k = 0; k < 7; k++) { const a = k * .9 + i, len = .6 + ((k * 7 + i) % 4) * .45, d = mk(new THREE.BoxGeometry(.32, len, .1), this.acc, whole, top - len / 2 + .05); d.position.x = Math.cos(a) * R * 1.12; d.position.z = Math.sin(a) * R * 1.12; d.rotation.y = -a + Math.PI / 2; }
+        for (let k = 0; k < 7; k++) { const a = k * .9 + i, len = .6 + ((k * 7 + i) % 4) * .45, d = mk(strand(.34, len, k * 5 + i, true), this.acc, whole, top - len / 2 + .05); d.position.x = Math.cos(a) * R * 1.12; d.position.z = Math.sin(a) * R * 1.12; d.rotation.y = -a + Math.PI / 2; }
       }
       for (let k = 0; k < 3; k++) { const rb = mk(rough(new THREE.DodecahedronGeometry(.3 + (k % 2) * .18, 0), .08, i + k), this.mat, whole, .22); const a = k * 2.2 + i * .7 + .5; rb.position.x = Math.cos(a) * R * 1.65; rb.position.z = Math.sin(a) * R * 1.65; }
       mk(new THREE.CylinderGeometry(R * 1.25, R * 1.4, .7, 7), this.mat, stump, .35);

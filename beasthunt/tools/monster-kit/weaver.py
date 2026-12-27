@@ -322,4 +322,33 @@ ACTIONS = [('idle', 2.4, idle), ('walk', 1.0, gait(.6, 20, 28)), ('run', .55, ga
            ('swipe', 1.5, swipe), ('smash', 2.0, smash), ('rush', 3.2, rush), ('web', 1.8, web), ('pool', 2.2, pool),
            ('hop', 2.2, hop), ('roar', 1.75, roar), ('flinch', .95, flinch), ('topple', 4.6, topple), ('dead', 3.0, dead)]
 for name, length, fn in ACTIONS: kit.key_action(name, length, fn)
+# Chevron glow (#122, 2026-12-27): the moss chevrons are vertex colour on a near-black body and
+# vanish in a dark swamp, so each band gets a thin strip laid on the skin by raycasts that glows
+# softly the same moss colour. Strips ride the abdomen bone their band sits on; the body mesh is
+# untouched. Emission stays at 1.1, where the game still shows it as moss colour and not white.
+import bmesh
+from mathutils.bvhtree import BVHTree
+_bv = BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], [list(f.vertices) for f in body.data.polygons])
+GLOWBAND = material('WeaverGlowBand', (.62, .78, .26), (.55, .85, .22), 1.1, .6)
+def band_strip(name, w0, half=.075, nv=15):
+    bm = bmesh.new(); rows = []; ys = []
+    for dw in (-half, half):
+        row = []
+        for k in range(nv):
+            u = -1 + 2 * k / (nv - 1); hit = None; xm = .9
+            for _ in range(14):
+                x = u * xm; y = (w0 + dw - abs(x) * 1.2) / 1.6
+                hit, nrm, _, _ = _bv.ray_cast(Vector((x, y, 6)), Vector((0, 0, -1)))
+                if hit is not None and nrm.z > .1 and y > .55: break
+                hit = None; xm *= .88
+            if hit is None: return None
+            row.append(bm.verts.new(hit + nrm * .012)); ys.append(y)
+        rows.append(row)
+    for k in range(nv - 1): bm.faces.new([rows[0][k], rows[0][k + 1], rows[1][k + 1], rows[1][k]])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = kit._obj(name, bm, GLOWBAND)
+    return to_bone(ob, 'Abdomen2' if sum(ys) / len(ys) > 1.45 else 'Abdomen')
+for nb in range(1, 8):
+    band_strip(f'glowband{nb}', (nb + .5) / 1.4)
+
 kit.export(OUT, PREVIEW, 'weaver.blend')
