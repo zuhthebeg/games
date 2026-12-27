@@ -67,7 +67,7 @@ function cuirass(tier) {
   return g;
 }
 // Every weapon hangs its point along -Y with its flat facing Z; the bow is upright already.
-const LENGTH = { gs: 2.9, hm: 2.6, ln: 3, bow: 2.1, kt: 2.6, db: 1.8, armor: 1.45 };
+const LENGTH = { gs: 2.9, hm: 2.6, ln: 3, bow: 2.1, kt: 2.6, db: 1.8, armor: 1.3 };
 function forgePiece(kind, look, aTier) {
   const g = new THREE.Group(), trim = aTier >= 5 ? 0xe8c35a : 0xc6a77b, col = wcol(look);
   const mats = () => [std(0x283238), std(trim, { metalness: .5 }), std(col, { metalness: .6, roughness: .3 })];
@@ -113,7 +113,7 @@ export function startForgeShow(o) {
   const piece = forgePiece(o.kind, o.look, o.armor), P = piece.pivot; scene.add(P);
   const lay = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, Math.PI / 2, 0, 'YXZ'));
   const flip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), piece.flip ? Math.PI : 0), up = new THREE.Quaternion(), spin = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
-  const restY = TOP + Math.min(piece.half, .5) + .01, hit = new THREE.Vector3(o.kind === 'hm' ? .75 : .2, restY + piece.half * .9, 0);
+  const thick = o.kind === 'bow' ? .1 : Math.min(piece.half, .5), restY = TOP + thick + .01, hit = new THREE.Vector3(o.kind === 'hm' ? .75 : .2, restY + (o.kind === 'bow' ? .05 : piece.half * .9), 0);
   const mats = new Set(); P.traverse((m) => { for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (x?.emissive) mats.add(x); });
   const base = [...mats].map((m) => ({ m, e: m.emissive.clone(), i: m.emissiveIntensity, c: m.color.clone() }));
   const red = new THREE.Color(0xff2a04), white = new THREE.Color(0xffa040), hot = new THREE.Color();
@@ -157,7 +157,7 @@ export function startForgeShow(o) {
   const star = sprite(tex.dot, 0xffe0a8), halo = sprite(tex.dot, glow), rays = sprite(tex.ray, glow.clone().lerp(new THREE.Color(0xffffff), .25));
   const rings = [0, 1].map(() => { const r = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({ ...add(null, glow, 0), side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = TOP + .06; scene.add(r); return r; });
   const beams = [[.55, .5], [.95, .22]].map(([r, a]) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(r * .8, r, 7, 20, 1, true), new THREE.MeshBasicMaterial({ ...add(tex.beam, glow, 0), side: THREE.DoubleSide })); b.position.y = 3.4; b.userData.a = a; scene.add(b); return b; });
-  const smoke = o.ok ? [] : Array.from({ length: low ? 8 : 16 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.dot, color: 0x8b8f98, transparent: true, opacity: 0, depthWrite: false })); s.userData = { x: ((i * 7) % 16 / 16 - .5) * piece.len * .7, d: (i % 5) * .09, s: .5 + (i % 4) * .16 }; scene.add(s); return s; });
+  const smoke = o.ok ? [] : Array.from({ length: low ? 8 : 16 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.dot, color: 0x8b8f98, transparent: true, opacity: 0, depthWrite: false })); s.userData = { x: ((i * 7) % 16 / 16 - .5) * piece.len * .7, d: (i % 5) * .09, s: .22 + (i % 4) * .08 }; scene.add(s); return s; });
 
   // ---------- words over the scene ----------
   const el = document.createElement('div'), tx = o.text; el.id = 'forgeShow'; el.className = (o.ok ? 'win' : 'lose') + (max ? ' max' : '') + (o.still ? ' still' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'assertive'); el.style.setProperty('--fg', '#' + glow.getHexString());
@@ -179,7 +179,7 @@ export function startForgeShow(o) {
   function reveal() {
     shown = true; after = 0; lit = o.ok ? 1.8 : .5; stop = o.ok ? .1 : .14; shake = o.ok ? 1 : .7; star.position.copy(hit); el.classList.add('done'); $('.fsRes').hidden = false; $('.fsHint').textContent = tx.close;
     if (o.ok) { emit(170, hit, 7.5, glow, { life: 1.2, w: 1.5 }); emit(90, hit, 5, gold, { life: 1.5, g: 5, w: 1.3 }); emit(50, hit, 6, gold, { ring: true, life: .8 }); cry('anvil', { pitch: 1.34 }); cry(max ? 'plusMax' : 'plusWin'); o.buzz?.(max ? [50, 40, 50, 40, 160] : [40, 40, 90]); }
-    else { emit(16, hit, 2.6, new THREE.Color(0x9a4a24), { life: .5 }); cry('plusFail'); o.buzz?.(130); }
+    else { emit(26, hit, 3, new THREE.Color(0x9a4a24), { life: .7 }); emit(20, hit, 2.2, new THREE.Color(0x59606e), { life: 1.1, wide: 1.2 }); cry('plusFail'); o.buzz?.(130); }
     o.onReveal?.();
   }
   function tap() {
@@ -207,18 +207,19 @@ export function startForgeShow(o) {
       if (shown && t >= T.close) return end();
       sparks(dt);
     }
+    const w = o.stage.clientWidth || 1, h = o.stage.clientHeight || 1, asp = w / h, tall = asp < .85, az = (tall ? .85 : .3) + Math.sin(t * .5) * .04;
     const hush = !shown && t > T.hush ? ease((t - T.hush) / (T.reveal - T.hush)) : 0;
     if (hush > .05 && o.risky && Math.random() < dt * (low ? 40 : 95)) draw(low ? 1 : 2, hit);
     lit = Math.max(0, lit - dt * (shown ? 1.6 : 5)); shake = Math.max(0, shake - dt * 2.6);
 
     // Heat: jumps with each blow and settles; a success burns off into the element's glow, a failure dies.
     if (shown) heat = Math.max(0, heat - dt * (o.ok ? 1.1 : 2.4)); else heat += (target + hush * .25 - heat) * Math.min(1, dt * 5);
-    const el2 = shown && o.ok ? .34 + .14 * Math.sin(t * 4) : 0; heatUp(heat, el2, shown && !o.ok ? ease(after * 1.6) : 0);
+    const el2 = shown && o.ok ? .17 + .08 * Math.sin(t * 4) : 0; heatUp(heat, el2, shown && !o.ok ? ease(after * 1.6) : 0);
 
     // The piece: dropped on the anvil, jolted by each blow; then it rises and stands, or slumps.
     const rise = shown && o.ok ? outBack((after - .12) / .8) : 0, drop = 1 - ease(t / .3), jolt = lit * (shown ? 0 : .04);
     P.position.set(0, restY + drop * 1.1 + jolt + rise * (1.98 - restY) + (rise ? Math.sin(t * 1.9) * .03 : 0), 0);
-    spin.setFromAxisAngle(Y, after * (max ? 1.9 : 1.3) + .2); up.copy(spin).multiply(flip); P.quaternion.copy(lay).slerp(up, Math.max(0, Math.min(1, rise)));
+    spin.setFromAxisAngle(Y, max ? az + after * 1.9 : az + Math.sin(after * 1.15) * .75); // the flat swings past the eye, a +10 turns full circles up.copy(spin).multiply(flip); P.quaternion.copy(lay).slerp(up, Math.max(0, Math.min(1, rise)));
     if (shown && !o.ok) P.rotateOnAxis(Y, Math.sin(after * 34) * .05 * Math.max(0, 1 - after * 2.4));
     P.scale.setScalar(rise ? 1 + .12 * Math.max(0, 1 - after) : 1);
 
@@ -226,8 +227,8 @@ export function startForgeShow(o) {
     let lift = 1; const at = [...T.blows, T.reveal];
     for (let i = 0; i < at.length; i++) { const d = t - at[i]; if (d >= -.11 && d < 0) lift = Math.min(lift, -d / .11); else if (d >= 0 && d < .3) lift = Math.min(lift, ease(d / .3)); }
     const high = 1 + hush * .55, gone = shown ? ease((after - .1) / .35) : 1 - ease(t / .35);
-    smith.position.set(hit.x + gone * 1.4, hit.y + lift * .5 * high + gone * .8, hit.z - gone * 2.2); smith.visible = gone < .98;
-    tool.position.set(1.9, 0, 0); tool.rotation.z = -lift * .85 * high + (hush ? Math.sin(t * 60) * .012 * hush : 0); tool.children.forEach((c) => { c.userData.x ??= c.position.x; c.position.x = c.userData.x - 1.9; });
+    smith.position.set(hit.x + gone * 1.4, hit.y + lift * .34 * high + gone * .8, hit.z - gone * 2.2); smith.visible = gone < .98;
+    tool.position.set(1.9, 0, 0); tool.rotation.z = -lift * .62 * high + (hush ? Math.sin(t * 60) * .012 * hush : 0); tool.children.forEach((c) => { c.userData.x ??= c.position.x; c.position.x = c.userData.x - 1.9; });
 
     // Lights and shapes.
     const flick = 1 + .16 * Math.sin(t * 13) + .1 * Math.sin(t * 23.7), dim = 1 - hush * .75, dead = shown && !o.ok ? 1 - .8 * ease(after * 2) : 1;
@@ -235,21 +236,21 @@ export function startForgeShow(o) {
     spark.color.copy(shown && o.ok ? glow : gold); spark.position.set(hit.x, hit.y + .7 + rise * .5, .7); spark.intensity = lit * 26 + heat * 3 + (shown && o.ok ? 7 : 0);
     star.scale.setScalar(.6 + lit * 2.1); star.material.opacity = Math.min(1, lit * 1.1) * (shown && !o.ok ? .4 : 1);
     halo.position.copy(P.position); halo.scale.setScalar(2.2 + hush * 1.2 + rise * 2); halo.material.opacity = shown ? (o.ok ? .3 : 0) : .08 + heat * .16 + hush * .12;
-    rays.position.set(P.position.x, P.position.y, -.9); rays.scale.setScalar((max ? 7.6 : 5.8) * Math.max(.01, rise)); rays.material.rotation = t * .22; rays.material.opacity = o.ok && shown ? .55 * Math.min(1, rise) : 0;
+    rays.position.set(P.position.x - Math.sin(az) * .9, P.position.y, -Math.cos(az) * .9); rays.scale.setScalar((max ? 7.6 : 5.8) * Math.max(.01, rise)); rays.material.rotation = t * .22; rays.material.opacity = o.ok && shown ? .55 * Math.min(1, rise) : 0;
     rings.forEach((r, i) => { const k = shown && o.ok ? (after - i * .16) / .7 : -1; r.visible = k > 0 && k < 1; if (r.visible) { r.scale.setScalar(.3 + ease(k) * (4 + i)); r.material.opacity = (1 - k) * .9; } });
     beams.forEach((b, i) => { const k = shown && o.ok ? ease(after / .14) * (1 - .72 * ease((after - .25) / 1.1)) : 0; b.visible = k > .01; b.material.opacity = b.userData.a * k; b.scale.set(1 + (1 - k) * .2, 1, 1 + (1 - k) * .2); b.rotation.y = t * (i ? -.6 : .8); });
     if (max && shown && Math.random() < dt * 5) emit(low ? 14 : 26, v.set((Math.random() - .5) * 3, 2 + Math.random() * 1.3, -.4), 3, Math.random() < .5 ? glow : gold, { life: .9, g: 4 }), lit = Math.max(lit, .35);
-    for (const s of smoke) { const u = s.userData, k = shown ? (after - u.d) / 2 : -1; s.visible = k > 0 && k < 1; if (s.visible) { s.position.set(u.x + Math.sin(k * 5 + u.x * 9) * .12, restY + .1 + k * 1.7, .1); s.scale.setScalar(u.s + k * 1.5); s.material.opacity = .34 * Math.min(1, k * 6) * (1 - k); } }
+    for (const s of smoke) { const u = s.userData, k = shown ? (after - u.d) / 2 : -1; s.visible = k > 0 && k < 1; if (s.visible) { s.position.set(u.x + Math.sin(k * 5 + u.x * 9) * .12, restY + .1 + k * 1.7, .1); s.scale.setScalar(u.s + k * .75); s.material.opacity = .42 * Math.min(1, k * 6) * (1 - k); } }
 
     // Camera: upright phones look along the weapon so it fills the width; the hush leans in.
-    const w = o.stage.clientWidth || 1, h = o.stage.clientHeight || 1, asp = w / h, tall = asp < .85, az = (tall ? .85 : .3) + Math.sin(t * .5) * .04, tan = Math.tan(cam.fov * Math.PI / 360);
+    const tan = Math.tan(cam.fov * Math.PI / 360);
     const half = piece.len / 2 * Math.cos(az) + .3, side = half / (tan * asp), stand = (piece.len / 2 + .5) / (tan * (tall ? .62 : .86));
-    const far = Math.max(4.4, side) * (1 - .15 * hush) * (1 - .04 * lit * (shown ? 0 : 1)), dist = far + (Math.max(stand, 4.4) - far) * ease(rise), J = o.still ? 0 : shake * shake * .12 * (o.shake ?? 1);
+    const near = tall ? 6 : 4.6, far = Math.max(near, side) * (1 - .15 * hush) * (1 - .04 * lit * (shown ? 0 : 1)), dist = far + (Math.max(stand, near) - far) * ease(rise), J = o.still ? 0 : shake * shake * .12 * (o.shake ?? 1);
     look.set(0, TOP + .18 + rise * .72, 0); pos.set(Math.sin(az) * dist, look.y + .95 - rise * .45, Math.cos(az) * dist);
     pos.x += (Math.random() - .5) * J; pos.y += (Math.random() - .5) * J; look.x += (Math.random() - .5) * J * .7; look.y += (Math.random() - .5) * J;
     cam.position.copy(pos); cam.lookAt(look); cam.aspect = asp;
     // Words sit under the piece on a tall screen and beside it on a wide one.
-    const slide = shown ? ease(after / .5) : 0; cam.setViewOffset(w, h, tall ? 0 : w * .15 * slide, tall ? h * .1 * slide : 0, w, h);
+    const slide = shown ? ease(after / .5) : 0; cam.setViewOffset(w, h, tall ? 0 : w * .15 * slide, tall ? h * .1 * slide : -h * .07 * (1 - slide), w, h);
     o.renderer.render(scene, cam);
   }
   return { frame, tap, end, timeline: T, hold: false, get t() { return t; }, get after() { return after; }, get shown() { return shown; }, get ended() { return ended; } };
