@@ -136,8 +136,26 @@ export function buildShield(steelHex = 0xc3c7cf, trimHex = 0xc6a77b, armorHex = 
   S.add(mesh(new THREE.BoxGeometry(.6, .06, .03), trim, 0, .22, .125));
   const crest = mesh(new THREE.OctahedronGeometry(.11, 0), M(steelHex, { emissive: steelHex, emissiveIntensity: .3, metalness: .3, roughness: .3 }), 0, .26, .16);
   crest.scale.set(1, 1.3, .35); crest.name = 'hunter-edge'; S.add(crest);
+  // Back (model pass 2026-12-27; the side the camera sees): a dark wooden board inset
+  // inside the metal rim, iron battens bent to the curve, leather arm straps with
+  // buckles, and rivets round the rim, instead of one flat slab of rim colour.
+  const leather = M(0x2b1d15, { roughness: .9, metalness: 0 }), iron = M(0x3a3f46, { metalness: .6, roughness: .45 });
+  const curve = .7305; // the face's bulge, z = .1 * (1 - (2x / .74)^2), as a per-x^2 term
+  const bent = (w, h, d, x, y, z, mat) => { const geo = new THREE.BoxGeometry(w, h, d, 8, 1, 1), pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const gx = pos.getX(i) + x; pos.setZ(i, pos.getZ(i) - curve * gx * gx); }
+    geo.computeVertexNormals(); return mesh(geo, mat, x, y, z); };
+  S.add(mesh(shape(.64, 1.04, .1 * (.64 / .74) ** 2, .02), M(darker(armorHex, .36), { metalness: .05, roughness: .85 }), 0, 0, -.0368));
+  S.add(mesh(new THREE.BoxGeometry(.05, .9, .022), iron, 0, -.03, .015));
+  for (const [y, w] of [[.3, .52], [-.16, .5]]) S.add(bent(w, .05, .022, 0, y, .015, iron));
+  for (const y of [.17, -.05]) {
+    S.add(bent(.3, .05, .02, 0, y, -.002, leather));
+    S.add(mesh(new THREE.BoxGeometry(.05, .065, .018), trim, -.1, y, -.019));
+  }
+  for (const [x, y] of [[0, .555], [-.2, .545], [.2, .545], [-.34, .38], [.34, .38], [-.345, .14], [.345, .14], [-.345, -.1], [.345, -.1], [-.31, -.3], [.31, -.3], [-.2, -.45], [.2, -.45], [0, -.56]]) {
+    S.add(mesh(new THREE.OctahedronGeometry(.022, 0), trim, x, y, .05 - curve * x * x - .012));
+  }
   // Grip bar on the back.
-  S.add(mesh(new THREE.BoxGeometry(.05, .26, .05), M(0x2b1d15, { roughness: .9, metalness: 0 }), 0, .06, -.07));
+  S.add(mesh(new THREE.BoxGeometry(.05, .26, .05), leather, 0, .06, -.07));
   g.userData.face = S;
   return g;
 }
