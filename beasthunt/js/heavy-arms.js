@@ -37,22 +37,27 @@ export function buildHammer(steelHex = 0xc3c7cf, trimHex = 0xc6a77b) {
   g.add(cyl(.075, .06, -1.62, -1.74, trim, 8));
   // Langets: steel straps running down the haft into the head.
   for (const s of [-1, 1]) { const l = mesh(new THREE.BoxGeometry(.03, .5, .02), steel, 0, -1.6, s * .055); g.add(l); }
-  // Head: drum along X, waist at the centre, flared rims at the faces.
+  // Head (model pass 2026-12-27): a squared maul block instead of the round drum, flared
+  // square rims, a spike on every rim corner and trim frames, so the outline reads at range.
   const H = new THREE.Group(); H.position.y = -2.0; g.add(H);
-  const body = mesh(xLoft([[-.5, .25], [-.44, .27], [-.38, .22], [-.16, .19], [0, .235], [.16, .19], [.38, .22], [.44, .27], [.5, .25]]), head);
-  body.name = 'hammer-head'; H.add(body);
+  const body = mesh(xLoft([[-.52, .36], [-.46, .4], [-.4, .33], [-.14, .3], [0, .34], [.14, .3], [.4, .33], [.46, .4], [.52, .36]], 4, Math.PI / 4), head);
+  body.scale.z = .82; body.name = 'hammer-head'; H.add(body);
   // Striking plates (bright steel; they glow with the charge).
-  for (const s of [-1, 1]) { const f = mesh(new THREE.CylinderGeometry(.21, .25, .05, 8), steel.clone(), s * .505, 0, 0); f.rotation.z = Math.PI / 2; f.name = 'hunter-blade'; H.add(f); }
-  // Side flanges for silhouette, top and bottom of the waist.
-  for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
-    const fl = mesh(new THREE.BoxGeometry(.18, .05, .08), trim, 0, Math.cos(a) * .25, Math.sin(a) * .25);
-    fl.rotation.x = a; H.add(fl);
+  for (const s of [-1, 1]) { const pg = new THREE.CylinderGeometry(.22, .27, .06, 4); pg.rotateY(Math.PI / 4); const f = mesh(pg, steel.clone(), s * .54, 0, 0); f.rotation.z = Math.PI / 2; f.scale.x = .82; f.name = 'hunter-blade'; H.add(f); }
+  // Trim frames just inside each rim, and a spike out of every rim corner.
+  const frame = (x, r, tube, mat) => { const tg = new THREE.TorusGeometry(r, tube, 4, 4); tg.rotateZ(Math.PI / 4); const t = mesh(tg, mat, x, 0, 0); t.rotation.y = Math.PI / 2; t.scale.x = .82; return t; };
+  for (const s of [-1, 1]) {
+    H.add(frame(s * .37, .335, .022, trim));
+    for (const [y, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const d = new THREE.Vector3(s * .55, y, z * .82).normalize(), sp = mesh(new THREE.ConeGeometry(.05, .17, 4), trim, s * .45 + d.x * .07, y * .27 + d.y * .07, z * .22 + d.z * .07);
+      sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); H.add(sp);
+    }
   }
   // Rune band around the waist (tier colour; glows while charging).
-  const rune = mesh(new THREE.TorusGeometry(.236, .022, 4, 8), M(steelHex, { emissive: steelHex, emissiveIntensity: .25, metalness: .2, roughness: .3 }));
-  rune.rotation.y = Math.PI / 2; rune.name = 'hunter-edge'; H.add(rune);
+  const rune = frame(0, .345, .026, M(steelHex, { emissive: steelHex, emissiveIntensity: .25, metalness: .2, roughness: .3 }));
+  rune.name = 'hunter-edge'; H.add(rune);
   // Crown spike past the head along the haft.
-  const crown = mesh(new THREE.ConeGeometry(.1, .3, 6), trim, 0, -.36, 0); crown.rotation.x = Math.PI; H.add(crown);
+  const crown = mesh(new THREE.ConeGeometry(.12, .34, 4), trim, 0, -.43, 0); crown.rotation.x = Math.PI; H.add(crown);
   g.userData.weaponColor = steelHex; g.userData.head = H; g.userData.reach = 2.0;
   return g;
 }
