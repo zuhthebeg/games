@@ -216,10 +216,11 @@ export function startForgeShow(o) {
     if (shown) heat = Math.max(0, heat - dt * (o.ok ? 1.1 : 2.4)); else heat += (target + hush * .25 - heat) * Math.min(1, dt * 5);
     const el2 = shown && o.ok ? .17 + .08 * Math.sin(t * 4) : 0; heatUp(heat, el2, shown && !o.ok ? ease(after * 1.6) : 0);
 
-    // The piece: dropped on the anvil, jolted by each blow; then it rises and stands, or slumps.
+    // The piece: dropped on the anvil, jolted by each blow; then it rises and stands with its flat
+    // swinging past the eye (a +10 turns full circles), or slumps.
     const rise = shown && o.ok ? outBack((after - .12) / .8) : 0, drop = 1 - ease(t / .3), jolt = lit * (shown ? 0 : .04);
     P.position.set(0, restY + drop * 1.1 + jolt + rise * (1.98 - restY) + (rise ? Math.sin(t * 1.9) * .03 : 0), 0);
-    spin.setFromAxisAngle(Y, max ? az + after * 1.9 : az + Math.sin(after * 1.15) * .75); // the flat swings past the eye, a +10 turns full circles up.copy(spin).multiply(flip); P.quaternion.copy(lay).slerp(up, Math.max(0, Math.min(1, rise)));
+    spin.setFromAxisAngle(Y, max ? az + after * 1.9 : az + Math.sin(after * 1.15) * .75); up.copy(spin).multiply(flip); P.quaternion.copy(lay).slerp(up, Math.max(0, Math.min(1, rise)));
     if (shown && !o.ok) P.rotateOnAxis(Y, Math.sin(after * 34) * .05 * Math.max(0, 1 - after * 2.4));
     P.scale.setScalar(rise ? 1 + .12 * Math.max(0, 1 - after) : 1);
 
@@ -253,5 +254,5 @@ export function startForgeShow(o) {
     const slide = shown ? ease(after / .5) : 0; cam.setViewOffset(w, h, tall ? 0 : w * .15 * slide, tall ? h * .1 * slide : -h * .07 * (1 - slide), w, h);
     o.renderer.render(scene, cam);
   }
-  return { frame, tap, end, timeline: T, hold: false, get t() { return t; }, get after() { return after; }, get shown() { return shown; }, get ended() { return ended; } };
+  return { frame, tap, end, timeline: T, hold: false, get t() { return t; }, get after() { return after; }, get shown() { return shown; }, get ended() { return ended; }, get piece() { return P; } };
 }

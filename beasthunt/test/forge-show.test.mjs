@@ -34,6 +34,12 @@ test('every weapon and the armour play through to the end, won or lost', () => {
   const x = show({ look: 1, kind: 'gs', n: 1, risky: false }); x.run(9); assert.ok(x.log.sfx.includes('plusWin')); assert.equal(x.log.end, 1);
 });
 
+test('the piece lies across the anvil through the blows and stands point up only on a success', () => {
+  const tip = (s) => { const q = s.piece.quaternion; return [2 * (q.w * q.z - q.x * q.y), -(1 - 2 * (q.x * q.x + q.z * q.z))]; }; // where -Y (the point) goes: x, y
+  const win = show(); win.run(1.4); assert.ok(tip(win.s)[0] > .99, 'the point runs along the anvil'); win.run(3); assert.ok(tip(win.s)[1] > .99, 'point up');
+  const lose = show({ ok: false }); lose.run(4.5); assert.ok(tip(lose.s)[0] > .97, 'still lying there');
+});
+
 test('a tap skips to the outcome and a second one closes; a double tap does neither', () => {
   const x = show(), tap = () => x.el.on.click({ stopPropagation() {} });
   tap(); assert.equal(x.log.reveal, 0, 'the tap that pressed the button does not skip');
