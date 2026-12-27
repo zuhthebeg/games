@@ -4,4 +4,3 @@ One line per running job. Add a line before you start, delete it when your chang
 
 | Since (KST) | Tool | Area | Files | Quest no. |
 |---|---|---|---|---|
-| 2026-12-27 19:45 | Claude | #116 사냥터 기둥 모델 | beasthunt/js/pillar-view.js | - |
