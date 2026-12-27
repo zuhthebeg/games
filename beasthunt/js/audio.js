@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261227bh351';
+import { voicePCM } from './monster-life.js?v=20261227bh352';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -322,6 +322,30 @@ const S = {
   just() { noise(.22, .3, 2600, .7); tone('sine', 1760, 2640, .16, .16); tone('triangle', 2640, 3520, .28, .1, .06); },
   counter() { tone('sine', 120, 60, .25, .45); noise(.16, .45, 1600, 1); tone('square', 660, 1320, .14, .14, .04); tone('triangle', 990, 1980, .22, .12, .09); },
   forge() { tone('square', 900, 400, .07, .25); noise(.12, .4, 3000, 3); tone('triangle', 1320, 1320, .35, .15, .1); },
+  // Enhancement show (forge-show.js). anvil: a hammer blow, body thump under bell-like partials that
+  // ring on. plusTick: the held breath, a heartbeat with a thin shimmer. plusWin / plusMax: the
+  // outcome over the last blow. plusFail: a dull crack, a sinking tone and the hiss of the heat dying.
+  anvil() {
+    noise(.05, .55, 3600, .9); tone('sine', 150, 62, .2, .5);
+    for (const [f, d, v] of [[1046, .95, .15], [1571, .7, .11], [2822, .55, .085], [4310, .32, .05]]) tone(f < 1100 ? 'triangle' : 'sine', f, f * .996, d, v);
+  },
+  plusTick() { tone('sine', 78, 44, .24, .55); tone('sine', 1244, 1318, .16, .035, .02); },
+  plusWin() {
+    noise(.7, .3, 5200, .5, .02); tone('sine', 98, 49, .8, .42);
+    [523, 659, 784, 1047].forEach((f, i) => { tone('triangle', f, f, .5 + i * .14, .2, .06 + i * .075); tone('sine', f * 2, f * 2, .4, .05, .06 + i * .075); });
+    [1568, 2093, 2637].forEach((f, i) => tone('sine', f, f, .8, .055, .42 + i * .09));
+  },
+  plusMax() {
+    noise(1.3, .36, 4600, .4, .02); tone('sine', 82, 36, 1.3, .5); tone('sawtooth', 131, 131, 1.1, .07, .05);
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .7, .19, .05 + i * .08));
+    [523, 784, 1047, 1319, 1568].forEach((f) => tone('triangle', f, f, 1.7, .1, .62));
+    [2093, 2637, 3136, 4186].forEach((f, i) => tone('sine', f, f, 1.1, .05, .75 + i * .11));
+  },
+  plusFail() {
+    noise(.16, .6, 420, .7); tone('square', 190, 62, .16, .2); tone('sine', 92, 40, .5, .5);
+    tone('triangle', 311, 294, .4, .17, .16); tone('triangle', 233, 147, .85, .17, .44);
+    noise(1.5, .16, 3400, .5, .1);
+  },
 };
 function synth(name, options = {}) {
   if (!ctx || muted || audioHidden || !sfxOn || !S[name]) return;
