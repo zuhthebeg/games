@@ -3,7 +3,7 @@
 // hunters can find it; waking, it flares and steams; resting after a burst, it goes cold and
 // slowly warms back up.
 import * as THREE from 'three';
-import { VENT, ventLook, ventRest } from './vents.js?v=20261228bh377';
+import { VENT, ventLook, ventRest } from './vents.js?v=20261228bh378';
 const TAU = Math.PI * 2;
 export class VentView {
   constructor(scene, biome, spots, low = false) {
@@ -37,7 +37,7 @@ export class VentView {
           pp.setX(v, x * f); pp.setZ(v, z * f); }
         geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.castShadow = !low; m.receiveShadow = true; g.add(m); this.objs.push(geo); return m; };
       lathe([[1.55, 0], [1.25, .2], [.95, .4], [.74, .52]], rock);
-      lathe([[.74, .52], [.6, .48], [.46, .32]], rim);
+      lathe([[.84, .5], [.74, .55], [.6, .5], [.46, .32]], rim);
       const core = new THREE.Mesh(new THREE.CircleGeometry(.5, 10), glow); core.geometry.rotateX(-Math.PI / 2); core.position.y = .34; g.add(core); this.objs.push(core.geometry);
       for (let k = 0; k < 5; k++) { const geo = new THREE.DodecahedronGeometry(.18 + (k % 3) * .07, 0), r = new THREE.Mesh(geo, rock); const a = k * TAU / 5 + .3;
         r.position.set(Math.sin(a) * (.82 + (k % 2) * .5), .5 - (k % 2) * .3, Math.cos(a) * (.82 + (k % 2) * .5)); r.scale.set(1, .6, 1); r.castShadow = !low; g.add(r); this.objs.push(geo); }
@@ -58,7 +58,7 @@ export class VentView {
       else if (wait > 0) heat = .08 + .3 * Math.max(0, 1 - wait / VENT.cd);
       else heat = .5 + .2 * Math.sin(t * 2.2 + i * 2);
       it.glow.opacity = .15 + .75 * heat; it.rim.emissiveIntensity = .1 + 1.1 * heat; it.core.scale.setScalar(.7 + .5 * heat);
-      it.wisp.opacity = (.03 + .07 * heat) * (1 - Math.min(1, puff * 3)); it.wispM.rotation.y -= dt * .7; it.wispM.scale.set(1 + .08 * Math.sin(t * 1.3 + i), 1, 1 + .08 * Math.cos(t * 1.1 + i));
+      it.wisp.opacity = (.05 + .14 * heat) * (1 - Math.min(1, puff * 3)); it.wispM.rotation.y -= dt * .7; it.wispM.scale.set(1 + .08 * Math.sin(t * 1.3 + i), 1, 1 + .08 * Math.cos(t * 1.1 + i));
       it.steam.opacity = puff; it.plume.visible = puff > .01; it.plume.scale.set(1 + puff, 1 + puff * 1.5, 1 + puff); it.plume.rotation.y += dt * 2;
     });
   }
