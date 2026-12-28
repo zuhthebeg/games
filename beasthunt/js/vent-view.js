@@ -3,7 +3,7 @@
 // hunters can find it; waking, it flares and steams; resting after a burst, it goes cold and
 // slowly warms back up.
 import * as THREE from 'three';
-import { VENT, ventLook, ventRest } from './vents.js?v=20261228bh378';
+import { VENT, ventLook, ventRest } from './vents.js?v=20261228bh379';
 const TAU = Math.PI * 2;
 export class VentView {
   constructor(scene, biome, spots, low = false) {
@@ -30,7 +30,7 @@ export class VentView {
       // mouth whose inner wall glows, a few dark stones on its lip and a faint wisp always rising,
       // so it reads as a hole that steams or spits fire. Footprint, timing and warnings unchanged.
       const rock = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x231d19).lerp(new THREE.Color(L.sc), .14), roughness: .95, flatShading: true });
-      const wisp = new THREE.MeshBasicMaterial({ color: L.c, transparent: true, opacity: .07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const wisp = new THREE.MeshBasicMaterial({ color: biome === 'volcano' ? 0xd8ccc0 : L.c, transparent: true, opacity: .07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
       this.objs.push(rock, wisp);
       const lathe = (pts, mat) => { const geo = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 11), pp = geo.attributes.position;
         for (let v = 0; v < pp.count; v++) { const x = pp.getX(v), z = pp.getZ(v), a = Math.atan2(z, x), f = 1 + .09 * Math.sin(a * 3 + i * 1.7) + .05 * Math.sin(a * 7 + i);
