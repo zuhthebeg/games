@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#071925">
+<meta name="description" content="폭풍 속 마지막 등대를 켜라. 1–4인 실시간 해양 구조 협동 액션.">
+<title>폭풍등대 · LAST BEACON</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../beasthunt/vendor/three.module.min.js"}}</script>
+<script src="../lib/multiplayer.js" defer></script>
+</head>
+<body data-state="loading">
+<canvas id="ocean" aria-hidden="true"></canvas><div id="shade"></div>
+<canvas id="labels" aria-hidden="true"></canvas>
+<div id="frame">
+<div id="mast"><img src="icon.svg" alt=""> 해양구조대 <b>07</b></div>
+<nav>
+<button id="sound" aria-label="게임 소리" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z" fill="currentColor"/><path id="waves" d="M16 8Q20 12 16 16 M19 5Q26 12 19 19"/><path id="muted" d="M16 9L22 15M16 15L22 9"/></svg></button>
+<button id="settings" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M3 6H9M15 6H21M3 17H13M19 17H21"/><circle cx="12" cy="6" r="3"/><circle cx="16" cy="17" r="3"/></svg></button>
+<button id="pause" hidden aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M9 5V19M15 5V19" stroke-width="4"/></svg></button>
+</nav>
+<main id="intro" hidden>
+ <div id="title">
+  <div class="kicker"><span></span> 북태평양　·　제7해양연구소</div>
+  <h1>폭풍등대</h1>
+  <div class="latin"><i></i>LAST BEACON<i></i></div>
+  <p>전력을 복구하고, 마지막 불빛을 지켜라.</p>
+ </div>
+ <div id="actions">
+  <div class="row">
+   <button class="primary" id="solo"><svg viewBox="0 0 24 24"><path d="M6 4L20 12L6 20Z" fill="currentColor"/></svg>혼자 출동</button>
+   <button id="friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20Q2 13 9 13T16 20 M16 5Q22 8 16 11M18 14Q22 15 22 20"/></svg>친구와 출동</button>
+  </div>
+  <div id="minor"><button id="how">조작법 <b>?</b></button><span id="record"></span></div>
+ </div>
+</main>
+<div id="load">등대 신호 수신 중…</div>
+<section id="hud" hidden>
+ <div id="vitals"><strong id="hp"></strong><div class="track"><i id="life"></i></div><div id="wire"></div><div id="allies"></div></div>
+ <div id="mission"><div id="goal"></div><strong id="instruction"></strong><div class="track"><i id="progress"></i></div></div>
+ <div id="run"><span id="clock"></span><b id="score"></b></div>
+ <div id="combo"></div>
+ <div id="cue" hidden></div>
+ <div id="pad"><i></i><b>이동</b></div>
+ <div id="moves">
+  <button id="dash"><svg viewBox="0 0 24 24"><path d="M3 5L10 12L3 19M12 5L19 12L12 19" stroke-width="3"/></svg><span>회피</span><small>Space</small></button>
+  <button id="ult"><svg viewBox="0 0 24 24"><path d="M14 1L4 14H10L9 23L20 9H13Z" fill="currentColor"/></svg><span>파동</span><small>Shift</small></button>
+ </div>
+ <div id="keytip">WASD / 방향키 이동　·　자동 사격</div>
+</section>
+<section id="panel" role="dialog" aria-modal="true" hidden>
+ <div class="kicker" id="tag"></div>
+ <h2 id="heading"></h2>
+ <div id="content"></div>
+ <div id="buttons" class="row"><button id="back">돌아가기</button><button id="action" class="primary"></button></div>
+</section>
+<div id="signal" role="status"></div>
+</div>
+<script type="module" src="main.mjs"></script></body></html>
