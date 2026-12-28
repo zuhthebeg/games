@@ -1,22 +1,22 @@
-import {fitFox} from './fox-hunter.js?v=20261228bh370';
-import {buildMonsterActor} from './monster-actor.js?v=20261228bh370';
+import {fitFox} from './fox-hunter.js?v=20261228bh371';
+import {buildMonsterActor} from './monster-actor.js?v=20261228bh371';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl } from './asset-opt.js?v=20261228bh370';
+import { assetUrl } from './asset-opt.js?v=20261228bh371';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261228bh370';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261228bh370';
-import { buildDualBlade } from './db-blade.js?v=20261228bh370';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261228bh370';
-import { syncHunterHammer } from './hammer-motion.js?v=20261228bh370';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261228bh370';
-import { attachArmorKit } from './armor-kit.js?v=20261228bh370';
-import { attachScarf } from './dye.js?v=20261228bh370';
-import { attachTrophy } from './trophy.js?v=20261228bh370';
-import { dressBow } from './bow-look.js?v=20261228bh370';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261228bh371';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261228bh371';
+import { buildDualBlade } from './db-blade.js?v=20261228bh371';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261228bh371';
+import { syncHunterHammer } from './hammer-motion.js?v=20261228bh371';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261228bh371';
+import { attachArmorKit } from './armor-kit.js?v=20261228bh371';
+import { attachScarf } from './dye.js?v=20261228bh371';
+import { attachTrophy } from './trophy.js?v=20261228bh371';
+import { dressBow } from './bow-look.js?v=20261228bh371';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
@@ -790,42 +790,271 @@ export const BIOMES = {
   abyss: { sky: 0x0b1224, fog: [40, 120], g: [0x18203a, 0x1d2744, 0x141a30], sun: 0xb8d8ff, amb: [0x7fb4ff, 0x1a1030], mote: 0x7ff6ff, far: 0x0a0f1e, rock: 0x1c1f30, tuft: 0x3a4a7a, pebble: 0x23263a, spot: 0x2f6fae },
 };
 
-// One static, vertex-painted draw per habitat. All large silhouettes are
-// outside the hunt boundary, so no new collision or close camera obstruction.
-function habitat(biome, R, low) {
-  if (!['forest','cliff','abyss'].includes(biome)) return null;
-  const pos=[], colors=[], indices=[], tau=2*Math.PI;
-  const paint=new THREE.Color();
-  function sweep(rows,sides=7) {
-    const start=pos.length/3;
-    rows.forEach(([x,y,z,rx,rz,hex],k)=>{
-      paint.setHex(hex);
-      for(let j=0;j<sides;j++){
-        const a=j*tau/sides;
-        pos.push(x+rx*Math.cos(a),y,z+rz*Math.sin(a));
-        colors.push(paint.r,paint.g,paint.b);
-        if(k){
-          const p=start+k*sides+j, q=start+k*sides+(j+1)%sides;
-          indices.push(p-sides,p,q,q,q-sides,p-sides);
-        }
+// One indexed template per instance batch. A zero-radius row is a single
+// pole, not a ring of coincident vertices. Rows run from base to tip.
+function fieldShape() {
+  const vertices=[], colors=[], indices=[], color=new THREE.Color();
+  function sweep(rows, sides, edge=null) {
+    let prev, lastPole;
+    rows.forEach(([x,y,z,rx,hex,rz=rx],k)=>{
+      const start=vertices.length/3, pole=rx===0;
+      color.setHex(hex);
+      for(let j=0;j<(pole?1:sides);j++){
+        const a=j*2*Math.PI/sides;
+        const [scale,dy,tint]=edge&&!pole ? edge(j,k,a) : [1,0,1];
+        vertices.push(x+rx*scale*Math.cos(a),y+dy,z+rz*scale*Math.sin(a));
+        colors.push(color.r*tint,color.g*tint,color.b*tint);
       }
+      if(k) for(let j=0;j<sides;j++){
+        const next=(j+1)%sides;
+        if(!pole) indices.push(prev+(lastPole?0:j),start+j,start+next);
+        if(!lastPole) indices.push(start+(pole?0:next),prev+next,prev+j);
+      }
+      prev=start; lastPole=pole;
+    });
+  }
+  function finish(){
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    g.setIndex(indices); g.computeVertexNormals();
+    return g;
+  }
+  return {sweep,finish};
+}
+
+function timber(kind,low){
+  const {sweep,finish}=fieldShape();
+  const drowned=kind==='swamp', snow=kind==='snow', wind=kind==='cliff';
+  const wood=drowned?0x5a4937:0x805139, lean=wind ? .23:drowned ? .16:.045;
+  const trunk=[[0,-.15,0,.13,0x231e20],[0,.09,0,.067,0x422e25],[-.028,.36,.025,.046,wood],
+    [lean*.68,.6,0,.035,wood],[lean,drowned ? .95:.91,-.04,.009,drowned?0x968765:wood]];
+  sweep(trunk,low?4:5);
+  for(let j=0;j<3;j++){
+    const a=j*2.094, at=(r,y,w,c)=>[Math.sin(a)*r,y,Math.cos(a)*r,w,c];
+    sweep([at(.16,-.085,.085,0x292023),at(.073,.063,.046,0x422e25),at(0,.192,0,wood)],3);
+    const f=j*.37, x=-.028+f*(lean*.68+.028), y=.36+.24*f, z=.025*(1-f);
+    const side=j===1?-1:1, u=x+side*(drowned ? .25:.18), v=j===2?-.105:.082;
+    const fork=[u,y+.09,v,.024,wood];
+    if(drowned){
+      sweep([[x,y,z,.04,wood],fork,[u+side*.073,y+.27,v*.84,0,0x99845b]],3);
+      if(!low) sweep([fork,[u+side*.139,y+.19,v+.075,0,0x989364]],3);
+      if(j===1) sweep([[lean*.68,.6,0,.035,wood],[-.065,.76,.025,.022,wood],[-.104,.92,0,0,0x837b4c]],3);
+    }else sweep([[x,y-.08,z,.028,wood],[u,y+.055,v,0,0x795131]],3);
+  }
+  if(!drowned){
+    // Overlapping fans spiral around the leader. Each has a deep shaded
+    // underside and a high snow line, instead of alternating solid cones.
+    const dark=snow?0x153442:0x102e26, green=wind?0x2d5b47:0x235637;
+    const count=low?7:9;
+    for(let i=0;i<count;i++){
+      const t=i/count,a=2.4*i, dx=Math.sin(a),dz=Math.cos(a);
+      const y=.272+.482*t, w=.36-.175*t;
+      const x=lean*(.32+.68*t)-.035*(1-t);
+      const tip=snow?0xf5fbff:wind?0x89af69:0x90bd50;
+      const rim=snow?0xc2d9e5:green;
+      const rows=[[x+dx*w*.37,y-.012,dz*w*.37,0,dark],
+        [x+dx*w*.39,y+.034,dz*w*.39,w*.64,rim],
+        [x+.015,y+.266,0,0,tip]];
+      sweep(rows,4,(j,k,b)=>{
+        const dot=Math.cos(b-a);
+        return [1+.14*Math.sin(i+j),-.081*dot,.68+.28*hash(j,i)];
+      });
+    }
+    sweep([[lean,.686,0,0,dark],[lean,.765,0,.136,snow?0xbcd7e5:green],
+      [lean+.025,1.06,-.03,0,snow?0xffffff:0x98c55a]],6,(j,k,a)=>[1,.038*Math.cos(3*a),1]);
+  }
+  return finish();
+}
+
+function treeLine(kind,R,inst,height,low){
+  const cliff=kind==='cliff', bog=kind==='swamp', n=cliff?26:bog?56:kind==='snow'?40:50;
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,side:THREE.DoubleSide});
+  const grove=inst(timber(kind,low),mat,n,(i,o)=>{
+    const a=(i+.74*hash(i,3))*Math.PI*2/n;
+    const r=R+5+(cliff?9:22)*hash(i,9)**1.6;
+    const x=Math.cos(a)*r, z=Math.sin(a)*r;
+    const h=(cliff?4:7)+hash(i,6)*(cliff?4:8);
+    o.position.set(x,height(r,x,z),z);
+    o.scale.set(h*(.74+.38*hash(i,7)),h,h*(.68+.37*hash(i,8)));
+    o.rotation.set(0,cliff?-.35+.4*hash(i,2):hash(i,2)*6.28,0);
+  });
+  grove.name='grove-'+kind;
+  for(let j=0;j<grove.count;j++) grove.setColorAt(j,new THREE.Color().setScalar(.68+.49*hash(j,23)));
+}
+
+// Eroded shoulders, darker undercuts and sloped caps all share one transform.
+function escarpment(kind){
+  const {sweep,finish}=fieldShape();
+  const [foot,face,rim,cap]={
+    dune:[0x733727,0xb96235,0x994b25,0xf4bc73],
+    shore:[0x233848,0x495464,0x867e6c,0x88a963],
+    cliff:[0x37485c,0x847666,0x615652,0xc4c598],
+    volcano:[0x150f16,0x35212a,0x592927,0x932f1a],
+    crystal:[0x161629,0x332951,0x453871,0x6283af],
+    abyss:[0x090f1c,0x171535,0x342768,0x31427c],
+    far:[0x777777,0xaaaaaa,0xbcbcbc,0xffffff]
+  }[kind];
+  const broad=['dune','cliff','shore'].includes(kind);
+  const rows=[[0,-.24,0,1.32,foot],[-.11,.32,0,.92,face]];
+  if(broad) rows.push([.12,.72,.04,.64,rim],[.17,.82,.05,.81,face],[.16,.96,.05,.71,cap]);
+  else rows.push([.23,.79,0,kind==='far' ? .45:.48,rim]);
+  rows.push([.06,1.04,.09,0,cap]);
+  const strata=(j,k,a)=>[.81+.35*hash(j,7),.085*Math.sin(2*a+.4)+.036*hash(k,j),.76+.38*hash(j,4)];
+  sweep(rows,broad?6:5,strata);
+  if(kind==='shore') sweep([[-.62,-.1,.11,.8,foot],[-.75,.44,.1,.46,face],[-.63,.71,.13,0,rim]],5,strata);
+  return finish();
+}
+
+function sandstoneArch(){
+  const {sweep,finish}=fieldShape();
+  for(const s of [-1,1]){
+    sweep([[s*4,-2,0,2.5,0x7b402d],[s*4,1.5,0,1.56,0xaf5d30],[s*3.6,3.3,0,1.24,0x994724],
+      [s*2.9,4.6,0,1.58,0xc47039],[s*1.65,5.42,0,2.12,0xda8c4a],[s*.96,6.5,0,1.74,0xf9c982],[s,6.86,0,0,0xffdb96]],7,
+      (j,k,a)=>[.88+.22*hash(j,3),.18*Math.sin(a*2+k*.4),.83+.23*hash(j,4)]);
+  }
+  return finish();
+}
+
+function seaBloom(){
+  const {sweep,finish}=fieldShape();
+  sweep([[0,-.18,0,.049,0x191840],[.085,.33,0,.03,0x463784],[-.04,.76,0,.018,0x438ee5],
+    [0,.96,0,.026,0x55efed],[0,1.04,0,.085,0x8affff],[0,1.18,0,0,0xffffff]],6);
+  for(const s of [-1,1]) sweep([[.04,.48,0,.022,0x445aba],[s*.14,.63,.03,.014,0x984ef7],
+    [s*.18,.8,0,.04,0xdc7eff],[s*.17,.9,0,0,0xfadaff]],4);
+  return finish();
+}
+// Tileable grit at three scales, baked once per arena. Mipmaps keep the
+// detail from sparkling in motion. No additional pass, images or downloads.
+function groundGrain(low){
+  const size=low?128:256, data=new Uint8Array(size*size*4);
+  const layers=[8,32,size].map(n=>{
+    const v=Float32Array.from({length:n*n},(_,i)=>hash(i,n)-.5);
+    return (x,z)=>{
+      const u=x*n/size,w=z*n/size,i=Math.floor(u),j=Math.floor(w),f=u-i,t=w-j;
+      const line=row=>v[row*n+i]*(1-f)+v[row*n+(i+1)%n]*f;
+      return line(j)*(1-t)+line((j+1)%n)*t;
+    };
+  });
+  for(let j=0;j<size;j++) for(let i=0;i<size;i++){
+    const k=(i+j*size)*4, grain=layers[0](i,j)*27+layers[1](i,j)*33+layers[2](i,j)*43;
+    data[k]=data[k+1]=data[k+2]=Math.min(255,221+grain);
+    data[k+3]=255;
+  }
+  const map=new THREE.DataTexture(data,size,size);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.repeat.set(11,11);
+  map.generateMipmaps=true;
+  map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.magFilter=THREE.LinearFilter;
+  map.needsUpdate=true;
+  return map;
+}
+
+function landscape(biome,B,R,low){
+  // shadow, exposed sediment, track, mineral / moss
+  const [shade,light,trail,patch]={
+    forest:[0x234f3e,0x91ae4b,0xb88f53,0x446f32],
+    snow:[0x7094b3,0xffffff,0x81a7c1,0xacbbca],
+    volcano:[0x211b2b,0x794033,0x534347,0xff5819],
+    crystal:[0x24213f,0x736a9f,0x534d7e,0x2e9eb9],
+    swamp:[0x172e31,0x778135,0x665137,0x29595a],
+    cliff:[0x415567,0xaaba64,0xc9ae80,0x7f816a],
+    dune:[0xa75732,0xffd490,0xce8754,0xfadd94],
+    shore:[0x547781,0xffe0a6,0xb6986b,0x609da6],
+    abyss:[0x13102c,0x403072,0x233d6c,0x148eae]
+  }[biome].map(hex=>new THREE.Color(hex));
+  const grid=['forest','cliff','abyss'].includes(biome)?(low?50:74):(low?48:52);
+  const geo=new THREE.PlaneGeometry(190,190,grid,grid);
+  geo.rotateX(-Math.PI/2);
+  const pos=geo.attributes.position, col=new Float32Array(pos.count*3), c=new THREE.Color();
+  const smooth=THREE.MathUtils.smoothstep;
+  // Leave an entire cell diagonal flat beyond the movement disk. The
+  // interpolated triangles, not only the sampled corners, must be level.
+  const margin=Math.max(5,Math.SQRT2*190/grid);
+  function height(r,x,z){
+    const d=r-R-margin;
+    if(d<=0) return 0;
+    const folds=Math.sin(.16*x+.13*z)+.54*Math.sin(.32*z-.09*x)+.25*Math.cos(.51*x+.22*z);
+    if(biome==='swamp') return smooth(d,0,4)*(-.72+.38*folds)+Math.max(0,d-12)*.54;
+    if(biome==='shore') return smooth(d,0,4)*(-1.4+.47*folds)+Math.max(0,d-24)*.56;
+    const slope=biome==='dune' ? .18:biome==='abyss' ? .28:.165;
+    return d**1.25*slope+smooth(d,0,8)*folds*Math.min(4.5,d*.32);
+  }
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i),r=Math.hypot(x,z);
+    pos.setY(i,height(r,x,z));
+    const twist=3*Math.sin(.14*z)+2*Math.sin(.17*x+.07*z);
+    const waves=.5+.26*Math.sin(.17*x+.12*z+.31*twist)+.17*Math.sin(.27*z-.13*x)+.07*Math.sin(.42*x+.37*z);
+    const ledge=smooth(r,R*.68,R+8);
+    const grit=hash(x,z);
+    const track=Math.abs(x+.37*z+twist-2);
+    const worn=(1-smooth(track,.85,4.8+1.2*Math.sin(z*.24)))*(1-smooth(r,R-4,R+10));
+    const wash=biome==='shore'?smooth(r+twist,R-9,R+8):smooth(waves,.65,.97);
+    c.setHex(B.g[0]).lerp(light,.79*waves).lerp(shade,.54*(1-waves)+.28*ledge)
+      .lerp(trail,worn*(.55+grit*.34)).lerp(patch,wash*(biome==='volcano' ? .66:.52));
+    if(biome==='dune'||biome==='snow'){
+      const drift=Math.sin(.61*z+.19*x+.63*twist);
+      c.lerp(light,Math.max(0,drift)*.38).lerp(shade,Math.max(0,-drift)*.17);
+    }
+    if(biome==='volcano'){
+      const fissure=Math.abs(Math.sin(.17*x+.22*z+twist*.45));
+      c.lerp(patch,(1-smooth(fissure,.04,.31))*(.56+.43*grit));
+    }
+    c.multiplyScalar(1.05+.19*grit).toArray(col,i*3);
+  }
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  geo.computeVertexNormals();
+  const map=groundGrain(low);
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,map,roughness:1});
+  mat.addEventListener('dispose',()=>map.dispose());
+  const ground=new THREE.Mesh(geo,mat);
+  ground.receiveShadow=true;
+  // Plant on the actual two triangles per cell, not the continuous field.
+  function sample(r,x,z){
+    if(r<=R) return 0;
+    const u=(x/190+.5)*grid, v=(z/190+.5)*grid;
+    const i=Math.floor(u), j=Math.floor(v), f=u-i, t=v-j;
+    const a=j*(grid+1)+i, b=a+grid+1;
+    return f+t<=1 ? pos.getY(a)*(1-f-t)+pos.getY(a+1)*f+pos.getY(b)*t
+      : pos.getY(b+1)*(f+t-1)+pos.getY(a+1)*(1-t)+pos.getY(b)*(1-f);
+  }
+  return {ground,height:sample};
+}
+
+// One static, vertex-painted draw per habitat.
+function habitat(biome,R,low,height){
+  if(!['forest','cliff','abyss'].includes(biome)) return null;
+  const {sweep:loftRows,finish}=fieldShape(),tau=2*Math.PI;
+  function sweep(rows,sides=7){
+    const seed=rows[0][0], span=rows[0][3];
+    loftRows(rows.map(([x,y,z,rx,rz,c])=>[x,y,z,rx,c,rz]),sides,(j,k,a)=>{
+      const v=hash(j,seed);
+      if(biome==='abyss') return [1+.08*Math.cos(6*a), k<2 ? .12*span*Math.cos(6*a):0,.74+.42*v];
+      return [.82+.28*v+.07*hash(k,j),span*.13*Math.sin(a*3+seed+k*.38),.76+.41*v];
     });
   }
   const count = low ? 5 : 9;
   for(let i=0;i<count;i++){
     const a = i*tau/count + .16*hash(i,16), r = R+10+7*hash(i,31);
     const X = Math.sin(a)*r, Z = Math.cos(a)*r, h=13+10*hash(i,4);
-    const at=(dx,y,dz,w,color,depth=w)=>[X+dx*Math.cos(a)+dz*Math.sin(a),y,Z-dx*Math.sin(a)+dz*Math.cos(a),w,depth,color];
+    const base=biome==='forest'?height(r,X,Z)*.68:0;
+    const at=(dx,y,dz,w,color,depth=w)=>[X+dx*Math.cos(a)+dz*Math.sin(a),y+base,Z-dx*Math.sin(a)+dz*Math.cos(a),w,depth,color];
     if(biome==='forest'){
       const bark=0x483137;
-      sweep([at(0,-1,0,4,bark),at(0,6,0,1.8,0x553834),at(-1,h*.63,0,1.5,0x734938),at(1,h,0,.43,0x567440)]);
+      sweep([at(0,-3,0,3.9,bark),at(.4,3,0,2.5,0x372931),at(0,6,0,1.8,0x553834),at(-1,h*.63,0,1.5,0x734938),at(1,h,0,.43,0x567440)]);
+      for(let k=0;k<5;k++){
+        const t=k*tau/5, dx=Math.cos(t), dz=Math.sin(t);
+        sweep([at(dx*5,-2,dz*5,1.6,0x282026),at(dx*2.9,2,dz*2.9,1.1,0x563937),at(0,6,0,0,0x74503c)],5);
+      }
       for(const side of [-1,1]){
         sweep([at(-1,h*.48,0,1.3,bark),at(side*4,h*.65,-1,1,0x603e35),at(side*7,h*.83,-2,.43,0x557432)]);
         for(let k=0;k<3;k++){
-          const x=side*(2+3*k), y=h+3-k*2.5, z=hash(i,k)*5-4;
-          sweep([at(x,y-4,z,.1,0x122f32),at(x,y-2,z,5,0x205340),at(x,y,z,6.2,0x487a3a),at(x,y+2.6,z,3.8,k===0?0xbcd75d:0x8dba44),at(x,y+3.3,z,0,0xb1d96b)]);
+          const x=side*(2+3*k), y=h+3-k*2.5+hash(i+side,k)*2, z=hash(i,k)*5-4;
+          sweep([at(side*4,h*.65,-1,.8,bark),at(x,y-1,z,0,0x825736)],5);
+          sweep([at(x,y-4,z,0,0x122f32),at(x,y-2,z,5,0x205340),at(x+.6,y,z,6.2,0x487a3a),at(x,y+2.6,z,3.8,k===0?0xbcd75d:0x8dba44),at(x+1,y+3.8,z,0,0xb1d96b)]);
           const dy=2+hash(k,i)*5;
-          sweep([at(x,y-3,z,.06,0x253c30),at(x+.3,y-4-dy,z,.09,0x456638),at(x,y-5-dy,z,.01,0x97b943)],3);
+          sweep([at(x,y-5-dy,z,0,0x253c30),at(x+.3,y-4-dy,z,.09,0x456638),at(x,y-3,z,.1,0x97b943)],3);
         }
       }
     }else if(biome==='cliff'){
@@ -833,28 +1062,30 @@ function habitat(biome, R, low) {
         const ridge=[];
         for(let k=0;k<=8;k++){
           const f=k/8, t=f*Math.PI/2;
-          ridge.push(at(side*9*Math.cos(t),-1+(h+3)*Math.sin(t),0,3.4-1.3*f, k<2?0x49546a:k<6?0x92857c:0xd1c0a4));
+          ridge.push(at(side*9*Math.cos(t),-1+(h+3)*Math.sin(t),Math.sin(t*3),
+            3.85-1.6*f+.47*Math.cos(k*3),k<2?0x49546a:k<6?0x92857c:0xd1c0a4));
         }
-        sweep(ridge);
+        ridge.push(at(0,h+3,-1,0,0xc2bf98));
+        sweep(ridge,9);
+        sweep([at(side*11,-2,-1,3.8,0x374965),at(side*10,h*.39,-2,2.4,0x726863),
+          at(side*9,h*.49,-2,2.8,0xaaa28b),at(side*9,h*.52,-2,0,0x92ae66)]);
         sweep([at(side*6,h*.7,-1,3,0x827a70),at(side*6,h*.7+1,-1,3.2,0x769157),at(side*6,h*.7+1.6,-1,0,0xa9b476)]);
       }
     }else{
       // Bell, scalloped skirt and trailing filaments.
       for (let j=0;j<(low?1:2);j++){
         const y=h+j*7, x=j*9, w=j?2.1:4.1;
-        sweep([at(x,y-w*.31,0,w*.73,0x946ae6),at(x,y,0,w,0x5af8ed),at(x,y+.32*w,0,w*.94,0x2878b0),at(x,y+.78*w,0,w*.62,0x553185),at(x,y+.94*w,0,0,0xfa96ff)],12);
+        sweep([at(x,y-w*.34,0,0,0xec99ff),at(x,y-w*.22,0,w*.84,0x946ae6),at(x,y,0,w,0x5af8ed),at(x,y+.14*w,0,w*.97,0x2675ac),at(x,y+.42*w,0,w*.89,0x356ab3),at(x,y+.78*w,0,w*.62,0x553185),at(x,y+.94*w,0,0,0xfa96ff)],low?12:16);
         for(let k=0;k<6;k++){
           const u=x+Math.cos(tau*k/6)*w*.62,v=Math.sin(tau*k/6)*w*.62;
-          sweep([at(u,y, v,.16,0x6efaf9),at(u+.55,y-w,v,.11,0xb578ea),at(u-.8,y-2*w,v,.085,0x5084dc),at(u+.3,y-w*(2.4+hash(k,i)),v,.01,0x369ad0)],4);
+          const drift=Math.sin(k*2+i);
+          sweep([at(u+drift,y-w*(2.4+hash(k,i)),v,0,0x7ff6ff),at(u-.8,y-2*w,v+drift,.085,0x5084dc),
+            at(u+.55+drift,y-w,v,.13,0xb578ea),at(u,y,v,.19,0x6efaf9)],4);
         }
       }
     }
   }
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  g.setIndex(indices);g.computeVertexNormals();
-  const opts={side:THREE.DoubleSide,vertexColors:true};
+  const g=finish(), opts={side:THREE.DoubleSide,vertexColors:true};
   const obj=new THREE.Mesh(g,biome==='abyss'?new THREE.MeshBasicMaterial(opts):new THREE.MeshStandardMaterial({...opts,flatShading:true}));
   obj.name='habitat-'+biome;
   return obj;
@@ -862,65 +1093,46 @@ function habitat(biome, R, low) {
 
 export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) {
   const B = BIOMES[biome], group = G();
-  const rim = habitat(biome,R,low);
+  const {ground,height:yAt}=landscape(biome,B,R,low);
+  const rim = habitat(biome,R,low,yAt);
   if (rim) group.add(rim);
-  const grid = rim && !low ? 88 : 60;
-  const geo = new THREE.PlaneGeometry(190, 190, grid, grid); geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), c2 = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z), n = hash(Math.round(x), Math.round(z));
-    if (r > R + 5) pos.setY(i, Math.pow(r - R - 5, 1.25) * .32 + n * 1.6);
-    c.setHex(B.g[Math.floor(n * 3) % 3]); c2.setHex(B.g[(Math.floor(n * 7)) % 3]); c.lerp(c2, hash(z, x));
-    if (biome === 'volcano' && hash(x * .5, z * .5) > .93) c.setHex(0xff5a1a);
-    if (biome === 'crystal' && r < R && hash(x * .5, z * .5) > .975) c.setHex(0x3f7aa0);
-    if (B.spot && r < R + 3 && hash(x * .37, z * .37) > .95) c.setHex(B.spot);
-    if (rim) {
-      const wave = .5+.25*Math.sin(.24*x+.31*z)+.25*Math.sin(.59*x-.19*z+.65*Math.cos(.4*z));
-      const edge = Math.min(1,r/R);
-      if (biome==='forest') c.lerp(c2.setHex(0xd3bc60),wave**3*.46).lerp(c2.setHex(0x144c40),edge**3*.58);
-      if (biome==='cliff') c.lerp(c2.setHex(0xcdbd98),.35*wave).lerp(c2.setHex(0x42586a),.39*edge**3);
-      if (biome==='abyss') c.lerp(c2.setHex(0x15618c),wave**3*.57).lerp(c2.setHex(0x543f90),edge**4*.36);
-    }
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
-  ground.receiveShadow = true; group.add(ground);
+  group.add(ground);
   const dummy = new THREE.Object3D();
   const inst = (g, m, n, fn) => { n = low ? Math.ceil(n * .5) : n; const im = new THREE.InstancedMesh(g, m, n); for (let i = 0; i < n; i++) { fn(low ? i * 2 : i, dummy); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); } im.castShadow = true; group.add(im); return im; };
   const ring = (i, n, r0, r1) => { const a = i / n * Math.PI * 2 + hash(i, 3) * .5, r = r0 + hash(i, 9) * (r1 - r0); return [Math.cos(a) * r, Math.sin(a) * r, r]; };
-  const yAt = (r) => r > R + 5 ? Math.pow(r - R - 5, 1.25) * .32 : 0;
   // boundary stones
   inst(rockGeo(biome === 'snow' ? 0x9fb2c2 : biome === 'volcano' ? 0x1e1717 : biome === 'crystal' ? 0x2a2740 : B.rock || 0x7c7f78, ROCK_PATCH[biome], .3, 3), M(0xffffff, { vertexColors: true }), 56, (i, o) => {
     const [x, z] = ring(i, 56, R + 2, R + 4.5); const s = .8 + hash(i, 1) * 1.6; o.position.set(x, s * .4, z); o.scale.set(s, s * (.7 + hash(i, 2)), s); o.rotation.set(hash(i, 4) * 3, hash(i, 5) * 3, 0);
   });
   if (biome === 'volcano') {
-    inst(cone(1, 1, 5), M(0x251b1b), 70, (i, o) => { const [x, z, r] = ring(i, 70, R + 6, 82); const h = 5 + hash(i, 6) * 12; o.position.set(x, yAt(r) + h / 2 - 1, z); o.scale.set(1.5 + hash(i, 7) * 2.5, h, 1.5 + hash(i, 8) * 2.5); o.rotation.set(0, hash(i, 2) * 6, 0); });
-    inst(new THREE.OctahedronGeometry(1, 0), M(0xff6a1a, { emissive: 0xff5a10, emissiveIntensity: 1.4 }), 40, (i, o) => { const [x, z, r] = ring(i, 40, R + 4, 70); const s = .4 + hash(i, 5) * .9; o.position.set(x, yAt(r) + s, z); o.scale.set(s, s * 2, s); o.rotation.set(0, hash(i, 1) * 6, hash(i, 3) * .5); });
+    outcrops(biome,R,inst,ring,yAt,58,5,12,1.5,2.5);
+    inst(new THREE.OctahedronGeometry(1, 0), M(0xff6a1a, { emissive: 0xff5a10, emissiveIntensity: 1.4 }), 40, (i, o) => { const [x, z, r] = ring(i, 40, R + 4, 70); const s = .4 + hash(i, 5) * .9; o.position.set(x, yAt(r,x,z) + s, z); o.scale.set(s, s * 2, s); o.rotation.set(0, hash(i, 1) * 6, hash(i, 3) * .5); });
   } else if (biome === 'crystal') {
     // Crystal cave: dark rock columns with glowing cyan/violet crystal clusters.
-    inst(cone(1, 1, 6), M(0x221e33), 64, (i, o) => { const [x, z, r] = ring(i, 64, R + 6, 82); const h = 6 + hash(i, 6) * 14; o.position.set(x, yAt(r) + h / 2 - 1, z); o.scale.set(1.4 + hash(i, 7) * 2.2, h, 1.4 + hash(i, 8) * 2.2); o.rotation.set(0, hash(i, 2) * 6, 0); });
+    outcrops(biome,R,inst,ring,yAt,58,6,14,1.4,2.2);
     const spire = new THREE.LatheGeometry([new THREE.Vector2(0, -.3), new THREE.Vector2(.5, -.3), new THREE.Vector2(.46, 1.3), new THREE.Vector2(0, 2.1)], 6); spire.computeVertexNormals();
-    for (const [k, col, n] of [[0, 0x5fe0f0, 46], [1, 0xa77bff, 30]]) inst(spire, M(col, { emissive: col, emissiveIntensity: .9, roughness: .25, metalness: .1 }), n, (i, o) => { const [x, z, r] = ring(i + k * 97, n, R + 3, 64); const s = .7 + hash(i, 5 + k) * 1.6; o.position.set(x, yAt(r) - .2, z); o.scale.set(s, s * (1.2 + hash(i, 9) * 1.4), s); o.rotation.set((hash(i, 3 + k) - .5) * .7, hash(i, 1) * 6, (hash(i, 4 + k) - .5) * .7); });
+    for (const [k, col, n] of [[0, 0x5fe0f0, 46], [1, 0xa77bff, 30]]) inst(spire, M(col, { emissive: col, emissiveIntensity: .9, roughness: .25, metalness: .1 }), n, (i, o) => { const [x, z, r] = ring(i + k * 97, n, R + 3, 64); const s = .7 + hash(i, 5 + k) * 1.6; o.position.set(x, yAt(r,x,z) - .2, z); o.scale.set(s, s * (1.2 + hash(i, 9) * 1.4), s); o.rotation.set((hash(i, 3 + k) - .5) * .7, hash(i, 1) * 6, (hash(i, 4 + k) - .5) * .7); });
     inst(new THREE.OctahedronGeometry(1, 0), M(0x7fe9ff, { emissive: 0x3fc7ff, emissiveIntensity: 1.2, roughness: .2 }), 26, (i, o) => { const a = hash(i, 51) * 6.283, r = 10 + hash(i, 52) * (R - 12), s = .18 + hash(i, 53) * .32; o.position.set(Math.cos(a) * r, s * .8, Math.sin(a) * r); o.scale.set(s, s * 2.4, s); o.rotation.set((hash(i, 54) - .5) * .6, a, (hash(i, 55) - .5) * .6); });
   } else if (B.rock) {
-    newBiomeProps(biome, B, R, inst, ring, yAt);
+    newBiomeProps(biome, R, inst, ring, yAt, low);
   } else {
-    const snow = biome === 'snow';
-    inst(new THREE.CylinderGeometry(.3, .45, 1, 5), M(snow ? 0x4b3a30 : 0x5b4028), 90, (i, o) => { const [x, z, r] = ring(i, 90, R + 6, 84); const h = 3 + hash(i, 6) * 3; o.position.set(x, yAt(r) + h / 2 - .5, z); o.scale.set(1.2, h, 1.2); o.rotation.set(0, 0, 0); });
-    for (const [k, yo, sc, colr] of [[0, 1.0, 1, snow ? 0x2f5a4a : 0x2f6b34], [1, 1.75, .72, snow ? 0xe6f0f5 : 0x3d8040]]) {
-      inst(cone(1, 1, 6), M(colr), 90, (i, o) => { const [x, z, r] = ring(i, 90, R + 6, 84); const h = 3 + hash(i, 6) * 3, w = (2.2 + hash(i, 7) * 1.4) * sc; o.position.set(x, yAt(r) + h * yo + (k ? .6 : 0), z); o.scale.set(w, h * (k ? 1 : 1.3), w); o.rotation.set(0, hash(i, 2) * 6, 0); });
-    }
+    treeLine(biome,R,inst,yAt,low);
   }
   // tufts / shards inside the arena (no collision)
   const tufts = inst(cone(.14, .5, 3), M(biome === 'forest' ? 0x86b356 : biome === 'snow' ? 0xb6cad9 : biome === 'crystal' ? 0x4c5a86 : B.tuft || 0x5a3a34), 640, (i, o) => { const a = hash(i, 11) * 6.283, r = Math.sqrt(hash(i, 12)) * (R + 3); o.position.set(Math.cos(a) * r, .22, Math.sin(a) * r); o.scale.setScalar(.7 + hash(i, 13)); o.rotation.set(hash(i, 14) * .5 - .25, hash(i, 15) * 6, hash(i, 16) * .5 - .25); });
   tufts.userData.tufts = true; // grass-bend.js leans these away from feet (#95)
   // Sparse collision-free field props, dense perimeter.
   inst(rockGeo(biome === 'snow' ? 0xf1f6fa : biome === 'forest' ? 0x7b8170 : B.pebble || 0x292b32, ROCK_PATCH[biome], .22, 7, true), M(0xffffff, { vertexColors: true }), 34, (i,o)=>{const a=hash(i,41)*6.283,r=12+hash(i,42)*(R-15),s=.25+hash(i,43)*.65;o.position.set(Math.cos(a)*r,s*.3,Math.sin(a)*r);o.scale.set(s*1.5,s*.65,s);o.rotation.set(0,a,.2);});
-  if(biome === 'snow') inst(loft([[0,0,.32,.32],[.2,1,.25,.3],[.4,2.8,.03,.04]],5),M(0x98d1e4),24,(i,o)=>{const [x,z,r]=ring(i,24,R-3,R+8);o.position.set(x,yAt(r),z);o.scale.setScalar(.7+hash(i,44));o.rotation.set(0,hash(i,45)*6,0);});
+  if(biome === 'snow') inst(loft([[0,0,.32,.32],[.2,1,.25,.3],[.4,2.8,.03,.04]],5),M(0x98d1e4),24,(i,o)=>{const [x,z,r]=ring(i,24,R-3,R+8);o.position.set(x,yAt(r,x,z),z);o.scale.setScalar(.7+hash(i,44));o.rotation.set(0,hash(i,45)*6,0);});
   if(biome === 'volcano') inst(loft([[-1,0,.04,.008],[0,0,.12,.01],[1,0,.025,.008]],4),M(0xff692d,{emissive:0xff490c,emissiveIntensity:1.3}),28,(i,o)=>{const a=hash(i,46)*6.283,r=8+hash(i,47)*(R-9);o.position.set(Math.cos(a)*r,.015,Math.sin(a)*r);o.rotation.set(0,a,0);o.scale.set(1,1,2+hash(i,48)*3);});
   // far silhouettes
-  inst(cone(1, 1, 5), new THREE.MeshBasicMaterial({ color: B.far, fog: true }), 26, (i, o) => { const a = i / 26 * 6.283, r = 118 + hash(i, 21) * 14, h = 30 + hash(i, 22) * 34; o.position.set(Math.cos(a) * r, h / 2 - 4, Math.sin(a) * r); o.scale.set(24 + hash(i, 23) * 16, h, 24 + hash(i, 24) * 16); o.rotation.set(0, hash(i, 25) * 6, 0); });
+  const horizon=inst(escarpment('far'),new THREE.MeshBasicMaterial({color:B.far,vertexColors:true}),26,(i,o)=>{
+    const a=i/26*6.283, r=118+hash(i,21)*14;
+    o.position.set(Math.cos(a)*r,-4,Math.sin(a)*r);
+    o.scale.set(24+hash(i,23)*16,19+hash(i,22)*31,24+hash(i,24)*16);
+    o.rotation.set(0,hash(i,25)*6,0);
+  });
+  horizon.castShadow=false;
   // drifting motes (pollen / snow / embers)
   const N = low ? 90 : 260, mp = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) { mp[i * 3] = (hash(i, 31) - .5) * 110; mp[i * 3 + 1] = hash(i, 32) * 16; mp[i * 3 + 2] = (hash(i, 33) - .5) * 110; }
@@ -944,35 +1156,56 @@ export function buildArena(biome, R, low = /[?&]lowfx=1/.test(location.search)) 
   return { group, update, B };
 }
 
+function outcrops(kind,R,inst,ring,height,n,base,rise,radius,spread){
+  const stacks=inst(escarpment(kind),M(0xffffff,{vertexColors:true}),n,(i,o)=>{
+    const [x,z,r]=ring(i,n,R+(kind==='dune'?12:7),R+29);
+    o.position.set(x,height(r,x,z)-.5,z);
+    o.scale.set(radius+hash(i,7)*spread,base+hash(i,6)*rise,radius+hash(i,8)*spread);
+    o.rotation.set(0,hash(i,2)*6,0);
+  });
+  // Distant backdrop outside the playable ring and the sun's focus.
+  stacks.castShadow=false;
+}
+
 // Perimeter props for the 2026-12-13 arenas (swamp, cliff, dune, shore, abyss).
-function newBiomeProps(biome, B, R, inst, ring, yAt) {
+function newBiomeProps(biome, R, inst, ring, yAt, low) {
   const glow = (c, k = 1) => M(c, { emissive: c, emissiveIntensity: k, roughness: .3 });
   if (biome === 'swamp') {
     // Drowned trees: leaning dark trunks with a few bare branches, reed clumps, glowing bog pools.
-    inst(new THREE.CylinderGeometry(.35, .7, 1, 6), M(0x2e2a1f), 70, (i, o) => { const [x, z, r] = ring(i, 70, R + 5, 80); const h = 7 + hash(i, 6) * 9; o.position.set(x, yAt(r) + h / 2 - .6, z); o.scale.set(1 + hash(i, 7), h, 1 + hash(i, 8)); o.rotation.set((hash(i, 2) - .5) * .35, hash(i, 3) * 6, (hash(i, 4) - .5) * .35); });
-    inst(new THREE.CylinderGeometry(.05, .16, 1, 4), M(0x2e2a1f), 120, (i, o) => { const [x, z, r] = ring(i >> 1, 60, R + 5, 80); const a = hash(i, 9) * 6.283; o.position.set(x + Math.cos(a) * 1.2, yAt(r) + 4 + hash(i, 10) * 6, z + Math.sin(a) * 1.2); o.scale.set(1, 2.5 + hash(i, 11) * 2.5, 1); o.rotation.set(Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1); });
-    inst(cone(.06, 1, 3), M(0x6f7f3a), 260, (i, o) => { const [x, z, r] = ring(i, 260, R + 1, R + 9); const h = 1.2 + hash(i, 12) * 1.8; o.position.set(x, yAt(r) + h / 2, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 13) - .5) * .4, 0, (hash(i, 14) - .5) * .4); });
-    inst(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), glow(0x6cff3a, .45), 18, (i, o) => { const [x, z, r] = ring(i, 18, R + 1, R + 14); const s = 1.5 + hash(i, 15) * 3; o.position.set(x, yAt(r) + .04, z); o.scale.set(s, 1, s * (.6 + hash(i, 16) * .6)); o.rotation.set(0, hash(i, 17) * 6, 0); });
+    treeLine(biome,R,inst,yAt,low);
+    inst(cone(.06, 1, 3), M(0x6f7f3a), 260, (i, o) => { const [x, z, r] = ring(i, 260, R + 1, R + 9); const h = 1.2 + hash(i, 12) * 1.8; o.position.set(x, yAt(r,x,z) + h / 2, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 13) - .5) * .4, 0, (hash(i, 14) - .5) * .4); });
+    inst(new THREE.RingGeometry(R+4,R+24,48,1).rotateX(-Math.PI/2),
+      M(0x477a52,{roughness:.18,metalness:.1,emissive:0x194a2a,emissiveIntensity:.42}),1,(i,o)=>{
+        o.position.set(0,-.09,0); o.rotation.set(0,0,0); o.scale.setScalar(1);
+      });
   } else if (biome === 'cliff') {
     // Wind-cut stone pillars at the edge of a high plateau, with a few hardy pines.
-    inst(new THREE.CylinderGeometry(.8, 1.1, 1, 6), M(0x7f8079), 60, (i, o) => { const [x, z, r] = ring(i, 60, R + 6, 82); const h = 8 + hash(i, 6) * 22; o.position.set(x, yAt(r) + h / 2 - 1, z); o.scale.set(1.5 + hash(i, 7) * 2.5, h, 1.5 + hash(i, 8) * 2.5); o.rotation.set(0, hash(i, 2) * 6, 0); });
-    inst(new THREE.BoxGeometry(1, 1, 1), M(0x96988f), 40, (i, o) => { const [x, z, r] = ring(i, 40, R + 7, 80); const h = 14 + hash(i, 6) * 18; o.position.set(x, yAt(r) + h + .6, z); o.scale.set(4 + hash(i, 3) * 3, 1.2, 4 + hash(i, 4) * 3); o.rotation.set(0, hash(i, 5) * 6, 0); });
-    inst(cone(1, 1, 6), M(0x3f6a45), 50, (i, o) => { const [x, z, r] = ring(i, 50, R + 4, R + 14); const h = 3 + hash(i, 9) * 3; o.position.set(x, yAt(r) + h / 2 + .3, z); o.scale.set(1.3, h, 1.3); });
+    outcrops(biome,R,inst,ring,yAt,42,9,22,2.4,2.5);
+    treeLine(biome,R,inst,yAt,low);
   } else if (biome === 'dune') {
     // Desert: sandstone mesas, wind-carved arches and half-buried bones.
-    inst(new THREE.CylinderGeometry(1, 1.2, 1, 7), M(0xb07c4a), 55, (i, o) => { const [x, z, r] = ring(i, 55, R + 6, 82); const h = 5 + hash(i, 6) * 12; o.position.set(x, yAt(r) + h / 2 - 1, z); o.scale.set(3 + hash(i, 7) * 4, h, 3 + hash(i, 8) * 4); o.rotation.set(0, hash(i, 2) * 6, 0); });
-    inst(new THREE.TorusGeometry(3, .9, 5, 10, Math.PI), M(0xc4935e), 6, (i, o) => { const [x, z, r] = ring(i, 6, R + 5, R + 12); o.position.set(x, yAt(r) - .3, z); o.scale.setScalar(1 + hash(i, 3) * .7); o.rotation.set(0, Math.atan2(x, z) + Math.PI / 2, 0); });
-    inst(cone(.18, 1, 4), M(0xeee2c6), 60, (i, o) => { const [x, z, r] = ring(i, 60, R - 2, R + 10); const h = 1 + hash(i, 4) * 2.5; o.position.set(x, yAt(r) + h * .3, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 5) - .5) * 1.4, 0, (hash(i, 6) - .5) * 1.4); });
+    outcrops(biome,R,inst,ring,yAt,42,5,12,3,4);
+    inst(sandstoneArch(),M(0xffffff,{vertexColors:true,side:THREE.DoubleSide}),6,(i,o)=>{
+      const [x,z,r]=ring(i,6,R+5,R+8);
+      o.position.set(x,yAt(r,x,z)-.3,z);
+      o.scale.setScalar(1+hash(i,3)*.55);
+      o.rotation.set(0,Math.atan2(x,z),0);
+    });
+    inst(cone(.18, 1, 4), M(0xeee2c6), 60, (i, o) => { const [x, z, r] = ring(i, 60, R - 2, R + 10); const h = 1 + hash(i, 4) * 2.5; o.position.set(x, yAt(r,x,z) + h * .3, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 5) - .5) * 1.4, 0, (hash(i, 6) - .5) * 1.4); });
   } else if (biome === 'shore') {
     // Rocky shore: dark sea stacks, coral fans and a ring of shallow glinting water.
-    inst(new THREE.DodecahedronGeometry(1, 0), M(0x5e5c58), 60, (i, o) => { const [x, z, r] = ring(i, 60, R + 6, 82); const h = 3 + hash(i, 6) * 10; o.position.set(x, yAt(r) + h * .4, z); o.scale.set(2.5 + hash(i, 7) * 3, h, 2.5 + hash(i, 8) * 3); o.rotation.set(0, hash(i, 2) * 6, 0); });
-    for (const [k, col] of [[0, 0xff7a6a], [1, 0xffb36a], [2, 0x9a6bff]]) inst(new THREE.CylinderGeometry(.06, .14, 1, 5), M(col, { roughness: .6 }), 40, (i, o) => { const [x, z, r] = ring(i + k * 41, 40, R + 1, R + 9); const h = .7 + hash(i, 9 + k) * 1.4; o.position.set(x, yAt(r) + h / 2, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 3) - .5) * .9, hash(i, 4) * 6, (hash(i, 5) - .5) * .9); });
-    inst(new THREE.RingGeometry(R + 8, R + 30, 48, 1).rotateX(-Math.PI / 2), M(0x3c8fae, { roughness: .1, metalness: .3, transparent: true, opacity: .8 }), 1, (i, o) => { o.position.set(0, .35, 0); });
+    outcrops(biome,R,inst,ring,yAt,49,5,14,2.5,3);
+    for (const [k, col] of [[0, 0xff7a6a], [1, 0xffb36a], [2, 0x9a6bff]]) inst(new THREE.CylinderGeometry(.06, .14, 1, 5), M(col, { roughness: .6 }), 40, (i, o) => { const [x, z, r] = ring(i + k * 41, 40, R + 1, R + 9); const h = .7 + hash(i, 9 + k) * 1.4; o.position.set(x, yAt(r,x,z) + h / 2, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 3) - .5) * .9, hash(i, 4) * 6, (hash(i, 5) - .5) * .9); });
+    inst(new THREE.RingGeometry(R + 5, R + 30, 48, 1).rotateX(-Math.PI / 2), M(0x3c8fae, { roughness: .1, metalness: .3, transparent: true, opacity: .8 }), 1, (i, o) => { o.position.set(0, .35, 0); o.rotation.set(0,0,0); o.scale.setScalar(1); });
   } else if (biome === 'abyss') {
     // Abyss: black basalt with tall glowing stalks and drifting light bulbs.
-    inst(cone(1, 1, 6), M(0x141726), 60, (i, o) => { const [x, z, r] = ring(i, 60, R + 6, 82); const h = 7 + hash(i, 6) * 16; o.position.set(x, yAt(r) + h / 2 - 1, z); o.scale.set(1.5 + hash(i, 7) * 2, h, 1.5 + hash(i, 8) * 2); o.rotation.set(0, hash(i, 2) * 6, 0); });
-    inst(new THREE.CylinderGeometry(.05, .12, 1, 5), M(0x2a3a6a), 60, (i, o) => { const [x, z, r] = ring(i, 60, R + 2, R + 14); const h = 2.5 + hash(i, 9) * 4; o.position.set(x, yAt(r) + h / 2, z); o.scale.set(1, h, 1); o.rotation.set((hash(i, 3) - .5) * .3, 0, (hash(i, 4) - .5) * .3); });
-    inst(new THREE.IcosahedronGeometry(1, 1), glow(0x7ff6ff, 1.6), 60, (i, o) => { const [x, z, r] = ring(i, 60, R + 2, R + 14); const h = 2.5 + hash(i, 9) * 4; o.position.set(x, yAt(r) + h + .2, z); o.scale.setScalar(.22 + hash(i, 10) * .2); });
+    outcrops(biome,R,inst,ring,yAt,52,7,16,1.5,2);
+    inst(seaBloom(),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),60,(i,o)=>{
+      const [x,z,r]=ring(i,60,R+2,R+14);
+      o.position.set(x,yAt(r,x,z),z);
+      o.scale.setScalar(2.5+hash(i,9)*4);
+      o.rotation.set(0,hash(i,3)*6,0);
+    });
     inst(new THREE.IcosahedronGeometry(1, 0), glow(0xb99cff, 1.3), 24, (i, o) => { const a = hash(i, 51) * 6.283, r = 10 + hash(i, 52) * (R - 12), s = .12 + hash(i, 53) * .2; o.position.set(Math.cos(a) * r, s, Math.sin(a) * r); o.scale.setScalar(s); });
   }
 }
