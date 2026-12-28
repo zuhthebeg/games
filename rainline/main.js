@@ -1,7 +1,7 @@
-import {createView} from './render.js'
-import {Race} from './race.js'
-import {AudioRig} from './sound.js'
-import {path,district,districts,L,laps,point} from './course.js'
+import {createView} from './render.js?rev=rl10'
+import {Race,pulseRadius,shieldTime} from './race.js?rev=rl10'
+import {AudioRig} from './sound.js?rev=rl10'
+import {path,district,districts,L,laps,point} from './course.js?rev=rl10'
 const $=id=>document.getElementById(id)
 function saved(key,value){
   try{
@@ -37,12 +37,29 @@ $('quality').onclick=()=>{
 }
 const pad=n=>String(n).padStart(2,'0')
 const time=t=>pad(Math.floor(t/60))+':'+pad(Math.floor(t%60))+'.'+pad(Math.floor(t*100)%100)
-let race=new Race(),mode='title',previous='race',countdown=0,t=0,then=0,acc=0
-const keys=new Set(),fingers=new Map()
-const down=key=>keys.has(key)||[...fingers.values()].includes(key)
+let nextSeed=0,race=new Race(),mode='title',previous='race',countdown=0,t=0,then=0,acc=0
+const keys=new Set(),fingers=new Map(),touchKeys=new Set()
+const controls=document.querySelectorAll('[data-key]')
+const gasButton=document.querySelector('[data-key=gas]')
+let itemAction=null,gasLock=false,lastGasTap=-Infinity
+const down=key=>keys.has(key)||touchKeys.has(key)
+function updateTouch(){
+  touchKeys.clear()
+  if(gasLock)touchKeys.add('gas')
+  for(const finger of fingers.values()){
+    if(finger.key)touchKeys.add(finger.key)
+    if(finger.slide)touchKeys.add('brake')
+  }
+  for(const el of controls)el.classList.toggle('pressed',touchKeys.has(el.dataset.key))
+  if(gasButton.getAttribute('aria-pressed')!==String(gasLock)){
+    gasButton.setAttribute('aria-pressed',String(gasLock))
+    gasButton.textContent=gasLock?'고정':'가속'
+  }
+}
 function clear(){
+  itemAction=null;gasLock=false;lastGasTap=-Infinity
   keys.clear();fingers.clear()
-  for(const el of document.querySelectorAll('.pressed'))el.classList.remove('pressed')
+  updateTouch()
 }
 function screen(next){
   mode=next
@@ -59,10 +76,11 @@ function screen(next){
   $('pb').textContent=best?'개인 최고  '+time(best):''
   $('resume').hidden=mode!=='pause'
   $('retry').className=mode==='finish'?'primary':''
-  if(mode==='pause'){
-    $('heading').textContent='일시 정지';$('results').textContent='주황색 구간에서 브레이크를 놓으면 퍼펙트 터보'
-  }
+  $('guide').hidden=mode!=='pause'
+  $('results').hidden=mode!=='finish'
+  if(mode==='pause')$('heading').textContent='일시 정지'
   if(mode==='finish'){
+    nextSeed=race.seed+1
     const record=!best||race.time<best
     if(record){best=race.time;saved(recordKey(),best)}
     $('heading').textContent=race.rank===1?'우승!':race.rank+'위 완주'
@@ -73,7 +91,7 @@ function screen(next){
   else audio.start()
 }
 function start(){
-  race=new Race(pro);if(music.src)music.currentTime=0;countdown=3;acc=0;clear();screen('ready');audio.cue('tick')
+  race=new Race(pro,nextSeed);if(music.src)music.currentTime=0;countdown=3;acc=0;clear();screen('ready');audio.reset();hud();audio.cue('tick')
 }
 function pause(){
   if(mode==='pause'){screen(previous);then=performance.now()}
@@ -87,23 +105,61 @@ $('sound').onclick=()=>{audio.set(!audio.muted);soundtrack();saved('mute',Number
 $('start').onclick=$('retry').onclick=start
 $('resume').onclick=$('pause').onclick=pause
 $('home').onclick=()=>{race=new Race();screen('title')}
+// Queue taps until a physics tick, including press and release between frames.
+function requestItem(action){
+  if(mode==='race'&&race.me.item&&!$(action).hidden&&!itemAction)itemAction=action
+}
+for(const action of ['item','shield']){
+  $(action).onpointerdown=e=>{if(e.button===0){e.preventDefault();requestItem(action)}}
+  $(action).onclick=e=>{if(!e.detail)requestItem(action)}
+}
 const codes={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',ArrowUp:'gas',KeyW:'gas',Space:'brake',ArrowDown:'brake',KeyS:'brake'}
 window.addEventListener('keydown',e=>{
   const key=codes[e.code]
   if(key){e.preventDefault();keys.add(key)}
   if(e.repeat)return
+  if(e.key==='Shift')requestItem('item')
+  if(e.code==='KeyE')requestItem('shield')
   if(e.code==='KeyP'||e.code==='Escape')pause()
   if(e.code==='Enter'&&['title','finish'].includes(mode)){e.preventDefault();start()}
 })
 window.addEventListener('keyup',e=>keys.delete(codes[e.code]))
-for(const el of document.querySelectorAll('[data-key]')){
+for(const el of controls){
   el.onpointerdown=e=>{
+    if(e.button!==0)return
     e.preventDefault();el.setPointerCapture(e.pointerId)
-    fingers.set(e.pointerId,el.dataset.key);el.classList.add('pressed')
+    const key=el.dataset.key,finger={key,y:e.clientY}
+    if(key==='left'||key==='right'){
+      const pad=el.parentElement.getBoundingClientRect()
+      finger.mid=pad.x+pad.width/2
+      finger.neutral=pad.width*.09
+    }else if(key==='gas'){
+      if(gasLock){gasLock=false;lastGasTap=-Infinity}
+      else finger.gasStart=e.timeStamp
+    }
+    fingers.set(e.pointerId,finger)
+    updateTouch()
+  }
+  el.onpointermove=e=>{
+    const finger=fingers.get(e.pointerId)
+    if(finger?.mid===undefined)return
+    // Keep the brake down through neutral and countersteer until lift-off.
+    const dx=e.clientX-finger.mid
+    const key=Math.abs(dx)<finger.neutral?null:dx<0?'left':'right'
+    const slide=finger.slide||finger.y-e.clientY>=30
+    if(finger.key===key&&!!finger.slide===slide)return
+    finger.key=key;finger.slide=slide
+    updateTouch()
   }
   el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{
+    const finger=fingers.get(e.pointerId)
+    if(!finger)return
+    if(e.type==='pointerup'&&finger.gasStart!==undefined&&e.timeStamp-finger.gasStart<240){
+      gasLock=e.timeStamp-lastGasTap<350
+      lastGasTap=gasLock?-Infinity:e.timeStamp
+    }
     fingers.delete(e.pointerId)
-    if(!down(el.dataset.key))el.classList.remove('pressed')
+    updateTouch()
   }
 }
 window.addEventListener('blur',clear)
@@ -123,14 +179,41 @@ function hud(){
   $('lap').textContent='LAP '+Math.min(laps,1+Math.floor(c.s/L))+' / '+laps
   $('district').textContent=districts[district(c.s)]
   $('speed').textContent=Math.round(c.v*3.6)
+  $('item').hidden=!c.item
+  const pulse=c.item==='pulse',locked=!!race.target(c)
+  $('item').classList.toggle('pulse',pulse)
+  $('item').classList.toggle('locked',locked)
+  $('item').classList.toggle('link',race.canLink)
+  const label=pulse?(locked?'발사':'펄스'):race.canLink?'연계!':'부스트'
+  if($('itemName').textContent!==label)$('itemName').textContent=label
   $('flash').textContent=race.flashTime>0?race.flash:''
   $('count').textContent=countdown>0?Math.ceil(countdown):race.time<.66?'GO':''
-  $('fill').style.width=(Math.max(race.charge,race.laneCharge)*100)+'%'
+  $('fill').style.width=((race.drift?race.charge:race.laneCharge)*100)+'%'
   $('fill').style.background=race.charge>=1?'#fd2020':race.charge>=.76?'#ff8b31':'#5ee6fe'
   const perfect=race.drift&&race.charge>=.76&&race.charge<1
-  $('hud').classList.toggle('release',!!perfect)
-  if(perfect)$('flash').textContent='지금 놓기!'
-  $('action').textContent=race.drift?(race.charge>=1?'과열':race.charge>=.76?'지금 놓기':'드리프트'):c.boost?'터보':race.laneCharge?'터보 충전':down('brake')?'브레이크':''
+  const incoming=race.pulses.find(p=>!p.target)
+  const clear=incoming&&Math.abs(c.d-incoming.aim)>pulseRadius
+  const canShield=!!(incoming&&c.item&&!c.shield)
+  const ready=canShield&&incoming.left<=shieldTime
+  audio.observe(race,locked,ready&&!clear)
+  $('shield').hidden=!canShield
+  $('shield').classList.toggle('ready',ready&&!clear)
+  $('hud').classList.toggle('release',!!perfect&&!incoming)
+  const flash=$('flash')
+  flash.classList.toggle('link',race.canLink&&!incoming)
+  flash.classList.toggle('warning',!!incoming)
+  flash.classList.toggle('clear',!!clear)
+  flash.classList.toggle('counter',!!c.shield||ready&&!clear)
+  if(incoming){
+    const hint=canShield?(ready?'지금 실드!':'실드 준비'):'옆으로!'
+    flash.textContent=c.shield?'실드 전개':clear?'펄스 회피 중':'펄스 접근  ·  '+hint
+    flash.style.setProperty('--left',100*incoming.left/incoming.duration+'%')
+    flash.style.setProperty('--window',100*shieldTime/incoming.duration+'%')
+  }else if(perfect)flash.textContent=race.lineBonus?'라인 보너스  ·  지금 놓기!':'지금 놓기!'
+  else if(race.canLink)flash.textContent='지금 연계 부스트!'
+  const drafting=down('gas')&&Math.max(c.draft,c.tow)>.25
+  $('action').textContent=race.drift?(race.charge>=1?'과열':race.charge>=.76?'지금 놓기':'드리프트'):c.boost?'터보':race.laneCharge?'터보 충전':down('brake')?'브레이크':drafting?(c.tow>.25?'터보 견인':'슬립스트림'):''
+  if(!incoming&&race.link&&c.item==='boost')$('action').textContent=race.canLink?'지금 연계':'연계 준비'
   map.clearRect(0,0,316,316)
   map.lineWidth=14;map.strokeStyle='#051126ac';map.stroke(route)
   map.lineWidth=6;map.strokeStyle='#eff8fba8';map.stroke(route)
@@ -153,21 +236,30 @@ function frame(now){
       else if(last!==Math.ceil(countdown))audio.cue('tick')
     }else if(mode==='race'){
       acc+=Math.min(.15,dt)
-      const input={steer:Number(down('right'))-Number(down('left')),gas:down('gas'),brake:down('brake')}
-      while(acc>=1/120){race.step(input,1/120);acc-=1/120}
-      for(const event of race.events.splice(0))audio.cue(event)
+      const input={steer:Number(down('right'))-Number(down('left')),gas:down('gas'),brake:down('brake'),use:itemAction==='item',shield:itemAction==='shield'}
+      while(acc>=1/120){
+        race.step(input,1/120)
+        input.use=input.shield=false
+        itemAction=null
+        acc-=1/120
+      }
+      for(const event of race.events.splice(0)){
+        const c=race.me
+        const pan=event==='bump'?Math.sign(c.contact)*.6:event==='hit'?-Math.sign(c.heading)*.4:0
+        audio.cue(event==='pickup'?c.item:event,pan)
+      }
       if(race.me.finish)screen('finish')
     }
-    if(mode!=='title'){hud();audio.update(race.me,t)}
+    if(mode!=='title'){hud();audio.update(race.me,t,mode==='race'&&down('gas'))}
     view.draw(race,t,mode==='title',dt)
   }
   requestAnimationFrame(frame)
 }
 try{
   view=createView($('world'))
-  window.rainlineState=()=>structuredClone({mode,pro,countdown,best,muted:audio.muted,time:race.time,
-    laneCharge:race.laneCharge,length:L,lapTimes:race.lapTimes,rank:race.rank,cars:race.cars,drift:race.drift,charge:race.charge,
-    hits:race.hits,turbos:race.turbos,routes:race.routes,keys:[...keys,...fingers.values()],render:view.info()})
+  window.rainlineState=()=>structuredClone({mode,pro,seed:race.seed,countdown,best,muted:audio.muted,time:race.time,
+    laneCharge:race.laneCharge,lineBonus:race.lineBonus,canLink:race.canLink,length:L,lapTimes:race.lapTimes,rank:race.rank,cars:race.cars,drift:race.drift,charge:race.charge,
+    pulses:race.pulses,target:race.target(race.me)?.id??null,hits:race.hits,turbos:race.turbos,itemUses:race.itemUses,routes:race.routes,keys:[...keys,...touchKeys],render:view.info()})
   window.addEventListener('resize',()=>view.draw(race,t,mode==='title',0))
   volume();screen('title')
   frame(performance.now())

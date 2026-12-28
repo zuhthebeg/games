@@ -43,5 +43,14 @@ export const districts=['한빛대로','청운시장','달빛터널','해진부�
 export const district=s=>{const m=wrap(s,L);return m<320||m>1410?0:m<706?1:m<989?2:3}
 export const tunnel=s=>s>=716&&s<=836
 export const gates=[{s:389,side:-1},{s:871,side:-1},{s:1168,side:1}]
+// Centre and half-width in road coordinates, shared by the pickup test and gate lights.
+export const pickupRadius=2.1
+export const pickups=[
+  {s:56,d:0,item:'boost'},{s:218,d:1.5,item:'pulse'},
+  {s:305,d:2.25,item:'boost'},{s:510,d:0,item:'pulse'},
+  {s:655,d:-1.4,item:'boost'},{s:780,d:0,item:'pulse'},
+  {s:1030,d:-1.25,item:'boost'},{s:1240,d:-.4,item:'pulse'},
+  {s:1370,d:1.5,item:'boost'}
+]
 export const laps=2
 export const limit=6.65

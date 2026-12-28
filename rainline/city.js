@@ -1,6 +1,6 @@
 import * as T from '../beasthunt/vendor/three.module.min.js'
-import {point,L,tunnel,district,gates,wrap,angle} from './course.js'
-import {rng,canvas,surface} from './textures.js'
+import {point,L,tunnel,district,gates,wrap,angle} from './course.js?rev=rl10'
+import {rng,canvas,surface} from './textures.js?rev=rl10'
 const pi=Math.PI
 const palette=['#ff562a','#00dcff','#ffac47','#efebcf','#ff365e','#80b8ff','#60ffe2','#eb5941']
 const names=['한빛 전자','서울 24시','동해약국','청운식당','밤거리','은하호텔','스피드 세차','대성모터스',

@@ -1,8 +1,8 @@
 import * as T from '../beasthunt/vendor/three.module.min.js'
-import {L,point,clamp,angle,wrap,tunnel} from './course.js'
-import {surface,panorama,radial,rng} from './textures.js'
-import {makeKart} from './kart.js'
-import {city} from './city.js'
+import {L,laps,point,clamp,angle,wrap,tunnel,pickups,pickupRadius} from './course.js?rev=rl10'
+import {surface,panorama,radial,rng} from './textures.js?rev=rl10'
+import {makeKart} from './kart.js?rev=rl10'
+import {city} from './city.js?rev=rl10'
 const vec=(...a)=>new T.Vector3(...a)
 function road(scene,mirror,low){
   const geo=new T.BufferGeometry(),pos=[],uv=[],idx=[]
@@ -111,11 +111,11 @@ function postProcess(renderer,low){
       gl_FragColor=vec4(sum*.187,1.);
     }`})
   const grade=new T.ShaderMaterial({vertexShader,
-    uniforms:{src:{value:full.texture},bloom:{value:a.texture},hurt:{value:0},boost:{value:0}},
+    uniforms:{src:{value:full.texture},bloom:{value:a.texture},hurt:{value:0},boost:{value:0},contact:{value:0}},
     fragmentShader:`
     varying vec2 v;
     uniform sampler2D src,bloom;
-    uniform float hurt,boost;
+    uniform float hurt,boost,contact;
     void main(){
       vec2 d=v-.5;
       vec3 c=texture2D(src,v).rgb;
@@ -126,6 +126,8 @@ function postProcess(renderer,low){
       float r=dot(d,d);
       c*=1.-.94*r;
       c+=r*r*(hurt*vec3(2.,.11,.03)+boost*vec3(.0,.34,.66));
+      float edge=smoothstep(.31,.51,d.x*sign(contact));
+      c+=edge*abs(contact)*vec3(.38,.085,.006);
       c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
       float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
       gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545))+.024*(grain-.5),1.);
@@ -146,10 +148,49 @@ function postProcess(renderer,low){
       blur.uniforms.stepUV.value.set(0,1/a.height)
       blur.uniforms.src.value=b.texture;blur.uniforms.cut.value=0
       screen(blur,a)
-      grade.uniforms.hurt.value=Math.max(0,me.hit*4-1.6)
+      grade.uniforms.hurt.value=Math.max(0,me.hit*4-1.6,me.shock*2)
+      grade.uniforms.contact.value=me.contact/.24
       grade.uniforms.boost.value=Math.min(me.boost*2,1)
       screen(grade,null)
     }
+  }
+}
+// Tapered glints skim the road. Advance by metres travelled, with depth
+// testing so even a kart passing very close cuts across them cleanly.
+function roadStreaks(scene,low){
+  const rand=rng(728),count=low?32:76
+  const strips=Array.from({length:count},(_,i)=>({
+    x:(i%2?1:-1)*(2.1+rand()*4.7),y:.04+.72*rand()**3,
+    offset:rand()*13,length:1.4+rand()*3,width:.009+rand()*.027
+  }))
+  const geo=new T.BufferGeometry()
+  const pos=new T.BufferAttribute(new Float32Array(count*9),3)
+  const tint=new T.BufferAttribute(new Float32Array(count*9),3)
+  geo.setAttribute('position',pos);geo.setAttribute('color',tint)
+  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({
+    vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide
+  }))
+  mesh.material.forceSinglePass=true
+  mesh.layers.set(1);mesh.frustumCulled=false;scene.add(mesh)
+  return (cam,yaw,s,rush)=>{
+    mesh.visible=rush>.01
+    if(!mesh.visible)return
+    mesh.position.set(cam.position.x,0,cam.position.z)
+    mesh.rotation.y=-yaw
+    const halfWidth=1/cam.projectionMatrix.elements[0]
+    for(let i=0;i<count;i++){
+      const a=strips[i],j=i*3
+      const x=a.x*Math.min(1,halfWidth*1.16),z=wrap(a.offset-s,13)
+      const edge=Math.abs(x)/halfWidth
+      const end=Math.min(z+a.length*(.48+rush),edge*2.45)
+      const glow=rush*clamp((end-z)*.6,0,1)*clamp(1-z/11,0,1)
+      pos.setXYZ(j,x,a.y,-end)
+      pos.setXYZ(j+1,x,a.y-a.width,-z)
+      pos.setXYZ(j+2,x,a.y+a.width,-z)
+      tint.setXYZ(j+1,glow*(i%3?.48:1),glow*.79,glow*(i%3?1.2:.42))
+      tint.setXYZ(j+2,glow*.26,glow*.48,glow*.72)
+    }
+    pos.needsUpdate=tint.needsUpdate=true
   }
 }
 function weather(scene,halo,low){
@@ -163,8 +204,8 @@ function weather(scene,halo,low){
   const amount=low?210:580
   const mist=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:halo,blending:T.AdditiveBlending,transparent:true,depthWrite:false}),amount)
   mist.layers.set(1);mist.frustumCulled=false;scene.add(mist)
-  const dummy=new T.Object3D()
-  return (cars,cam,t)=>{
+  const dummy=new T.Object3D(),color=new T.Color()
+  return (cars,cam,t,reduced)=>{
     for(let i=0;i<count;i++){
       const [u,y,v]=seed[i],h=wrap(y-t*(10+i%6),15)
       const x=wrap(u-cam.position.x-t*1.6,42)-21,z=wrap(v-cam.position.z,42)-21
@@ -175,20 +216,161 @@ function weather(scene,halo,low){
     let n=0
     for(const c of cars){
       if(c.v<4)continue
-      const intensity=c.v/28+Math.abs(c.slip)*2.5
+      const spray=reduced?0:clamp((c.v-20)/26,0,1)
+      const intensity=Math.min(1.9,c.v/28+Math.abs(c.slip)*2.5)
       for(let i=0;i<amount/5;i++){
         const [x,y,z]=seed[i+91],f=wrap(t*2.35+i*.371,1)
-        const p=point(c.s-.82-f*(c.id?6:2.83),c.d+(i%2?1:-1)*(.74+f*.54)+f*x*.023-c.slip*(.98+f))
-        dummy.position.set(p.x,.04+f*y*.054,p.z)
+        const side=i%2?1:-1,jet=!c.id&&i%4<2&&!reduced
+        const p=point(c.s-.82-f*(c.id?6:2.83),c.d+side*(.74+f*(.54+spray*.72))+f*x*.023-c.slip*(.98+f))
+        dummy.position.set(p.x,.04+f*y*(.054+spray*.065*(1-f)),p.z)
         dummy.quaternion.copy(cam.quaternion)
-        const scale=(.08+f*(.59+z*.012))*intensity
-        dummy.scale.set(scale,scale*(i%3?1:.37),1);dummy.updateMatrix();mist.setMatrixAt(n,dummy.matrix)
+        const scale=(.08+f*(.59+z*.012))*intensity*(1+spray*.28)
+        if(jet){
+          dummy.rotateZ(-side*(.68-y*.032))
+          dummy.scale.set(scale*(.32+spray+z*.01),scale*(.075+.18*(1-spray)),1)
+        }else dummy.scale.set(scale,Math.min(scale*(i%3?1:.37),dummy.position.y*2.6),1)
+        dummy.updateMatrix();mist.setMatrixAt(n,dummy.matrix)
         const tint=c.boost?0x72ebff:i%4?0xb4cee8:0xff5040
-        mist.setColorAt(n++,new T.Color(tint).multiplyScalar((1-f)*.53))
+        mist.setColorAt(n++,color.set(jet?0xc7edff:tint).multiplyScalar((1-f)*(.53+(jet?spray:0))))
       }
     }
     mist.count=n;mist.instanceMatrix.needsUpdate=true
     if(n)mist.instanceColor.needsUpdate=true
+  }
+}
+// Reuse one illuminated arch. Switch the floating badge at the next crossing.
+function pickupGate(scene){
+  const box=new T.BoxGeometry(),dummy=new T.Object3D()
+  const mat=new T.MeshBasicMaterial()
+  const arch=new T.InstancedMesh(box,mat,20),badge=new T.InstancedMesh(box,mat,10)
+  const root=new T.Group()
+  root.add(arch,badge);scene.add(root)
+  arch.count=badge.count=0
+  function bar(mesh,color,x,y,z,w,h,depth,angle=0){
+    dummy.position.set(x,y,z);dummy.scale.set(w,h,depth);dummy.rotation.z=angle
+    dummy.updateMatrix()
+    mesh.setMatrixAt(mesh.count,dummy.matrix)
+    mesh.setColorAt(mesh.count++,color)
+  }
+  const lime=new T.Color(.66,1.7,.035),pink=new T.Color(2.4,.055,.55)
+  const lit=new T.Color(0xffffff),dark=new T.Color(0x071b20)
+  const edge=pickupRadius
+  for(const side of [-1,1]){
+    const x=side*edge
+    bar(arch,dark,x,1.43,0,.21,2.86,.26)
+    bar(arch,lit,x,1.43,.14,.13,2.8,.04)
+    bar(arch,lit,x-side*.31,3.13,0,.99,.16,.22,side*-.79)
+    bar(arch,lit,side*.91,3.46,0,1.18,.12,.19)
+    bar(arch,lit,x*.98,.022,1.3,.14,.028,2.6)
+    for(let i=0;i<3;i++)bar(arch,lit,x*.98,.022,3.4+i*.94,.14,.028,.57)
+  }
+  bar(arch,lit,0,.025,0,edge*2,.035,.35)
+  const tilt=Math.PI/4
+  bar(badge,lit,0,0,0,1.95,1.95,.29,tilt)
+  bar(badge,dark,0,0,.08,1.68,1.68,.24,tilt)
+  for(const side of [-1,1])for(const y of [-.25,.25]){
+    bar(badge,lit,side*.29,y,.23,.8,.24,.09,-side*.54)
+  }
+  const bull=new T.Mesh(new T.RingGeometry(.49,.67,32),mat)
+  const dot=new T.Mesh(new T.CircleGeometry(.23,16),mat)
+  bull.position.z=dot.position.z=.24
+  badge.add(bull,dot)
+  return (race,t,title)=>{
+    const c=race.me
+    const gate=pickups.find(g=>wrap(g.s-c.s,L)<100)
+    root.visible=!title&&!!gate&&c.s+wrap(gate.s-c.s,L)<L*laps
+    if(!root.visible)return
+    const p=point(gate.s,gate.d)
+    root.position.set(p.x,0,p.z);root.rotation.y=-p.a
+    badge.position.y=3.46+.09*Math.sin(5*t)
+    const pulse=gate.item==='pulse'
+    bull.visible=dot.visible=pulse
+    badge.count=pulse?2:6
+    mat.color.copy(pulse?pink:lime).multiplyScalar(race.canPick(c,gate)?1:.23)
+  }
+}
+// One effect pool per target. A shot arcs above the helmets and drops onto
+// the locked line. The expanding rings on impact follow the struck kart.
+function pulseEffects(scene){
+  const pink=new T.MeshBasicMaterial({color:new T.Color(3,.025,.54),side:T.DoubleSide})
+  const cyan=new T.MeshBasicMaterial({color:new T.Color(.03,2.3,3),side:T.DoubleSide})
+  // Bright rim, transparent centre so the driver can still see the braking line.
+  const shell=new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI*.59)
+  const glass=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      varying float edge;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        edge=1.-max(0.,dot(normalize(normalMatrix*normal),normalize(-p.xyz)));
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      varying float edge;
+      void main(){gl_FragColor=vec4(.025,1.7,2.4,.045+.86*pow(edge,4.));}`
+  })
+  const white=new T.MeshBasicMaterial({color:new T.Color(3,1.6,2)})
+  const ring=new T.RingGeometry(.87,1,32),core=new T.OctahedronGeometry(.22)
+  const lock=new T.Mesh(ring,pink),dot=new T.Mesh(core,white)
+  lock.add(dot);scene.add(lock)
+  const pool=Array.from({length:5},()=>{
+    const orb=new T.Mesh(core,white)
+    const wave=new T.Mesh(ring,pink),echo=new T.Mesh(ring,pink)
+    const dome=new T.Mesh(shell,glass)
+    dome.scale.set(1.39,1.48,1.96)
+    scene.add(orb,wave,echo,dome)
+    return {orb,wave,echo,dome}
+  })
+  return (race,cam)=>{
+    const target=race.target(race.me)
+    lock.visible=!!target
+    if(target){
+      const p=point(target.s,target.d)
+      lock.position.set(p.x,2.12,p.z)
+      lock.scale.setScalar(.3+(target.s-race.me.s)*.014)
+      lock.quaternion.copy(cam.quaternion)
+      // Keep the entire ring in view even when the target is alongside on a phone.
+      cam.worldToLocal(lock.position)
+      const limit=Math.max(0,-lock.position.z*.95/cam.projectionMatrix.elements[0]-lock.scale.x)
+      lock.position.x=clamp(lock.position.x,-limit,limit)
+      cam.localToWorld(lock.position)
+    }
+    for(const c of race.cars){
+      const {orb,wave,echo,dome}=pool[c.id]
+      dome.visible=!!c.shield
+      if(dome.visible){
+        const p=point(c.s,c.d)
+        dome.position.set(p.x,.43,p.z)
+        dome.rotation.y=-(p.a+c.heading+c.slip)
+      }
+      const shot=race.pulses.find(p=>p.target===c.id)
+      // A pursuer's shot can cross the chase camera. Keep the near plane clear.
+      const visible=shot&&shot.s>race.me.s-1.8
+      orb.visible=!!visible
+      wave.visible=echo.visible=!!visible||!!c.shock||!!c.block
+      wave.material=echo.material=c.block?cyan:pink
+      if(shot){
+        const p=point(shot.s,shot.d),f=1-shot.left/shot.duration
+        orb.position.set(p.x,c.id?1.28+.86*Math.sin(f*Math.PI):.54,p.z)
+        orb.rotation.y=f*10
+        wave.position.copy(orb.position)
+        wave.quaternion.copy(cam.quaternion)
+        wave.scale.setScalar(.31+.07*Math.sin(f*16))
+        echo.position.copy(orb.position)
+        echo.quaternion.copy(cam.quaternion)
+        echo.rotation.x=1.1
+        echo.rotation.z=f*9
+        echo.scale.setScalar(.51)
+      }else if(c.shock||c.block){
+        const p=point(c.s,c.d),f=1-(c.shock||c.block)/.48
+        wave.position.set(p.x,.24+1.52*f,p.z)
+        echo.position.set(p.x,.08,p.z)
+        wave.rotation.set(-Math.PI/2,0,0)
+        echo.rotation.copy(wave.rotation)
+        wave.scale.setScalar(1.07+.71*f)
+        echo.scale.setScalar(1.22+2.2*f)
+      }
+    }
   }
 }
 export function createView(canvas){
@@ -211,10 +393,13 @@ export function createView(canvas){
   const halo=radial()
   const mirror=new T.WebGLRenderTarget(1,1,{type:low?T.UnsignedByteType:T.HalfFloatType})
   const roadFX=road(scene,mirror,low),stream=city(scene,halo,low),rain=weather(scene,halo,low)
+  const streaks=roadStreaks(scene,low),motion=matchMedia('(prefers-reduced-motion: reduce)')
+  const showPickup=pickupGate(scene),showPulses=pulseEffects(scene)
   const models=Array.from({length:5},(_,i)=>makeKart(i,halo))
   for(const m of models)scene.add(m.root)
   const post=postProcess(renderer,low)
-  let scale=1,frames=0,cost=0,kick=0
+  let scale=1,frames=0,cost=0
+  let speed=0,pull=0,kick=0,alongside=0,bend=0,rush=0,rear=0
   function resize(){
     const w=Math.max(innerWidth,1),h=Math.max(innerHeight,1)
     const dpr=Math.min(Math.max(low?1:1.19,devicePixelRatio),low?1.4:1.65,Math.sqrt((low?920000:2200000)/(w*h)))*scale
@@ -237,6 +422,7 @@ export function createView(canvas){
     }
     renderer.info.reset()
     stream(c.s)
+    showPickup(race,t,title)
     for(const car of race.cars){
       const obj=models[car.id],v=point(car.s,car.d)
       obj.root.visible=!car.id||(!title&&Math.abs(wrap(car.s-c.s+L/2,L)-L/2)<(low?63:100))
@@ -259,27 +445,57 @@ export function createView(canvas){
     roadFX.axis.value.set(Math.cos(home.rotation.y),-Math.sin(home.rotation.y))
     roadFX.clock.value=t
     const focus=vec()
-    kick+=((c.boost>0?1:0)-kick)*(1-Math.exp(-Math.min(.1,dt)*8))
+    const reduced=motion.matches
+    if(title||!race.time||reduced)speed=pull=kick=alongside=bend=rush=rear=0
     if(title){
       const portrait=cam.aspect<=1
       cam.fov=portrait?56:Math.max(39,61/cam.aspect)
-      const a=.684+Math.sin(t*.197)*.068,dist=portrait?Math.max(4.18,3.03/cam.aspect):3.86
-      cam.position.copy(local(Math.sin(a)*dist,.855+Math.sin(t*.38)*.063,Math.cos(a)*dist))
+      const clock=reduced?0:t
+      const a=.684+Math.sin(clock*.197)*.068,dist=portrait?Math.max(4.18,3.03/cam.aspect):3.86
+      cam.position.copy(local(Math.sin(a)*dist,.855+Math.sin(clock*.38)*.063,Math.cos(a)*dist))
       focus.copy(local(0,portrait?.69:.604,0))
       cam.setViewOffset(innerWidth,innerHeight,portrait?-innerWidth*.027:-innerWidth*.179,portrait?innerHeight*.009:-innerHeight*.033,innerWidth,innerHeight)
     }else{
       cam.clearViewOffset()
-      const look=angle(point(c.s+9).a-p.a)
-      const rot=p.a+c.heading*.53+c.slip*.21+look*.26
-      const back=(cam.aspect<1?4.76:4.34+Math.max(0,cam.aspect-1.75)*.74)+.37*kick
-      const shake=Math.max(0,c.hit-.35)*.32
-      cam.position.set(p.x-back*Math.sin(rot),1.644+Math.sin(t*80)*shake,p.z+back*Math.cos(rot))
-      focus.set(p.x+7*Math.sin(rot+look*.29),1.117+shake*Math.cos(t*110),p.z-7*Math.cos(rot+look*.29))
-      cam.fov=(cam.aspect<1?75:clamp(76-cam.aspect*9,54,66))+kick*7
+      const portrait=cam.aspect<1,look=angle(point(c.s+14).a-p.a)
+      if(!reduced){
+        const ease=1-Math.exp(-Math.min(.15,dt)*8)
+        // The lag in filtered velocity gives a brief extra pull on acceleration.
+        speed+=(c.v-speed)*ease
+        pull+=(clamp((c.v-speed)/3,0,1)-pull)*ease
+        kick+=((c.boost?1:0)-kick)*ease
+        bend+=(clamp(Math.abs(look)*3.4,0,1)-bend)*ease
+        let near=0,behind=0
+        for(const rival of race.cars){
+          if(!rival.id)continue
+          const gap=c.s-rival.s,side=rival.d-c.d
+          const weight=clamp((4-Math.abs(gap))/2.8,0,1)*clamp(3.6-Math.abs(side),0,1)
+          near+=clamp(side,-1,1)*weight
+          // Lift above a helmet crossing under the chase camera.
+          const tail=clamp(1.65-Math.abs(side),0,1)*clamp(2.4-Math.abs(gap-3.5),0,1)
+          behind=Math.max(behind,tail)
+        }
+        alongside+=(clamp(near,-1,1)-alongside)*ease
+        rear+=(behind-rear)*(1-Math.exp(-Math.min(.15,dt)*(behind>rear?12:5)))
+        rush=clamp((speed-24)/29+kick*.25,0,1)
+      }
+      const pace=speed/48,pass=Math.abs(alongside)
+      const rot=p.a+c.heading*.48+c.slip*.18+look*.14
+      const aim=rot+look*.44+alongside*(portrait?.072:.045)
+      const back=(portrait?4.85:4.34+Math.max(0,cam.aspect-1.75)*.74)-.24*pace+.24*kick+.15*pull
+      const shake=reduced?0:Math.max(0,c.hit-.35)*.32
+      const lift=.68*rear*(1-.55*bend)
+      const height=reduced?1.644:1.55-.24*pace+.48*bend+lift
+      cam.position.set(p.x-back*Math.sin(rot),height+Math.sin(t*80)*shake,p.z+back*Math.cos(rot))
+      focus.set(p.x+7*Math.sin(aim),height-(reduced?.527:.26+.56*bend+lift*1.98)+shake*Math.cos(t*110),p.z-7*Math.cos(aim))
+      const base=portrait?75:clamp(76-cam.aspect*9,54,66)
+      cam.fov=base+(reduced?0:(portrait?.8:1)*(-3.5+11*pace*pace+2.8*pull+5*kick+3.5*pass))
     }
     cam.updateProjectionMatrix();cam.lookAt(focus)
-    if(!title)cam.rotateZ(c.roll*.12)
-    rain(race.cars.filter(car=>models[car.id].root.visible),cam,t)
+    if(!title&&!reduced)cam.rotateZ(c.roll*.12)
+    streaks(cam,p.a,c.s,rush)
+    showPulses(race,cam)
+    rain(race.cars.filter(car=>models[car.id].root.visible),cam,t,reduced)
     if(!low){
       refCam.projectionMatrix.copy(cam.projectionMatrix)
       refCam.position.copy(cam.position);refCam.position.y*=-1
@@ -291,5 +507,5 @@ export function createView(canvas){
     post.draw(scene,cam,c)
 
   }
-  return {canMirror,draw,info:()=>({low,scale,width:canvas.width,height:canvas.height,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles})}
+  return {canMirror,draw,info:()=>({low,scale,width:canvas.width,height:canvas.height,fov:cam.fov,eyeHeight:cam.position.y,rush,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles})}
 }

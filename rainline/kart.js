@@ -1,5 +1,5 @@
 import * as T from '../beasthunt/vendor/three.module.min.js'
-import {canvas,lettering,surface} from './textures.js'
+import {canvas,lettering,surface} from './textures.js?rev=rl10'
 const pi=Math.PI,v=(...args)=>new T.Vector3(...args)
 const basic=(color,map)=>new T.MeshBasicMaterial({color,map:map||null})
 function put(parent,geo,mat,x,y,z,rx=0,ry=0,rz=0){
