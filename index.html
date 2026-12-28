@@ -363,6 +363,7 @@
         function tt(k){ return (PORTAL_I18N[LANG]||PORTAL_I18N.ko)[k]; }
         // 게임 카드 번체중국어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_TW = {
+            beacon:{title:"風暴燈塔：LAST BEACON",desc:"1–4 人即時合作射擊。恢復電力、擊敗深海之王，再一起撤離。韓文介面。"},
             sunslip:{title:"SUNSLIP",desc:"在夕陽海岸上噴射滑行，單人挑戰或 2–4 人即時競速。韓文介面。"},
             vesper:{title:"晚鐘：寂靜聖堂",desc:"1–4 人合作動作遊戲。閃避、連擊，擊敗聖堂首領。韓文介面。"},
             skywake:{title:"天海：餘暉之翼",desc:"飛越海面追擊巨龍，閃避彈幕，發射餘暉砲反擊。韓文介面。"},
@@ -402,6 +403,7 @@
         };
         // 게임 카드 영어 번역(gameId 기준). 없으면 apps.json 한국어 폴백.
         const GAME_EN = {
+            beacon:{title:"LAST BEACON",desc:"Restore power, battle the abyssal king and escape in a 1–4 player co-op shooter. Korean UI."},
             sunslip:{title:"SUNSLIP",desc:"Jet skate along the sunset coast, solo or in a live race with 2–4 friends. Korean interface."},
             vesper:{title:"Vesper: The Silent Cathedral",desc:"Dodge, slash and fight two bosses solo or in live co-op for up to four. Korean interface."},
             skywake:{title:"Skywake",desc:"Chase the sea dragon, evade incoming fire and unleash a beam of sunlight. Korean interface."},
@@ -490,11 +492,11 @@
         }
         const categories = {
             tv: Object.keys(partyGames),
-            multi: ['sunslip','vesper','stackeye','wordheat','songquiz', 'flagtrip', 'pockettable', 'party21', 'arpg', 'spudsquad', 'pingtan', 'blackjack', 'connect4', 'gomoku', 'gostop', 'mahjong', 'ppingpae', 'enhance'],
+            multi: ['beacon','sunslip','vesper','stackeye','wordheat','songquiz', 'flagtrip', 'pockettable', 'party21', 'arpg', 'spudsquad', 'pingtan', 'blackjack', 'connect4', 'gomoku', 'gostop', 'mahjong', 'ppingpae', 'enhance'],
             board: ['pingtan', 'connect4', 'gomoku', 'ppingpae'],
             card: ['party21', 'pockettable', 'blackjack', 'jokerrun', 'gostop', 'mahjong'],
             puzzle: ['songquiz', 'flagtrip', 'match3', 'sudoku', 'tileslider', 'blockpuzzle', 'minesweeper', 'blockblast'],
-            arcade: ['sunslip','vesper','skywake', 'bastionrun', 'stackeye', 'beasthunt', 'arpg', 'devinarok', 'spudsquad', 'snake', 'breakout', 'billiards3d', 'enhance', 'linerush', 'ladder'],
+            arcade: ['beacon','sunslip','vesper','skywake', 'bastionrun', 'stackeye', 'beasthunt', 'arpg', 'devinarok', 'spudsquad', 'snake', 'breakout', 'billiards3d', 'enhance', 'linerush', 'ladder'],
             tool: ['d2r', 'd2r-runewords', 'pikmin']
         };
 

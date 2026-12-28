@@ -1,5 +1,19 @@
 [
   {
+    "title": "폭풍등대: LAST BEACON",
+    "icon": "https://game.cocy.io/beacon/icon.svg",
+    "url": "https://game.cocy.io/beacon/",
+    "desc": "동료와 전류로 적을 막고, 심해왕을 쓰러뜨려 탈출하세요. 1~4인 실시간 협동 슈터.",
+    "platforms": [
+      "WEB"
+    ],
+    "languages": [
+      "🇰🇷"
+    ],
+    "category": "arcade",
+    "registeredAt": 1798472422
+  },
+  {
     "title": "선슬립 · SUNSLIP",
     "icon": "https://game.cocy.io/sunslip/icon.svg",
     "url": "https://game.cocy.io/sunslip/",
