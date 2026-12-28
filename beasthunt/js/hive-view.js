@@ -3,7 +3,7 @@
 // drops; after that a buzzing cloud of gold specks flies to the beast and circles its head while
 // the bees last. The hive grows back on the branch as its regrowth runs out.
 import * as THREE from 'three';
-import { HIVE } from './hive.js?v=20261229bh383';
+import { HIVE } from './hive.js?v=20261229bh384';
 const TAU = Math.PI * 2, N = 36;
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // Bark: vertical grooves pushed into a tapering cylinder, a bend along its height, and colour
@@ -36,9 +36,9 @@ function beeSprite() {
   if (beeTex || typeof document === 'undefined') return beeTex;
   const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext?.('2d');
   if (!x || typeof x.ellipse !== 'function') return null;
-  x.fillStyle = 'rgba(235,245,255,.75)'; x.beginPath(); x.ellipse(11, 10, 7, 5, -.5, 0, TAU); x.ellipse(21, 10, 7, 5, .5, 0, TAU); x.fill();
-  x.fillStyle = '#f2c23a'; x.beginPath(); x.ellipse(16, 19, 7, 10, 0, 0, TAU); x.fill();
-  x.fillStyle = '#1e1408'; x.fillRect(9, 17, 14, 3); x.fillRect(10, 23, 12, 3); x.beginPath(); x.arc(16, 10, 3.5, 0, TAU); x.fill();
+  x.fillStyle = 'rgba(210,225,240,.4)'; x.beginPath(); x.ellipse(11, 11, 5, 3.5, -.5, 0, TAU); x.ellipse(21, 11, 5, 3.5, .5, 0, TAU); x.fill();
+  x.fillStyle = '#f2b628'; x.beginPath(); x.ellipse(16, 19, 9, 12, 0, 0, TAU); x.fill();
+  x.fillStyle = '#1e1408'; x.fillRect(7, 16, 18, 4); x.fillRect(8, 23, 16, 4); x.beginPath(); x.arc(16, 10, 3.5, 0, TAU); x.fill();
   beeTex = new THREE.CanvasTexture(cv); beeTex.colorSpace = THREE.SRGBColorSpace; return beeTex;
 }
 export class HiveView {
@@ -88,7 +88,7 @@ export class HiveView {
     g.add(hive); scene.add(g);
     // The swarm: little striped bees that buzz round a centre.
     const pos = new Float32Array(N * 3), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const tex = beeSprite(), mat = new THREE.PointsMaterial(tex ? { map: tex, size: low ? .34 : .3, transparent: true, alphaTest: .35, depthWrite: false } : { color: 0xf2c23a, size: low ? .26 : .22, transparent: true, depthWrite: false });
+    const tex = beeSprite(), mat = new THREE.PointsMaterial(tex ? { map: tex, size: low ? .34 : .3, transparent: true, alphaTest: .5, depthWrite: false } : { color: 0xf2c23a, size: low ? .26 : .22, transparent: true, depthWrite: false });
     this.swarm = new THREE.Points(geo, mat); this.swarm.frustumCulled = false; this.swarm.visible = false; scene.add(this.swarm);
     this.seed = Array.from({ length: N }, (_, i) => [Math.sin(i * 12.9898) * 43758.5453 % 1, Math.sin(i * 78.233) * 12345.678 % 1, Math.sin(i * 3.14) * 999.1 % 1]);
     this.objs.push(geo, mat);
