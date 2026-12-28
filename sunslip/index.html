@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111127"><title>선슬립 — SUNSLIP · 제트 스케이팅</title>
+<meta name="description" content="노을빛 해안도로 3.62km. 몸을 기울여 코너를 돌고 금빛 구간에서 손을 떼 제트 부스트로 추월하세요.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../beasthunt/vendor/three.module.min.js"}}</script>
+</head>
+<body data-state="title">
+<canvas id="road" aria-hidden="true"></canvas>
+<div id="shade"></div>
+<div id="frame">
+<header><div id="brand"><b>〽</b> COCY <em>RACING</em></div>
+<nav>
+<button id="sound" aria-label="소리" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9V15H8L13 19V5L8 9Z" fill="currentColor"/><path id="waves" d="M16 8Q20 12 16 16 M19 5Q26 12 19 19"/><path id="mute" d="M16 9L22 15M16 15L22 9"/></svg></button>
+<button id="pause" aria-label="일시정지" hidden>Ⅱ</button>
+</nav></header>
+<main id="intro" hidden>
+<div class="edition">01　/　CORAL COAST</div>
+<h1 aria-label="선슬립"><svg viewBox="0 0 652 132" aria-hidden="true">
+<g transform="translate(38 6) skewX(-17)" fill="currentColor" fill-rule="evenodd">
+<path id="S" d="M15 0H94V26H31V46H77L92 59V102L76 118H0V92H62V71H15L0 58V15Z"/>
+<path d="M103 0H134V90H165V0H196V101L179 118H119L103 102Z M206 0H238L271 63V0H299V118H267L234 56V118H206Z"/>
+<g fill="#66ffea"><use href="#S" x="311"/><path d="M414 0H445V91H490V118H414Z M499 0H530V118H499Z M541 0H612L628 16V65L612 80H572V118H541ZM572 26V55H598V26Z"/></g></g></svg></h1>
+<h2>선슬립 <span>제트 스케이팅</span></h2>
+<div class="track"><span>산호 해안</span> 3.62 km　/　1 LAP</div>
+<div id="record"></div>
+<div class="row"><button class="primary" id="play">레이스 시작 <i>❯❯</i></button><button id="how" aria-label="주행 방법">?</button></div>
+</main>
+<div id="load">해안도로 여는 중</div>
+<section id="hud" hidden>
+<div id="pos"><strong id="rank">4</strong><span> / 4</span><div id="clock">00:00.00</div></div>
+<div id="meter"><i></i></div>
+<canvas id="map" width="340" height="240"></canvas>
+<div id="dash"><span id="label"></span><b id="speed">0</b> <small>km/h</small><div id="energy"><i></i></div></div>
+<div id="cue"><span></span><div><i></i></div></div>
+<div id="call"></div>
+<div id="tip"></div>
+<div id="touch"><button id="left" aria-label="왼쪽으로 기울이기">‹</button><button id="right" aria-label="오른쪽으로 기울이기">›</button></div>
+</section>
+</div>
+<dialog id="sheet"><div id="cap"></div><h2 id="heading"></h2><div id="info"></div>
+<button id="resume" class="primary"></button><button id="home">처음으로</button></dialog>
+<script type="module" src="main.mjs"></script>
+</body></html>
