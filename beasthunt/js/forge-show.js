@@ -5,8 +5,8 @@
 // the page, reloading or skipping can never change a result or charge twice.
 import * as THREE from 'three';
 import { hunterBlade, hunterBowProp, katana, wcol, ARMOR_COL } from 'bh/models';
-import { buildDualBlade } from './db-blade.js?v=20261228bh373';
-import { buildHammer, buildLance } from './heavy-arms.js?v=20261228bh373';
+import { buildDualBlade } from './db-blade.js?v=20261228bh374';
+import { buildHammer, buildLance } from './heavy-arms.js?v=20261228bh374';
 
 // ---------- timing (seconds, pure) ----------
 // A sure try (+1..+5) is brisk; a try that can fail gets one more blow and a held breath, and the

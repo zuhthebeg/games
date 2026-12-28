@@ -3,7 +3,7 @@
 // breathes slowly; lit, it swells and flickers faster until it bursts; after a burst only the
 // leaves stay, and the bulb grows back from a bud as its regrowth runs out.
 import * as THREE from 'three';
-import { POD, podLook, podRest } from './pod.js?v=20261228bh373';
+import { POD, podLook, podRest } from './pod.js?v=20261228bh374';
 const TAU = Math.PI * 2;
 export class PodView {
   constructor(scene, biome, spots, low = false) {
@@ -12,16 +12,24 @@ export class PodView {
     this.objs.push(leafMat);
     this.items = spots.map((sp, i) => {
       const g = new THREE.Group(); g.position.set(sp.x, 0, sp.z); g.rotation.y = i * 1.9 + .4;
-      const skin = new THREE.MeshStandardMaterial({ color: L.c, emissive: L.g, emissiveIntensity: .5, roughness: .55, flatShading: true });
+      const skin = new THREE.MeshStandardMaterial({ color: L.c, emissive: L.g, emissiveIntensity: .5, roughness: .55, flatShading: true, vertexColors: true });
       const glowMat = new THREE.MeshBasicMaterial({ color: L.g, transparent: true, opacity: .25, depthWrite: false, blending: THREE.AdditiveBlending });
       this.objs.push(skin, glowMat);
-      for (let k = 0; k < 6; k++) { const geo = new THREE.ConeGeometry(.32, 1.3, 4, 1); geo.translate(0, .65, 0); const lf = new THREE.Mesh(geo, leafMat);
+      for (let k = 0; k < 6; k++) { const geo = new THREE.ConeGeometry(.34, 1.55, 4, 1); geo.translate(0, .77, 0); const lf = new THREE.Mesh(geo, leafMat);
         const a = k * TAU / 6; lf.position.set(Math.sin(a) * .25, 0, Math.cos(a) * .25); lf.rotation.set(Math.cos(a) * 1.15, 0, -Math.sin(a) * 1.15); lf.scale.set(1, 1, .35); lf.castShadow = !low; g.add(lf); this.objs.push(geo); }
       const stalkGeo = new THREE.CylinderGeometry(.12, .18, .7, 6); stalkGeo.translate(0, .35, 0); const stalk = new THREE.Mesh(stalkGeo, leafMat); g.add(stalk); this.objs.push(stalkGeo);
-      const bulbGeo = new THREE.IcosahedronGeometry(.62, 1), bulb = new THREE.Mesh(bulbGeo, skin); bulb.position.y = 1.05; bulb.castShadow = !low; g.add(bulb); this.objs.push(bulbGeo);
-      // Ribs down the bulb so it reads as a seed pod, not a ball.
-      for (let k = 0; k < 5; k++) { const geo = new THREE.TorusGeometry(.6, .05, 4, 12, Math.PI); const rib = new THREE.Mesh(geo, leafMat); rib.rotation.y = k * Math.PI / 5; bulb.add(rib); this.objs.push(geo); }
-      const haloGeo = new THREE.SphereGeometry(1, 12, 8), halo = new THREE.Mesh(haloGeo, glowMat); halo.position.y = 1.05; g.add(halo); this.objs.push(haloGeo);
+      // Bulb (#125, 2026-12-28): a ball with dark torus ribs read as a striped ball at hunting distance.
+      // Now a lobed teardrop pod (six lobes, darker in the grooves) that narrows to a point, with a
+      // crown of sepals on top, and a tighter, taller glow instead of a round halo.
+      const prof = [[.05, -.55], [.36, -.44], [.6, -.2], [.63, .08], [.5, .34], [.3, .56], [.12, .74], [0, .86]].map(([r, y]) => new THREE.Vector2(r, y));
+      const bulbGeo = new THREE.LatheGeometry(prof, 18), bp = bulbGeo.attributes.position, col = [];
+      for (let v = 0; v < bp.count; v++) { const x = bp.getX(v), z = bp.getZ(v), a = Math.atan2(z, x), lobe = Math.abs(Math.cos(a * 3)), f = .84 + .22 * lobe;
+        bp.setX(v, x * f); bp.setZ(v, z * f); const c = .5 + .5 * lobe; col.push(c, c, c); }
+      bulbGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); bulbGeo.computeVertexNormals();
+      const bulb = new THREE.Mesh(bulbGeo, skin); bulb.position.y = 1.05; bulb.castShadow = !low; g.add(bulb); this.objs.push(bulbGeo);
+      for (let k = 0; k < 5; k++) { const geo = new THREE.ConeGeometry(.09, .42, 3); geo.translate(0, .21, 0); const sp2 = new THREE.Mesh(geo, leafMat), a = k * TAU / 5;
+        sp2.position.set(Math.sin(a) * .1, .74, Math.cos(a) * .1); sp2.rotation.set(Math.cos(a) * .75, 0, -Math.sin(a) * .75); bulb.add(sp2); this.objs.push(geo); }
+      const haloGeo = new THREE.SphereGeometry(.85, 12, 8), halo = new THREE.Mesh(haloGeo, glowMat); halo.position.y = 1.05; halo.scale.y = 1.25; g.add(halo); this.objs.push(haloGeo);
       scene.add(g);
       return { g, bulb, skin, halo, glowMat };
     });
@@ -37,7 +45,7 @@ export class PodView {
       else { size = 1 + .04 * Math.sin(t * 2 + i * 2); glow = .45 + .15 * Math.sin(t * 2 + i * 2); }
       it.bulb.scale.setScalar(size); it.bulb.position.y = .35 + .7 * Math.min(1, size);
       it.skin.emissiveIntensity = .15 + 1.4 * glow;
-      it.halo.position.y = it.bulb.position.y; it.halo.scale.setScalar(.9 * size + .3 * glow); it.glowMat.opacity = .08 + .3 * glow;
+      it.halo.position.y = it.bulb.position.y + .1; it.halo.scale.setScalar(.9 * size + .25 * glow); it.halo.scale.y *= 1.25; it.glowMat.opacity = .05 + .22 * glow;
     });
   }
   dispose() { for (const o of this.objs) o.dispose?.(); }
