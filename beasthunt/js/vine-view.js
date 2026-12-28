@@ -10,7 +10,7 @@ const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 // A thorn: a small four-sided cone at p pointing along dir, brown at the root, pale at the tip.
 function cone(p, dir, r, len, tint = true) {
   const g = new THREE.ConeGeometry(r, len, 4); g.translate(0, len / 2, 0);
-  if (tint) { const ps = g.attributes.position, c = []; for (let i = 0; i < ps.count; i++) { const t = ps.getY(i) / len, col = new THREE.Color(0x4a2e18).lerp(new THREE.Color(0xe8dcc0), t * t); c.push(col.r, col.g, col.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }
+  if (tint) { const ps = g.attributes.position, c = []; for (let i = 0; i < ps.count; i++) { const t = ps.getY(i) / len, col = new THREE.Color(0x3a1e10).lerp(new THREE.Color(0xf4ecd6), Math.min(1, t * 1.4)); c.push(col.r, col.g, col.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); g.translate(p.x, p.y, p.z); return g;
 }
 // A leaf: a flat pointed diamond lying out from the cane at p.
@@ -62,8 +62,8 @@ export class VineView {
       for (let u = .06; u < .97; u += .09) {
         const at = curve.getPointAt(u), tan = curve.getTangentAt(u), side = new THREE.Vector3(0, 1, 0).cross(tan).normalize(), up = tan.clone().cross(side).normalize();
         const spin = u * 9 + i, dir = side.multiplyScalar(Math.cos(spin)).add(up.multiplyScalar(Math.abs(Math.sin(spin)))).normalize();
-        thorns.push(cone(at, dir, .024 * (1.1 - u * .5), .11 * (1.1 - u * .4)));
-        if (hash(i * 31 + Math.round(u * 100)) > .3) leaves.push(leafAt(at, dir.clone().negate(), .15 + .09 * hash(i * 7 + u * 50), spin));
+        thorns.push(cone(at, dir, .036 * (1.1 - u * .5), .19 * (1.1 - u * .4)));
+        if (hash(i * 31 + Math.round(u * 100)) > .45) leaves.push(leafAt(at, dir.clone().negate(), .15 + .09 * hash(i * 7 + u * 50), spin));
       }
     }
     // Leafy clumps between the canes give the patch body from the hunting camera.
