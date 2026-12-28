@@ -126,7 +126,10 @@ apply_mods(body)
 for poly in body.data.polygons: poly.use_smooth = True
 
 # ---------------------------------------------------------------- 3. vertex colours
-DARK, MID, BELLY, RIDGE = V(.075, .06, .14), V(.2, .16, .33), V(.62, .55, .7), V(.02, .02, .05)
+# Colours (#124, 2026-12-28): the old violet chitin sat in the same purple as the crystal cave and
+# melted into it at hunting distance. Now a near-black obsidian back, a pale bone-lilac belly and
+# flanks, and pale seams outlining each Voronoi plate, so the body reads against the cave.
+DARK, MID, BELLY, RIDGE = V(.025, .02, .045), V(.07, .06, .12), V(.85, .8, .9), V(.42, .38, .58)
 attr = body.data.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
 me = body.data
 for poly in me.polygons:
@@ -135,8 +138,8 @@ for poly in me.polygons:
         f1, f2 = noise.voronoi(p * 2.2, distance_metric='DISTANCE')[0][:2]
         plate = max(0., 1. - (f2 - f1) * 9.)
         up = (n.z + 1) * .5
-        c = BELLY.lerp(MID, min(1, up * 1.4)).lerp(DARK, max(0, up - .55) * 2.2)
-        c = c.lerp(RIDGE, plate * .7 * up)
+        c = BELLY.lerp(MID, min(1, max(0., up - .32) * 3.)).lerp(DARK, min(1., max(0, up - .5) * 2.4))
+        c = c.lerp(RIDGE, plate * .45 * min(1., max(0., up - .35) * 3.))
         c *= .92 + noise.noise(p * 7) * .16
         attr.data[li].color = (c.x, c.y, c.z, 1)
 
