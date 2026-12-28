@@ -5,7 +5,7 @@
 // glowing drop, ore a dark rock with glowing crystals.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GATHER, gatherWait } from './gather.js?v=20261229bh385';
+import { GATHER, gatherWait } from './gather.js?v=20261229bh386';
 const TAU = Math.PI * 2, TAU6 = TAU / 6, TAU5 = TAU / 5;
 const KIND = { herb: { c: 0x8cf06a, e: 0x2f8f2a, leaf: 0x3f8a34 }, dew: { c: 0x9fe9ff, e: 0x3aa8e0, leaf: 0x3f7f4a }, ore: { c: 0xffb347, e: 0xd2661c, leaf: 0x3f8a34 } };
 // Shared materials for the kinds' natural parts (made once, never disposed per view).
@@ -69,7 +69,7 @@ export class GatherView {
       const fillGeo = new THREE.RingGeometry(GATHER.rad * .6, GATHER.rad * .78, 32, 1, 0, TAU), fill = new THREE.Mesh(fillGeo, fillMat); fill.rotation.x = -Math.PI / 2; fill.position.y = .07; fill.visible = false;
       // The marker shaft: a slim core inside a wider haze, both brightest at the ground and fading
       // to nothing at the top, so it reads from across the arena without walling off the screen
-      // up close. It also dims as the local hunter walks up to it.
+      // up close. It dims as the local hunter walks up to it and is gone within 4 m.
       const beam = new THREE.Group(); beam.position.y = 0;
       for (const [r0, r1, h, k] of [[.12, .2, 7, 1], [.38, .7, 5.5, .45]]) beam.add(new THREE.Mesh(shaftGeo(r0, r1, h, K.c, k), beamMat));
       beam.children.forEach((m) => this.objs.push(m.geometry));
@@ -88,7 +88,7 @@ export class GatherView {
       it.beam.visible = ready; it.ring.visible = ready;
       it.motes.visible = ready;
       if (ready) {
-        const d = p ? Math.hypot(p.x - it.sp.x, p.z - it.sp.z) : 99, near = Math.min(1, Math.max(.15, (d - 2) / 8));
+        const d = p ? Math.hypot(p.x - it.sp.x, p.z - it.sp.z) : 99, near = Math.min(1, Math.max(0, (d - 4) / 9)); it.beam.visible = near > .02;
         it.glowMat.opacity = .28 + Math.sin(this.t * 3 + i) * .1; it.beamMat.opacity = (.42 + Math.sin(this.t * 2.2 + i) * .12) * near;
         const a = it.motes.geometry.attributes.position.array;
         for (let k = 0; k < 10; k++) { const u = (this.t * .25 + k / 10) % 1, w = k * 2.4 + this.t * .7; a[k * 3] = Math.cos(w) * (.25 + .3 * (k % 3) / 2); a[k * 3 + 1] = .3 + u * 3.2; a[k * 3 + 2] = Math.sin(w) * (.25 + .3 * (k % 3) / 2); }
