@@ -4,7 +4,7 @@
 // slowly greens up again as it grows back.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { VINE } from './vines.js?v=20261229bh384';
+import { VINE } from './vines.js?v=20261229bh385';
 const TAU = Math.PI * 2;
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // A thorn: a small four-sided cone at p pointing along dir, brown at the root, pale at the tip.
