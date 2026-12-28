@@ -42,6 +42,7 @@ for s in (1, -1): ball(V(.7 * s, -.6, 1.1), .32)  # claw shoulders
 def bands(p, n, c):
     """Dune banding: dark stripes across the back, a pale scaled belly."""
     if n.z < -.45: return c.lerp(Vector((.8, .68, .46)), .5)
+    if n.z < .15: c = c.lerp(Vector((.84, .72, .5)), .55 * min(1., (.15 - n.z) / .4))   # pale lower flank (#123)
     w = (p.y * 1.25) % 1.0
     k = max(0., 1 - abs(w - .5) * 6) * max(0., n.z)
     return c.lerp(Vector((.14, .08, .04)), k * .85)
@@ -57,24 +58,74 @@ GLOW = material('WyrmGlow', (1., .55, .2), (1., .5, .15), 4.)
 EMBER = material('WyrmEmber', (.95, .6, .3), (1., .45, .1), .8, .3)
 
 
-def plate(name, at, w, l, up, mat, bname, tilt=0.):
-    """Curved armour shell: a low horn arched over the back, wide across X."""
-    at = Vector(at)
-    pts = [at + V(-w, 0, -up * .4), at + V(-w * .55, -l * .1, up * .5), at + V(0, -l * .15, up), at + V(w * .55, -l * .1, up * .5), at + V(w, 0, -up * .4)]
-    o = horn(name, pts, [l * .25, l * .42, l * .5, l * .42, l * .25], mat, 5)
-    to_bone(o, bname); return o
+# Dorsal scales (#123, 2026-12-28): the old armour row was dark round arches that read as a line of
+# black knobs at hunting distance. Now overlapping shingle plates are laid on the skin by raycasts,
+# sand-ochre with a dark umber trailing edge, each lifted at its back like a scale, and a pale bone
+# ridge spike stands on every other plate. The body mesh is untouched; plates ride the bone under them.
+import bmesh
+from mathutils.bvhtree import BVHTree
+_bv = BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], [list(f.vertices) for f in body.data.polygons])
+SCALE = material('WyrmScale', (.5, .33, .15), rough=.45, metal=.05)
+RIM = material('WyrmRim', (.12, .07, .035), rough=.5)
 
 
-# Dorsal armour row (front to back), each plate rides the bone under it.
-ROW = [((0, -2.0, 3.45), .5, .5, .2, 'Neck2'), ((0, -1.6, 2.72), .58, .55, .22, 'Neck1'), ((0, -1.05, 2.0), .68, .6, .24, 'Spine2'),
-       ((0, -.3, 1.72), .78, .65, .26, 'Spine1'), ((0, .6, 1.7), .82, .7, .26, 'Hips'), ((0, 1.6, 1.62), .78, .7, .25, 'Tail1'),
-       ((0, 2.6, 1.5), .7, .65, .23, 'Tail2'), ((0, 3.6, 1.32), .6, .6, .2, 'Tail3'), ((0, 4.6, 1.1), .48, .55, .18, 'Tail4'),
-       ((0, 5.6, .9), .36, .5, .15, 'Tail5'), ((0, 6.5, .74), .26, .45, .12, 'Tail6')]
-for i, (at, w, l, up, b) in enumerate(ROW): plate(f'plate{i}', at, w, l, up, PLATE, b)
-# A spine ridge along the plate row for silhouette.
-for i, (at, w, l, up, b) in enumerate(ROW[:9]):
-    a = Vector(at) + V(0, 0, up * .8)
-    to_bone(crystal(f'ridge{i}', a, a + V(0, .35, .55 - i * .04), .1, BONE, sides=4, flat=.35), b)
+def bone_at(y):
+    if y < -1.55: return 'Neck1'
+    for i in range(len(FRONT) - 1):
+        if FRONT[i + 1][1] <= y <= FRONT[i][1]: return NAMES[i]
+    for i in range(6):
+        if TAIL[i][1] <= y <= TAIL[i + 1][1]: return f'Tail{i + 1}'
+    return 'Tail6'
+
+
+def surf(x, y):
+    for _ in range(12):
+        hit, nrm, _, _ = _bv.ray_cast(Vector((x, y, 8)), Vector((0, 0, -1)))
+        if hit is not None: return hit, (nrm if nrm.z > 0 else -nrm)
+        x *= .9
+    raise SystemExit(f'scale missed the body at {x:.2f},{y:.2f}')
+
+
+def scale(name, y0, y1, hw, bname, lift=.09, thick=.05, nv=11):
+    bm = bmesh.new(); rows = []
+    for t in (0., .5, 1.):
+        y = y0 + (y1 - y0) * t; ro, ri = [], []
+        for k in range(nv):
+            u = -1 + 2 * k / (nv - 1); hit, nrm = surf(u * hw, y)
+            off = (.03 + lift * t + .05 * math.exp(-(u / .2) ** 2)) * (1 - abs(u) ** 4) - .03 * abs(u) ** 4
+            ro.append(bm.verts.new(hit + nrm * off)); ri.append(bm.verts.new(hit + nrm * (off - thick)))
+        rows.append((ro, ri))
+    for r in range(2):
+        (a, ai), (b, bi) = rows[r], rows[r + 1]
+        for k in range(nv - 1):
+            f = bm.faces.new([a[k], a[k + 1], b[k + 1], b[k]]); f.material_index = 1 if r == 1 else 0
+            bm.faces.new([bi[k], bi[k + 1], ai[k + 1], ai[k]])
+        for k in (0, nv - 1): bm.faces.new([a[k], b[k], bi[k], ai[k]])
+    for r in (0, 2):
+        o, i = rows[r]
+        for k in range(nv - 1):
+            f = bm.faces.new([o[k], o[k + 1], i[k + 1], i[k]]); f.material_index = 1 if r == 2 else 0
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = kit._obj(name, bm, SCALE); ob.data.materials.append(RIM)
+    return to_bone(ob, bname)
+
+
+RADII = [(-2.35, .62), (-2.05, .66), (-1.55, .74), (-.8, .84), (.2, .9), (1.3, .88), (2.5, .8), (3.7, .68), (4.9, .55), (6.0, .42), (7.0, .3), (7.9, .2)]
+def radius(y):
+    for (ya, ra), (yb, rb) in zip(RADII, RADII[1:]):
+        if ya <= y <= yb: return ra + (rb - ra) * (y - ya) / (yb - ya)
+    return .2
+
+
+y, k = -1.45, 0
+while y < 7.0:
+    step = .5 + .1 * radius(y)
+    scale(f'scale{k}', y, y + step * 1.35, radius(y + step * .5) * .92, bone_at(y + step * .6))
+    if k % 2 == 0 and y < 5.6:
+        top, nrm = surf(0, y + step * .9)
+        h = .5 * radius(y) + .12
+        to_bone(crystal(f'ridge{k}', top + nrm * .06, top + nrm * (h + .06) + V(0, .28, 0), .09, BONE, sides=4, flat=.35), bone_at(y + step * .9))
+    y += step; k += 1
 
 # Head: a bone helmet with brow horns, a glowing eye cluster and throat.
 to_bone(horn('helm', [V(0, -2.15, 3.85), V(0, -2.75, 3.98), V(0, -3.3, 3.8), V(0, -3.68, 3.42)], [.5, .58, .48, .2], PLATE, 7), 'Head')
@@ -84,6 +135,11 @@ for s in (1, -1):
     for k in range(3):
         to_bone(ico(f'eye{s}{k}', (.55 * s, -3.05 + k * .17, 3.62 - k * .05), .07 - k * .012, GLOW), 'Head')
 to_bone(ico('throat', V(0, -3.1, 3.25), .26, GLOW), 'Head')
+# Head outline (#123): a pale bone jaw line on each cheek and two more crest spikes fanning back, so
+# the head reads as a head (jaw, brow, crest) and not a rounded end of the tube.
+for s in (1, -1):
+    to_bone(horn(f'cheek{s}', [V(.5 * s, -2.35, 3.0), V(.74 * s, -2.75, 3.12), V(.78 * s, -3.2, 3.2), V(.6 * s, -3.55, 3.18)], [.1, .13, .11, .05], BONE, 5), 'Head')
+    to_bone(horn(f'crestS{s}', [V(.22 * s, -2.45, 4.38), V(.42 * s, -2.05, 4.6), V(.62 * s, -1.7, 4.62)], [.09, .06, 0], BONE, 5), 'Head')
 
 # Three mandibles: bone plates lined with teeth; the blade edges are the breakable part.
 for n, s in (('L', 1), ('R', -1)):

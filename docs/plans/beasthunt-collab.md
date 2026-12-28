@@ -5,6 +5,7 @@ Several tools push to this repo's `main` (Claude's scheduled improvement runs, O
 ## Who does what (agreed 2026-12-16)
 - **Claude drafts** a new monster or feature: design, attack patterns, numbers, part breaks, rewards, story slot, tests, and a first low-poly model made in code (`beasthunt/tools/monster-kit/<name>.py` → `beasthunt/assets/monsters/<Name>.glb`).
 - **Astra raises the 3D quality** of that draft: better mesh, textures, rig and animation, written back to the same GLB.
+- **Hunting-ground trees and terrain models belong to Astra** (사냥터 나무·지형 모델은 아스트라 몫; user decision 2026-12-28): trees, cliffs, ground and biome landmark props in `js/models.js` (`buildArena`, `newBiomeProps`). Claude's model rounds leave them alone.
 
 ## Model hand-off contract (Astra must keep these, or the game breaks)
 1. Same file path and name: `beasthunt/assets/monsters/<Name>.glb`.
