@@ -85,7 +85,7 @@ export function promenade(scene){
      const arrow=(w,y)=>xyz(s+w-.07,j*(9.8-.5*w),y);
      for(const y of [1.1,2.78])F.face(0xffd469,arrow(-.77,y),arrow(-1.57,y),arrow(.55,1.94),arrow(1.35,1.94))
     }
-    if(s%40===0&&!bridge){
+    if(s%40===0&&!bridge&&(s<760||s>=1040)){
      B.tube(steel,xyz(s,10*j,0),xyz(s,10*j,6),.095);
      B.tube(steel,xyz(s,10*j,6),xyz(s,7.1*j,7.1),.094);
      F.tube(cream,xyz(s,7.1*j,7.04),xyz(s,8.6*j,6.46),.094);
@@ -94,9 +94,36 @@ export function promenade(scene){
      B.tube(0xcac0df,xyz(s,j*11,-1),xyz(s,j*11,-40),1.4)
     }
    }
+   if(s>=760&&s<1040){
+    // Gallery cut into the cliff. The outside remains open to the sea.
+    const arch=(q,l,h)=>xyz(q,l,h);
+    for(const [u,h,y,v,col] of [[10,-.4,10,6,0x332d50],[10,6,6,10,0x282944],[6,10,-7,10,0x181b39],[-7,10,-10,7,0x343353]]){
+     B.face(col,arch(s,u,h),arch(s,y,v),arch(t,y,v),arch(t,u,h))
+    }
+    band(F,0x48fff6,s,t,9.84,3.4,9.84,3.58);
+    band(F,0xac6fff,s,t,-5,9.75,-4.55,9.75);
+    if(s%20===0){
+     for(let j of [-1,1]){
+      B.tube(steel,xyz(s,9.71*j,-.2),xyz(s,9.71*j,7),.38);
+      F.tube(j===1?mint:0xff8aac,xyz(s,9.27*j,6.1),xyz(s,5.68*j,9.7),.118);
+     }
+     F.tube(0xffebb5,xyz(s,4,9.7),xyz(s,-4,9.7),.13)
+    }
+   }
+   if(s>=2800&&s<3380&&s%80===0){
+    const a=at(s,-56);
+    B.tube(steel,[a.x,-1,a.z],[a.x,34,a.z],1.2);
+    F.tube(pink,[a.x,32,a.z],[a.x,35,a.z],1.26);
+    B.box(0xd65651,a.x,30,a.z,43,1.7,2.8,[0,-a.yaw,0]);
+    const p=at(s,-38),q=at(s,-76);
+    B.tube(steel,[p.x,30,p.z],[a.x,39,a.z],.25);
+    B.tube(steel,[q.x,30,q.z],[a.x,39,a.z],.25);
+    B.tube(steel,[p.x,30,p.z],[p.x,14,p.z],.088);
+    B.box(s%160?0xe37853:0x298098,p.x,13,p.z,9,3,3,[0,-a.yaw,0]);
+   }
    if(!bridge){
-    if(s%24===0)palm(B,s,9.99);
-    if(s%36===0)palm(B,s+2,-10.27);
+    if(s%24===0&&(s<760||s>=1040))palm(B,s,9.99);
+    if(s%36===0&&(s<760||s>=1040))palm(B,s+2,-10.27);
     if(s%36===0&&(s<580||s>2640))resort(B,F,s,28+rnd(s)*7);
     if(s%20===0&&s>=580&&s<=2640){
      const p=at(s,36+11*rnd(s));

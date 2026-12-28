@@ -53,3 +53,30 @@ export class Batch{
   g.setIndex(this.i);return paint(parent,g,m)
  }
 }
+
+// Each rigid piece follows one transform. Upload a matrix palette instead
+// of sending a separate draw for every glove, boot and lock of hair.
+export function batchRider(scene,root){
+ const pieces=[];
+ root.traverse(o=>{if(o.isMesh&&(o.material===lit||o.material===flat))pieces.push(o)});
+ const skeleton=new T.Skeleton(pieces,pieces.map(()=>new T.Matrix4()));
+ for(const material of [lit,flat]){
+  const v=[],n=[],c=[],indices=[],bones=[],weights=[];
+  pieces.forEach((o,id)=>{
+   if(o.material!==material)return;
+   const geo=o.geometry,offset=v.length/3;
+   const {position,normal,color}=geo.attributes;
+   v.push(...position.array);n.push(...normal.array);c.push(...color.array);
+   for(const k of geo.index.array)indices.push(k+offset);
+   for(let j=0;j<position.count;j++){bones.push(id,0,0,0);weights.push(1,0,0,0)}
+   o.visible=false
+  });
+  const g=new T.BufferGeometry();
+  for(const [key,x] of [['position',v],['color',c],['normal',n]])g.setAttribute(key,new T.Float32BufferAttribute(x,3));
+  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bones,4));
+  g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+  g.setIndex(indices);
+  const m=new T.SkinnedMesh(g,material);m.frustumCulled=false;
+  m.bind(skeleton,new T.Matrix4());scene.add(m)
+ }
+}

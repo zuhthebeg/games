@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {V,group,paint,Batch,flat,up} from './mesh.mjs';
+import {V,group,paint,Batch,flat,up,batchRider} from './mesh.mjs';
 import {at,clamp} from './race.mjs';
 const black=0x11132c,ink=0x262944,metal=0x707992,white=0xfff9ec;
 export const teams=[0x42ffeb,0xff5373,0xffcb3e,0xac87ff];
@@ -43,7 +43,7 @@ function trail(scene,col){
   if(!dt||!mem.length||v.distanceTo(mem[0])>10){mem.length=0;while(mem.length<n)mem.push(v.clone())}
   if(v.distanceTo(mem[0])>(power?.58:.27)){mem.unshift(v);mem.pop()}
   for(let i=0;i<n;i++)for(let j=0;j<2;j++){
-   const a=i?mem[i]:v, t=(j-.5)*(power?.21:.073)*(1-i/n);
+   const a=i?mem[i]:v, t=(j-.5)*(power?.148:.059)*(1-i/n);
    pos.setXYZ(i*2+j,a.x+w.x*t,a.y,a.z+w.z*t)
   }
   pos.needsUpdate=true;
@@ -110,18 +110,19 @@ export function racer(scene,id,glow){
  });
  const shadow=glow(root,0x070b22,3.8,true);shadow.position.y=.029;
  const core=glow(body,neon,.54);core.position.set(0,.29,.36);
+ batchRider(scene,root);
  return function pose(r,time,dt){
   const pt=at(r.s,r.lane),u=r.lean,a=Math.abs(u),p=r.boost>0,k=clamp(r.v/30),cycle=Math.sin(r.pose)*(1-a)*k;
   root.position.set(pt.x,pt.y+.022,pt.z);root.rotation.set(pt.slope,-pt.yaw,pt.bank,'YXZ');
-  body.position.set(u*.355-cycle*.087,.945-.215*a-.077*k+.032*cycle*cycle,-.06);
-  body.rotation.set(-.19-.39*k-.14*a-(p?.125:0),-.32*cycle-.15*u,-.77*u,'ZXY');
+  body.position.set(u*.355-cycle*.104,.924-.215*a-.077*k+.032*cycle*cycle,-.06);
+  body.rotation.set(-.19-.465*k-.14*a-(p?.125:0),-.32*cycle-.15*u,-.77*u,'ZXY');
   head.rotation.set(-body.rotation.x*.78,-.46*u,.4*u);
   hair.rotation.set(-body.rotation.x-.48*(1-k)+.085*Math.sin(time*16),-.82*u+.37+.16*Math.sin(time*12),0);
   tails.forEach((m,j)=>m.rotation.set(Math.PI*.5-body.rotation.x+.077*Math.sin(time*17+j)-1.3*(1-k),.42*(j?1:-1)-.56*u+.16*Math.sin(time*8+j),0));
   core.scale.setScalar(p?.53:.28+.03*Math.sin(time*22));
   for(const {s,boot,hand,bones,jet,flame,streak} of limbs){
    const push=Math.max(0,s*cycle),inside=s*u;
-   const ankle=V(s*(.16+.51*push+.136*a)+u*.08,.102+.103*push,.122+.49*push-.26*inside-.18*Math.min(0,s*cycle));
+   const ankle=V(s*(.143+.44*push+.136*a)+u*.08,.102+.103*push,.122+.49*push-.26*inside+.144*Math.min(0,s*cycle));
    const hip=body.position.clone().add(V(s*.108,0,0));
    const knee=ankle.clone().lerp(hip,.515);
    knee.z-=Math.sqrt(Math.max(.011,.466**2-hip.distanceToSquared(ankle)/4));knee.x+=.123*u;

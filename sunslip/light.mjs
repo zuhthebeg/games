@@ -75,6 +75,9 @@ const asphalt=`
   if(x>7.26&&x<8.01)c=mod(s,5.)<2.5?vec3(.99,.24,.26):vec3(.99,.91,.77);
   if(x>8.)c+=vec3(.27,.1,.04);
   if(s<2.)c=mix(vec3(.123,.10,.17),vec3(1.,.89,.87),mod(floor(st.x*1.5)+floor(s*1.5),2.));
+  float tunnel=smoothstep(755.,772.,s)*(1.-smoothstep(1028.,1045.,s));
+  c=mix(c,c*vec3(.34,.35,.75)+vec3(.025,.03,.08)
+    +vec3(.04,.34,.48)*pow(x/8.7,4.)+vec3(.14,.07,.21)*pow(max(0.,cos(.31416*s)),6.),tunnel);
   gl_FragColor=vec4(mix(c,haze(d),smoothstep(45.,315.,dist)*.86),1.);
  }`;
 export function light(scene){

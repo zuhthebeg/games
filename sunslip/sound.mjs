@@ -1,7 +1,9 @@
 const track=new Audio('sunset.mp3');track.loop=true;track.volume=.39;
 let ctx,mix,engine,motor,air,filter;
 export let muted=false;
+try{muted=localStorage.getItem('ss.mute')==='yes'}catch{}
 export function enable(restart=false){
+ if(!window.AudioContext)return;
  if(!ctx){
   ctx=new AudioContext();mix=ctx.createGain();mix.connect(ctx.destination);
   const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),a=buf.getChannelData(0);
@@ -16,7 +18,8 @@ export function enable(restart=false){
  if(!muted){ctx.resume().catch(()=>{});track.play().catch(()=>{})}
 }
 export function stop(){track.pause();ctx?.suspend().catch(()=>{})}
-export function mute(){muted=!muted;if(muted)stop();else enable()}
+export function mute(){muted=!muted;try{localStorage.setItem('ss.mute',muted?'yes':'no')}catch{}
+ if(muted)stop();else enable()}
 export function loop(v,b){
  if(!ctx||muted)return;
  const t=ctx.currentTime;
