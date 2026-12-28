@@ -3,7 +3,7 @@
 // Bubbles rise and pop now and then; a slow sheen drifts over a pool that can catch the beast,
 // and a pool that just caught it churns and dulls until it has settled again.
 import * as THREE from 'three';
-import { MUD, mudLook, mudRest } from './mud.js?v=20261228bh379';
+import { MUD, mudLook, mudRest } from './mud.js?v=20261228bh380';
 const TAU = Math.PI * 2;
 export class MudView {
   constructor(scene, biome, spots, low = false) {
@@ -31,13 +31,13 @@ export class MudView {
       // wet, glossy middle sits in a shallow bowl that reads as a puddle from hunting distance.
       const dry = new THREE.MeshStandardMaterial({ color: new THREE.Color(L.c).lerp(new THREE.Color(0xffffff), .12), roughness: .95, flatShading: true });
       this.objs.push(dry);
-      { const R = MUD.r, prof = [[R * .97, .02], [R * 1.02, .17], [R * 1.09, .22], [R * 1.18, .08], [R * 1.26, 0]].map(([r, y]) => new THREE.Vector2(r, y));
+      { const R = MUD.r, prof = [[R * .97, .02], [R * 1.03, .12], [R * 1.1, .15], [R * 1.22, .06], [R * 1.34, -.02]].map(([r, y]) => new THREE.Vector2(r, y));
         const geo = new THREE.LatheGeometry(prof, 40), bp = geo.attributes.position, seed = i * 3.1 + 1;
         for (let v = 0; v < bp.count; v++) { const x = bp.getX(v), z = bp.getZ(v), a = Math.atan2(-z, x), f = 1 + .07 * (Math.sin(a * 3 + seed) * .6 + Math.sin(a * 7 + seed * 2.3) * .4);
           bp.setX(v, x * f); bp.setZ(v, z * f); bp.setY(v, bp.getY(v) * (.75 + .5 * Math.abs(Math.sin(a * 5 + seed)))); }
         geo.computeVertexNormals(); const berm = new THREE.Mesh(geo, dry); berm.receiveShadow = true; berm.castShadow = !low; g.add(berm); this.objs.push(geo); }
       for (let k = 0; k < 9; k++) { const geo = new THREE.DodecahedronGeometry(.22 + (k % 3) * .1, 0), c = new THREE.Mesh(geo, clod), a = k * TAU / 9 + (k % 2) * .25;
-        c.position.set(Math.sin(a) * MUD.r * (1.06 + (k % 3) * .06), .18, Math.cos(a) * MUD.r * (1.06 + (k % 3) * .06)); c.scale.set(1, .45, 1); c.castShadow = !low; g.add(c); this.objs.push(geo); }
+        c.position.set(Math.sin(a) * MUD.r * (1.06 + (k % 3) * .06), .13, Math.cos(a) * MUD.r * (1.06 + (k % 3) * .06)); c.scale.set(1, .45, 1); c.castShadow = !low; g.add(c); this.objs.push(geo); }
       const bubbles = [];
       for (let k = 0; k < 4; k++) { const geo = new THREE.SphereGeometry(.16, 8, 6), b = new THREE.Mesh(geo, bub); b.visible = false; g.add(b); this.objs.push(geo);
         bubbles.push({ b, t: k * .9 + i * .4, x: 0, z: 0 }); }
