@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#09101a">
+<title>RAINLINE / 레인라인</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="world" aria-label="레인라인 도심 서킷"></canvas>
+<div id="loading">레인라인  &nbsp; / &nbsp;  서킷 준비 중</div>
+<div id="app" hidden>
+  <div class="tools">
+    <button id="quality" hidden></button>
+    <button id="sound" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="waves" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/><path class="cross" d="M16 9L22 15M16 15L22 9"/></svg></button>
+    <button id="pause" hidden aria-label="일시 정지"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5V19M16 5V19"/></svg></button>
+  </div>
+  <section id="title">
+    <div class="titleBlock">
+      <div class="kicker"><i></i> 레인라인</div>
+      <h1 aria-label="RAINLINE"><svg viewBox="0 0 649 99" role="img" aria-label="RAINLINE">
+        <g transform="translate(23 3) skewX(-14)" fill="currentColor" fill-rule="evenodd">
+          <path d="M0 92V0H78L89 11V48L76 61H66L88 92H56L34 60H28V92ZM28 21V41H60V21Z"/>
+          <path d="M92 92L121 0H170L191 92H161L158 76H127L122 92ZM133 55H154L148 22H143Z"/>
+          <path fill="#ff552e" d="M200 0H229V92H200Z"/>
+          <path id="letterN" d="M240 92V0H271L300 46V0H327V92H298L267 44V92Z"/>
+          <path d="M339 0H368V69H406V92H339Z"/>
+          <path d="M415 0H443V92H415Z"/>
+          <use href="#letterN" x="214"/>
+          <path d="M553 0H624V22H581V35H618V55H581V70H624V92H553Z" transform="translate(-1 0) scale(.965 1) translate(20 0)"/>
+        </g></svg></h1>
+      <div class="course">한빛 야간 서킷 <b></b> 2 랩 <b></b> <div id="modes" role="group" aria-label="난이도"><button id="normal">일반</button><button id="pro">상급</button></div></div>
+      <div id="pb"></div>
+      <button class="primary" id="start"><span>출발</span><svg viewBox="0 0 34 18"><path d="M0 9H30M22 1L31 9L22 17"/></svg></button>
+    </div>
+    <div class="how"><span class="keyboard"><kbd>←</kbd><kbd>→</kbd> 조향　 <kbd>↑</kbd> 가속　 <kbd>Space</kbd> 브레이크</span><span class="finger">자동 가속 · 양손으로 조작</span>
+      <div>코너에서 브레이크를 누르고, 게이지가 주황색일 때 놓으면 터보!</div></div>
+  </section>
+  <section id="hud" hidden>
+    <div id="rankBox"><strong id="rank">5</strong><em>/ 5</em><div><span id="lap"></span><small id="district"></small></div></div>
+    <div id="time"></div>
+    <canvas id="map" width="316" height="316"></canvas>
+    <div id="flash"></div>
+    <div id="dial">
+      <div id="charge"><div id="fill"></div><i></i></div>
+      <strong id="speed">0</strong> <em>km/h</em>
+      <div id="action"></div>
+    </div>
+    <div id="touch">
+      <div><button data-key="left" aria-label="왼쪽">❮</button><button data-key="right" aria-label="오른쪽">❯</button></div>
+      <div><button data-key="gas">가속</button><button data-key="brake">드리프트</button></div>
+    </div>
+    <div id="count"></div>
+  </section>
+  <section id="overlay" hidden>
+    <div class="kicker"><i></i> 레인라인</div>
+    <h2 id="heading"></h2>
+    <div id="results"></div>
+    <button class="primary" id="resume">계속하기</button>
+    <button id="retry">다시 시작</button>
+    <button id="home">타이틀로</button>
+  </section>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
