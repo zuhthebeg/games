@@ -3,7 +3,7 @@
 // drops; after that a buzzing cloud of gold specks flies to the beast and circles its head while
 // the bees last. The hive grows back on the branch as its regrowth runs out.
 import * as THREE from 'three';
-import { HIVE } from './hive.js?v=20261229bh382';
+import { HIVE } from './hive.js?v=20261229bh383';
 const TAU = Math.PI * 2, N = 36;
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // Bark: vertical grooves pushed into a tapering cylinder, a bend along its height, and colour
@@ -34,7 +34,8 @@ function limb(pts, r0, r1) {
 let beeTex = null;
 function beeSprite() {
   if (beeTex || typeof document === 'undefined') return beeTex;
-  const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d');
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext?.('2d');
+  if (!x || typeof x.ellipse !== 'function') return null;
   x.fillStyle = 'rgba(235,245,255,.75)'; x.beginPath(); x.ellipse(11, 10, 7, 5, -.5, 0, TAU); x.ellipse(21, 10, 7, 5, .5, 0, TAU); x.fill();
   x.fillStyle = '#f2c23a'; x.beginPath(); x.ellipse(16, 19, 7, 10, 0, 0, TAU); x.fill();
   x.fillStyle = '#1e1408'; x.fillRect(9, 17, 14, 3); x.fillRect(10, 23, 12, 3); x.beginPath(); x.arc(16, 10, 3.5, 0, TAU); x.fill();
