@@ -3,11 +3,28 @@
 // (brighter while the hunter leans on it). Rolling, it turns as it goes; at the end of the
 // lane it bursts into chunks, and a new one fades in when the sim says it is back.
 import * as THREE from 'three';
-import { BOULDER, boulderPos, boulderReady } from './boulder.js?v=20261228bh374';
+import { BOULDER, boulderPos, boulderReady } from './boulder.js?v=20261228bh375';
 const LOOK = {
   forest: { c: 0x7d7f72, a: 0x5e8a36 }, snow: { c: 0x9fb9c8, a: 0xeaf6ff }, volcano: { c: 0x3a2e2c, a: 0xff5a1a }, crystal: { c: 0x4a4766, a: 0x9ff3ff },
   swamp: { c: 0x5f5d48, a: 0x6f8a32 }, cliff: { c: 0x9a9c92, a: 0xc9d6a2 }, dune: { c: 0xb8925c, a: 0x8a5e34 }, shore: { c: 0x76736a, a: 0x5aa58a }, abyss: { c: 0x2c2f46, a: 0x7ff6ff },
 };
+const hash = (x, y, z) => { const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return h - Math.floor(h); };
+function boulderGeo(r) {
+  const geo = new THREE.IcosahedronGeometry(1, 2), pos = geo.attributes.position, col = [], planes = [];
+  for (let k = 0; k < 10; k++) { const y = 1 - (k + .5) / 10 * 2, rr = Math.sqrt(1 - y * y), a = k * 2.39996;
+    if (y < -.55) continue; planes.push([new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr), .8 + .1 * hash(k, 3, 7)]); }
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+    const lump = 1 + .07 * (hash(Math.round(v.x * 4), Math.round(v.y * 4), Math.round(v.z * 4)) - .5);
+    v.multiplyScalar(lump); let cut = 0;
+    for (const [n, d] of planes) { const e = v.dot(n) - d; if (e > 0) { v.addScaledVector(n, -e); cut = Math.max(cut, e); } }
+    pos.setXYZ(i, v.x * r * 1.04, v.y * r * .92, v.z * r);
+    const b = .78 + .22 * hash(Math.round(v.x * 6), Math.round(v.y * 6), Math.round(v.z * 6)) + .1 * v.y - (cut > 0 ? 0 : .12);
+    col.push(b, b, b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals(); return geo;
+}
 export class BoulderView {
   constructor(scene, biome, sp, low = false) {
     const L = LOOK[biome] || LOOK.forest;
@@ -15,10 +32,13 @@ export class BoulderView {
     this.mat = new THREE.MeshStandardMaterial({ color: L.c, roughness: .95, flatShading: true });
     this.acc = new THREE.MeshStandardMaterial({ color: L.a, roughness: .8, flatShading: true });
     this.g = new THREE.Group(); this.spin = new THREE.Group(); this.g.add(this.spin);
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(BOULDER.r, 1), this.mat); rock.castShadow = !low; rock.receiveShadow = true;
-    const pos = rock.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) { const k = 1 + .12 * Math.sin(i * 12.9898) * Math.cos(i * 4.1414); pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k * .92, pos.getZ(i) * k); }
-    rock.geometry.computeVertexNormals(); this.spin.add(rock);
+    // Rock shape (#126, 2026-12-28): the old jitter moved each face's corners by vertex index, so
+    // faces split apart and the dark gaps read as lines drawn on a grey ball. Now the shape is cut
+    // by a few flat planes (broad flat faces like a real boulder) with lumps keyed on position, so
+    // faces stay joined, and darker crevices in vertex colour. Same radius and floor height.
+    this.rockMat = new THREE.MeshStandardMaterial({ color: L.c, roughness: .95, flatShading: true, vertexColors: true });
+    const rock = new THREE.Mesh(boulderGeo(BOULDER.r), this.rockMat); rock.castShadow = !low; rock.receiveShadow = true;
+    this.spin.add(rock);
     for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(.6, 0), this.acc); const a = k * 2.1; m.position.set(Math.cos(a) * 1.7, .9 - k * .6, Math.sin(a) * 1.7); m.scale.set(1, .4, 1); this.spin.add(m); }
     this.g.position.set(sp.x, BOULDER.r * .92, sp.z); scene.add(this.g);
     // The lane: a faint strip from the rock through the middle of the ground.
