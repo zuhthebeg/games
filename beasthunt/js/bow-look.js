@@ -66,10 +66,35 @@ function mount(bow, node, pos, dir) {
   bow.add(node); return node;
 }
 
+// Limb boards (#130, 2026-12-29). From the hunting camera, behind the archer, the bow is seen
+// edge-on: its limbs are a round rod 10 cm thick and every ornament sits on its back, hidden
+// behind it. So every bow gets flat recurve boards along both limbs, wide across Z (the
+// direction the camera sees as width) and thin along X, with bright edges in the line's colour
+// and a bright nock cap at each tip. The rod, the grip and the socket stay as they are.
+const LIMB = [[0, .1, 0], [.02, .28, 0], [.12, .5, .01], [.22, .62, .02]];
+function limbBoards(bow, limbMat, trimMat, edgeCol) {
+  const edge = new THREE.MeshStandardMaterial({ color: edgeCol, emissive: edgeCol, emissiveIntensity: .35, metalness: .6, roughness: .3, flatShading: true });
+  const board = limbMat || new THREE.MeshStandardMaterial({ color: 0x6a6f78, flatShading: true });
+  for (const sy of [1, -1]) {
+    const pts = LIMB.map(([x, y, z]) => new THREE.Vector3(x - .012, y * sy, z)), pos = [], idx = [], n = pts.length;
+    pts.forEach((p, i) => { const w = .075 - .045 * i / (n - 1), t = .016;
+      pos.push(p.x - t, p.y, p.z - w, p.x - t, p.y, p.z + w, p.x + t, p.y, p.z + w, p.x + t, p.y, p.z - w); });
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < 4; j++) { const a = i * 4 + j, b = i * 4 + (j + 1) % 4, c = a + 4, d = b + 4; idx.push(a, b, c, b, d, c, a, c, b, b, c, d); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, board); m.castShadow = true; m.name = 'bow-limb-board'; bow.add(m);
+    for (const sz of [1, -1]) {
+      const curve = new THREE.CatmullRomCurve3(pts.map((p, i) => new THREE.Vector3(p.x, p.y, p.z + sz * (.075 - .045 * i / (n - 1)))));
+      const e = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, .011, 4, false), edge); bow.add(e);
+    }
+    const tip = pts[n - 1], cap = new THREE.Mesh(new THREE.OctahedronGeometry(.04, 0), trimMat || edge); cap.position.copy(tip); cap.scale.set(.8, 1.4, 1.2); bow.add(cap);
+  }
+}
+
 // Dress a bow group for an element line at a forge rank. Returns the arrow colour.
 export function dressBow(bow, elem, rank, limbMat, trimMat) {
   const line = ARROW_COL[elem] ? elem : 'raw', grade = bowGrade(rank || 1), col = line === 'raw' ? RAW : ARROW_COL[line];
   bow.userData.elem = line; bow.userData.grade = grade; bow.userData.arrowCol = ARROW_COL[line];
+  limbBoards(bow, limbMat, trimMat, line === 'raw' ? 0xf4f7fb : col);
   if (line === 'raw' && (rank || 1) < 2) return bow;
   const glow = line === 'raw' ? (grade === 3 ? .5 : 0) : [.45, .85, 1.35][grade - 1];
   const main = new THREE.MeshStandardMaterial({ color: col, emissive: line === 'raw' ? 0xffffff : col, emissiveIntensity: glow, metalness: line === 'raw' ? .85 : .3, roughness: line === 'raw' ? .25 : .4, flatShading: true });
