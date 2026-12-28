@@ -50,6 +50,7 @@ function trail(scene,col){
  }
 }
 export function racer(scene,id,glow){
+ const container=group(scene);scene=container;
  const color=coat[id],neon=teams[id],root=group(scene),body=group(root),head=group(body,0,.691,-.048);
  const shell=new Batch(),light=new Batch();
  shell.loft(ink,[[-.154,.105,.105],[-.08,.194,.15],[.03,.18,.135],[.19,.143,.114],[.39,.208,.152],[.49,.223,.115],[.555,.087,.087]]);
@@ -112,6 +113,7 @@ export function racer(scene,id,glow){
  const core=glow(body,neon,.54);core.position.set(0,.29,.36);
  batchRider(scene,root);
  return function pose(r,time,dt){
+  container.visible=!!r;if(!r)return;
   const pt=at(r.s,r.lane),u=r.lean,a=Math.abs(u),p=r.boost>0,k=clamp(r.v/30),cycle=Math.sin(r.pose)*(1-a)*k;
   root.position.set(pt.x,pt.y+.022,pt.z);root.rotation.set(pt.slope,-pt.yaw,pt.bank,'YXZ');
   body.position.set(u*.355-cycle*.104,.924-.215*a-.077*k+.032*cycle*cycle,-.06);

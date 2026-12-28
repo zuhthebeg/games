@@ -43,13 +43,13 @@ function pilot(r,b){
 }
 export function step(state,dir,dt){
  state.time+=dt;
- const all=state.racers;
+ const all=state.racers,online=Array.isArray(dir),me=state.me||0;
  for(const r of all){
-  if(r.done)continue;
-  const b=active(r.s), d=r.id?pilot(r,b):dir;
+  if(r.done||r.out)continue;
+  const b=active(r.s), d=online?dir[r.id]:r.id?pilot(r,b):dir;
   const live=b&&r.s>=b.start&&r.s<b.end;
   const corner=live?b.dir:0;
-  const emit=(what,val)=>{if(!r.id)state.events.push({what,val})};
+  const emit=(what,val)=>{if(r.id===me)state.events.push({what,val})};
   r.hit=Math.max(0,r.hit-dt);r.boost=Math.max(0,r.boost-dt);
   if(b&&r.last===b.dir&&d!==b.dir&&r.heat>.26&&r.turn!==b.end){
    r.turn=b.end;
@@ -67,7 +67,7 @@ export function step(state,dir,dt){
   if(b&&r.s>b.end+14&&d===b.dir&&r.turn!==b.end&&r.heat>.15){
     r.turn=b.end;r.combo=0;r.heat=0;r.v*=.77;emit('late');
   }
-  const aim=r.id?[-1,-3.2,3.2,.45][r.id]+1.55*Math.sin(r.s*.016+r.id*2):0;
+  const aim=!online&&r.id?[-1,-3.2,3.2,.45][r.id]+1.55*Math.sin(r.s*.016+r.id*2):0;
   const force=corner?(d*16-corner*13.3):d*8.75;
   r.dx=mix(r.dx,force+(aim-r.lane)*(corner?1.26:d?.86:1.45),1-Math.exp(-dt*5.8));
   r.lane+=r.dx*dt;
@@ -75,10 +75,10 @@ export function step(state,dir,dt){
    if(!r.hit){r.v*=.62;r.hit=.95;emit('wall');r.wall++;r.combo=0;r.boost=0;r.heat=0}
    r.lane=Math.sign(r.lane)*(WIDTH-.9);r.dx=-Math.sign(r.lane)*3;
   }
-  const slip=all.some(o=>o!==r&&o.s>r.s+1&&o.s-r.s<17&&Math.abs(o.lane-r.lane)<1.65);
+  const slip=all.some(o=>!o.out&&o!==r&&o.s>r.s+1&&o.s-r.s<17&&Math.abs(o.lane-r.lane)<1.65);
   r.draft=clamp(r.draft+dt*(slip?2:-1.5));
   const power=r.boost>0;
-  const max=[56.8,55.5,55.3,54.9][r.id]+(power?22:0)-Math.abs(corner)*4+r.draft*4.2;
+  const max=[56.8,55.5,55.3,54.9][online?0:r.id]+(power?22:0)-Math.abs(corner)*4+r.draft*4.2;
   r.v=mix(r.v,max,1-Math.exp(-dt*(power?3.1:.8)));
   r.lean=mix(r.lean,d*(corner?.99:.48),1-Math.exp(-dt*6.3));
   r.pose+=dt*(4+r.v*.117);
@@ -90,11 +90,18 @@ export function step(state,dir,dt){
   if(r.s>=L){r.done=state.time-(r.s-L)/r.v;r.s=L;emit('finish')}
  }
  // Gentle shoulder separation; never let AI move the player.
- for(let i=1;i<4;i++)for(let j=0;j<i;j++){
+ for(let i=1;i<all.length;i++)for(let j=0;j<i;j++){
   const a=all[i],b=all[j],gap=a.lane-b.lane;
+  if(online){
+   if(!a.out&&!b.out&&!a.done&&!b.done&&Math.abs(a.s-b.s)<2.4&&Math.abs(gap)<1.52){
+    const push=(gap<0?-1:1)*Math.min(dt*5,(1.52-Math.abs(gap))/2);
+    a.lane=clamp(a.lane+push,-7.8,7.8);b.lane=clamp(b.lane-push,-7.8,7.8)
+   }
+   continue
+  }
   if(Math.abs(a.s-b.s)<2.4&&Math.abs(gap)<1.52)a.lane=clamp(a.lane+(gap<0?-1:1)*dt*6,-7.4,7.4);
  }
- const p=all[0],rank=1+all.slice(1).filter(o=>p.done?o.done&&o.done<p.done:o.s>p.s).length;
+ const p=all[me],rank=1+all.filter(o=>!o.out&&o!==p&&(p.done?o.done&&o.done<p.done:o.s>p.s)).length;
  if(rank<state.rank&&state.time>4&&!p.done)state.events.push({what:'pass',val:rank});
  state.rank=rank;
 }

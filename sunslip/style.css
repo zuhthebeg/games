@@ -64,3 +64,32 @@ dialog button{width:100%}#resume{justify-content:center}#home{background:none;bo
 @media(max-height:480px){#split{top:118px}}
 #call{pointer-events:none}
 @media(prefers-reduced-motion:no-preference){#cue.now{animation:entry .17s ease-out}@keyframes entry{from{transform:translateX(-50%) scale(1.18)}}}
+
+/* Starting grid */
+.row{gap:8px}
+#play,#online{min-width:0;justify-content:center;gap:10px;padding:0 20px;font-size:18px}
+#online{background:#151b39e8;color:var(--mint);border:1px solid var(--mint);box-shadow:0 4px 0 #121632}
+#sheet button:disabled{opacity:.46;cursor:default}
+#info .enter{gap:8px;border:0}
+.enter input{min-width:0;flex:1;background:#0d1027;border:1px solid #949cb5;color:white;text-transform:uppercase;border-radius:8px;font:700 18px Arial;letter-spacing:2px;padding:0 12px}
+#join,#copy{border-radius:8px;font-size:16px}
+#join{width:76px;color:var(--mint)}
+#note{display:block;margin-top:10px;font-size:14px;color:var(--gold);text-align:center}
+#grid{margin-top:8px}
+#gap{font:bold 14px Arial;margin-top:6px;text-shadow:1px 1px 4px #101632}
+#signal{position:absolute;left:50%;transform:translateX(-50%);bottom:12%;background:#151632dd;border-radius:8px;padding:6px 12px;white-space:nowrap}
+#signal:empty{display:none}
+#exit{font-size:14px}
+@media(max-width:550px),(max-height:510px){
+ #play,#online{padding:0 12px;font-size:16px;height:48px}
+ #play i{display:none}
+}
+@media(max-width:360px){#play,#online{padding:0 9px;font-size:15px}}
+@media(max-height:410px){
+ #grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;font-size:13px}
+ #grid div{flex-wrap:wrap}
+ #sheet{width:min(510px,96%);touch-action:pan-y}
+ #copy{position:absolute;right:16px;top:20px;width:150px}
+}
+dialog{touch-action:pan-y}
+body[data-state=waiting] #touch{display:none}

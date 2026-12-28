@@ -1,5 +1,19 @@
 [
   {
+    "title": "선슬립 · SUNSLIP",
+    "icon": "https://game.cocy.io/sunslip/icon.svg",
+    "url": "https://game.cocy.io/sunslip/",
+    "desc": "노을 해안을 질주하는 3D 제트 스케이팅. 혼자 기록에 도전하거나 친구 2~4명이 실시간으로 겨뤄요.",
+    "platforms": [
+      "WEB"
+    ],
+    "languages": [
+      "🇰🇷"
+    ],
+    "category": "arcade",
+    "registeredAt": 1798434732
+  },
+  {
     "title": "만종: 침묵의 성당",
     "icon": "https://game.cocy.io/vesper/icon.svg",
     "url": "https://game.cocy.io/vesper/",
