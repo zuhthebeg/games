@@ -3,7 +3,7 @@
 // of light on the ground, with a thin beam so it can
 // be found across the arena. It blinks through its last seconds, and pops when picked up.
 import * as THREE from 'three';
-import { DROP } from './drops.js?v=20261229bh390';
+import { DROP } from './drops.js?v=20261229bh391';
 const TINT = { head: 0xffe7a0, arms: 0x9fd8ff, tail: 0xffb46a };
 export const dropTint = (part) => TINT[part] ?? 0xd8ffb0;
 // Visibility while blinking: steady until the last DROP.blink s, then on/off faster and faster.
@@ -36,6 +36,14 @@ function pieceFor(part, mat) {
   } else {
     const plate = add(new THREE.CylinderGeometry(.24, .24, .05, 6)); plate.scale.set(1, 1, 1.35); plate.rotation.x = Math.PI / 2;
     const ridge = add(new THREE.BoxGeometry(.04, .5, .06)); ridge.position.z = .03;
+  }
+  // A thin dark rim round every piece (an inflated back-face copy), so pale or orange pieces stand
+  // off sand and snow as well as dark ground.
+  const RIM = new THREE.MeshBasicMaterial({ color: 0x2a1608, side: THREE.BackSide });
+  for (const m of [...g.children]) {
+    const geo = m.geometry.clone(), p = geo.attributes.position, n = geo.attributes.normal;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * .022, p.getY(i) + n.getY(i) * .022, p.getZ(i) + n.getZ(i) * .022);
+    const o = new THREE.Mesh(geo, RIM); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.copy(m.scale); g.add(o);
   }
   return outer;
 }
