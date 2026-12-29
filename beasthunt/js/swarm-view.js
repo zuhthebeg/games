@@ -3,14 +3,15 @@
 // flap) circling with a faint glow on each;
 // a caught swarm is gone until it comes back.
 import * as THREE from 'three';
-import { SWARM, swarmPos } from './swarm.js?v=20261229bh387';
+import { SWARM, swarmPos } from './swarm.js?v=20261229bh388';
 const KIND = { heal: 0xffc35a, swift: 0x7ff4ff, vigor: 0x9dff6a };
 const N = 12;
 // One right wing, flat in the XZ plane and hinged on the z axis: a broad forewing and a smaller
-// hindwing, dark at the hinge, the kind's colour across the middle, pale at the tips. The left
+// hindwing, dark at the hinge, the kind's colour across the middle, dark brown at the edges so
+// even the gold kind stands off sand. The left
 // wing is the same geometry mirrored by its group.
 function wingGeo(col) {
-  const c = new THREE.Color(col), dark = c.clone().multiplyScalar(.45), tip = c.clone().lerp(new THREE.Color(0xffffff), .45);
+  const c = new THREE.Color(col), dark = c.clone().multiplyScalar(.45), tip = c.clone().lerp(new THREE.Color(0x2a1a08), .55);
   const pts = [[0, .025, dark], [.15, .1, c], [.19, .015, tip], [0, -.01, dark], [.13, -.04, c], [.085, -.12, tip], [0, -.06, dark]];
   const pos = [], cols = [];
   for (const [x, z, k] of pts) { pos.push(x, 0, z); cols.push(k.r, k.g, k.b); }
