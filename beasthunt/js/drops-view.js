@@ -3,7 +3,7 @@
 // of light on the ground, with a thin beam so it can
 // be found across the arena. It blinks through its last seconds, and pops when picked up.
 import * as THREE from 'three';
-import { DROP } from './drops.js?v=20261229bh389';
+import { DROP } from './drops.js?v=20261229bh390';
 const TINT = { head: 0xffe7a0, arms: 0x9fd8ff, tail: 0xffb46a };
 export const dropTint = (part) => TINT[part] ?? 0xd8ffb0;
 // Visibility while blinking: steady until the last DROP.blink s, then on/off faster and faster.
@@ -21,7 +21,8 @@ function taper(curve, r0, r1, seg = 12, rad = 6) {
 }
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 function pieceFor(part, mat) {
-  const g = new THREE.Group(), add = (geo) => { const m = new THREE.Mesh(geo, mat); g.add(m); return m; };
+  const outer = new THREE.Group(), g = new THREE.Group(), add = (geo) => { const m = new THREE.Mesh(geo, mat); g.add(m); return m; };
+  g.scale.setScalar(1.4); outer.add(g);
   if (part === 'head') {
     add(taper(new THREE.CatmullRomCurve3([V(-.12, -.32), V(-.02, -.05), V(.06, .18), V(.02, .4)]), .11, .008));
     add(new THREE.TorusGeometry(.1, .03, 5, 10)).position.set(-.12, -.3, 0);
@@ -36,7 +37,7 @@ function pieceFor(part, mat) {
     const plate = add(new THREE.CylinderGeometry(.24, .24, .05, 6)); plate.scale.set(1, 1, 1.35); plate.rotation.x = Math.PI / 2;
     const ridge = add(new THREE.BoxGeometry(.04, .5, .06)); ridge.position.z = .03;
   }
-  return g;
+  return outer;
 }
 export class DropsView {
   constructor(scene) { this.scene = scene; this.t = 0; this.live = new Map(); this.pops = []; }
