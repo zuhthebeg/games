@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261230bh392';
+import { voicePCM } from './monster-life.js?v=20261230bh393';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -376,7 +376,7 @@ export const ACTION_SAMPLES = Object.freeze({
  action_just: [new URL('../assets/audio/movement/perfect-dodge-1.ogg?v=20261215pa1',import.meta.url).href],
 });
 export const PET_SAMPLES = Object.freeze(Object.fromEntries([['reaper','수정낫'],['lantern','근원등불'],['pangolin','번개비늘']].map(([id,ko])=>['pet_'+id,Object.freeze([1,2].map(i=>new URL('../assets/audio/pets/'+ko+'/call-'+i+'.ogg?v=20261215pa1',import.meta.url).href))])));
-// Sound one-shots (2026-12-30). Keep the hammer/lance and standalone lab on their original bank.
+// Sound one-shots (2026-12-30). The standalone lab retains the original bank.
 const steelUrl = file => new URL('../assets/audio/steel/'+file+'.ogg?v=20261230a',import.meta.url).href;
 const steel = {blade_air:[steelUrl('arc')],blade_hit:[steelUrl('bite')],blade_weak:[steelUrl('clash')]};
 const shellUrl = steelUrl('shell');
@@ -386,7 +386,16 @@ async function preloadBlade(){
   if (!ctx) return;
   for (const [url] of Object.values(steel)) await request(url);
 }
-const samples = {...steel,...GS_SAMPLES,...WEAPON_SAMPLES,...SKILL_SAMPLES,...ACTION_SAMPLES,...PET_SAMPLES};
+// One-shots selected per weapon. No request on module evaluation.
+const heavy = Object.fromEntries(Object.entries({
+  hm_air:'sweep', hm_hit:'pound', ln_air:'thrust', ln_hit:'pierce', ln_block:'brace',
+}).map(([cue,file])=>[cue,[new URL('../assets/audio/heavy/'+file+'.ogg?v=20261230a',import.meta.url).href]]));
+Object.assign(fallback,{hm_air:'swingH',hm_hit:'hitBig',ln_air:'swing',ln_hit:'hit',ln_block:'forge'});
+async function preloadHeavy(weapon){
+  if(!ctx)return;
+  for(const [name,[url]] of Object.entries(heavy))if(name.startsWith(weapon+'_'))await request(url);
+}
+const samples = {...heavy,...steel,...GS_SAMPLES,...WEAPON_SAMPLES,...SKILL_SAMPLES,...ACTION_SAMPLES,...PET_SAMPLES};
 Object.assign(fallback,{action_charge_1:'charge',action_charge_2:'charge',action_charge_3:'charge',action_roll:'roll',action_just:'just'});
 export async function preloadActions() { if (!ctx) return; for (const pool of Object.values(ACTION_SAMPLES)) for (const url of pool) await request(url); }
 export async function preloadPet(kind) { if (!ctx) return; for (const url of PET_SAMPLES['pet_'+kind] || []) await request(url); }
@@ -411,7 +420,7 @@ export async function preloadGS() { if (!ctx) return; for (const pool of Object.
 // Untriggered DB clinks remain available, not speculatively preloaded.
 export async function preloadWeapon(weapon) {
   if(weapon==='gs')return Promise.all([preloadBlade(),preloadGS()]);
-  if(weapon==='hm'||weapon==='ln')return preloadGS();
+  if(weapon==='hm'||weapon==='ln')return Promise.all([preloadHeavy(weapon),preloadGS()]);
   if(weapon==='kt')weapon='db';
   if(!ctx || !['db','bow'].includes(weapon))return;
   for(const [name,pool] of Object.entries(WEAPON_SAMPLES))
@@ -448,7 +457,7 @@ export function sfx(name, options = {}) {
   else if (name === 'just') name = 'action_just';
   if (options.blade && name.startsWith('gs_swing_')) name='blade_air';
   if (!samples[name]) { synth(name,options); return 'synth'; }
-  if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || ((steel[name]||WEAPON_SAMPLES[name]||ACTION_SAMPLES[name]||PET_SAMPLES[name])&&masterVolume<=0)) return 'inactive';
+  if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || ((heavy[name]||steel[name]||WEAPON_SAMPLES[name]||ACTION_SAMPLES[name]||PET_SAMPLES[name])&&masterVolume<=0)) return 'inactive';
   if(options.loop && options.key && loops.has(options.key)){loops.get(options.key).g.gain.value=(options.volume??1)*.71*.12;return 'looping';}
   if (!admit())return 'limited';
   const url=choose(name,options);void request(url);
