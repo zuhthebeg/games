@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261231bh400';
+import { voicePCM } from './monster-life.js?v=20261231bh401';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -484,7 +484,7 @@ export function sfx(name, options = {}) {
 }
 
 // Korean names are the ones used for audio file and folder names.
-export const MON_KO = Object.freeze({ medusa: '유리해파리', bramble: '가시엄니', legacy_frost: '서리갈기', legacy_ember: '잿불뿔', reaper: '수정낫', weaver: '독그물', gale: '폭풍날개',
+export const MON_KO = Object.freeze({ snail: '일식달팽이', medusa: '유리해파리', bramble: '가시엄니', legacy_frost: '서리갈기', legacy_ember: '잿불뿔', reaper: '수정낫', weaver: '독그물', gale: '폭풍날개',
   boar: '모우', frost: '뮤턴트', ember: '펌킨헐크', warrok: '워록', wyrm: '모래굴뱀', crab: '성채게', lantern: '근원등불',
   toad: '수렁두꺼비', pangolin: '번개비늘', mammoth: '서리상아', hydra: '삼두 용암뱀', golem: '수정 거상', moth: '월식나방', stag: '이끼뿔 사슴', crane: '홍련학', rhino: '자철코뿔소', glider: '극광날다람쥐', basin: '연못등하마', frill: '잿깃도마뱀', eel: '등롱장어', yak: '구름들소', darter: '비단왕잠자리', looper: '서리자벌레', pelican: '노을사다새', lacquer: '옻칠사슴벌레', dancer: '꽃물결민숭이', camel: '모래시계낙타', chameleon: '꽃눈카멜레온', sepia: '묵필갑오징어', quill: '풍금호저', newt: '풀무도롱뇽', weevil: '단풍거위벌레', shrimp: '뇌관새우', penguin: '쇄빙황제', fennec: '신루여우', loom: '파현해마', slag: '화로검룡', veil: '삼광카멜레온', mole: '별코굴착수', goby: '물돛망둑', eater: '호박핥개', owl: '눈처마부엉이', cobra: '사금코브라', shark: '잿귀상어', mandrill: '북채원', caiman: '뇌전악어', sickle: '설겸룡', scarab: '화포 풍뎅이', chord: '종유익', walrus: '암초수염', lotus: '늪아귀꽃', ram: '벼랑산군', opal: '나선패', jade: '비취공작', forge: '쇳불멧돼지', rime: '설흔표', orchid: '홍련사마귀', bell: '종울토', ray: '유리너울', atlas: '해루귀', scorp: '모래꼬리 전갈' });
 
