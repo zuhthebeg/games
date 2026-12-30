@@ -1,24 +1,13 @@
 {
-  "asOf": "2026-12-29T12:00:00Z",
+  "asOf": "2026-12-30T12:00:00Z",
   "hot": [
     "voicematch",
-    "beacon",
     "footprints",
-    "gostop",
-    "breakout"
+    "gostop"
   ],
   "order": [
     "voicematch",
-    "beacon",
     "footprints",
-    "gostop",
-    "breakout",
-    "sunslip",
-    "vesper",
-    "skywake",
-    "melodyecho",
-    "jokerrun",
-    "minesweeper",
-    "snake"
+    "gostop"
   ]
 }
