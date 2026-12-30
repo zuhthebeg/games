@@ -633,6 +633,7 @@ Object.assign(D.en, { potion_heal: 'Potion heal' });
 Object.assign(D['zh-TW'], { potion_heal: '藥水回復' });
 
 Object.assign(D.ko,{
+ medusa_hint:'붉은 고리 안쪽으로 파고드세요',mon_medusa:'유리해파리',qs_q72:'붉은 고리가 안으로 좁혀 온다. 갓 밑으로 파고들어 진주핵을 노려라. 뒤쪽 전구를 끊으면 두 번째 방전이 멎는다.',a_jellypulse:'밀물 방전',a_medusa_bite:'진주핵 찌르기',a_medusa_stamp:'촉수 내리치기',part_head_medusa:'진주핵',part_arms_medusa:'전극',part_tail_medusa:'꼬리 전구',part_legs_medusa:'유리 촉수',brk_head_medusa:'방전 피해 감소',brk_arms_medusa:'방전 범위 축소',brk_tail_medusa:'두 번째 방전 차단',n_jm_hide:'유리막',n_jm_fang:'독침',n_jm_horn:'진주핵',n_jm_blade:'쌍전극',n_jm_tail:'꼬리 전구',n_jm_gem:'심해 진주',m_jm:'유리해파리',
  mon_rhino:'자철코뿔소',m_lr:'자철코뿔소',qs_q71:'화포 풍뎅이가 흘린 쇳가루를 핥아 뿔을 키운다. 끌려오는 광석 사이로 피한 뒤, 뿔이 들리면 방금 광석이 지나간 길로 옮겨라.',
  a_polarity:'자극 반전',a_rhino_bite:'뿔 올려치기',a_rhino_stamp:'앞굽 찍기',a_rhino_run:'철갑 돌진',
  part_head_rhino:'자철뿔',part_arms_rhino:'어깨 광맥',part_tail_rhino:'쇠추',part_legs_rhino:'철굽',
@@ -640,6 +641,7 @@ Object.assign(D.ko,{
  n_lr_hide:'돌가죽',n_lr_fang:'철빛 어금니',n_lr_horn:'자철뿔',n_lr_blade:'어깨 광맥',n_lr_tail:'꼬리 쇠추',n_lr_gem:'자극석',tro_fluxhelm:'자철 뿔투구'
 });
 Object.assign(D.en,{
+ medusa_hint:'Dive inside the red ring',mon_medusa:'Glass Medusa',qs_q72:'The red ring closes in. Dive under the bell and hit its pearl. Break the tail bulb to cancel the second discharge.',a_jellypulse:'Tidal Pulse',a_medusa_bite:'Pearl Thrust',a_medusa_stamp:'Tendril Slam',part_head_medusa:'Pearl core',part_arms_medusa:'Electrodes',part_tail_medusa:'Tail bulb',part_legs_medusa:'Glass tendrils',brk_head_medusa:'Reduces pulse damage',brk_arms_medusa:'Shortens pulse range',brk_tail_medusa:'Cancels second pulse',n_jm_hide:'Glass membrane',n_jm_fang:'Barb',n_jm_horn:'Pearl core',n_jm_blade:'Twin electrodes',n_jm_tail:'Tail bulb',n_jm_gem:'Abyss pearl',m_jm:'Glass Medusa',
  mon_rhino:'Lodestone Rhino',m_lr:'Lodestone Rhino',qs_q71:'It grows its horn by licking up iron filings left by Cannon Scarabs. Slip between the incoming stones. When the horn rises, move onto a path they just cleared.',
  a_polarity:'Pole Reversal',a_rhino_bite:'Horn Toss',a_rhino_stamp:'Hoof Slam',a_rhino_run:'Iron Charge',
  part_head_rhino:'Magnetic horn',part_arms_rhino:'Shoulder veins',part_tail_rhino:'Plummet',part_legs_rhino:'Iron hooves',
@@ -647,6 +649,7 @@ Object.assign(D.en,{
  n_lr_hide:'Stone hide',n_lr_fang:'Iron molar',n_lr_horn:'Magnetic horn',n_lr_blade:'Shoulder vein',n_lr_tail:'Tail weight',n_lr_gem:'Pole stone',tro_fluxhelm:'Lodestone Helm'
 });
 Object.assign(D['zh-TW'],{
+ medusa_hint:'衝入紅環內側',mon_medusa:'琉璃水母',qs_q72:'紅環逐漸向內收縮。鑽進傘下攻擊珍珠核，破壞尾燈可阻止第二次放電。',a_jellypulse:'潮汐放電',a_medusa_bite:'珍珠突刺',a_medusa_stamp:'觸鬚重擊',part_head_medusa:'珍珠核',part_arms_medusa:'電極',part_tail_medusa:'尾燈',part_legs_medusa:'琉璃觸鬚',brk_head_medusa:'降低放電傷害',brk_arms_medusa:'縮小放電範圍',brk_tail_medusa:'阻止第二次放電',n_jm_hide:'琉璃膜',n_jm_fang:'毒刺',n_jm_horn:'珍珠核',n_jm_blade:'雙電極',n_jm_tail:'尾燈',n_jm_gem:'深海珍珠',m_jm:'琉璃水母',
  mon_rhino:'磁鐵犀牛',m_lr:'磁鐵犀牛',qs_q71:'舔食砲甲蟲留下的鐵屑來滋養犀角。先躲進被吸回的礦石之間，犀角抬起時再踏上礦石剛通過的路。',
  a_polarity:'磁極逆轉',a_rhino_bite:'挑角',a_rhino_stamp:'鐵蹄重踏',a_rhino_run:'鐵甲衝鋒',
  part_head_rhino:'磁角',part_arms_rhino:'肩部礦脈',part_tail_rhino:'鐵錘',part_legs_rhino:'鐵蹄',

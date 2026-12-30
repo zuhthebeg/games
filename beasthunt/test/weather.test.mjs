@@ -44,7 +44,7 @@ test('night adds fireflies; a storm flashes the lights and calls thunder', async
 test('the hunt applies weather outside practice and shows it in the HUD', () => {
   const g = fs.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8'), m = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
   assert.match(g, /pickWeather\(d\.biome, quest\.id, this\.sim\.q\.size/); assert.match(g, /this\.weather\?\.update\(dt/);
-  assert.match(m, /setWeather\(biome, wx\)/);
+  assert.match(m, /setWeather\(biome, wx, mon\)/);
 });
 
 test('rain follows wind, not camera translation; only nearby flat ground has a wet pass',()=>{
