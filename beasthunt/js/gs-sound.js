@@ -1,6 +1,6 @@
 // Presentation-only: never writes player/simulation/wire state.
 // Hammer and lance reuse the greatsword's heavy steel samples (2026-12-13).
-import {hammerSwingAt} from './hammer-timing.js?v=20261229bh391';
+import {hammerSwingAt} from './hammer-timing.js?v=20261230bh392';
 const HEAVY=['gs','hm','ln'];
 export function gsSoundName(name,p) {
   if(!HEAVY.includes(p?.weapon))return name;
@@ -12,7 +12,10 @@ export function gsSoundName(name,p) {
 export function soundVolume(p,listener){const d=Math.hypot((p?.x||0)-(listener?.x||0),(p?.z||0)-(listener?.z||0));return d>=32?0:1/(1+(d/10)**2);}
 export class GSSoundView {
   constructor(play,stop){this.play=play;this.stop=stop;this.history=new Map();}
-  emit(name,p,listener,options={}){const volume=soundVolume(p,listener);if(volume>.02)this.play(name,{...options,volume:volume*(options.volume??1)});}
+  emit(name,p,listener,options={}){const volume=soundVolume(p,listener);if(volume>.02)this.play(name,{...options,blade:p?.weapon==='gs',volume:volume*(options.volume??1)});}
+  contact(p,listener,weak,heavy=false){
+    this.emit(weak?'blade_weak':'blade_hit',p,listener,{pitch:heavy?.87:1,volume:weak?1.24:1.1});
+  }
   event(e,p,listener){if(e.type==='guard'){if(p?.weapon==='gs'||p?.weapon==='ln')this.emit(e.broken?'gs_guard_break':'gs_guard_block',p,listener);return;}if(e.type==='sound'){
     // The hammer whooshes when its downswing starts (update), not as the wind-up begins.
     if(p?.weapon==='hm'&&(e.name==='swing'||e.name==='swingH'))return;

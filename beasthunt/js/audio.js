@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261229bh391';
+import { voicePCM } from './monster-life.js?v=20261230bh392';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -376,7 +376,17 @@ export const ACTION_SAMPLES = Object.freeze({
  action_just: [new URL('../assets/audio/movement/perfect-dodge-1.ogg?v=20261215pa1',import.meta.url).href],
 });
 export const PET_SAMPLES = Object.freeze(Object.fromEntries([['reaper','수정낫'],['lantern','근원등불'],['pangolin','번개비늘']].map(([id,ko])=>['pet_'+id,Object.freeze([1,2].map(i=>new URL('../assets/audio/pets/'+ko+'/call-'+i+'.ogg?v=20261215pa1',import.meta.url).href))])));
-const samples = {...GS_SAMPLES,...WEAPON_SAMPLES,...SKILL_SAMPLES,...ACTION_SAMPLES,...PET_SAMPLES};
+// Sound one-shots (2026-12-30). Keep the hammer/lance and standalone lab on their original bank.
+const steelUrl = file => new URL('../assets/audio/steel/'+file+'.ogg?v=20261230a',import.meta.url).href;
+const steel = {blade_air:[steelUrl('arc')],blade_hit:[steelUrl('bite')],blade_weak:[steelUrl('clash')]};
+const shellUrl = steelUrl('shell');
+const shellCues = {crab:'bcChitin',scorp:'scShell',reaper:'bladeSnap',scarab:'csClaw'};
+Object.assign(fallback,{blade_air:'swingH',blade_hit:'hit',blade_weak:'weak'});
+async function preloadBlade(){
+  if (!ctx) return;
+  for (const [url] of Object.values(steel)) await request(url);
+}
+const samples = {...steel,...GS_SAMPLES,...WEAPON_SAMPLES,...SKILL_SAMPLES,...ACTION_SAMPLES,...PET_SAMPLES};
 Object.assign(fallback,{action_charge_1:'charge',action_charge_2:'charge',action_charge_3:'charge',action_roll:'roll',action_just:'just'});
 export async function preloadActions() { if (!ctx) return; for (const pool of Object.values(ACTION_SAMPLES)) for (const url of pool) await request(url); }
 export async function preloadPet(kind) { if (!ctx) return; for (const url of PET_SAMPLES['pet_'+kind] || []) await request(url); }
@@ -400,7 +410,8 @@ export async function preloadGS() { if (!ctx) return; for (const pool of Object.
 // Selection/start only, never module evaluation or ordinary boot.
 // Untriggered DB clinks remain available, not speculatively preloaded.
 export async function preloadWeapon(weapon) {
-  if(weapon==='gs'||weapon==='hm'||weapon==='ln')return preloadGS();
+  if(weapon==='gs')return Promise.all([preloadBlade(),preloadGS()]);
+  if(weapon==='hm'||weapon==='ln')return preloadGS();
   if(weapon==='kt')weapon='db';
   if(!ctx || !['db','bow'].includes(weapon))return;
   for(const [name,pool] of Object.entries(WEAPON_SAMPLES))
@@ -435,8 +446,9 @@ export function sfx(name, options = {}) {
   else if (name === 'charge') name = 'action_charge_'+Math.max(1,Math.min(3,Math.floor(options.stage || 1)));
   else if (name === 'roll' || name === 'gs_roll') name = 'action_roll';
   else if (name === 'just') name = 'action_just';
+  if (options.blade && name.startsWith('gs_swing_')) name='blade_air';
   if (!samples[name]) { synth(name,options); return 'synth'; }
-  if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || ((WEAPON_SAMPLES[name]||ACTION_SAMPLES[name]||PET_SAMPLES[name])&&masterVolume<=0)) return 'inactive';
+  if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || ((steel[name]||WEAPON_SAMPLES[name]||ACTION_SAMPLES[name]||PET_SAMPLES[name])&&masterVolume<=0)) return 'inactive';
   if(options.loop && options.key && loops.has(options.key)){loops.get(options.key).g.gain.value=(options.volume??1)*.71*.12;return 'looping';}
   if (!admit())return 'limited';
   const url=choose(name,options);void request(url);
@@ -458,14 +470,16 @@ export const MON_KO = Object.freeze({ bramble: '가시엄니', legacy_frost: '�
 // Folder names are the Korean monster names the files were delivered under; a monster
 // without a folder (or a kind without a file) keeps its synthesized sound.
 export const MONSTER_SAMPLES = Object.freeze(Object.fromEntries(Object.entries({
-  reaper: { roar: [1] }, crab: { roar: [1] }, lantern: { roar: [1] }, mammoth: { roar: [1] },
+  ember: { roar: [1] }, reaper: { roar: [1] }, crab: { roar: [1] }, lantern: { roar: [1] }, mammoth: { roar: [1] },
   wyrm: { roar: [1, 2] }, toad: { roar: [1] }, pangolin: { roar: [1] }, hydra: { roar: [1] },
 }).map(([mon, kinds]) => [mon, Object.freeze(Object.fromEntries(Object.entries(kinds).map(([kind, ids]) =>
   [kind, Object.freeze(ids.map(i => new URL('../assets/audio/monsters/' + MON_KO[mon] + '/' + kind + '-' + i + '.ogg?v=20261215m1', import.meta.url).href))]))) ])));
 const monVoices = new Set();
 // Hunt start / quest pick only. Serial low-priority fetches, like the weapon packs.
 export async function preloadMonster(mon) {
-  if (!ctx || !MONSTER_SAMPLES[mon]) return;
+  if (!ctx) return;
+  if (Object.hasOwn(shellCues,mon)) await request(shellUrl);
+  if (!MONSTER_SAMPLES[mon]) return;
   for (const pool of Object.values(MONSTER_SAMPLES[mon])) for (const url of pool) await request(url);
 }
 // 'sample' when a recording played; otherwise the caller plays the synthesized sound.
@@ -477,13 +491,16 @@ export function monsterSfx(mon, kind, options = {}) {
   const url = pool[i], b = ready.get(url); void request(url);
   if (!b) return 'none';
   last.set(key, i);
+  return playMonsterBuffer(b,options);
+}
+function playMonsterBuffer(b, options, delay=0) {
   if (monVoices.size >= 2) { const v = monVoices.values().next().value; v.stop(); monVoices.delete(v); }
   const source = ctx.createBufferSource(), g = ctx.createGain(); source.buffer = b;
   source.playbackRate.value = (options.pitch ?? 1) * (1 + (Math.random() * 2 - 1) * .03);
   g.gain.value = (options.volume ?? 1) * .85; source.connect(g); g.connect(master);
   const v = { stop() { try { source.stop(); } catch {} source.disconnect(); g.disconnect(); } };
   monVoices.add(v); source.onended = () => { monVoices.delete(v); source.disconnect(); g.disconnect(); };
-  source.start(); return 'sample';
+  source.start(ctx.currentTime+delay); return 'sample';
 }
 export function stopHydraJets() {
   for(const voice of monVoices)if(voice.magma){voice.stop();monVoices.delete(voice)}
@@ -1998,6 +2015,11 @@ let cueSpecies;
 const calls = new Map();
 export function beastCue(mon,impact=false,rage=false) {
   if (!mon || !ctx || muted || audioHidden || !sfxOn || masterVolume<=0 || !ctx.createBuffer) return false;
+  // The break message, not a generic hit or scenery destruction, owns this sound.
+  if (typeof impact==='string' && shellCues[mon]===impact && ready.has(shellUrl)) {
+    playMonsterBuffer(ready.get(shellUrl), {volume:1.08}, .09);
+    return true;
+  }
   const detail=typeof impact==='string';
   const gain=mon==='mole'?moleGain:mon==='goby'?gobyGain:mon==='eater'?eaterGain:mon==='owl'?owlGain:mon==='cobra'?cobraGain:mon==='shark'?sharkGain:mon==='mandrill'?mandrillGain:mon==='caiman'?caimanGain:mon==='scarab'?scarabGain:mon==='sickle'?sickleGain:mon==='chord'?chordGain:mon==='walrus'?walrusGain:mon==='lotus'?lotusGain:mon==='ram'?ramGain:mon==='opal'?opalGain:mon==='jade'?jadeGain:mon==='forge'?forgeGain:mon==='rime'?rimeGain:mon==='orchid'?orchidGain:mon==='bell'?hareGain:mon==='ray'?rayGain:mon==='atlas'?buoyGain:mon==='crane'?reedGain:mon==='moth'?lunarGain:mon==='golem'?quartzGain:mon==='hydra'?magmaGain:mon==='mammoth'?tuskGain:mon==='pangolin'?pangoGain:mon==='toad'?toadGain:mon==='lantern'?lanternGain:mon==='crab'?crabGain:mon==='wyrm'?wyrmGain:mon==='scorp'?scorpGain:mon==='gale'?galeGain:mon==='stag'?stagGain:mon==='weaver'?weaverGain:mon==='warrok'?warrokGain:mon==='ember'?gourdGain:mon==='frost'?mutantGain:mon==='boar'?mawGain:mon==='reaper'?reaperGain:mon==='legacy_ember'?emberGain:mon==='legacy_frost'?frostGain:mon==='bramble'?boarGain:null;
   if(detail && (!gain||!Object.hasOwn(gain,impact)))return false;
