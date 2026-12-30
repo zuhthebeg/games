@@ -1,46 +1,47 @@
-import { fittingRoom } from './tryon.js?v=20261230bh396';
+import { improvedTime } from './feel.js?v=20261231bh397';
+import { fittingRoom } from './tryon.js?v=20261231bh397';
 import {PAIR,pairOpen} from 'bh/data';
-import {storyRows, dailyRows} from './quest-board.js?v=20261230bh396';
-import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261230bh396';
+import {storyRows, dailyRows} from './quest-board.js?v=20261231bh397';
+import {Training,deliverHuntResult,clearPracticeInput} from './training.js?v=20261231bh397';
 import { attachBowChargePresentation } from './bow-charge.js?v=20261117mt1';
 // Presentation entry generation: 20261115vf (R17 visual candidate; acceptance gated).
-import { Coop } from './net/coop.js?v=20261230bh396';
+import { Coop } from './net/coop.js?v=20261231bh397';
 // Beast Hunt — hub UI, save data, preview scene, glue.
 import * as THREE from 'three';
 import { MONSTERS, QUESTS, ATK, ARMOR, potionHeal, TIERS, UPG, WTYPES, questStars, lootTable, migrateClears, questOpen, questGate, questRec, topWeaponRank, keptOpen, sizeRules, sizeClass, rollSize, FORGE, ELEMS, ELEM_WEAK, nodesAt, migrateForge, huntWeapon, weaponLook, monsterElems, elemMult, migrateMats, ELEM_EFFECT, ELEM_COL, elemGrade, ELITE_QUESTS, questById, eliteOpen, eliteUnlocked, ELITE_OPEN, STONE, PLUS, PLUS_MAX, plusGrade, plusStrikes, bigChance, plusCost, plusChance, weaponPlus, armorPlus, plusAtk, PREFIX , plusCap, plusCapNext, carryPlus, plusCoreGrade } from 'bh/data';
-import { CloudSave } from './cloud-save.js?v=20261230bh396';
-import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261230bh396';
+import { CloudSave } from './cloud-save.js?v=20261231bh397';
+import { loadSettings, saveSettings, viewOf, qualityHref } from './settings.js?v=20261231bh397';
 import { Hunt } from 'bh/game';
-import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261230bh396';
-import { huntRank, recordRank, rankLetter } from './rank.js?v=20261230bh396';
-import { noteRecords } from './records.js?v=20261230bh396';
-import { tradeQuote, buyQuote } from './trade.js?v=20261230bh396';
-import { coreDrop, forgeDrops, forgeCost, coverCores, payCost, richElem, reachedRank, isCore, coreKey, forgeGrade, stepCores } from './forge-materials.js?v=20261230bh396';
-import { monElem } from './mon-elem.js?v=20261230bh396';
-import { RESIST, resistCap, resistOf, resistCost, resistPct, cleanResist } from './armor-res.js?v=20261230bh396';
-import { startForgeShow } from './forge-show.js?v=20261230bh396';
-import { salvagePlan, salvage, addMats } from './salvage.js?v=20261230bh396';
-import { matSources } from './mat-source.js?v=20261230bh396';
-import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261230bh396';
-import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261230bh396';
-import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261230bh396';
-import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261230bh396';
-import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261230bh396';
-import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261230bh396';
-import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261230bh396';
-import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261230bh396';
-import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261230bh396';
-import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261230bh396';
-import { fieldPay } from './field-goal.js?v=20261230bh396';
-import { STREAK, streakOf, streakShare, noteStreak } from './streak.js?v=20261230bh396';
-import { MAX_MASTERY, masteryWins, masteryLevel, noteMastery } from './mastery.js?v=20261230bh396';
-import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261230bh396';
-import { attachHuntDebug } from './hunt-debug.js?v=20261230bh396';
-import { PETS, PET_KINDS, PET_CAP, PET_MAX, petVoice, petMv, migratePets, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261230bh396';
-import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261230bh396';
+import { questGoals, goalsMet, goalsMask, earned, recordGoals } from './challenges.js?v=20261231bh397';
+import { huntRank, recordRank, rankLetter } from './rank.js?v=20261231bh397';
+import { noteRecords } from './records.js?v=20261231bh397';
+import { tradeQuote, buyQuote } from './trade.js?v=20261231bh397';
+import { coreDrop, forgeDrops, forgeCost, coverCores, payCost, richElem, reachedRank, isCore, coreKey, forgeGrade, stepCores } from './forge-materials.js?v=20261231bh397';
+import { monElem } from './mon-elem.js?v=20261231bh397';
+import { RESIST, resistCap, resistOf, resistCost, resistPct, cleanResist } from './armor-res.js?v=20261231bh397';
+import { startForgeShow } from './forge-show.js?v=20261231bh397';
+import { salvagePlan, salvage, addMats } from './salvage.js?v=20261231bh397';
+import { matSources } from './mat-source.js?v=20261231bh397';
+import { BOUNTY, dayKey, bountyBoard, paidMask, payBounties } from './bounty.js?v=20261231bh397';
+import { ECLIPSE, MOON_COST, weaveMoon, canWeave, DYES, NO_SCARF, medalCount, dyeOpen, wornDye, newlyOpen, dyeById } from './dye.js?v=20261231bh397';
+import { CHARMS, NO_CHARM, ownedCharms, wornCharm, charmOpen, canMakeCharm, makeCharm, wearCharm } from './charms.js?v=20261231bh397';
+import { MEAL_IDS, MEAL_COST, mealOfSave, pickMeal, eatMeal } from './meals.js?v=20261231bh397';
+import { TRAP, trapOfSave, pickTrap, takeTrap } from './trap.js?v=20261231bh397';
+import { FLASH, flashOfSave, pickFlash, takeFlash } from './flash.js?v=20261231bh397';
+import { OIL, oilOfSave, pickOil, takeOil } from './oil.js?v=20261231bh397';
+import { BOMB, bombOfSave, pickBomb, takeBomb } from './bomb.js?v=20261231bh397';
+import { CAPTURE, tranqOfSave, pickTranq, takeTranq, captureBonus } from './capture.js?v=20261231bh397';
+import { MEGA, megaOfSave, pickMega, takeMega } from './mega.js?v=20261231bh397';
+import { fieldPay } from './field-goal.js?v=20261231bh397';
+import { STREAK, streakOf, streakShare, noteStreak } from './streak.js?v=20261231bh397';
+import { MAX_MASTERY, masteryWins, masteryLevel, noteMastery } from './mastery.js?v=20261231bh397';
+import { TROPHIES, NO_TROPHY, trophyById, ownedTrophies, wornTrophy, trophyOpen, canMakeTrophy, makeTrophy, wearTrophy } from './trophy.js?v=20261231bh397';
+import { attachHuntDebug } from './hunt-debug.js?v=20261231bh397';
+import { PETS, PET_KINDS, PET_CAP, PET_MAX, petVoice, petMv, migratePets, petUnlocked, petLevel, petOf, petGain, petSkills, PET, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261231bh397';
+import { attachHubShell, buildAmbience } from './hub-shell.js?v=20261231bh397';
 import { attachGSChargePresentation } from './gs-charge.js?v=20261117mt1';
-import { attachKtChargePresentation } from './kt-charge.js?v=20261230bh396';
-import { attachHmChargePresentation } from './hm-charge.js?v=20261230bh396';
+import { attachKtChargePresentation } from './kt-charge.js?v=20261231bh397';
+import { attachHmChargePresentation } from './hm-charge.js?v=20261231bh397';
 import { Input } from 'bh/input';
 import { buildMonster, buildHunter, BIOMES, syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance, loadHunterBow, loadHunterDb, loadHunterGS, loadWarrok, disposeHunterActors } from 'bh/models';
 import { initAudio, sfx, setMuted, isMuted, setVolume, setSfxOn, setMusic, preloadGS, preloadWeapon, preloadMonster, bgmDebug, setHubBgm, setBgmDuck, setAudioHidden, preloadPet } from 'bh/audio';
@@ -964,13 +965,29 @@ const ui = {
     ban.querySelector('i').hidden = !show; ban.hidden = false; ban.style.animation = 'none'; void ban.offsetWidth; ban.style.animation = '';
   },
   setMon(mon, hr, size) { $('monName').textContent = (hr === 'elite' ? t('elite_pre') : '') + t('mon_' + mon) + (size ? ' · ' + sizeLabel(size) : ''); $('rage').textContent = t('rage'); },
-  toast(key, kind, mon) { const e = $('toast'); e.textContent = mon ? tx(key + '_' + mon, key) : t(key); e.className = ''; void e.offsetWidth; e.className = 'show ' + (kind || ''); },
+  toast(key, kind, mon) { const e = $('toast'); e.textContent = mon ? tx(key + '_' + mon, key) : t(key); e.className = ''; void e.offsetWidth; e.className = 'show ' + (kind || '') + (key.endsWith('_hint') || e.textContent.length>15 ? ' guide' : ''); },
   // Intruder lines carry two names: {i} the beast that broke in, {m} the quarry.
-  intruder(key, kind, i, m) { const e = $('toast'); e.textContent = t(key).replace('{i}', t('mon_' + i)).replace('{m}', t('mon_' + m)); e.className = ''; void e.offsetWidth; e.className = 'show ' + (kind || ''); },
+  intruder(key, kind, i, m) { const e = $('toast'); e.textContent = t(key).replace('{i}', t('mon_' + i)).replace('{m}', t('mon_' + m)); e.className = ''; void e.offsetWidth; e.className = 'show ' + (kind || '') + (key.endsWith('_hint') || e.textContent.length>15 ? ' guide' : ''); },
   ivBar(k) { const e = $('ivName'); if (e && e.dataset.k !== k) { e.dataset.k = k; e.textContent = t('mon_' + k); } },
-  dmg(ndc, n, cls) {
-    if (ndc.z > 1) return; const s = document.createElement('span'); s.className = 'dn ' + cls; s.textContent = n;
-    s.style.left = ((ndc.x * .5 + .5) * stage.clientWidth + (Math.random() - .5) * 26) + 'px'; s.style.top = ((-ndc.y * .5 + .5) * stage.clientHeight) + 'px';
+  dmg(ndc, n, cls, contact) {
+    if (Math.abs(ndc.z) > 1 || Math.abs(ndc.x)>1 || Math.abs(ndc.y)>1) return; const s = document.createElement('span'); s.className = 'dn ' + cls; s.textContent = n;
+    const w=stage.clientWidth, h=stage.clientHeight, centre=(ndc.x*.5+.5)*w;
+    let dx=(Math.random()-.5)*26;
+    if (contact && Math.abs(contact.z)<=1 && Math.abs(contact.x)<1 && Math.abs(contact.y)<1) {
+      const weak=cls?.split(' ').includes('weak'), now=performance.now();
+      this.hitSide=centre<100?1:centre>w-100?-1:now-this.lastNumber<300?-this.hitSide:1;
+      this.lastNumber=now; dx=this.hitSide*(weak?57:42);
+      const parent=$('dmg');
+      if(now-(this.lastMark??-Infinity)>=64) {
+        this.lastMark=now;
+        const mark=document.createElement('i');
+        mark.className='impact-pin'+(weak?' vital':'');
+        mark.style.left=(50+contact.x*50)+'%'; mark.style.top=(50-contact.y*50)+'%';
+        parent.appendChild(mark); setTimeout(()=>mark.remove(),145);
+      }
+    }
+    s.style.left = Math.max(36,Math.min(w-36,centre+dx))+'px';
+    s.style.top = ((-ndc.y * .5 + .5) * h) + 'px';
     $('dmg').appendChild(s); setTimeout(() => s.remove(), 720);
   },
   flash() { const e = $('flash'); e.className = ''; void e.offsetWidth; e.className = 'on'; if (settings.vibrate && input.isTouch) try { navigator.vibrate?.(45); } catch (_) { /* unsupported */ } },
@@ -1066,7 +1083,7 @@ function onHuntEnd(res) {
   }
   hunt?.stopAudio?.(); input.enabled = false; if (document.pointerLockElement) document.exitPointerLock();
   if (hunt?.session) coop?.ended?.();
-  const q = res.quest; let rec = false;
+  const q = res.quest; let rec = false, faster = "";
   // The forge bonus never enters the simulation or changes a peer's RNG.
   const core = res.win && q.mon && !watched ? coreDrop(q) : null;
   if (core) res = { ...res, loot: { ...res.loot, [core.k]: core.n } };
@@ -1088,7 +1105,9 @@ function onHuntEnd(res) {
   if (res.win && !duplicate) {
     save.shards += q.shards; for (const [k, n] of Object.entries(res.loot)) save.mats[k] = (save.mats[k] || 0) + n;
     const c = save.clears[q.id] || (save.clears[q.id] = { n: 0, best: 1e9 }); goals = recordGoals(c, q, MONSTERS[q.mon], res); save.shards += goals.bonus;
-    c.n++; if (res.time < c.best) { c.best = res.time; rec = true; }
+    c.n++; if (res.time < c.best) {
+      if (c.n>1 && typeof improvedTime === 'function') faster=improvedTime(c.best,res.time);
+      c.best = res.time; rec = true; }
     if (typeof rk !== 'undefined' && rk) { rankNew = recordRank(c, rk); save.shards += rk.bonus; }
     if (res.captured && typeof captureBonus === 'function') save.shards += captureBonus(q.shards);
     // Field goals met in this hunt (field-goal.js) pay on the win.
@@ -1135,6 +1154,13 @@ function onHuntEnd(res) {
       if (r.chain > 1) rows.push(['🔗 ' + t('rec_chain'), cell(r.chain, r.bestChain, r.newChain && r.bestChain > 0)]); } }
   if (petUp) rows.push([t('pet'), `${t('pet_' + petUp.kind)} +${petUp.g} XP` + (petUp.up ? ' · ' + t('pet_lvup').replace('{n}', petUp.lv) : '')]);
   $('resRows').innerHTML = (rk ? `<div class="rrank g-${rk.grade}"><b>${rk.grade}</b><span>${t('rank_score').replace('{n}', rk.score)}${rankNew ? ' · ' + t('rank_new') : ''}<small>${t('rank_parts').replace('{t}', rk.time).replace('{f}', rk.faint).replace('{p}', rk.parts)}</small>${rk.bonus && !trial && !duplicate ? `<em>+${rk.bonus} ${t('currency')}</em>` : ''}</span></div>` : '') + rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+  if (faster) {
+    const timeRow = $('resRows').querySelector('div:not(.rrank) > b');
+    if (timeRow) {
+      const badge = document.createElement('small'); badge.className='best-delta';
+      badge.textContent=faster; timeRow.appendChild(badge);
+    }
+  }
   { const met = goalsMet(q, MONSTERS[q.mon], res), fresh = goals?.fresh || 0, per = Math.round(q.shards * .5);
     $('resGoals').innerHTML = `<h4>${t('goals')}${goals?.bonus ? `<em>+${goals.bonus} ${t('currency')}</em>` : ''}</h4>`
       + questGoals(q, MONSTERS[q.mon]).map((g, i) => `<div class="rg ${met & g.bit ? 'on' : ''} ${fresh & g.bit ? 'new' : ''}" style="--d:${.25 + i * .22}s"><i></i><span>${goalName(q, g)}</span>${fresh & g.bit ? `<b>${t('g_new')}${g.bit > 1 ? ' +' + per : ''}</b>` : ''}</div>`).join('')

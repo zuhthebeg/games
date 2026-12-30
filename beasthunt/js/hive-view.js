@@ -3,7 +3,7 @@
 // drops; after that a buzzing cloud of gold specks flies to the beast and circles its head while
 // the bees last. The hive grows back on the branch as its regrowth runs out.
 import * as THREE from 'three';
-import { HIVE } from './hive.js?v=20261230bh396';
+import { HIVE } from './hive.js?v=20261231bh397';
 const TAU = Math.PI * 2, N = 36;
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // Bark: vertical grooves pushed into a tapering cylinder, a bend along its height, and colour

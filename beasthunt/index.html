@@ -36,15 +36,15 @@
 {"imports":{
  "three":"./vendor/three.module.min.js",
  "three/addons/":"./vendor/",
- "bh/gs-motion":"./js/gs-motion.js?v=20261230bh396",
+ "bh/gs-motion":"./js/gs-motion.js?v=20261231bh397",
  "bh/gs-impact": "./js/gs-impact.js?v=20261117mt1",
-    "bh/gs-phase":"./js/gs-phase.js?v=20261230bh396",
- "bh/data":"./js/data.js?v=20261230bh396",
- "bh/models":"./js/models.js?v=20261230bh396",
- "bh/audio":"./js/audio.js?v=20261230bh396",
- "bh/input":"./js/input.js?v=20261230bh396",
- "bh/i18n":"./js/i18n.js?v=20261230bh396",
- "bh/game":"./js/game.js?v=20261230bh396"
+    "bh/gs-phase":"./js/gs-phase.js?v=20261231bh397",
+ "bh/data":"./js/data.js?v=20261231bh397",
+ "bh/models":"./js/models.js?v=20261231bh397",
+ "bh/audio":"./js/audio.js?v=20261231bh397",
+ "bh/input":"./js/input.js?v=20261231bh397",
+ "bh/i18n":"./js/i18n.js?v=20261231bh397",
+ "bh/game":"./js/game.js?v=20261231bh397"
 }}
 </script>
 <style>
@@ -578,6 +578,24 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 #tryOn button:disabled{opacity:.68}
 #tryOn small{display:block;color:#cfbfa9;font-size:12px;margin-top:3px}
 @media(max-height:480px){#tryOn header,#tryOn footer{padding:2px 8px}#tryOn .tryTools{margin-top:2px}#tryOn button{min-height:34px}#tryOn small{display:none}}
+/* Local combat feedback: primary health is instantaneous, the trail is not HP. */
+#hud #hpFill,#hud #hpHeal,#hud #hpRed,#hud #monFill,#hud #ivFill{transition:none}
+#hud #hpFill.wounded-bar{background:repeating-linear-gradient(115deg,#ffcf61 0 5px,#ac561b 5px 8px)}
+#timer.last-seconds{color:#ffbc69;text-decoration:underline;text-underline-offset:2px}
+.lost-hp{position:absolute;top:0;bottom:0;background:#ffdfa0;pointer-events:none}
+.lost-hp.self-loss{top:auto;height:3px;background:#fff2c7}
+.impact-pin,.evade-window{position:absolute;pointer-events:none;transform:translate(-50%,-50%);z-index:1}
+.impact-pin{width:11px;height:11px;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:pinOut .14s ease-out both}
+.impact-pin.vital{width:22px;height:22px;background:#ffe891;rotate:0deg}
+@keyframes pinOut{from{transform:translate(-50%,-50%) scale(1.25)}to{transform:translate(-50%,-50%) scale(.35);opacity:.35}}
+.evade-window{width:clamp(54px,10vh,82px);aspect-ratio:1;background:conic-gradient(#88ffff var(--arc),transparent 0);mask:radial-gradient(closest-side,transparent 87%,#000 90% 97%,transparent);-webkit-mask:radial-gradient(closest-side,transparent 87%,#000 90% 97%,transparent);transform:translate(-50%,-50%) scaleY(.47)}
+.strike-order{position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#181407e6;color:#ffde69;padding:1px 6px;border-radius:0 0 5px 5px;letter-spacing:2px;font:700 14px/1.3 system-ui;white-space:nowrap}
+#resRows .best-delta{display:inline-block;font:bold 13px/1.35 system-ui;color:#92f2c3;margin-left:6px;font-variant-numeric:tabular-nums}
+#toast.guide.show{animation-name:guide-fade}
+@keyframes guide-fade{0%,100%{opacity:0}10%,80%{opacity:1}}
+#toast.guide{font:700 clamp(13px,3.5vw,17px)/1.42 system-ui;letter-spacing:0;left:50%;right:auto;width:max-content;max-width:72%;padding:4px 10px;box-sizing:border-box;translate:-50% 0;top:30%;text-wrap:balance;word-break:keep-all;background:#0c130fd9;border-radius:7px}
+@media(prefers-reduced-motion:reduce){.impact-pin,#toast.guide.show{animation:none}#toast.guide.show{animation:guide-still 1.7s steps(1,end)}#rage,#hpRed.flow{animation:none}#hud .dn{animation:guide-still .6s steps(1,end) forwards}}
+@keyframes guide-still{from{opacity:1}to{opacity:0}}
 </style>
 </head>
 <body>
@@ -673,6 +691,6 @@ html[lang=zh-Hant] .bg h5{font-weight:800}
 <script>
 window.addEventListener('DOMContentLoaded',function(){try{if(typeof SharedWallet!=='undefined'&&!SharedWallet._initialized)SharedWallet.init();}catch(e){}});
 </script>
-<script type="module" src="./js/main.js?v=20261230bh396&ui=20261117roster1"></script>
+<script type="module" src="./js/main.js?v=20261231bh397&ui=20261117roster1"></script>
 </body>
 </html>
