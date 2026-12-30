@@ -1,6 +1,6 @@
 // Presentation-only: never writes player/simulation/wire state.
 // Swings, paired contacts and shield catches are separate; charge and roll cues stay shared.
-import {hammerSwingAt} from './hammer-timing.js?v=20261231bh398';
+import {hammerSwingAt} from './hammer-timing.js?v=20261231bh399';
 const HEAVY=['gs','hm','ln'];
 export function gsSoundName(name,p) {
   if(!HEAVY.includes(p?.weapon))return name;
@@ -15,7 +15,9 @@ export class GSSoundView {
   emit(name,p,listener,options={}){const volume=soundVolume(p,listener);if(volume>.02)this.play(name,{...options,blade:p?.weapon==='gs',volume:volume*(options.volume??1)});}
   contact(p,listener,weak,heavy=false){
     if(p.weapon==='hm'){
-      this.emit('hm_hit',p,listener,{pitch:heavy?.84:weak?1.12:1,volume:heavy?1.12:1});
+      // Spin ticks need space; the release, not the charge, carries the long tail.
+      const slam=heavy||p.combo===-2;
+      this.emit(slam?'hm_crush':'hm_hit',p,listener,{pitch:weak?1.035:1,volume:slam?.97:p.cur?.sw==='spin'?.72:.93});
       return;
     }
     if(p.weapon==='ln'){
@@ -23,7 +25,7 @@ export class GSSoundView {
       this.emit(bash?'ln_block':'ln_hit',p,listener,{pitch:bash?.81:weak?1.09:1,volume:p.cur?.multi ? .78 : 1});
       return;
     }
-    this.emit(weak?'blade_weak':'blade_hit',p,listener,{pitch:heavy?.87:1,volume:weak?1.24:1.1});
+    this.emit(weak?'blade_weak':'blade_hit',p,listener,{pitch:heavy?.87:1,volume:weak?1.02:.95});
   }
   event(e,p,listener){if(e.type==='guard'){if(p?.weapon==='gs'||p?.weapon==='ln')this.emit(e.broken?'gs_guard_break':p.weapon==='ln'?'ln_block':'gs_guard_block',p,listener);return;}if(e.type==='sound'){
     // The hammer whooshes when its downswing starts (update), not as the wind-up begins.

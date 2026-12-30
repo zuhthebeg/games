@@ -19,6 +19,11 @@ test('Blade contact consumes only the paired GS hit and weak tag, not death or a
  present.call(v,[cue('hit')]);assert.equal(calls.at(-1),'blade_hit');
  p.weapon='hm';present.call(v,[cue('hit')]);assert.equal(calls.at(-1),'hm_hit');
  p.weapon='ln';present.call(v,[cue('hit'),cue('weak')]);assert.equal(calls.at(-1),'ln_hit');
+ for(const weapon of ['db','kt','bow']){
+   p.weapon=weapon;v.sim.tick=(v.sim.tick||0)+1;calls.length=0;
+   present.call(v,[cue('hit'),cue('weak')]);assert.deepEqual(calls,[weapon+'_hit']);
+   v.weaponSound.begin=events=>v.weaponSound.hitActors.set(events[0],1);
+ }
 });
 test('Carapace cue shares monster cap, 90ms wind-down and hide cancellation; no speculative blade fetch for lance',async()=>{
  const sources=[],urls=[];
@@ -46,7 +51,7 @@ test('Hammer air on downswing, not during heave or repeated remote copies; no fa
  const update=t=>v.update({...p,t,cur:{h0:.3,sw:'h'}},p,true);
  for(const t of [0,.17,.22,.23,.28,.31])update(t);
  v.slam(p,p,2);assert.deepEqual(cues,['hm_air']);
- v.contact(p,p,false,true);assert.deepEqual(cues,['hm_air','hm_hit']);
+ v.contact(p,p,false,true);assert.deepEqual(cues,['hm_air','hm_crush']);
  v.contact({...p,x:35},p,true);assert.equal(cues.length,2);
 });
 test('Lance: thrust, contact, successful guard and bash distinct from shield failure and greatsword',()=>{

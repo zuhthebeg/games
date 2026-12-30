@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20261231bh398';
+import { voicePCM } from './monster-life.js?v=20261231bh399';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -369,7 +369,7 @@ export const ORIGINAL_WEAPON_SAMPLES = Object.freeze(Object.fromEntries(Object.e
 }).map(([name,ids])=>[name,Object.freeze(ids.map(i=>new URL('../assets/audio/weapons/'+name+'-'+i+'.ogg?v=20261115s19',import.meta.url).href))])));
 // Keep the archived R19 manifest for asset verification. Only the selected set loads.
 const bank=(folder,files)=>Object.freeze(Object.fromEntries(Object.entries(files).map(([name,ids])=>
-  [name,Object.freeze(ids.map(id=>new URL('../assets/audio/'+folder+'/'+id+'.ogg?v=20261230b',import.meta.url).href))])));
+  [name,Object.freeze(ids.map(id=>new URL('../assets/audio/'+folder+'/'+id+'.ogg?v='+(folder==='agile'?'20261231impact':'20261230b'),import.meta.url).href))])));
 export const WEAPON_SAMPLES=Object.freeze({
   ...bank('agile',{
     db_swing:['db_swing-1','db_swing-2','db_swing-3'], db_hit:['db_hit'],
@@ -391,7 +391,7 @@ export const ACTION_SAMPLES = Object.freeze({
 });
 export const PET_SAMPLES = Object.freeze(Object.fromEntries([['reaper','수정낫'],['lantern','근원등불'],['pangolin','번개비늘']].map(([id,ko])=>['pet_'+id,Object.freeze([1,2].map(i=>new URL('../assets/audio/pets/'+ko+'/call-'+i+'.ogg?v=20261215pa1',import.meta.url).href))])));
 // Sound one-shots (2026-12-30). The standalone lab retains the original bank.
-const steelUrl = file => new URL('../assets/audio/steel/'+file+'.ogg?v=20261230a',import.meta.url).href;
+const steelUrl = file => new URL('../assets/audio/steel/'+file+'.ogg?v=20261231impact',import.meta.url).href;
 const steel = {blade_air:[steelUrl('arc')],blade_hit:[steelUrl('bite')],blade_weak:[steelUrl('clash')]};
 const shellUrl = steelUrl('shell');
 const shellCues = {crab:'bcChitin',scorp:'scShell',reaper:'bladeSnap',scarab:'csClaw'};
@@ -402,9 +402,9 @@ async function preloadBlade(){
 }
 // One-shots selected per weapon. No request on module evaluation.
 const heavy = Object.fromEntries(Object.entries({
-  hm_air:'sweep', hm_hit:'pound', ln_air:'thrust', ln_hit:'pierce', ln_block:'brace',
-}).map(([cue,file])=>[cue,[new URL('../assets/audio/heavy/'+file+'.ogg?v=20261230a',import.meta.url).href]]));
-Object.assign(fallback,{hm_air:'swingH',hm_hit:'hitBig',ln_air:'swing',ln_hit:'hit',ln_block:'forge'});
+  hm_air:'sweep', hm_hit:'pound', hm_crush:'crush', ln_air:'thrust', ln_hit:'pierce', ln_block:'brace',
+}).map(([cue,file])=>[cue,[new URL('../assets/audio/heavy/'+file+'.ogg?v=20261231impact',import.meta.url).href]]));
+Object.assign(fallback,{hm_air:'swingH',hm_hit:'hitBig',hm_crush:'hitBig',ln_air:'swing',ln_hit:'hit',ln_block:'forge'});
 async function preloadHeavy(weapon){
   if(!ctx)return;
   for(const [name,[url]] of Object.entries(heavy))if(name.startsWith(weapon+'_'))await request(url);
