@@ -22,11 +22,11 @@ const settle=()=>new Promise(r=>setTimeout(r,0));
 let importId=0;
 async function fresh(st,fetcher){globalThis.window={AudioContext:st.AC};globalThis.fetch=fetcher;return import('../js/audio.js?r19test='+importId++);}
 test('R19 boot and init fetch zero; each selection preloads only its own used approved pool',async()=>{
- for(const weapon of ['db','bow']){const requests=[],st=stub(),a=await fresh(st,async(u,o)=>{requests.push([u,o]);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(4)};});
+ for(const weapon of ['db','bow','kt']){const requests=[],st=stub(),a=await fresh(st,async(u,o)=>{requests.push([u,o]);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(4)};});
  assert.equal(requests.length,0);a.initAudio();assert.equal(requests.length,0);await a.preloadWeapon(weapon);
- assert.equal(requests.length,weapon==='db'?4:3);for(const [u,o] of requests){assert.ok(u.includes('/weapons/'+weapon+'_'));assert.equal(o.priority,'low');assert.ok(!u.includes('gs_'));assert.ok(!u.includes('db_clink'));}
- await a.preloadWeapon(weapon);assert.equal(requests.length,weapon==='db'?4:3);
- assert.deepEqual(Object.fromEntries(Object.entries(a.WEAPON_SAMPLES).map(([k,v])=>[k,v.length])),{db_swing:3,db_hit:1,db_clink:3,bow_release:1,bow_flight:1,bow_hit:1});}
+ assert.equal(requests.length,weapon==='db'?4:weapon==='kt'?2:3);for(const [u,o] of requests){assert.ok(u.includes('/agile/'+weapon+'_'));assert.equal(o.priority,'low');assert.ok(!u.includes('gs_'));assert.ok(!u.includes('db_clink'));}
+ await a.preloadWeapon(weapon);assert.equal(requests.length,weapon==='db'?4:weapon==='kt'?2:3);
+ assert.deepEqual(Object.fromEntries(Object.entries(a.WEAPON_SAMPLES).map(([k,v])=>[k,v.length])),{db_swing:3,db_hit:1,kt_swing:1,kt_hit:1,db_clink:3,bow_release:1,bow_flight:1,bow_hit:1});}
 });
 test('R19 404 and decode failure immediately synthesize and cache failure once per URL',async()=>{
  for(const failure of ['404','decode']){const st=stub(failure==='decode');let fetches=0;const a=await fresh(st,async()=>{fetches++;return {ok:failure!=='404',status:404,arrayBuffer:async()=>new ArrayBuffer(4)};});a.initAudio();
@@ -60,10 +60,10 @@ test('R19 one release/flight per real projectile identity; no draw or fabricated
 });
 test('R19 fresh DB swings infer unique action; remote state phase dispatch finite, attenuated and read-only',()=>{
  const {v,calls}=recorder(),listener=player('bow');let p={...player('db','remote'),x:10};v.update(Object.freeze(p),listener,true);
- p={...p,state:'atk',t:0,cur:WTYPES.db.light[0],startTick:50};v.update(Object.freeze(p),listener,true);for(let i=0;i<40;i++)v.update(Object.freeze({...p,t:i/120}),listener,true);
+ p={...p,state:'atk',t:0,cur:WTYPES.db.light[0],startTick:50};v.update(Object.freeze(p),listener,true);for(let i=0;i<40;i++)v.update(Object.freeze({...p,cur:{...p.cur},t:i/120}),listener,true);
  assert.equal(calls.filter(c=>c.name==='db_swing').length,1);assert.equal(calls[0].volume,.5);
  p={...player('bow','r-bow'),x:10};v.update(Object.freeze(p),listener,true);p={...p,state:'atk',cur:WTYPES.bow.light[0],startTick:75};
- for(let i=0;i<60;i++)v.update(Object.freeze({...p,t:i/120}),listener,true);
+ for(let i=0;i<60;i++)v.update(Object.freeze({...p,cur:{...p.cur},t:i/120}),listener,true);
  assert.equal(calls.filter(c=>c.name==='bow_release').length,1);assert.equal(calls.filter(c=>c.name==='bow_flight').length,1);
  v.prune(new Set());assert.equal(v.history.size,0);v.suspend();v.dispose();assert.equal(v.seen.size,0);
 });
@@ -84,7 +84,7 @@ test('R19 actual socket observer: roster actors, sequence/tick dedup, scheduled 
 });
 test('R19 changed entry/direct imports versioned; rendering still uses both R17 visual adapters',()=>{
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),game=fs.readFileSync(new URL('../js/game.js',import.meta.url),'utf8'),main=fs.readFileSync(new URL('../js/main.js',import.meta.url),'utf8'),page=fs.readFileSync(new URL('../sfx-test.html',import.meta.url),'utf8');
- assert.ok(html.includes('audio.js?v=20261230bh393'));for(const n of ['game','main'])assert.ok(html.includes(n+'.js?v='+'20261230bh393'));assert.ok(game.includes('./weapon-sound.js?v=20261230bh393'));assert.ok(page.includes('./js/audio.js?v=20261230bh393'));
+ assert.ok(html.includes('audio.js?v=20261230bh394'));for(const n of ['game','main'])assert.ok(html.includes(n+'.js?v='+'20261230bh394'));assert.ok(game.includes('./weapon-sound.js?v=20261230bh394'));assert.ok(page.includes('./js/audio.js?v=20261230bh394'));
  assert.ok(game.includes('syncHunterBow(p,H,dt,this.clock)'));assert.ok(game.includes('syncHunterDb(p,H,dt,this.clock)'));assert.ok(main.includes("void preloadWeapon('bow')"));assert.ok(main.includes("void preloadWeapon('db')"));
 });
 
@@ -95,4 +95,16 @@ test('R19 actual Hunt presentation routes new sounds, pause/hide/end gate them, 
  for(const state of ['paused','over','hidden']){ctx.paused=state==='paused';ctx.over=state==='over';document.hidden=state==='hidden';ctx.sim.arrows[0].id++;present.call(ctx,[e]);assert.equal(calls.length,2,state+' emits no new voices');}
  ctx.paused=ctx.over=document.hidden=false;ctx.sim.arrows[0].id++;present.call(ctx,[e]);assert.equal(calls.length,4,'resume is not stuck muted');
  let stopped=0;v.history.set('remote',{});method('stopAudio','',{stopAllGS(){stopped++;},stopMonsterSfx(){}}).call(ctx);assert.equal(stopped,1);assert.equal(v.history.size,0);
+});
+
+test('element damage does not impersonate a hunter hit or double the cast with a generic accent',()=>{
+ const {calls,v}=recorder(), p=player('kt'),casts=[];
+ const ctx={p,weaponSound:v,sim:{players:[p],tick:3},elemFx:{proc:e=>casts.push(e.elem)},ui:{toast(){}},q:{},stats:{procs:0},localId:p.id};
+ const hit={type:'sound',name:'hitBig'};
+ v.begin([{type:'hit',cls:'proc el-fire',playerId:p.id},hit]);
+ assert.equal(v.hitActors.has(hit),false);
+ const present=method('presentEvents','events',{document:{hidden:false},sfx(){},THREE:{}});
+ for(const grade of [2,3])present.call(ctx,[{type:'proc',elem:'fire',grade,playerId:p.id},{type:'toast',key:grade===3?'st_fire3':'st_fire'},{type:'sound',name:grade===3?'hitBig':'weak'}]);
+ assert.deepEqual(casts,['fire','fire']);assert.deepEqual(calls,[]);
+ present.call(ctx,[hit]);assert.deepEqual(calls.map(c=>c.name),['hitBig']);
 });

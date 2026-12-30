@@ -12,7 +12,7 @@ test('the whoosh waits for the blade: SWING_LEAD before contact, a spin whooshes
   v.event({ type: 'sound', name: 'swing', playerId: 'p1' }, [me('kt', fin, 0)], listener, 100);
   assert.equal(calls.length, 0, 'not at the start of a long wind-up');
   v.tick([me('kt', fin, fin.h0 - SWING_LEAD - .05)], listener); assert.equal(calls.length, 0);
-  v.tick([me('kt', fin, fin.h0 - SWING_LEAD + .01)], listener); assert.equal(calls.filter(c => c.name === 'db_swing').length, 1);
+  v.tick([me('kt', fin, fin.h0 - SWING_LEAD + .01)], listener); assert.equal(calls.filter(c => c.name === 'kt_swing').length, 1);
   v.tick([me('kt', fin, fin.h1)], listener); assert.equal(calls.length, 1, 'once');
 });
 

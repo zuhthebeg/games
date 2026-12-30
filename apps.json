@@ -169,7 +169,6 @@
     "icon": "https://game.cocy.io/beasthunt/icon.svg",
     "url": "https://game.cocy.io/beasthunt/",
     "desc": "3D 거수 사냥 액션. 대검·쌍검·활로 부위를 부수고 장비를 벼리세요.",
-    "badge": "DEV",
     "platforms": [
       "WEB"
     ],
@@ -179,14 +178,13 @@
       "🇹🇼"
     ],
     "category": "arcade",
-    "registeredAt": 1794391513
+    "registeredAt": 1798628179
   },
   {
     "title": "데비나로크",
     "icon": "https://game.cocy.io/devinarok/icon.svg",
     "url": "https://game.cocy.io/devinarok/",
     "desc": "3D 액션 RPG M0 체험판. 시험의 방에서 기사로 해골 무리를 상대하세요.",
-    "badge": "DEV",
     "platforms": [
       "WEB"
     ],
@@ -194,7 +192,7 @@
       "🇰🇷"
     ],
     "category": "arcade",
-    "registeredAt": 1794118697
+    "registeredAt": 1798628179
   },
   {
     "title": "Untitled · 잿빛 여관",

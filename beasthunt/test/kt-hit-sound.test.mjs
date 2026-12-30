@@ -5,9 +5,9 @@ const { WEAPON_SAMPLES } = await import('../js/audio.js');
 
 test('every blade and bow hit names a recording that exists (katana hits were silent)', () => {
   for (const w of ['db', 'kt', 'bow']) assert.ok(WEAPON_SAMPLES[hitCue({ weapon: w }).name], w);
-  assert.equal(hitCue({ weapon: 'kt' }).opt.pitch, .86);
+  assert.notDeepEqual(WEAPON_SAMPLES.kt_hit, WEAPON_SAMPLES.db_hit);
   const calls = [], v = new WeaponSoundView((name, o) => calls.push({ name, ...o })), me = { id: 'p', weapon: 'kt', x: 0, z: 0, state: 'atk', t: .3 };
-  v.hit(me, me, 1); assert.deepEqual(calls.map((c) => c.name), ['db_hit']); assert.equal(calls[0].pitch, .86);
+  v.hit(me, me, 1); assert.deepEqual(calls.map((c) => c.name), ['kt_hit']); assert.equal(calls[0].pitch, undefined);
 });
 
 test('a dull hit with the blades rings the recorded clink', () => {

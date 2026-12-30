@@ -111,7 +111,7 @@ export class ElemFx {
     const fz = (d.headZ || 2) * s * .25, x = m.x + Math.sin(m.yaw) * fz, z = m.z + Math.cos(m.yaw) * fz;
     return biped ? { x: m.x, z: m.z, y: h * 1.05, rx: w * 2.3, ry: h * 1.3, rz: w * 1.9, yaw: m.yaw } : { x, z, y: h * .6, rx: w * 1.6, ry: h * .85, rz: l * 1.5, yaw: m.yaw };
   }
-  sound(name) { if (!this.h.paused && !this.h.over && !document.hidden) sfx(name, { volume: .8 }); }
+  sound(name, pitch=1) { if (!this.h.paused && !this.h.over && !document.hidden) sfx(name, { volume: .8, pitch }); }
   impact(caster, amount) {
     const H=this.h; if(caster!==H.localId || H.reducedMotion || H.paused || H.over || document.hidden)return;
     H.shake=Math.max(H.shake||0,Math.min(.18,amount)); H.fovPunch=Math.max(H.fovPunch||0,.55);
@@ -127,6 +127,8 @@ export class ElemFx {
     if (e.elem === 'thunder' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.skyBolt(e.playerId) });
     if (e.elem === 'fire' && e.grade !== 3) this.sound('skill_fire_cast');
     if (e.elem === 'ice') this.sound('skill_ice_cast');
+    if (e.elem === 'poison') this.sound('skill_poison_cast');
+    if (e.elem === 'crystal') this.sound('skill_crystal_cast');
     if (e.elem === 'fire') { if (e.grade === 3) this.meteor(e.delay,e.playerId); else this.ball(b.x, b.y, b.z, Math.max(b.rx, b.rz) * (e.grade === 2 ? 1.5 : 1.2), .45); }
     if (e.elem === 'crystal' && e.grade === 3) this.jobs.push({ at: e.delay, run: () => this.spikeRing(e.playerId) });
     // High plus: the big strike comes as a volley, half a second apart (the sim's timing).
@@ -157,11 +159,12 @@ export class ElemFx {
     this.impact(caster,.15);
   }
   meteor(delay,caster) {
-    this.sound('skill_meteor_cast');
+    this.sound('skill_meteor_cast', delay < .55 ? 1.54 : 1);
     const b = this.body(); this.met = { t: 0, caster, d: Math.max(.04, delay), from: new THREE.Vector3(b.x + 14, 40, b.z - 10), to: new THREE.Vector3(b.x, b.y * .6, b.z) };
     this.rock.position.copy(this.met.from); this.rock.visible = true;
   }
   spikeRing(caster) {
+    this.sound('skill_crystal_impact');
     const H = this.h, b = this.body(), R = Math.max(b.rx, b.rz) * 1.05, n = this.spikes.length;
     this.spikes.forEach((o, i) => { const a = i / n * TAU; o.position.set(b.x + Math.sin(a) * R, 0, b.z + Math.cos(a) * R); o.rotation.set(Math.cos(a) * -.45, 0, Math.sin(a) * .45); o.userData.h = b.ry * (1.4 + (i % 3) * .35); o.visible = true; });
     this.bloom('crystal',b);
@@ -211,7 +214,7 @@ export class ElemFx {
     if (this.shellLeft > 0) {
       this.shellLeft -= dt; const sh = this.shell; sh.visible = true; sh.position.set(b.x, b.y, b.z); sh.rotation.y = b.yaw;
       const g = Math.min(1, (sh.userData.t = (sh.userData.t || 0) + dt) / .25); sh.scale.set(b.rx * g, b.ry * g, b.rz * g);
-      if (this.shellLeft <= 0) { sh.visible = false; sh.userData.t = 0; H.burst('ice', b.x, b.y, b.z, 34, 10, .9, 9); H.rings?.spawn(b.x, .12, b.z, COL.ice, Math.max(b.rx, b.rz) * 1.5, .5); }
+      if (this.shellLeft <= 0) { this.sound('skill_ice_break'); sh.visible = false; sh.userData.t = 0; H.burst('ice', b.x, b.y, b.z, 34, 10, .9, 9); H.rings?.spawn(b.x, .12, b.z, COL.ice, Math.max(b.rx, b.rz) * 1.5, .5); }
     }
     if (H.m.state === 'dead' && this.shellLeft > 0) this.shellLeft = Math.min(this.shellLeft, .01);
     // Venom cloud on the ground around the beast.

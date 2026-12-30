@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {GS_SAMPLES,WEAPON_SAMPLES} from '../js/audio.js';
+import {GS_SAMPLES,ORIGINAL_WEAPON_SAMPLES as WEAPON_SAMPLES} from '../js/audio.js';
 import {WeaponSoundView} from '../js/weapon-sound.js';
 import {Sim} from '../js/sim.js';
 import {QUESTS as _liveQuests} from '../js/data.js';
