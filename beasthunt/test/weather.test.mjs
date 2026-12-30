@@ -46,3 +46,32 @@ test('the hunt applies weather outside practice and shows it in the HUD', () => 
   assert.match(g, /pickWeather\(d\.biome, quest\.id, this\.sim\.q\.size/); assert.match(g, /this\.weather\?\.update\(dt/);
   assert.match(m, /setWeather\(biome, wx\)/);
 });
+
+test('rain follows wind, not camera translation; only nearby flat ground has a wet pass',()=>{
+  const a=scene('forest'),ground=new T.Mesh(new T.PlaneGeometry(),new T.MeshStandardMaterial());
+  const orig=ground.material.onBeforeCompile;
+  const view=W.applyWeather(a.sc,a,a.B,'rain',{ground});
+  const streaks=a.sc.children.find(o=>o.isLineSegments),rings=a.sc.getObjectByName('rain-touchdown');
+  assert.ok(rings?.isInstancedMesh);
+  view.update(0,{x:0,z:0});const p=streaks.geometry.attributes.position.array;
+  const i=Array.from({length:p.length/6},(_,k)=>6*k).find(k=>Math.abs(p[k])<24&&Math.abs(p[k+2])<24);
+  const x=p[i],z=p[i+2];view.update(.1,{x:4,z:-3});
+  assert.ok(Math.abs(p[i]-x+.3)<.0001&&Math.abs(p[i+2]-z+.15)<.0001);
+  for(let j=0;j<60;j++)view.update(1/60,{x:0,z:0});
+  assert.ok(rings.count>0&&rings.count<=32);
+  const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <roughnessmap_fragment>\n#include <opaque_fragment>'};
+  ground.material.onBeforeCompile(shader);
+  let disposed=false;shader.uniforms.rainMask.value.addEventListener('dispose',()=>disposed=true);
+  view.dispose();assert.ok(disposed);assert.equal(ground.material.onBeforeCompile,orig);assert.equal(a.sc.children.length,0);
+});
+
+test('low mode omits water rings, reduced motion also avoids lightning flashes',()=>{
+ for(const opts of [{low:true},{reduced:true}]){
+  const a=scene('cliff'),ground=new T.Mesh(new T.PlaneGeometry(),new T.MeshStandardMaterial());
+  const view=W.applyWeather(a.sc,a,a.B,'storm',{ground,...opts});
+  assert.equal(a.sc.getObjectByName('rain-touchdown'),undefined);
+  const start=a.hemi.intensity;
+  if(opts.reduced)for(let j=0;j<450;j++){view.update(.04,{x:0,z:0});assert.equal(a.hemi.intensity,start);}
+  view.dispose();
+ }
+});

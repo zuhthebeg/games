@@ -46,11 +46,78 @@ export function pickWeather(biome, questId, size, force = null) {
 
 const lerpHex = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
 
+// A world-locked, mipmapped wetness mask. No reflection camera: only the
+// colour of the sky at grazing angles and a roughness response to direct light.
+function wetSoil(ground, sky, heavy, low) {
+  const mat = ground.material, size = low ? 64 : 128;
+  const bytes = new Uint8Array(size * size * 4);
+  for (let j=0; j<size; j++) for (let i=0; i<size; i++) {
+    const x=i*2*Math.PI/size, z=j*2*Math.PI/size;
+    const hills=.41*Math.sin(x*2+Math.cos(z*3))+.28*Math.sin(3*z+Math.sin(3*x))+
+      .18*Math.sin(x*6-z*5)+.13*Math.cos(x*9+z*8)+.075*Math.sin(18*x+15*z);
+    const k=4*(j*size+i);
+    bytes[k]=Math.round(255*THREE.MathUtils.smoothstep(hills,heavy?.12:.21,.46));
+    bytes[k+1]=Math.round(125+60*Math.sin(z*16+2*Math.cos(x*4))+42*Math.cos(29*z+x*12));
+    bytes[k+3]=255;
+  }
+  const mask=new THREE.DataTexture(bytes,size,size);
+  mask.wrapS=mask.wrapT=THREE.RepeatWrapping;mask.generateMipmaps=true;
+  mask.minFilter=THREE.LinearMipmapLinearFilter;mask.magFilter=THREE.LinearFilter;mask.needsUpdate=true;
+  const previous=mat.onBeforeCompile, cacheKey=mat.customProgramCacheKey;
+  mat.onBeforeCompile=function(shader,renderer){
+    previous.call(this,shader,renderer);
+    shader.uniforms.rainMask={value:mask};
+    shader.uniforms.rainSky={value:sky};
+    shader.vertexShader='varying vec2 wetUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nwetUV = position.xz * .067;');
+    shader.fragmentShader='varying vec2 wetUV; uniform sampler2D rainMask; uniform vec3 rainSky;\n'+shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        vec2 pool = texture2D(rainMask, wetUV).rg;
+        float basin = 1. - smoothstep(2.25,2.98,length(wetUV));
+        float wet = basin * pool.r * (.48 + .52 * pool.g);
+        roughnessFactor = mix(.88,.32,wet);
+        diffuseColor.rgb *= .81 - .32 * wet;`)
+      .replace('#include <opaque_fragment>',`
+        float glance = 1. - max(dot(normal, normalize(vViewPosition)),0.);
+        outgoingLight = mix(outgoingLight, rainSky, wet * (.09 + .55*glance*glance));
+        #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey=()=> 'bh-rain-soil-1';
+  mat.needsUpdate=true;
+  return ()=>{mask.dispose();mat.onBeforeCompile=previous;mat.customProgramCacheKey=cacheKey;mat.needsUpdate=true;};
+}
+
+// One bounded batch. The rings stay at the actual touchdown, even on a camera pan.
+function rainRings(scene,objs){
+  const limit=32,geo=new THREE.RingGeometry(.76,1,12).rotateX(-Math.PI/2);
+  const mesh=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({
+    color:0xa4cedf,transparent:true,opacity:.34,depthWrite:false,fog:true
+  }),limit);
+  mesh.name='rain-touchdown';mesh.frustumCulled=false;mesh.count=0;mesh.renderOrder=-2;
+  scene.add(mesh);objs.push(mesh);
+  const drops=Array.from({length:limit},()=>({age:1})),matrix=new THREE.Matrix4();
+  let cursor=0;
+  return {
+    add(x,z){const d=drops[cursor++%limit];d.x=x;d.z=z;d.age=0;},
+    step(dt){
+      mesh.count=0;
+      for(const d of drops){
+        d.age+=dt;if(d.age>=.28)continue;
+        const r=.045+.57*d.age;
+        matrix.makeScale(r,1,r).setPosition(d.x,.012,d.z);
+        mesh.setMatrixAt(mesh.count++,matrix);
+      }
+      mesh.instanceMatrix.needsUpdate=true;
+    }
+  };
+}
+
 // Applies `id` to a built hunt scene and returns { id, update(dt, camPos), dispose }.
 // lights = { sun, hemi } as created by the Hunt; base = arena.B (biome palette).
-export function applyWeather(scene, lights, base, id, { low = false, thunder = null } = {}) {
+export function applyWeather(scene, lights, base, id, { low = false, thunder = null, ground = null, reduced = false } = {}) {
   const L = WEATHER_LOOK[id] || WEATHER_LOOK.clear, objs = [];
-  const view = { id, update() {}, dispose() { for (const o of objs) { scene.remove(o); o.geometry?.dispose(); o.material?.dispose(); } } };
+  let dry = null, rings = null;
+  const view = { id, update() {}, dispose() { dry?.(); dry=null; for (const o of objs) { scene.remove(o); if(o.isInstancedMesh)o.dispose(); o.geometry?.dispose(); o.material?.dispose(); } } };
   if (id === 'clear' || !L.sky) return view;
   const sky = lerpHex(base.sky, L.sky, L.k);
   scene.background = sky.clone(); scene.fog.color.copy(sky);
@@ -59,6 +126,10 @@ export function applyWeather(scene, lights, base, id, { low = false, thunder = n
   lights.hemi.intensity *= L.amb; lights.hemi.color.lerp(sky, L.tint ?? .35); lights.hemi.groundColor.lerp(sky, (L.tint ?? .35) * .6);
   const sun0 = lights.sun.intensity, hemi0 = lights.hemi.intensity;
 
+  if (ground && L.fall==='rain') {
+    dry=wetSoil(ground,scene.background,L.heavy,low);
+    if(!low && !reduced) rings=rainRings(scene,objs);
+  }
   // Falling particles live in a box that follows the camera.
   const BOX = 34, TOP = 22;
   let fall = null;
@@ -67,11 +138,11 @@ export function applyWeather(scene, lights, base, id, { low = false, thunder = n
     const pos = new Float32Array(n * 6), seed = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { seed[i * 3] = (Math.random() - .5) * BOX * 2; seed[i * 3 + 1] = Math.random() * TOP; seed[i * 3 + 2] = (Math.random() - .5) * BOX * 2; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const m = new THREE.LineBasicMaterial({ color: rain ? 0xc6dcec : 0xe8c890, transparent: true, opacity: rain ? .55 : .5, depthWrite: false, fog: true });
+    const m = new THREE.LineBasicMaterial({ color: rain ? 0xc6dcec : 0xe8c890, transparent: true, opacity: rain ? (reduced ? .18 : L.heavy ? .41 : .35) : .5, depthWrite: false, fog: true });
     const lines = new THREE.LineSegments(g, m); lines.frustumCulled = false; scene.add(lines); objs.push(lines);
     // rain falls fast and slightly slanted; sand blows sideways and low.
     const v = rain ? new THREE.Vector3(-3, -26, -1.5) : new THREE.Vector3(24, -1.2, 7), len = rain ? .045 : .06;
-    fall = { n, seed, g, v, len, top: rain ? TOP : 6 };
+    fall = { rain, n, seed, g, v, len, top: rain ? TOP : 6 };
   } else if (L.fall) {
     const kind = L.fall, n = Math.round(({ snow: 900, ash: 600, fireflies: 90, sparks: 260 })[kind] * (low ? .45 : 1));
     const pos = new Float32Array(n * 3);
@@ -90,16 +161,25 @@ export function applyWeather(scene, lights, base, id, { low = false, thunder = n
     fall = { kind, n, g, m, v, top: kind === 'fireflies' ? 4 : TOP };
   }
 
-  let t = 0, nextBolt = L.bolt ? L.bolt[0] * .5 + Math.random() * 3 : Infinity, flash = 0;
+  let t = 0, nextBolt = L.bolt && !reduced ? L.bolt[0] * .5 + Math.random() * 3 : Infinity, flash = 0;
   view.update = (dt, cam) => {
     t += dt;
     if (fall) {
       const a = fall.g.attributes.position, cx = cam?.x || 0, cz = cam?.z || 0;
       if (fall.seed) {
-        // Streaks: advance each seed and wrap it inside the camera box.
+        // Rebase the rain volume only at its boundaries; don't glue rain to the camera.
+        const dx=fall.rain?cx-(fall.cx??cx):0, dz=fall.rain?cz-(fall.cz??cz):0;
+        fall.cx=cx;fall.cz=cz;
+        const step=fall.rain&&reduced ? dt*.38 : dt;
         const { n, seed, v, len, top } = fall;
         for (let i = 0; i < n; i++) {
-          let x = seed[i * 3] + v.x * dt, y = seed[i * 3 + 1] + v.y * dt, z = seed[i * 3 + 2] + v.z * dt;
+          let x = seed[i * 3] + v.x * step-dx, y = seed[i * 3 + 1] + v.y * step, z = seed[i * 3 + 2] + v.z * step-dz;
+          if (rings && y<0) {
+            const px=cx+x-v.x*y/v.y, pz=cz+z-v.z*y/v.y;
+            if(px*px+pz*pz<49*49 && x*x+z*z<13*13) rings.add(px,pz);
+          }
+          if (Math.abs(x)>3*BOX) x%=2*BOX;
+          if (Math.abs(z)>3*BOX) z%=2*BOX;
           if (y < 0) y += top; if (y > top) y -= top;
           if (x > BOX) x -= BOX * 2; if (x < -BOX) x += BOX * 2; if (z > BOX) z -= BOX * 2; if (z < -BOX) z += BOX * 2;
           seed[i * 3] = x; seed[i * 3 + 1] = y; seed[i * 3 + 2] = z;
@@ -119,6 +199,7 @@ export function applyWeather(scene, lights, base, id, { low = false, thunder = n
         }
         if (kind === 'fireflies') fall.m.opacity = .55 + .4 * Math.sin(t * 2.3);
       }
+      rings?.step(dt);
       a.needsUpdate = true;
     }
     // Lightning: a white flash on sky and lights, thunder a moment later.
