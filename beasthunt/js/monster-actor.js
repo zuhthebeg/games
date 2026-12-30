@@ -1,22 +1,22 @@
-import { fistAway, FIST } from './golem.js?v=20261231bh399';
-import { throatPose, tailArc, GEYSER } from './hydra.js?v=20261231bh399';
-import { LANDING } from './monster-landing.js?v=20261231bh399';
-import { fallPose } from './monster-life.js?v=20261231bh399';
-import {attachMonsterWeapon} from './monster-weapon.js?v=20261231bh399';
-import {attachHeadCrest} from './monster-break.js?v=20261231bh399';
-import {attachAuthoredBreaks} from './monster-shards.js?v=20261231bh399';
+import { fistAway, FIST } from './golem.js?v=20261231bh400';
+import { throatPose, tailArc, GEYSER } from './hydra.js?v=20261231bh400';
+import { LANDING } from './monster-landing.js?v=20261231bh400';
+import { fallPose } from './monster-life.js?v=20261231bh400';
+import {attachMonsterWeapon} from './monster-weapon.js?v=20261231bh400';
+import {attachHeadCrest} from './monster-break.js?v=20261231bh400';
+import {attachAuthoredBreaks} from './monster-shards.js?v=20261231bh400';
 // Original GLB art stays immutable in the page cache; each actor owns its GPU objects.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {assetUrl} from './asset-opt.js?v=20261231bh399';
+import {assetUrl} from './asset-opt.js?v=20261231bh400';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261231bh399';
-import {deathPace} from './death-pace.js?v=20261231bh399';
+import {MONSTER_SUPPORTS} from './monster-supports.js?v=20261231bh400';
+import {deathPace} from './death-pace.js?v=20261231bh400';
 export const MONSTER_ACTORS=Object.freeze({scarab:'CannonScarab',medusa:'GlassMedusa',rhino:'LodestoneRhino',glider:'AuroraGlider',basin:'BasinHippo',frill:'AshFrill',eel:'LanternEel',yak:'CloudYak',darter:'ReedDarter',looper:'FrostLooper',pelican:'KilnPelican',lacquer:'LacquerStag',dancer:'CoralDancer',camel:'HourglassCamel',chameleon:'PrismChameleon',sepia:'InkSepia',quill:'GaleQuill',newt:'BellowsNewt',weevil:'ScrollWeevil',shrimp:'SurgeShrimp',penguin:'RimePenguin',fennec:'MirageFox',loom:'HarpSteed',slag:'CinderSpine',veil:'PrismVeil',mole:'StarMole',goby:'SailGoby',eater:'AmberEater',owl:'DriftOwl',cobra:'SunCobra',shark:'KilnHammer',mandrill:'SporeMandrill',caiman:'VoltCaiman',sickle:'SickleDrake',chord:'ChordBat',walrus:'ReefWalrus',lotus:'MireLotus',ram:'GaleRam',opal:'OpalNautilus',jade:'JadePeacock',forge:'ForgeBoar',rime:'RimeLynx',boar:'Maw',frost:'Mutant',ember:'Pumpkinhulk',practice:'OrcChainBrute',reaper:'CrystalReaper',weaver:'SwampWeaver',gale:'GaleWing',wyrm:'DuneWyrm',crab:'BastionCrab',lantern:'SourceLantern',toad:'MireToad',pangolin:'StormPangolin',mammoth:'FrostTusk',hydra:'MagmaHydra',golem:'PrismColossus',moth:'EclipseMoth',stag:'MossStag',crane:'EmberCrane',orchid:'OrchidMantis',bell:'BellHare',ray:'GlassRay',atlas:'TideAtlas',scorp:'DuneScorpion'});
 // Per-asset cache generation: the Mixamo set is immutable, newer art carries its own.
-const GLB_V={GlassMedusa:'20261231jm2',LodestoneRhino:'20261222lr1',AuroraGlider:'20261222ag1',BasinHippo:'20261222bp1',AshFrill:'20261222af1',LanternEel:'20261222ge1',CloudYak:'20261222yk1',ReedDarter:'20261222rd1',FrostLooper:'20261221fl1',KilnPelican:'20261221kp1',LacquerStag:'20261221ls1',CoralDancer:'20261221cd1',HourglassCamel:'20261221hc1',PrismChameleon:'20261221pc1',InkSepia:'20261221is1',GaleQuill:'20261221gq1',BellowsNewt:'20261220bn1',ScrollWeevil:'20261220lw1',SurgeShrimp:'20261220ps1',RimePenguin:'20261220rp1',MirageFox:'20261220mf1',HarpSteed:'20261220hs1',CinderSpine:'20261220sl1',PrismVeil:'20261220pv1',StarMole:'20261219st1',SailGoby:'20261219sg1',AmberEater:'20261219ae1',DriftOwl:'20261219do1',SunCobra:'20261219su1',KilnHammer:'20261219kh1',SporeMandrill:'20261219sm1',VoltCaiman:'20261219vc1',CannonScarab:'20261227cs3',SickleDrake:'20261218sd1',ChordBat:'20261218cb1',ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261227ds2',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261228cr2',SwampWeaver:'20261228sw3',GaleWing:'20261216gw3',DuneWyrm:'20261228dw2',BastionCrab:'20261227bc3',SourceLantern:'20261216sl3',MireToad:'20261227mtd2',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261227pc4',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
+const GLB_V={GlassMedusa:'20261231jm3',LodestoneRhino:'20261222lr1',AuroraGlider:'20261222ag1',BasinHippo:'20261222bp1',AshFrill:'20261222af1',LanternEel:'20261222ge1',CloudYak:'20261222yk1',ReedDarter:'20261222rd1',FrostLooper:'20261221fl1',KilnPelican:'20261221kp1',LacquerStag:'20261221ls1',CoralDancer:'20261221cd1',HourglassCamel:'20261221hc1',PrismChameleon:'20261221pc1',InkSepia:'20261221is1',GaleQuill:'20261221gq1',BellowsNewt:'20261220bn1',ScrollWeevil:'20261220lw1',SurgeShrimp:'20261220ps1',RimePenguin:'20261220rp1',MirageFox:'20261220mf1',HarpSteed:'20261220hs1',CinderSpine:'20261220sl1',PrismVeil:'20261220pv1',StarMole:'20261219st1',SailGoby:'20261219sg1',AmberEater:'20261219ae1',DriftOwl:'20261219do1',SunCobra:'20261219su1',KilnHammer:'20261219kh1',SporeMandrill:'20261219sm1',VoltCaiman:'20261219vc1',CannonScarab:'20261227cs3',SickleDrake:'20261218sd1',ChordBat:'20261218cb1',ReefWalrus:'20261218rw1',MireLotus:'20261218ml1',GaleRam:'20261218grm1',OpalNautilus:'20261218on1',JadePeacock:'20261218jp1',ForgeBoar:'20261217fb1',RimeLynx:'20261217rl1',OrchidMantis:'20261217om1',BellHare:'20261217be2',GlassRay:'20261217gr1',DuneScorpion:'20261227ds2',TideAtlas:'20261216ta1',EmberCrane:'20261216ec1',CrystalReaper:'20261228cr2',SwampWeaver:'20261228sw3',GaleWing:'20261216gw3',DuneWyrm:'20261228dw2',BastionCrab:'20261227bc3',SourceLantern:'20261216sl3',MireToad:'20261227mtd2',StormPangolin:'20261216spg2',FrostTusk:'20261216ft2',MagmaHydra:'20261216mh2',PrismColossus:'20261227pc4',EclipseMoth:'20261216em1',MossStag:'20261216ms2'};
 // Colour of a broken part's cracked core, per authored actor (default violet crystal).
-const CRACK={GlassMedusa:0xec5cba,LodestoneRhino:0xbd4123,AuroraGlider:0x414265,BasinHippo:0x384553,AshFrill:0x892d19,LanternEel:0x8b2454,CloudYak:0xd86728,ReedDarter:0x1bb589,FrostLooper:0x2288af,KilnPelican:0xbd490f,LacquerStag:0x9a3008,CoralDancer:0x7f2053,HourglassCamel:0xb34224,PrismChameleon:0xb33047,InkSepia:0xbc2838,GaleQuill:0xff9c39,BellowsNewt:0xf45129,ScrollWeevil:0xa42016,SurgeShrimp:0xff9353,RimePenguin:0x42e4ff,MirageFox:0xff5a1f,HarpSteed:0xff3275,CinderSpine:0xf5390b,PrismVeil:0xe93163,StarMole:0xff563a,SailGoby:0xff6460,AmberEater:0xff8315,DriftOwl:0x47bcff,SunCobra:0xff9a27,KilnHammer:0xff6729,SporeMandrill:0xff8a15,VoltCaiman:0xffae47,CannonScarab:0xff7a1a,SickleDrake:0x57ccff,ChordBat:0x71c1fc,ReefWalrus:0x19cbea,MireLotus:0xffb129,GaleRam:0x4cefff,OpalNautilus:0xfe6648,JadePeacock:0xffc433,ForgeBoar:0xff6508,RimeLynx:0x4ffcff,OrchidMantis:0xca213b,BellHare:0xf05a19,GlassRay:0x385372,DuneScorpion:0xffb347,TideAtlas:0x48eeda,EmberCrane:0xff7629,SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a,FrostTusk:0x9fe8ff,MagmaHydra:0xff7a2a,PrismColossus:0xc79bff,EclipseMoth:0x54ffdc,MossStag:0xb8ff6a};
+const CRACK={GlassMedusa:0x381437,LodestoneRhino:0xbd4123,AuroraGlider:0x414265,BasinHippo:0x384553,AshFrill:0x892d19,LanternEel:0x8b2454,CloudYak:0xd86728,ReedDarter:0x1bb589,FrostLooper:0x2288af,KilnPelican:0xbd490f,LacquerStag:0x9a3008,CoralDancer:0x7f2053,HourglassCamel:0xb34224,PrismChameleon:0xb33047,InkSepia:0xbc2838,GaleQuill:0xff9c39,BellowsNewt:0xf45129,ScrollWeevil:0xa42016,SurgeShrimp:0xff9353,RimePenguin:0x42e4ff,MirageFox:0xff5a1f,HarpSteed:0xff3275,CinderSpine:0xf5390b,PrismVeil:0xe93163,StarMole:0xff563a,SailGoby:0xff6460,AmberEater:0xff8315,DriftOwl:0x47bcff,SunCobra:0xff9a27,KilnHammer:0xff6729,SporeMandrill:0xff8a15,VoltCaiman:0xffae47,CannonScarab:0xff7a1a,SickleDrake:0x57ccff,ChordBat:0x71c1fc,ReefWalrus:0x19cbea,MireLotus:0xffb129,GaleRam:0x4cefff,OpalNautilus:0xfe6648,JadePeacock:0xffc433,ForgeBoar:0xff6508,RimeLynx:0x4ffcff,OrchidMantis:0xca213b,BellHare:0xf05a19,GlassRay:0x385372,DuneScorpion:0xffb347,TideAtlas:0x48eeda,EmberCrane:0xff7629,SwampWeaver:0x6dff4a,GaleWing:0x7fe8ff,DuneWyrm:0xffa040,BastionCrab:0x6ff7e8,SourceLantern:0xffe08a,MireToad:0x8cff4a,StormPangolin:0xffe25a,FrostTusk:0x9fe8ff,MagmaHydra:0xff7a2a,PrismColossus:0xc79bff,EclipseMoth:0x54ffdc,MossStag:0xb8ff6a};
 const cache=new Map();
 export function loadMonsterActor(id){
  const name=MONSTER_ACTORS[id];if(!name)return Promise.reject(new Error('Unknown actor'));
@@ -181,6 +181,22 @@ export function buildMonsterActor(id,height){
       if(o.isMesh && o.material.name==='Sunfire')mirrors.push([o.material,1.4+.8*i]);
     });
   }
+  // Prismatic grazing light on the bell only. No transparency pass or scene copy.
+  const filaments=[];
+  if(id==='medusa')model.traverse(o=>{
+    if(!o.isMesh)return;
+    const mat=o.material;
+    if(mat.name==='Tide')filaments.push(mat);
+    if(mat.name!=='Nacre')return;
+    mat.customProgramCacheKey=()=> 'nacre-rim-1';
+    mat.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        float grazing=1.0-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        outgoingLight+=mix(vec3(.23,.039,.31),vec3(.04,.69,.78),grazing)
+          *grazing*grazing;
+        #include <opaque_fragment>`);
+    };
+  });
   const embers=new Map();
   if(id==='shark')model.traverse(o=>{
     if(o.isMesh && o.material.name==='Melt')embers.set(o.material,o.material.emissiveIntensity);
@@ -3285,6 +3301,16 @@ export function buildMonsterActor(id,height){
      }
    }
    w.breaks?.glow(!!m.enr,m.state==='dead');
+   if(filaments.length){
+     // Read the time-mapped clip, not wall time: frenzy shortens the wind-up only.
+     const t=5.4*a.time/cd;
+     const crest=at=>Math.max(0,Math.min(1,1+(t-at)/1.1,1-(t-at)/.33));
+     const power=want==='jellypulse'?Math.max(crest(1.8),m.broke?.tail?0:crest(3.2)):0;
+     for(const mat of filaments){
+       mat.emissiveIntensity=m.state==='dead'?.025:(m.enr?.72:.41)+power*power*2.42;
+       mat.emissive.setHex(t>2 && power>0?0x965aff:0x02befb);
+     }
+   }
    for(const o of magnet){
      const t=6*a.time/cd, flux=o.material.name==='Magnetic flux';
      const peak=flux?2.44:3.49;

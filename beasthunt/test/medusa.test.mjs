@@ -74,3 +74,53 @@ test('Glass Medusa: approach, rig, authored breaks and ground across the attack'
     }
   }finally{actor.dispose()}
 });
+
+test('Medusa: articulated ribbons, discharge lighting and detached bulb suppression',async()=>{
+  const s=hunt(), actor=buildMonsterActor('medusa',s.def.dims.h*2*s.def.scale);
+  await actor.ready;
+  try{
+    const w=actor.motion, lamps=[];
+    w.model.traverse(o=>{if(o.material?.name==='Tide')lamps.push(o.material)});
+    assert.ok(lamps.length);
+    for(let i=0;i<10;i++){
+      const tip=w.model.getObjectByName('V'+i);
+      assert.equal(tip.parent.name,'U'+i);
+      assert.equal(tip.parent.parent.name,'T'+i);
+    }
+    s.startMonAtk('jellypulse');
+    const glow=t=>{s.m.t=t;w.sync(s.m,0,1);return lamps[0].emissiveIntensity};
+    const idle=glow(0);
+    assert.ok(glow(1.8)>idle*2);
+    assert.ok(glow(3.2)>idle*2);
+    assert.equal(w.breaks.snap('tail').length,1);
+    s.m.broke.tail=true;
+    assert.equal(glow(3.2),idle);
+    assert.equal(s.jellyField(),null);
+    assert.equal(w.breaks.snap('tail').length,0);
+    assert.ok(w.breaks.parts.tail.tips.every(o=>!o.visible));
+  }finally{actor.dispose()}
+});
+
+test('Medusa: lantern stays targetable through bite, stomp and double discharge recovery',async()=>{
+  for(const [size,elite,rage] of [[.82,false,false],[1.24,true,true],[1,true,false]]){
+    const s=hunt(size,'hm',elite), actor=buildMonsterActor('medusa',s.def.dims.h*2*s.def.scale);
+    await actor.ready;
+    try{
+      const w=actor.motion, m=s.m, pace=elite?ELITE.pace:1;
+      m.enr=rage;
+      for(const key of ['jellypulse','bite','stomp']){
+        s.startMonAtk(key);
+        const {w:wind,a:active,r:rest}=m.atk;
+        const duration=(wind+rest)*pace*(rage?.85:1)+active;
+        for(let i=0;i<duration*60;i+=3){
+          m.t=i/60;w.sync(m,1/60,pace);
+          const parts=s.mParts();
+          for(const [id,part] of Object.entries(w.breaks.parts))for(const tip of part.tips){
+            const v=new T.Box3().setFromObject(tip,true).getCenter(new T.Vector3());
+            assert.ok(parts.some(p=>p.n===id&&Math.hypot(p.x-v.x,p.z-v.z)<p.r),key+':'+id+' at '+m.t);
+          }
+        }
+      }
+    }finally{actor.dispose()}
+  }
+});

@@ -16,7 +16,9 @@ K.SCALE.add(B)
 for i in range(10):
     a=tau*i/10
     p=(1.63*cos(a),1.63*sin(a),3)
-    K.bone('T'+str(i),p,(*p[:2],1),B)
+    K.bone('T'+str(i),p,(*p[:2],2.15),B)
+    K.bone('U'+str(i),(*p[:2],2.15),(*p[:2],1.2),'T'+str(i))
+    K.bone('V'+str(i),(*p[:2],1.2),(*p[:2],.23),'U'+str(i))
 def rgb(h):
     if not isinstance(h,str):
         return h
@@ -129,58 +131,134 @@ hide,glow,glass,shine=[(skin,m) for m in [scales,hot,eye,satin]]
 
 
 def duo(a,b,t):return {a:1-t,b:t}
-# Radial lobes and comb ridges. Light veins track the lobes.
-sky,white,pink,navy,iris='39fff7','f4ffef','ff6b9c','171139','6047bd'
-profile=[(.09,5.59,white),(.66,5.48,sky),(1.21,5.24,'48afdc'),(1.79,4.91,'276aac'),
-         (2.25,4.42,'5947ad'),(2.52,3.83,'311d61'),(2.64,3.46,'56358a'),(2.68,3.25,sky),
-         (2.59,3.13,'c5fffb'),(2.37,3.15,iris),(1.84,3.23,navy),(.2,3.29,'981e77')]
-def bell(i,row,a):
-    r,z,c=row
-    l=cos(10*a)
-    return ((r+.072*l*r/2.6)*cos(a),(r+.072*l*r/2.6)*sin(a),z-.18*l*(r/2.7)**6),mix(c,'190c4a',.17*(1-l))
-weave(hide,B,profile,80,bell)
+# Ten lobes. Petal bases pinch inward at the skirt; the luminous
+# lines share the surface parametrisation rather than floating in air.
+sky,white,pink,navy,iris='58f4ff','fbffed','ff6092','17102f','744dcc'
+profile=[(.02,5.49,sky),(.45,5.48,'9ef5eb'),(.94,5.24,'4265c0'),
+ (1.5,4.92,'3c66b4'),(1.97,4.55,'332878'),(2.28,4.15,'281557'),
+ (2.43,3.79,iris),(2.69,3.57,'e169b3'),(2.58,3.46,'932a94'),
+ (2.33,3.53,'521f6c'),(2.15,3.32,'231433'),(.28,3.24,'581548')]
+def cap(j,a,extra=0):
+    k=min(int(j),len(profile)-2); f=j-k
+    r,z,c=profile[k];r2,z2,c2=profile[k+1]
+    r+=f*(r2-r);z+=f*(z2-z)
+    l=.5+.5*cos(10*a)
+    v=r/2.7
+    r+=v*v*(.32*l-.14)+extra
+    z+=v**3*(.23-.47*l)+.05*v*sin(a*30)+extra*.47
+    base=mix(c,c2,f)
+    return (r*cos(a),r*sin(a),z),mix(base,'100837',.79*(1-l)*min(1,v*2))
+weave(hide,B,range(len(profile)),100,lambda j,row,a:cap(j,a))
+def jewel(owner,key,pos,r,h,c,segments=7):
+    x,y,z=pos
+    form(owner,[(x,y,z+t*h,w*r,w*r,col) for t,w,col in
+        [(-1,.06,c),(-.13,1,c),(.51,.81,mix(c,white,.49)),(1,.04,white)]],segments,key,'z')
+def radial(a,r,z):return (r*cos(a),r*sin(a),z)
+# A crown of hollow shells, secondary lace along the lip and paired filaments.
 for i in range(10):
     a=tau*i/10; u,v=cos(a),sin(a)
-    pts=[bell(j,row,a)[0] for j,row in enumerate(profile[:9])]
-    flow(B,[(x,y,z,.044 if j<6 else .074,.033,sky if j%2 else white) for j,(x,y,z) in enumerate(pts)],6,glow,V((-v,u,0)))
-    bead=[]
-    for j in range(12):
-        t=j/11; r=1.65+.38*sin(6*t+i)+.5*t
-        b=a+.16*sin(7*t+i)
-        w=(.24+.08*sin(9*t+i))*(1-.87*t)
-        bead.append((r*cos(b),r*sin(b),3.32-3.26*t+.48*t*(i%3),w,w*.59,[iris,'724db4','ed72c8',sky][j//3]))
-    flow('T'+str(i),bead,8,hide,V((-v,u,0)))
-    flow('T'+str(i),[(x+w*.53*u,y+w*.53*v,z,.029,.029,sky) for x,y,z,w,_,_ in bead],5,glow)
-    # Fluted oral arms
-    b=a+.314
-    flow(B,[(cos(b+.34*sin(j*.8))*(.64+j*.047),sin(b+.34*sin(j*.8))*(.64+j*.047),3.3-.32*j,.27-.029*j,.16-.017*j, mix(pink,iris,j/9)) for j in range(10)],6,hide)
-    for j in range(3):
-        b=a+.16+j*.154
-        r=2.46
-        form(B,[(r*cos(b),r*sin(b),3.49+.18*cos(10*b)+h,w,w,c) for h,w,c in [(-.14,.01,pink),(0,.112,white),(.14,.01,pink)]],6,glass,'z')
+    width=V((-v,u,0))
+    def line(key,series):
+        flow(B,[(*cap(t,a+q,.022)[0],w,.019,c) for t,q,w,c in series],5,key,width)
+    line(glow,[(j,0,w,c) for j,w,c in [(1,.02,white),(2,.024,sky),(3,.055,'7998ff'),
+                            (4,.028,iris),(5,.016,sky),(5.7,.004,sky)]])
+    for sign in (-1,1):
+        line(glow,[(j,sign*q,w,c) for j,q,w,c in [(2.7,0,.02,sky),(3.6,.134,.033,white),
+            (4.6,.185,.027,sky),(5.2,.15,.017,sky),(6,.05,.012,pink)]])
+        line(shine,[(j,sign*q,w,c) for j,q,w,c in [(4.1,.304,.015,iris),(5,.25,.04,'dd75c9'),
+           (6,.18,.073,'ffb16f'),(7,.09,.039,'ffd595'),(7.5,0,.01,pink)]])
+    jewel(B,glass,cap(5.7,a,.05)[0],.091,.163,'ff9054')
+    flow(B,[(*radial(a,r,z),w,h,c) for r,z,w,h,c in [
+        (.12,5.45,.09,.09,iris),(.35,5.57,.16,.1,'d658b9'),(.68,5.63,.17,.08,'ffbc7c'),
+        (1.04,5.58,.012,.012,white)]],7,shine,width)
+    # A second undulating rim beneath the surface.
+    flow(B,[(*radial(a,r,z),w,h,c) for r,z,w,h,c in [
+      (1.5,3.45,.44,.21,navy),(2,3.25,.62,.18,'433893'),(2.48,3.05,.51,.15,iris),
+      (2.71,2.88,.27,.13,sky),(2.83,2.89,.01,.02,white)]],9,hide,width)
+    for side in [-1,1]:
+        jewel(B,glow,radial(a+.205*side,2.44,3.04),.057,.115,sky,5)
+    # A three-link ribbon with overlaps at 1/3 and 2/3. Keep the
+    # space around the frontal pearl open, also in the tucked pose.
+    chain=['T'+str(i),'U'+str(i),'V'+str(i)]
+    rows=[];weights=[]
+    for j in range(19):
+        t=j/18
+        phi=2.5*i+8*t
+        r=1.65+.29*sin(phi)+t*(1.27+.34*cos(3*a))
+        b=a+.125*sin(8*t+2*i)
+        if i in (7,8):b+=(-1 if i==7 else 1)*.17*sin(pi*t)
+        z=3.28-3.12*t+.28*t*(i%3)+.06*sin(phi)
+        w=.24*(1-.72*t)*(.98+.24*sin(17*t+i))
+        col=mix(iris,pink,t*1.41) if t<.72 else mix(pink,sky,(t-.72)*3.52)
+        rows.append((*radial(b,r,z),w,w*.67,col))
+        if j<4 or j>14:weights.append(chain[0 if j<4 else 2])
+        elif j<9:weights.append(duo(*chain[:2],(j-4)/4))
+        else:weights.append(duo(*chain[1:],max(0,(j-10)/4)))
+    flow(weights,rows,8,hide,width)
+    flow(weights,[(x+h*u,y+h*v,z,w*.22,h*.27,sky) for x,y,z,w,h,_ in rows],5,glow,width)
+    jewel(chain[2],glow,rows[-1][:3],.083,.12,'b4faff')
+    b=a+pi/10
+    tuft=[(*radial(b+.27*sin(j*.85),.81+j*.054,3.39-.264*j),.36-.024*j,.225-.017*j,
+            mix('da3b89','612eb3',j/9)) for j in range(11)]
+    flow([chain[0]]*5+[chain[1]]*6,tuft,7,hide,width)
 form(B,[(0,y,z,w,w,c) for y,z,w,c in [(0,3,.79,iris),(-1,2.8,.91,navy),(-1.7,2.39,.94,'482971'),(-2.1,2.26,.77,navy)]],24)
-for tag,end in [('tip',-2.85),('stub',-2.27)]:
-    form(B,[(0,-1.96,2.26,.76,.74,'29325a'),(0,-2.15,2.26,.75,.65,pink),(0,end,2.26,.21,.39,'ffdb87')],12,('BRK_head_'+tag,satin))
+for tag in ('tip','stub'):
+    live=tag=='tip'
+    core=('BRK_head_'+tag,satin)
+    form(B,[(0,y,2.27,w,w,c) for y,w,c in [(-1.92,.88,navy),(-2.25,.8,'ffb55a'),
+        (-2.34,.68,navy),(-2.36,.19,'71356c')]],16,core)
+    for i in range(10):
+        a=tau*i/10
+        flow(B,[(r*cos(a),y,2.27+r*sin(a),w,w*.73,c) for r,y,w,c in
+             [(.67,-2.04,.22,iris),(.74,-2.37,.18,'ff855c'),
+             ((.52 if live else .7),(-2.83 if live else -2.43),.012,'ffdb7e')]],6,core,V((-sin(a),0,cos(a))))
     for s,L in [(-1,'L'),(1,'R')]:
-        flow(B,[(s*1.69,-.6,3.31,.32,.3,navy),(s*2.41,-.6,2.56,.34,.33,pink),
-                (s*(3.14 if tag=='tip' else 2.52),-.79,1.17 if tag=='tip' else 2.39,.04,.05,white)],8,('BRK_arms_'+tag+L,satin),Y)
-    flow(B,[(0,1.16,3.25,.44,.4,navy),(0,2.27,2.19,.34,.33,iris),(0,3.6 if tag=='tip' else 2.37,1.35 if tag=='tip' else 2.1,.13,.21,pink)],8,('BRK_tail_'+tag,satin))
-form(B,[(0,-2.29,2.26,.49,.54,pink),(0,-2.67,2.26,.43,.51,'ffbf41'),(0,-2.88,2.26,.17,.4,white)],14,('BRK_head_tip',eye))
-form(B,[(0,2.81,1.74,.23,.27,pink),(0,3.29,1.55,.49,.52,'ffbb35'),(0,3.77,1.39,.06,.08,white)],10,('BRK_tail_tip',eye))
+        arm=('BRK_arms_'+tag+L,satin)
+        flow(B,[(s*1.69,-.6,3.31,.32,.3,navy),(s*2.42,-.6,2.64,.43,.35,iris),
+            (s*2.89,-.72,2.52,.32,.28,'ffbd71'),(s*2.95,-.75,2.38,.3,.27,navy)],9,arm,Y)
+        if live:
+            for r in [-1,1]:
+                flow(B,[(x*s,-.78-.2*(z-2.4)**2,z,w,w*.77,c) for x,z,w,c in [
+                   (2.8,2.55,.18,'ffa75b'),(3.12+r*.26,2.22,.21,'652683'),
+                   (3.21+r*.33,1.82,.158,'5dd3fe'),(3.23+r*.27,1.34,.087,'ffd575'),
+                   (3.08+r*.12,1.13,.015,white)]],7,arm,Y)
+            jewel(B,('BRK_arms_tip'+L,hot),(s*3.17,-.86,1.82),.16,.364,sky)
+    stem=('BRK_tail_'+tag,satin)
+    flow(B,[((0,2.18,2.25,.38,.29,navy) if live else (0,1.16,3.25,.44,.4,navy)),(0,2.27,2.19,.42,.33,iris),
+        (0,2.52,2.06,.3,.31,'ffc266'),(0,2.79 if live else 2.54,1.98,.2,.21,navy)],9,stem)
+    if live:
+        for i in range(6):
+            a=tau*i/6
+            flow(B,[(r*cos(a),y,z+r*sin(a),w,w*.67,c) for r,y,z,w,c in [
+               (.21,2.6,2,.17,iris),(.62,3.1,1.83,.125,'ff994e'),
+               (.56,3.5,1.65,.06,'ffd383'),(.16,3.87,1.5,.03,pink)]],6,stem,V((-sin(a),0,cos(a))))
+head=('BRK_head_tip',eye)
+form(B,[(0,y,2.27,w,w,c) for y,w,c in [(-2.31,.47,pink),(-2.58,.56,'ff5120'),
+ (-2.78,.45,'ffbf29'),(-2.88,.35,'fff68e'),(-2.92,.05,white)]],18,head)
+form(B,[(0,-2.84,2.27,.123,.38,navy),(0,-2.95,2.27,.11,.32,'180f31'),
+        (0,-2.992,2.27,.04,.13,navy)],10,('BRK_head_tip',satin))
+form(B,[(0,y,z,w,w,c) for y,z,w,c in [(2.64,2,.19,pink),(3.14,1.82,.54,'ffae26'),
+ (3.48,1.68,.45,'ffa648'),(3.79,1.55,.06,white)]],14,('BRK_tail_tip',eye))
 for name in dict.fromkeys(k[0] for k in batch):mesh(name)
 
 def pose(k,t):
-    beat=sin(t*tau)
+    x=t*tau
+    beat=sin(x)
     fall=min(1,t*3) if k=='dead' else min(1,t*5,(1-t)*5) if k=='topple' else 0
-    shock=max(0,1-min(abs(t*5.4-1.8),abs(t*5.4-3.2))*3.4) if k=='jellypulse' else 0
+    flash=min(abs(t*5.4-1.84),abs(t*5.4-3.24))
+    shock=max(0,1-flash*3.2)**2 if k=='jellypulse' else 0
+    coil=max(0,1-min(abs(t*5.4-1.58),abs(t*5.4-3.0))*1.8)**2 if k=='jellypulse' else 0
     move=k in ('walk','run','rush')
-    tilt=11 if move else -20*sin(t*pi) if k=='swipe' else 16*sin(t*pi) if k=='flinch' else 0
-    rise=.11*(1-cos(t*tau))+.53*sin(t*pi)**2*(k in ('roar','smash','jellypulse'))
-    d={'root':(0,0,rise-1.39*fall-.29*shock),B:[(X,tilt),(Y,beat*3+49*fall),('s',1+.03*beat+.16*shock-.22*fall)]}
+    tilt=9 if move else -17*sin(t*pi) if k=='swipe' else 15*sin(x)*sin(pi*t) if k=='flinch' else 0
+    slam=sin(t*pi)*sin(x-.53) if k=='smash' else 0
+    rise=.096*(1-cos(x))+.38*coil+.42*slam+.46*sin(t*pi)**2*(k=='roar')
+    d={'root':(0,0,rise-1.21*fall-.29*shock),B:[(X,tilt+slam*13),(Y,beat*2+58*fall),('s',1+.026*beat+.114*shock-.087*coil-.22*fall)]}
     for i in range(10):
         a=tau*i/10
-        wave=8*sin(t*tau+2*a)+23*shock+29*fall
-        d['T'+str(i)]=[(X,wave*sin(a)+move*23),(Y,-wave*cos(a))]
+        for j,b in enumerate('TUV'):
+            wave=(6+6*j)*sin(x+2*a-j*.96)+(18-3*j)*shock+21*fall-6*coil
+            drift=7*sin(x-a-j)*j
+            d[b+str(i)]=[(X,wave*sin(a)+drift*cos(a)+move*(17-j*5)),(Y,-wave*cos(a)+drift*sin(a))]
     return d
 for name,length in dict(idle=3,walk=1.2,run=.8,swipe=1.35,smash=2,rush=3,roar=2,
                         flinch=1,topple=3,dead=4,jellypulse=5.4).items():
