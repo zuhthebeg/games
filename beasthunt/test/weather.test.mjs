@@ -75,3 +75,20 @@ test('low mode omits water rings, reduced motion also avoids lightning flashes',
   view.dispose();
  }
 });
+
+test('snow size and speed vary without camera drag or more points; reduced motion slows the fall',()=>{
+ for (const low of [false,true]) {
+  const run=(reduced)=>{
+    const a=scene('snow'),v=W.applyWeather(a.sc,a,a.B,'snowfall',{low,reduced});
+    const f=a.sc.children.find(o=>o.isPoints).geometry.attributes;
+    assert.equal(f.position.count,low?405:900);
+    assert.ok(f.flake.getX(2)>f.flake.getX(0));
+    f.position.setXYZ(0,0,8,0); f.position.setXYZ(2,0,8,0);
+    v.update(.2,{x:4,z:5});
+    assert.ok(f.position.getY(2)<f.position.getY(0));
+    assert.ok(Math.abs(f.position.getX(0))<.5 && Math.abs(f.position.getZ(0))<.5);
+    const distance=8-f.position.getY(0); v.dispose(); return distance;
+  };
+  assert.ok(run(true)<run(false)*.4);
+ }
+});

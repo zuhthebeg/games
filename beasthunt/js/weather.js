@@ -145,8 +145,9 @@ export function applyWeather(scene, lights, base, id, { low = false, thunder = n
     fall = { rain, n, seed, g, v, len, top: rain ? TOP : 6 };
   } else if (L.fall) {
     const kind = L.fall, n = Math.round(({ snow: 900, ash: 600, fireflies: 90, sparks: 260 })[kind] * (low ? .45 : 1));
+    const snow = kind === 'snow', box = snow ? 23 : BOX, ceiling = snow ? 16 : TOP;
     const pos = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * BOX * 2; pos[i * 3 + 1] = Math.random() * TOP; pos[i * 3 + 2] = (Math.random() - .5) * BOX * 2; }
+    for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * box * 2; pos[i * 3 + 1] = Math.random() * ceiling; pos[i * 3 + 2] = (Math.random() - .5) * box * 2; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const col = { snow: 0xffffff, ash: 0x8a8480, fireflies: 0xd8ff6a, sparks: 0xc8a8ff }[kind];
     const glow = kind === 'fireflies' || kind === 'sparks';
@@ -156,9 +157,29 @@ export function applyWeather(scene, lights, base, id, { low = false, thunder = n
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\nfloat wxR = length(gl_PointCoord * 2. - 1.); if (wxR > 1.) discard; diffuseColor.a *= 1. - wxR * wxR;');
     };
     m.customProgramCacheKey = () => 'weather-soft-points';
+    if (snow) {
+      // Scale and terminal speed share a weight. Fade near the lens and at
+      // the volume edges to hide wrapping, rather than adding another layer.
+      const flakes = Float32Array.from({length:n}, (_, i) => (i * 47 % 101) / 100);
+      g.setAttribute('flake', new THREE.BufferAttribute(flakes, 1));
+      m.opacity = reduced ? .48 : .92;
+      const soft = m.onBeforeCompile;
+      m.onBeforeCompile = sh => {
+        soft(sh);
+        sh.vertexShader = 'attribute float flake; varying float veil;\n' + sh.vertexShader.replace('#include <fog_vertex>', `
+          gl_PointSize = min(gl_PointSize * (.48 + .75 * flake), 8.);
+          veil = smoothstep(.9, 3.6, -mvPosition.z) * (.58 + .42 * flake)
+            * (1. - smoothstep(18., 23., length(cameraPosition.xz - position.xz)))
+            * smoothstep(0., .65, position.y) * (1. - smoothstep(14., 16., position.y));
+          #include <fog_vertex>`);
+        sh.fragmentShader = 'varying float veil;\n' + sh.fragmentShader.replace('#include <map_particle_fragment>',
+          '#include <map_particle_fragment>\ndiffuseColor.a *= veil;');
+      };
+      m.customProgramCacheKey = () => 'weather-snow-depth';
+    }
     const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts); objs.push(pts);
     const v = { snow: [1.2, -2.6, .4], ash: [.6, -.9, .3], fireflies: [0, 0, 0], sparks: [0, 1.1, 0] }[kind];
-    fall = { kind, n, g, m, v, top: kind === 'fireflies' ? 4 : TOP };
+    fall = { kind, n, g, m, v, box, top: kind === 'fireflies' ? 4 : ceiling };
   }
 
   let t = 0, nextBolt = L.bolt && !reduced ? L.bolt[0] * .5 + Math.random() * 3 : Infinity, flash = 0;
@@ -187,14 +208,23 @@ export function applyWeather(scene, lights, base, id, { low = false, thunder = n
           a.array[j + 3] = cx + x - v.x * len; a.array[j + 4] = y - v.y * len; a.array[j + 5] = cz + z - v.z * len;
         }
       } else {
-        const { n, v, top, kind } = fall, p = a.array;
+        const { n, v, top, kind, box } = fall, p = a.array;
+        const snow = kind === 'snow', step = snow && reduced ? dt * .32 : dt;
+        const gust = snow && !reduced ? Math.pow(Math.max(0, Math.sin(t * 1.07)), 4) : 0;
         for (let i = 0; i < n; i++) {
           const j = i * 3, w = Math.sin(t * (kind === 'fireflies' ? .9 : .6) + i * 1.7);
           let x = p[j] - cx, y = p[j + 1], z = p[j + 2] - cz;
-          x += (v[0] + w * (kind === 'fireflies' ? .8 : .35)) * dt; y += (v[1] + (kind === 'fireflies' ? Math.cos(t * .7 + i) * .4 : 0)) * dt; z += (v[2] + Math.cos(t * .5 + i) * .3) * dt;
+          if (snow) {
+            const weight = fall.g.attributes.flake.array[i];
+            x += (.72 + (1.2 - weight * .55) * (gust * 3.1 + w * .72)) * step;
+            y -= (1.12 + 1.83 * weight) * step;
+            z += (.26 + Math.cos(t * .91 + i) * .56 + gust * .68) * step;
+          } else {
+            x += (v[0] + w * (kind === 'fireflies' ? .8 : .35)) * dt; y += (v[1] + (kind === 'fireflies' ? Math.cos(t * .7 + i) * .4 : 0)) * dt; z += (v[2] + Math.cos(t * .5 + i) * .3) * dt;
+          }
           if (kind === 'fireflies') { if (y < .4) y = .4; if (y > top) y = top; }
           else { if (y < 0) y += top; if (y > top) y -= top; }
-          if (x > BOX) x -= BOX * 2; if (x < -BOX) x += BOX * 2; if (z > BOX) z -= BOX * 2; if (z < -BOX) z += BOX * 2;
+          if (x > box) x -= box * 2; if (x < -box) x += box * 2; if (z > box) z -= box * 2; if (z < -box) z += box * 2;
           p[j] = cx + x; p[j + 1] = y; p[j + 2] = cz + z;
         }
         if (kind === 'fireflies') fall.m.opacity = .55 + .4 * Math.sin(t * 2.3);
