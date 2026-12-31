@@ -1,75 +1,75 @@
-import { moleChoice, molePlan, moleField, runMole } from './mole.js?v=20261231bh401';
-import { gobyChoice, gobyPlan, gobyField, runGoby } from './goby.js?v=20261231bh401';
-import { eaterChoice, eaterPlan, eaterField, runEater } from './eater.js?v=20261231bh401';
-import { owlChoice, owlPlan, owlField, runOwl } from './owl.js?v=20261231bh401';
-import { cobraChoice, cobraPlan, cobraField, runCobra } from './cobra.js?v=20261231bh401';
-import { sharkChoice, sharkPlan, hammerField, runShark } from './shark.js?v=20261231bh401';
-import { mandrillChoice, mandrillPlan, mandrillLane, bracketDrum, runMandrill } from './mandrill.js?v=20261231bh401';
-import { caimanChoice, caimanPlan, caimanLane, runCaiman } from './caiman.js?v=20261231bh401';
-import { scarabChoice, scarabPlan, scarabLane, clutchPoint, runScarab } from './scarab.js?v=20261231bh401';
-import { sickleChoice, sicklePlan, sickleLane, runSickle } from './sickle.js?v=20261231bh401';
-import { chordChoice, chordPlan, chordLane, chordPulse, runChord } from './chord.js?v=20261231bh401';
-import { walrusChoice, walrusPlan, walrusLane, runWalrus } from './walrus.js?v=20261231bh401';
-import { lotusChoice, lotusPlan, lotusLane, runLotus } from './lotus.js?v=20261231bh401';
-import { ramChoice, ramPlan, ramLane, runRam } from './ram.js?v=20261231bh401';
-import { opalChoice, opalPlan, opalLane, runOpal } from './opal.js?v=20261231bh401';
-import { jadeChoice, jadePlan, jadeLane, runJade } from './jade.js?v=20261231bh401';
-import { forgeChoice, forgePlan, forgeLane, runForge } from './forge.js?v=20261231bh401';
-import { rimeChoice, rimePlan, rimeHunt, runRime } from './rime.js?v=20261231bh401';
-import { orchidChoice, orchidPlan, orchidLane, runOrchid } from './orchid.js?v=20261231bh401';
-import { bellChoice, bellPlan, bellDisc, runBell } from './bell.js?v=20261231bh401';
-import { rayChoice, rayPlan, runRay } from './ray.js?v=20261231bh401';
-import { atlasChoice, atlasPlan, inShadow, runAtlas } from './atlas.js?v=20261231bh401';
-import { craneChoice, cranePlan, craneReach, runCrane } from './crane.js?v=20261231bh401';
-import { mothChoice, mothPlan, mothParts, runMoth } from './moth.js?v=20261231bh401';
-import { golemChoice, golemPlan, golemParts, runGolem, CAGE, FIST, ORBIT } from './golem.js?v=20261231bh401';
-import { hydraChoice, hydraPlan, runHydra, hydraHeads, tailArc, FAN, LUNGE, GEYSER } from './hydra.js?v=20261231bh401';
-import { tuskChoice, tuskPlan, runTusk, TRUNK, STAMPEDE, BLIZZARD } from './mammoth.js?v=20261231bh401';
-import { pangoChoice, pangoPlan, runPango, ROLL, BOLT, CHAIN } from './pangolin.js?v=20261231bh401';
-import { toadChoice, toadPlan, runToad, foldBubble, TONGUE } from './toad.js?v=20261231bh401';
-import { lanternChoice, lanternPlan, runLantern } from './lantern.js?v=20261231bh401';
-import { crabChoice, crabPlan, runCrab } from './crab.js?v=20261231bh401';
-import { wyrmChoice, wyrmPlan, runWyrm } from './wyrm.js?v=20261231bh401';
-import { scorpChoice, scorpPlan, runScorp } from './scorp.js?v=20261231bh401';
-import { galeChoice, wingPlan, runWing } from './gale.js?v=20261231bh401';
-import { stagChoice, stagPlan, runStag } from './stag.js?v=20261231bh401';
-import { weaverChoice, snarePlan, runSnare } from './weaver.js?v=20261231bh401';
-import { warrokChoice, cleavePlan, runCleave } from './warrok.js?v=20261231bh401';
-import { pumpkinChoice, seedPlan, runSeeds } from './pumpkin.js?v=20261231bh401';
-import { mutantChoice, freezePlan, runFreeze } from './mutant.js?v=20261231bh401';
-import { mawChoice, mawChop, runChop } from './maw.js?v=20261231bh401';
-import { reaperChoice, makeCut, runCut } from './reaper.js?v=20261231bh401';
-import { EMBER_MOVES, emberChoice, emberPlan, runEmber } from './emberhorn.js?v=20261231bh401';
-import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20261231bh401';
-import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261231bh401';
+import { moleChoice, molePlan, moleField, runMole } from './mole.js?v=20261231bh402';
+import { gobyChoice, gobyPlan, gobyField, runGoby } from './goby.js?v=20261231bh402';
+import { eaterChoice, eaterPlan, eaterField, runEater } from './eater.js?v=20261231bh402';
+import { owlChoice, owlPlan, owlField, runOwl } from './owl.js?v=20261231bh402';
+import { cobraChoice, cobraPlan, cobraField, runCobra } from './cobra.js?v=20261231bh402';
+import { sharkChoice, sharkPlan, hammerField, runShark } from './shark.js?v=20261231bh402';
+import { mandrillChoice, mandrillPlan, mandrillLane, bracketDrum, runMandrill } from './mandrill.js?v=20261231bh402';
+import { caimanChoice, caimanPlan, caimanLane, runCaiman } from './caiman.js?v=20261231bh402';
+import { scarabChoice, scarabPlan, scarabLane, clutchPoint, runScarab } from './scarab.js?v=20261231bh402';
+import { sickleChoice, sicklePlan, sickleLane, runSickle } from './sickle.js?v=20261231bh402';
+import { chordChoice, chordPlan, chordLane, chordPulse, runChord } from './chord.js?v=20261231bh402';
+import { walrusChoice, walrusPlan, walrusLane, runWalrus } from './walrus.js?v=20261231bh402';
+import { lotusChoice, lotusPlan, lotusLane, runLotus } from './lotus.js?v=20261231bh402';
+import { ramChoice, ramPlan, ramLane, runRam } from './ram.js?v=20261231bh402';
+import { opalChoice, opalPlan, opalLane, runOpal } from './opal.js?v=20261231bh402';
+import { jadeChoice, jadePlan, jadeLane, runJade } from './jade.js?v=20261231bh402';
+import { forgeChoice, forgePlan, forgeLane, runForge } from './forge.js?v=20261231bh402';
+import { rimeChoice, rimePlan, rimeHunt, runRime } from './rime.js?v=20261231bh402';
+import { orchidChoice, orchidPlan, orchidLane, runOrchid } from './orchid.js?v=20261231bh402';
+import { bellChoice, bellPlan, bellDisc, runBell } from './bell.js?v=20261231bh402';
+import { rayChoice, rayPlan, runRay } from './ray.js?v=20261231bh402';
+import { atlasChoice, atlasPlan, inShadow, runAtlas } from './atlas.js?v=20261231bh402';
+import { craneChoice, cranePlan, craneReach, runCrane } from './crane.js?v=20261231bh402';
+import { mothChoice, mothPlan, mothParts, runMoth } from './moth.js?v=20261231bh402';
+import { golemChoice, golemPlan, golemParts, runGolem, CAGE, FIST, ORBIT } from './golem.js?v=20261231bh402';
+import { hydraChoice, hydraPlan, runHydra, hydraHeads, tailArc, FAN, LUNGE, GEYSER } from './hydra.js?v=20261231bh402';
+import { tuskChoice, tuskPlan, runTusk, TRUNK, STAMPEDE, BLIZZARD } from './mammoth.js?v=20261231bh402';
+import { pangoChoice, pangoPlan, runPango, ROLL, BOLT, CHAIN } from './pangolin.js?v=20261231bh402';
+import { toadChoice, toadPlan, runToad, foldBubble, TONGUE } from './toad.js?v=20261231bh402';
+import { lanternChoice, lanternPlan, runLantern } from './lantern.js?v=20261231bh402';
+import { crabChoice, crabPlan, runCrab } from './crab.js?v=20261231bh402';
+import { wyrmChoice, wyrmPlan, runWyrm } from './wyrm.js?v=20261231bh402';
+import { scorpChoice, scorpPlan, runScorp } from './scorp.js?v=20261231bh402';
+import { galeChoice, wingPlan, runWing } from './gale.js?v=20261231bh402';
+import { stagChoice, stagPlan, runStag } from './stag.js?v=20261231bh402';
+import { weaverChoice, snarePlan, runSnare } from './weaver.js?v=20261231bh402';
+import { warrokChoice, cleavePlan, runCleave } from './warrok.js?v=20261231bh402';
+import { pumpkinChoice, seedPlan, runSeeds } from './pumpkin.js?v=20261231bh402';
+import { mutantChoice, freezePlan, runFreeze } from './mutant.js?v=20261231bh402';
+import { mawChoice, mawChop, runChop } from './maw.js?v=20261231bh402';
+import { reaperChoice, makeCut, runCut } from './reaper.js?v=20261231bh402';
+import { EMBER_MOVES, emberChoice, emberPlan, runEmber } from './emberhorn.js?v=20261231bh402';
+import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20261231bh402';
+import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261231bh402';
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261231bh401';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261231bh401';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261231bh401';
-import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261231bh401';
-import { VINE, vineSpot, vineReady, vineCaught } from './vines.js?v=20261231bh401';
-import { INTRUDE, BEATS, BLOWS, pickIntruder, intrudeReady, startIntrude, lockIntrude, clashAt, brawling, brawlLeft, leaveIntrude, intruderGone, intruderPose, clashSpot, intruderLoot, HUNTED, huntable, intruderParts, isIvPart, ivBand, ivMult, provoke, flinchIntruder, fellIntruder, nextAct, actOver, actMark, actHits, girth } from './intruder.js?v=20261231bh401';
-import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261231bh401';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261231bh401';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261231bh401';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261231bh401';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261231bh401';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait, mealCut } from './meals.js?v=20261231bh401';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261231bh401';
-import { PETS, PET, petDown, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261231bh401';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261231bh401';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261231bh401';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261231bh401';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261231bh401';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261231bh401';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261231bh401';
-import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261231bh401';
-import { MEGA, megaOfSave, canDrink, spendDrink } from './mega.js?v=20261231bh401';
-import { resistCut } from './armor-res.js?v=20261231bh401';
-import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261231bh401';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261231bh401';
-import { DIVE, diveSpeed } from './dive.js?v=20261231bh401';
-import { MONSTERS, PREFIX, WTYPES, BOW_ROLL_MV, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261231bh401';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261231bh402';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261231bh402';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20261231bh402';
+import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261231bh402';
+import { VINE, vineSpot, vineReady, vineCaught } from './vines.js?v=20261231bh402';
+import { INTRUDE, BEATS, BLOWS, pickIntruder, intrudeReady, startIntrude, lockIntrude, clashAt, brawling, brawlLeft, leaveIntrude, intruderGone, intruderPose, clashSpot, intruderLoot, HUNTED, huntable, intruderParts, isIvPart, ivBand, ivMult, provoke, flinchIntruder, fellIntruder, nextAct, actOver, actMark, actHits, girth } from './intruder.js?v=20261231bh402';
+import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261231bh402';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261231bh402';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261231bh402';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261231bh402';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20261231bh402';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait, mealCut } from './meals.js?v=20261231bh402';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261231bh402';
+import { PETS, PET, petDown, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261231bh402';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261231bh402';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20261231bh402';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261231bh402';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261231bh402';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20261231bh402';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261231bh402';
+import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261231bh402';
+import { MEGA, megaOfSave, canDrink, spendDrink } from './mega.js?v=20261231bh402';
+import { resistCut } from './armor-res.js?v=20261231bh402';
+import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261231bh402';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261231bh402';
+import { DIVE, diveSpeed } from './dive.js?v=20261231bh402';
+import { MONSTERS, PREFIX, WTYPES, BOW_ROLL_MV, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261231bh402';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -205,6 +205,7 @@ export const MA = {
   // shards wheeling round it, swinging out wide and back in close.
   cage: { w: .9, a: 1.9, r: 1.0, min: 0, max: 30, ang: 9, dmg: 34, heavy: 1 },
   fist: { w: .8, a: 1.6, r: .9, min: 4, max: 26, ang: 1.0, dmg: 30, heavy: 1 },
+  icebound: {w:1.25,a:2.13,r:1.43,min:5.8,max:17,ang:2.85,dmg:35,heavy:1,melee:1},
   starwheel: {w:1.68,a:1.76,r:1.64,min:2.2,max:15.8,ang:1.35,dmg:34,heavy:1,melee:1},
   jellypulse: { w:1.8, a:1.8, r:1.8, min:3.3, max:13, ang:3.2, dmg:32, heavy:1, melee:1 },
   polarity: { w: 2, a: 2.1, r: 1.9, min: 6.3, max: 15.8, ang: .29, dmg: 38, heavy: 1, melee: 1 },
@@ -279,7 +280,7 @@ export const MA = {
 const TRACK = { bite: 1.6, sweep: 0, stomp: 1.2, charge: 4, leap: 3.5, spit: 4, fireball: 4, breath: 1.6,
   web: 4, pool: 4, hop: 3, gust: 2, skydive: 2.5, feathers: 3, burrow: 1, quake: 2.5, shell: 0, mortar: 2, scuttle: 2, beam: 1.5, rain: 0, nova: 0,
   tongue: 2.5, flop: 3, bubbles: 2, roll: 2, bolts: 0, chain: 2.5, trunk: 2.5, stampede: 3, blizzard: 0, fan: 0, lunge: 2.5, geyser: 0, cage: 0, fist: 2, orbit: 0, eclipse: 0, shuttle: 1.7, sting: 1.4, forage: 0, whirl: 0, brood: 0, roots: 2, bloom: 0, reap: 2, thorn: 3.5, icecoat: 0, stance: 0 };
-const NEW_ATK = new Set(['forage', 'stance', 'brood', 'icecoat', 'thorn', 'reap', 'starwheel', 'jellypulse', 'polarity', 'skyrail', 'floodjaw', 'sunshade', 'undertow', 'cloudgate', 'skimmer', 'diamond', 'kilnwind', 'vise', 'petalturn', 'hourglass', 'nectar', 'inkwash', 'harrow', 'bellows', 'leafroll', 'pistol', 'calving', 'spoor', 'arpeggio', 'caldera', 'prism', 'furrow', 'spawnfoam', 'resin', 'eaves', 'sundial', 'press', 'drum', 'fork', 'floe', 'sonar', 'breaker', 'germinate', 'crosswind', 'helix', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
+const NEW_ATK = new Set(['forage', 'stance', 'brood', 'icecoat', 'thorn', 'reap', 'icebound', 'starwheel', 'jellypulse', 'polarity', 'skyrail', 'floodjaw', 'sunshade', 'undertow', 'cloudgate', 'skimmer', 'diamond', 'kilnwind', 'vise', 'petalturn', 'hourglass', 'nectar', 'inkwash', 'harrow', 'bellows', 'leafroll', 'pistol', 'calving', 'spoor', 'arpeggio', 'caldera', 'prism', 'furrow', 'spawnfoam', 'resin', 'eaves', 'sundial', 'press', 'drum', 'fork', 'floe', 'sonar', 'breaker', 'germinate', 'crosswind', 'helix', 'plumage', 'smelting', 'trace', 'shear', 'chime', 'refraction', 'highwater', 'twinpeck', 'sting', 'whirl', 'roots', 'bloom', 'web', 'pool', 'hop', 'gust', 'skydive', 'feathers', 'burrow', 'quake', 'shell', 'mortar', 'scuttle', 'beam', 'rain', 'nova', 'tongue', 'flop', 'bubbles', 'roll', 'bolts', 'chain', 'trunk', 'stampede', 'blizzard', 'fan', 'lunge', 'geyser', 'cage', 'fist', 'orbit', 'eclipse', 'shuttle']);
 // Beam / sweep angle of the Source Lantern's light (radians from its start yaw).
 export const BEAM_ARC = 1.05;
 // Mire Toad: tongue reach (m, before phase 2's extra), its width, how far in front of the mouth
@@ -950,7 +951,7 @@ export class Sim {
     for (const [sx, lz] of legCoords) add('legs', sx * d.legX * 1.05, lz, .78);
     const flight=this.q.mon==='glider'?this.glideField():null;
     const fan=flight?ease(clamp((flight.age+.29)/.46,0,1))*ease(clamp((1.43-flight.age)/.38,0,1)):0;
-    if(this.q.mon==='snail'||this.q.mon==='rhino'||this.q.mon==='medusa'){
+    if(this.q.mon==='boxer'||this.q.mon==='snail'||this.q.mon==='rhino'||this.q.mon==='medusa'){
       if(!this.m.broke.arms)for(const side of [-1,1])add('arms',side*d.armX,d.armZ,.91);
     } else if(this.q.mon==='glider'){
       if(!this.m.broke.head)for(const side of [-1,1])add('head',side*1.13,1.51-.77*fan,.86);
@@ -1078,6 +1079,8 @@ export class Sim {
       add('tail', -.17, -2.58, .81);
       add('tail', .03, -3.59, .85);
       add('tail', 1.43, -3.53, .86);
+    } else if (this.q.mon === 'boxer') {
+      if(!this.m.broke.tail)add('tail',0,-3.04,.97);
     } else if (this.q.mon === 'snail') {
       if(!this.m.broke.tail)add('tail',0,-3.08,.95);
     } else if (this.q.mon === 'medusa') {
@@ -1974,7 +1977,7 @@ export class Sim {
     }
     // Leave a readable warning even on a delayed, locked attack.
     if (this.m.state === 'atk' && (this.m.ak === 'polarity' || this.m.ak === 'skyrail' || this.m.ak === 'floodjaw' || this.m.ak === 'sunshade' || this.m.ak === 'undertow' || this.m.ak === 'cloudgate' || this.m.ak === 'skimmer' || this.m.ak === 'diamond' || this.m.ak === 'kilnwind' || this.m.ak === 'vise' || this.m.ak === 'petalturn' || this.m.ak === 'hourglass' || this.m.ak === 'nectar' || this.m.ak === 'inkwash' || this.m.ak === 'harrow' || this.m.ak === 'bellows' || this.m.ak === 'leafroll' || this.m.ak === 'pistol' || this.m.ak === 'calving' || this.m.ak === 'spoor' || this.m.ak === 'arpeggio' || this.m.ak === 'caldera' || this.m.ak === 'prism' || this.m.ak === 'furrow' || this.m.ak === 'spawnfoam' || this.m.ak === 'resin' || this.m.ak === 'eaves' || this.m.ak === 'sundial' || this.m.ak === 'press' || this.m.ak === 'drum' || this.m.ak === 'fork' || this.m.ak === 'floe' || this.m.ak === 'sonar' || this.m.ak === 'breaker' || this.m.ak === 'germinate' || this.m.ak === 'crosswind' || this.m.ak === 'helix' || this.m.ak === 'plumage' || this.m.ak === 'trace' || this.m.ak === 'smelting')) {
-      const rage = this.m.ak === 'polarity' ? this.m.orePose?.rage : this.m.ak === 'skyrail' ? this.m.glidePose?.rage : this.m.ak === 'floodjaw' ? this.m.pondPose?.rage : this.m.ak === 'sunshade' ? this.m.ashPose?.rage : this.m.ak === 'undertow' ? this.m.mawPose?.rage : this.m.ak === 'cloudgate' ? this.m.gatePose?.rage : this.m.ak === 'skimmer' ? this.m.skipPose?.rage : this.m.ak === 'diamond' ? this.m.silkPose?.rage : this.m.ak === 'kilnwind' ? this.m.kilnPose?.rage : this.m.ak === 'vise' ? this.m.clampPose?.rage : this.m.ak === 'petalturn' ? this.m.coral?.rage : this.m.ak === 'hourglass' ? this.m.sandDial?.rage : this.m.ak === 'nectar' ? this.m.nectar?.rage : this.m.ak === 'inkwash' ? this.m.ink?.rage : this.m.ak === 'harrow' ? this.m.scoreLine?.rage : this.m.ak === 'bellows' ? this.m.ventPose?.rage : this.m.ak === 'leafroll' ? this.m.scroll?.rage : this.m.ak === 'pistol' ? this.m.jet?.rage : this.m.ak === 'calving' ? this.m.shelf?.rage : this.m.ak === 'spoor' ? this.m.paw?.rage : this.m.ak === 'arpeggio' ? this.m.strings?.rage : this.m.ak === 'caldera' ? this.m.cinder?.rage : this.m.ak === 'prism' ? this.m.sunspot?.rage : this.m.ak === 'furrow' ? this.m.seam?.rage : this.m.ak === 'spawnfoam' ? this.m.roe?.rage : this.m.ak === 'resin' ? this.m.sap?.rage : this.m.ak === 'eaves' ? this.m.drift?.rage : this.m.ak === 'sundial' ? this.m.sun?.rage : this.m.ak === 'press' ? this.m.furnace?.rage : this.m.ak === 'drum' ? this.m.grove?.rage : this.m.ak === 'fork' ? this.m.drainage?.rage : this.m.ak === 'floe' ? this.m.iceGrid?.rage : this.m.ak === 'sonar' ? this.m.note?.rage : this.m.ak === 'breaker' ? this.m.surf?.rage : this.m.ak === 'germinate' ? this.m.budEnr : this.m.ak === 'crosswind' ? this.m.galeEnr : this.m.ak === 'helix' ? this.m.coilEnr : this.m.ak === 'plumage' ? this.m.fanEnr : this.m.ak === 'trace' ? this.m.traceEnr : this.m.kilnEnr;
+      const rage = this.m.ak === 'icebound' ? this.m.boundPose?.rage : this.m.ak === 'polarity' ? this.m.orePose?.rage : this.m.ak === 'skyrail' ? this.m.glidePose?.rage : this.m.ak === 'floodjaw' ? this.m.pondPose?.rage : this.m.ak === 'sunshade' ? this.m.ashPose?.rage : this.m.ak === 'undertow' ? this.m.mawPose?.rage : this.m.ak === 'cloudgate' ? this.m.gatePose?.rage : this.m.ak === 'skimmer' ? this.m.skipPose?.rage : this.m.ak === 'diamond' ? this.m.silkPose?.rage : this.m.ak === 'kilnwind' ? this.m.kilnPose?.rage : this.m.ak === 'vise' ? this.m.clampPose?.rage : this.m.ak === 'petalturn' ? this.m.coral?.rage : this.m.ak === 'hourglass' ? this.m.sandDial?.rage : this.m.ak === 'nectar' ? this.m.nectar?.rage : this.m.ak === 'inkwash' ? this.m.ink?.rage : this.m.ak === 'harrow' ? this.m.scoreLine?.rage : this.m.ak === 'bellows' ? this.m.ventPose?.rage : this.m.ak === 'leafroll' ? this.m.scroll?.rage : this.m.ak === 'pistol' ? this.m.jet?.rage : this.m.ak === 'calving' ? this.m.shelf?.rage : this.m.ak === 'spoor' ? this.m.paw?.rage : this.m.ak === 'arpeggio' ? this.m.strings?.rage : this.m.ak === 'caldera' ? this.m.cinder?.rage : this.m.ak === 'prism' ? this.m.sunspot?.rage : this.m.ak === 'furrow' ? this.m.seam?.rage : this.m.ak === 'spawnfoam' ? this.m.roe?.rage : this.m.ak === 'resin' ? this.m.sap?.rage : this.m.ak === 'eaves' ? this.m.drift?.rage : this.m.ak === 'sundial' ? this.m.sun?.rage : this.m.ak === 'press' ? this.m.furnace?.rage : this.m.ak === 'drum' ? this.m.grove?.rage : this.m.ak === 'fork' ? this.m.drainage?.rage : this.m.ak === 'floe' ? this.m.iceGrid?.rage : this.m.ak === 'sonar' ? this.m.note?.rage : this.m.ak === 'breaker' ? this.m.surf?.rage : this.m.ak === 'germinate' ? this.m.budEnr : this.m.ak === 'crosswind' ? this.m.galeEnr : this.m.ak === 'helix' ? this.m.coilEnr : this.m.ak === 'plumage' ? this.m.fanEnr : this.m.ak === 'trace' ? this.m.traceEnr : this.m.kilnEnr;
       const lead = this.m.atk.w * (rage ? .85 : 1) * (this.q.elite ? ELITE.pace : 1);
       this.m.t = Math.min(late, Math.max(0, lead - .8));
       this.m.hitPlayers = {}; this.m.hitP = false;
@@ -2399,6 +2402,7 @@ export class Sim {
     if(state==='topple' && this.q.mon==='legacy_frost')m.limpUntil=this.clock+dur+4;
     if(m.ak==='forage') delete m.fg;
     if(m.ak==='stance') delete m.st;
+    if(m.ak==='icebound'){delete m.boundPose;delete m.air;m.y=0}
     if(m.ak==='polarity') delete m.orePose;
     if(m.ak==='skyrail') delete m.glidePose;
     if(m.ak==='floodjaw') delete m.pondPose;
@@ -3255,6 +3259,14 @@ export class Sim {
       m.gatePose={x:m.x,z:m.z,yaw:m.yaw,rage:!!m.enr,scale:this.def.scale,side:this.random()<.5?-1:1};
       this.sound('hoofScrape');
     }
+    if(k==='icebound'){
+      const target=(this.network&&m.netTarget)||m.petAt||this.p;
+      const spot={x:target.x,z:target.z};
+      this.clampArena(spot,this.R-3.2*this.def.scale);
+      m.boundPose={x:m.x,z:m.z,tx:spot.x,tz:spot.z,rage:!!m.enr};
+      m.yaw=Math.atan2(spot.x-m.x,spot.z-m.z);
+      this.sound('skill_ice_cast');
+    }
     if (NEW_ATK.has(k)) m.seed = Math.floor(this.random() * 4294967296);
     this.emitMonsterState();
   }
@@ -3482,7 +3494,7 @@ export class Sim {
     this.clampArena(m, this.R - 2);
   }
   updMonAtk(dt, dist, toP, ad, spd) {
-    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'polarity' ? m.orePose?.rage : k === 'skyrail' ? m.glidePose?.rage : k === 'floodjaw' ? m.pondPose?.rage : k === 'sunshade' ? m.ashPose?.rage : k === 'undertow' ? m.mawPose?.rage : k === 'cloudgate' ? m.gatePose?.rage : k === 'skimmer' ? m.skipPose?.rage : k === 'diamond' ? m.silkPose?.rage : k === 'kilnwind' ? m.kilnPose?.rage : k === 'vise' ? m.clampPose?.rage : k === 'petalturn' ? m.coral?.rage : k === 'hourglass' ? m.sandDial?.rage : k === 'nectar' ? m.nectar?.rage : k === 'inkwash' ? m.ink?.rage : k === 'harrow' ? m.scoreLine?.rage : k === 'bellows' ? m.ventPose?.rage : k === 'leafroll' ? m.scroll?.rage : k === 'pistol' ? m.jet?.rage : k === 'calving' ? m.shelf?.rage : k === 'spoor' ? m.paw?.rage : k === 'arpeggio' ? m.strings?.rage : k === 'caldera' ? m.cinder?.rage : k === 'prism' ? m.sunspot?.rage : k === 'furrow' ? m.seam?.rage : k === 'spawnfoam' ? m.roe?.rage : k === 'resin' ? m.sap?.rage : k === 'eaves' ? m.drift?.rage : k === 'sundial' ? m.sun?.rage : k === 'press' ? m.furnace?.rage : k === 'drum' ? m.grove?.rage : k === 'fork' ? m.drainage?.rage : k === 'floe' ? m.iceGrid?.rage : k === 'sonar' ? m.note?.rage : k === 'breaker' ? m.surf?.rage : k === 'germinate' ? m.budEnr : k === 'crosswind' ? m.galeEnr : k === 'helix' ? m.coilEnr : k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = m.wyrmPlan?.wind ?? m.scorpPlan?.wind ?? m.wingPlan?.wind ?? m.grovePlan?.wind ?? A.w * er;
+    const m = this.m, d = this.def, s = d.scale, p = (this.network && m.netTarget) || m.petAt || this.p, A = m.atk, k = m.ak, dm = d.dims, er = ((k === 'icebound' ? m.boundPose?.rage : k === 'polarity' ? m.orePose?.rage : k === 'skyrail' ? m.glidePose?.rage : k === 'floodjaw' ? m.pondPose?.rage : k === 'sunshade' ? m.ashPose?.rage : k === 'undertow' ? m.mawPose?.rage : k === 'cloudgate' ? m.gatePose?.rage : k === 'skimmer' ? m.skipPose?.rage : k === 'diamond' ? m.silkPose?.rage : k === 'kilnwind' ? m.kilnPose?.rage : k === 'vise' ? m.clampPose?.rage : k === 'petalturn' ? m.coral?.rage : k === 'hourglass' ? m.sandDial?.rage : k === 'nectar' ? m.nectar?.rage : k === 'inkwash' ? m.ink?.rage : k === 'harrow' ? m.scoreLine?.rage : k === 'bellows' ? m.ventPose?.rage : k === 'leafroll' ? m.scroll?.rage : k === 'pistol' ? m.jet?.rage : k === 'calving' ? m.shelf?.rage : k === 'spoor' ? m.paw?.rage : k === 'arpeggio' ? m.strings?.rage : k === 'caldera' ? m.cinder?.rage : k === 'prism' ? m.sunspot?.rage : k === 'furrow' ? m.seam?.rage : k === 'spawnfoam' ? m.roe?.rage : k === 'resin' ? m.sap?.rage : k === 'eaves' ? m.drift?.rage : k === 'sundial' ? m.sun?.rage : k === 'press' ? m.furnace?.rage : k === 'drum' ? m.grove?.rage : k === 'fork' ? m.drainage?.rage : k === 'floe' ? m.iceGrid?.rage : k === 'sonar' ? m.note?.rage : k === 'breaker' ? m.surf?.rage : k === 'germinate' ? m.budEnr : k === 'crosswind' ? m.galeEnr : k === 'helix' ? m.coilEnr : k === 'plumage' ? m.fanEnr : k === 'trace' ? m.traceEnr : k === 'smelting' ? m.kilnEnr : m.enr) ? .85 : 1) * (this.q.elite ? ELITE.pace : 1), W = m.wyrmPlan?.wind ?? m.scorpPlan?.wind ?? m.wingPlan?.wind ?? m.grovePlan?.wind ?? A.w * er;
     const run=m.wyrmPlan?.speed?m.wyrmPlan:m.scorpPlan?.speed?m.scorpPlan:m.wingPlan?.speed?m.wingPlan:m.grovePlan?.speed?m.grovePlan:null;
     if(m.atlasPlan)return runAtlas(this);
     if(m.molePlan)return runMole(this,()=>{
@@ -3660,7 +3672,7 @@ export class Sim {
     const wind = m.t < W, act = !wind && m.t < W + A.a, wk = m.t / W, tA = m.t - W;
     const [hx, hz] = this.mPt(0, dm.headZ + .6);
     if (wind) {
-      const track = k==='starwheel' || k==='polarity' || k==='skyrail' || k==='floodjaw' || k==='sunshade' || k==='undertow' || k==='cloudgate' || k==='skimmer' || k==='diamond' || k==='kilnwind' || k==='vise' || k==='petalturn' || k==='hourglass' || k==='nectar' || k==='inkwash' || k==='harrow' || k==='bellows' || k==='leafroll' || k==='pistol' || k==='calving' || k==='spoor' || k==='arpeggio' || k==='caldera' || k==='prism' || k==='furrow' || k==='spawnfoam' || k==='resin' || k==='eaves' || k==='sundial' || k==='press' || k==='drum' || k==='fork' || k==='floe' || k==='sonar' || k==='breaker' || k==='germinate' || k==='crosswind' || k==='helix' || k==='plumage' || k==='smelting' || k==='trace' || k==='shear' || k==='chime' || (k==='refraction' && wk>=.25) || (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= (this.q.mon==='bramble'?.68:.85) ? 0 : TRACK[k] ?? 2;
+      const track = k==='icebound' || k==='starwheel' || k==='polarity' || k==='skyrail' || k==='floodjaw' || k==='sunshade' || k==='undertow' || k==='cloudgate' || k==='skimmer' || k==='diamond' || k==='kilnwind' || k==='vise' || k==='petalturn' || k==='hourglass' || k==='nectar' || k==='inkwash' || k==='harrow' || k==='bellows' || k==='leafroll' || k==='pistol' || k==='calving' || k==='spoor' || k==='arpeggio' || k==='caldera' || k==='prism' || k==='furrow' || k==='spawnfoam' || k==='resin' || k==='eaves' || k==='sundial' || k==='press' || k==='drum' || k==='fork' || k==='floe' || k==='sonar' || k==='breaker' || k==='germinate' || k==='crosswind' || k==='helix' || k==='plumage' || k==='smelting' || k==='trace' || k==='shear' || k==='chime' || (k==='refraction' && wk>=.25) || (k === 'bite' || k === 'breath') && wk >= .7 || k === 'charge' && wk >= (this.q.mon==='bramble'?.68:.85) ? 0 : TRACK[k] ?? 2;
       if(run){
         m.yaw=run.yaw+run.turn*ease(Math.min(1,wk/.36));
         this.showTele('rect',m.x,m.z,run.yaw+run.turn,2*run.r,run.length,wk);
@@ -3736,6 +3748,7 @@ export class Sim {
     if (k === 'feathers' && m.y > 0) m.y = Math.max(0, m.y - 5 * dt);
     if (m.t >= W + A.a + (run?run.rest:A.r*er)) {
       if(run){delete m.wyrmPlan;delete m.scorpPlan;delete m.grovePlan;delete m.wingPlan}
+      if (k==='icebound'){delete m.boundPose;delete m.air;m.y=0}
       if (k === 'polarity') delete m.orePose;
       if (k === 'skyrail') delete m.glidePose;
       if (k === 'floodjaw') delete m.pondPose;
@@ -4532,6 +4545,19 @@ export class Sim {
     return out;
   }
   // Same field for the world, player owners and warning mesh. One contact per beat.
+  // One plan per leap: a hunter can actually escape the locked destination.
+  // Do not derive either centre from the interpolated monster or a local player.
+  boundField(){
+    const m=this.m,b=m.boundPose;
+    if(!b||m.state!=='atk'||m.ak!=='icebound')return null;
+    const wind=m.atk.w*(b.rage?.85:1)*(this.q.elite?ELITE.pace:1);
+    const t=m.t-wind,echo=t>=.97;
+    if(t>=1.93||(echo&&m.broke.tail))return null;
+    const age=t-(echo?1.71:.75);
+    return {beat:echo?2:1,x:echo?b.x:b.tx,z:echo?b.z:b.tz,
+      radius:(echo?4.35:m.broke.arms?2.71:4.07)*this.def.scale,
+      hot:age>=0,charge:clamp(1+age/(echo?.74:wind+.75),0,1)};
+  }
   sunField(){
     const m=this.m;
     if(m.state!=='atk'||m.ak!=='starwheel')return null;
@@ -4556,6 +4582,25 @@ export class Sim {
   }
   newAct(k, tA, dt, p, hx, hz, toP) {
     const m = this.m, d = this.def, s = d.scale, dm = d.dims, A = m.atk, ak = tA / A.a, first = !m.flag;
+    if(k==='icebound'){
+      const b=m.boundPose;if(!b)return;
+      if(tA<.75){
+        const u=clamp(tA/.75,0,1);
+        m.air=1;m.y=3.84*s*4*u*(1-u);
+        m.x=lerp(b.x,b.tx,u);m.z=lerp(b.z,b.tz,u);
+        return;
+      }
+      if(m.air){delete m.air;m.y=0;m.x=b.tx;m.z=b.tz}
+      const f=this.boundField();if(!f?.hot)return;
+      if(m.flag!==f.beat){
+        m.flag=f.beat;m.hitPlayers={};m.hitP=false;
+        this.sound(f.beat===1?'stomp':'skill_ice_break');
+        this.burst('prism',f.x,.25,f.z,16,5,.58);
+      }
+      this.hurtPlayers(p=>Math.hypot(p.x-f.x,p.z-f.z)<=f.radius,
+        A.dmg*(f.beat===2?.79:m.broke.head?.64:1),f.x,f.z,true,true);
+      return;
+    }
     if(k==='starwheel'){
       const f=this.sunField();if(!f?.hot)return;
       if(m.flag!==f.beat){

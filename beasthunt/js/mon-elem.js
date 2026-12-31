@@ -4,7 +4,7 @@
 const families = {
   raw: 'bramble boar wyrm ram mandrill goby camel yak bell',
   poison: 'weaver stag scorp toad cobra orchid lotus weevil chameleon dancer lacquer',
-  ice: 'loom legacy_frost frost crab mammoth atlas rime walrus sickle owl penguin looper glider',
+  ice: 'boxer loom legacy_frost frost crab mammoth atlas rime walrus sickle owl penguin looper glider',
   fire: 'snail fennec legacy_ember ember warrok hydra crane forge shark slag newt pelican frill',
   thunder: 'gale pangolin chord caiman eater shrimp quill darter rhino medusa',
   crystal: 'reaper lantern golem moth ray jade opal scarab mole veil sepia basin eel',

@@ -5,7 +5,7 @@
 // glowing drop, ore a dark rock with glowing crystals.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GATHER, gatherWait } from './gather.js?v=20261231bh401';
+import { GATHER, gatherWait } from './gather.js?v=20261231bh402';
 const TAU = Math.PI * 2, TAU6 = TAU / 6, TAU5 = TAU / 5;
 const KIND = { herb: { c: 0x8cf06a, e: 0x2f8f2a, leaf: 0x3f8a34 }, dew: { c: 0x9fe9ff, e: 0x3aa8e0, leaf: 0x3f7f4a }, ore: { c: 0xffb347, e: 0xd2661c, leaf: 0x3f8a34 } };
 // Shared materials for the kinds' natural parts (made once, never disposed per view).
