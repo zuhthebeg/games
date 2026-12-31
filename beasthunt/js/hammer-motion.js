@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { syncHunterGS } from 'bh/gs-motion';
-import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261231bh405';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20261231bh405';
-import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261231bh405';
+import { PoseScratch, twoBone, rotateWorld } from './limb-ik.js?v=20261231bh406';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20261231bh406';
+import { hammerPhase, hammerSwingAt } from './hammer-timing.js?v=20261231bh406';
 // Hammer hunter presentation (2026-12-13, rev 3), view only. Maria's own
 // clips still carry the legs (stance, walk, roll, hits, downs), but every
 // armed pose is the hammer's own, solved on top: the hammer rides on the
@@ -148,7 +148,17 @@ export function hammerPose(p, spinAt = 1.7) {
     if (t < lift) { const k = t / lift; return mix2(start, M.wind, ease(Math.min(1, k * 1.4)), ease(k)); }
     if (t < swing) return mix(M.wind, deep, out2((t - lift) / Math.max(.01, swing - lift)));
     if (t < h0) {
-      const k = (t - swing) / (h0 - swing), o = mix2(deep, M.hit, ease(Math.min(1, k * 1.5)), k * k * k);
+      const k = (t - swing) / (h0 - swing);
+      // Distribute rotation across the downswing, not just its last frame.
+      const o = mix2(deep, M.hit, ease(Math.min(1, k * 1.5)), k * (.68 + .32 * k));
+      if(M===MOVES.h||M===MOVES.back){
+        // A straight lerp cuts across the centre, snapping the normalised
+        // handle through its middle. Travel around the grip instead.
+        const az=d=>Math.atan2(d[1],d[0]), from=az(deep.d), delta=az(M.hit.d)-from;
+        const heading=from+Math.atan2(Math.sin(delta),Math.cos(delta))*k*(.42+.58*k);
+        const reach=d=>Math.hypot(d[0],d[1]), radius=lerp(reach(deep.d),reach(M.hit.d),k);
+        o.d[0]=radius*Math.cos(heading);o.d[1]=radius*Math.sin(heading);
+      }
       o.ext = (M.ext || 0) * Math.sin(Math.PI * k); return o;
     }
     // Momentum carries the head past the follow-through, then it settles back.
@@ -248,9 +258,9 @@ export function syncHunterHammer(p, H, dt, clock = 0, W = null) {
   // Contact: once per blow, as the sim's hit time is crossed.
   const a = p.state === 'atk' ? p.cur : null, hit = !!a && (p.t || 0) >= a.h0 && hm.hitCur !== a;
   if (hit) hm.hitCur = a; if (!a || (p.t || 0) < a.h0) hm.hitCur = null;
-  const sw = a ? hammerSwingAt(a) : 0, lock = a && (p.t || 0) > sw && (p.t || 0) < a.h0 ? ((p.t - sw) / Math.max(.01, a.h0 - sw)) ** 2 : 0;
+  const sw = a ? hammerSwingAt(a) : 0, lock = a && (p.t || 0) > sw && (p.t || 0) < a.h0 ? ((p.t - sw) / Math.max(.01, a.h0 - sw)) ** 1.15 : 0;
   const weighted = hammerWeight(hm.wt ||= {}, pose, dt, hit, lock);
-  if (hm.w > .002) applyHammerPose(gs, H, hm, weighted, hm.w, p, clock);
+  if (armed && hm.w > .002) applyHammerPose(gs, H, hm, weighted, hm.w, p, clock);
   if (p.state === 'charge') gs.mariaLastState = 'charge';
   const strong = p.state === 'atk' && p.t < (p.cur?.h1 ?? 0);
   const level = p.state === 'charge' ? ((p.t || 0) >= spinAt ? 2 : Math.min(2, Math.floor(p.clv || 0))) : strong && p.combo === -2 ? 2 : strong && p.combo === -1 ? Math.min(2, Math.floor((p.frac || 0) * 3)) : -1;

@@ -1,6 +1,7 @@
 // Presentation only. Restore the sample before the weapon IK reads it again.
-// Leave legs, wrists, weapon sockets, authored actions and simulation yaw alone.
+// Undo the final grip layer before restoring the torso that it was built on.
 export function clearEase(H) {
+  H?.transfer?.scratch.restore();
   const e = H?.ease;
   if (!e?.applied) return;
   for (const j of e.joints) j.bone.quaternion.copy(j.raw);

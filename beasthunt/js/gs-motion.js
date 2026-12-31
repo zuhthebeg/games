@@ -1,6 +1,6 @@
-import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261231bh405';
-import { strokeId, poseFlow, holdFlow, rememberFlow, finisherRoot } from './gs-flow.js?v=20261231bh405';
-import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261231bh405';
+import { normalRestart, restoreNormalPose, blendNormalPose, blendNormalSocket } from './normal-pose.js?v=20261231bh406';
+import { strokeId, poseFlow, holdFlow, rememberFlow, finisherRoot } from './gs-flow.js?v=20261231bh406';
+import { arm, prepareMaria, mariaMeta, mariaAxis, mariaRoll, mariaContact, saveMariaPose, restoreMariaPose, beginMariaFrame, blendMariaRelease, endMariaFrame } from './maria-gs.js?v=20261231bh406';
 import * as THREE from 'three';
 import { createChargeWalk, applyChargeWalk, resetChargeWalk } from './gs-charge-walk.js?v=20261117mt1';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
@@ -207,6 +207,21 @@ export function syncHunterGS(p,H,dt,clock=0) {
  // The visible rig uses the authored pose track below, not a reversed clip.
  let time=stroke===3 ? Math.min(1,p.t/p.cur.dur)*meta.duration : gsClipTime(p,meta);
  if(p.state==='idle'&&!p.moving){gs.idleTime=(gs.idleTime||0)+Math.max(0,dt);time=gs.idleTime%meta.duration;}
+ // Spin contains a full turn inside a short impact window. The default
+ // accelerated carry squeezed most of the arc into its first few frames.
+ if(gs.maria && name==='spin' && p.cur && meta.impact){
+  const {h0,h1}=p.cur;
+  if(p.t<h0){
+   const u=Math.max(0,p.t/h0);
+   time=meta.impact[0]*u*(.68+.32*u);
+  }else if(p.t<h1){
+   const u=(p.t-h0)/(h1-h0);
+   // The source wrist runs fastest in the second half; sample it more
+   // densely there, leaving both contact markers at their original times.
+   const k=u<.4?u*1.13:u<.85?.452+(u-.4)*.72:.776+(u-.85)*(.224/.15);
+   time=meta.impact[0]+(meta.impact[1]-meta.impact[0])*k;
+  }
+ }
  action.time=time;gs.clipTime=time;
  if(name==='walk'){
   // p.moving is speed/baseSpeed locally. Remotes also have position deltas.
