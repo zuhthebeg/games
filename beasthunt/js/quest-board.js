@@ -1,5 +1,6 @@
 // All views are derived from unlocked quests. Never reorder the progression or payout pools.
 export function storyRows(mode, open, clears, stars) {
+  if (mode === 'unhunted') return open.filter(q=>!(clears[q.id]?.n>0 || clears[q.id+'e']?.n>0));
   const newest = open.slice().reverse();
   const done = q => clears[q.id]?.n > 0;
   if (mode === 'recent') {

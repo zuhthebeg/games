@@ -27,3 +27,10 @@ test('board: repeated daily monster retains distinct slot and paid bit',()=>{
  assert.deepEqual(dailyRows(list,5).map(b=>b.i),[1,0,2]);
  assert.deepEqual(list.map(b=>b.i),[0,1,2]);
 });
+test('unhunted: no recent fallback, one clear at either difficulty excludes species',()=>{
+ const rows=QUESTS.slice(0,4),[a,b,c,d]=rows;
+ const log={[a.id]:{n:1},[b.id+'e']:{n:1},[c.id]:{n:0}};
+ assert.deepEqual(storyRows('unhunted',rows,log),[c,d]);
+ assert.deepEqual(storyRows('unhunted',rows.slice(0,2),log),[]);
+ assert.deepEqual(storyRows('unhunted',rows,{}),rows);
+});

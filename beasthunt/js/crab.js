@@ -191,9 +191,9 @@ export function crabImpact(m,p,part,id,x,z) {
   const normal=(dx*Math.sin(m.yaw)+dz*Math.cos(m.yaw))/(Math.hypot(dx,dz)||1);
   const edge=Math.min(1,Math.max(0,((p.tier||1)-1)/14));
   // Straight thrust into the seam. Higher tiers accept a wider approach.
-  if (lance && normal>.93-.19*edge && !m.guard) return {kind:'pierce',factor:1.18};
+  if (lance && normal>.968-.041*edge && !m.guard) return {kind:'pierce',factor:1.18};
   if (sword && (id==='heavy'||id==='heavyFull')) return {kind:'stick',fracture:1.55};
-  if (sword && !m.guard && edge>=.65 && normal>.98-.14*edge) return null;
+  if (sword && !m.guard && edge>=.65 && normal>.997-.055*edge) return null;
   return {kind:'bounce',factor:.52};
 }
 
@@ -208,5 +208,7 @@ export function crabSlide(m,scale,hit) {
 export function recoilView(p) {
   if (p.state!=='atk' || p.shellAt==null) return p;
   const elapsed=Math.max(0,p.t-p.shellAt);
-  return {...p,t:Math.max(0,p.shellAt-elapsed*.91)};
+  // Pause at contact, then pull the weapon off the shell in 110ms.
+  const u=Math.min(1,Math.max(0,(elapsed-.025)/.11));
+  return {...p,t:p.shellAt*(1-u*(2-u))};
 }

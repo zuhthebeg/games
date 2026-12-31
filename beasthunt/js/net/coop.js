@@ -1,16 +1,17 @@
 import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
+import {storyRows} from '../quest-board.js?v=20261231bh405';
 import {PAIR,FORGE,QUESTS,ELITE_QUESTS,questById,WTYPES,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20261231bh404';
-import {profileTrophy} from '../trophy.js?v=20261231bh404';
-import {petOf} from '../pets.js?v=20261231bh404';
+import {wornDye} from '../dye.js?v=20261231bh405';
+import {profileTrophy} from '../trophy.js?v=20261231bh405';
+import {petOf} from '../pets.js?v=20261231bh405';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20261231bh404';
-import {SpectatorSession} from './spectator.js?v=20261231bh404';
-import {WorkerHost} from './worker-host.js?v=20261231bh404';
+import {GuestSession} from './guest.js?v=20261231bh405';
+import {SpectatorSession} from './spectator.js?v=20261231bh405';
+import {WorkerHost} from './worker-host.js?v=20261231bh405';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20261231bh404';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20261231bh405';
 
 // The dialog belongs to this lobby instance so a departure removes it too.
 function mountInvite(overlay, url, code) {
@@ -146,6 +147,35 @@ export class Coop {
     const tags=this.weaknessLabels?.(q.mon);
     return tags?.length ? t('qi_elem')+' · '+tags.join('  ') : '';
   }
+  filterMenu(card,pick){
+    if(!this.save?.clears)return;
+    let button=card.querySelector('#bh-unhunted');
+    if(!this.isHost()){if(button)button.hidden=true;return;}
+    const pending=storyRows('unhunted',QUESTS,this.save?.clears||{});
+    if(!button){
+      button=document.createElement('button');button.id='bh-unhunted';button.type='button';
+      button.onclick=()=>{
+        if(!this.isHost())return;
+        this.unhunted=!this.unhunted;
+        const list=storyRows('unhunted',QUESTS,this.save?.clears||{});
+        if(this.unhunted && list.length && (this.pair||!list.some(q=>q.id===this.selectedQuest)))this.choose(list[0].id);
+        else this.decorate();
+      };
+      card.querySelector('#bh-target').before(button);
+    }
+    if(!pending.length || this.pair || !pending.some(q=>q.id===this.selectedQuest))this.unhunted=false;
+    button.hidden=false;button.disabled=!pending.length;
+    const label=t('board_unhunted')+' '+pending.length;
+    if(button.textContent!==label)button.textContent=label;
+    button.setAttribute('aria-pressed',String(!!this.unhunted));
+    const key=this.unhunted?pending.map(q=>q.id).join(':'):'all';
+    if(pick.dataset.filter===key)return;
+    pick.dataset.filter=key;
+    const ids=new Set(pending.map(q=>q.id));
+    const choices=this.lobbyChoices().filter(c=>!this.unhunted || ids.has(c.id));
+    pick.replaceChildren(...choices.map(c=>new Option(c.label,c.id)));
+    pick.value=this.pair?'pair':this.selectedQuest;
+  }
   targetMenu(card,pick){
     let box=card.querySelector('#bh-target');
     if(!box){
@@ -234,7 +264,7 @@ export class Coop {
         this.choose(this.selectedQuest,this.pair);
       };card.querySelector('.mpl-room').after(pick);}
     pick.hidden=this.roster.hostUser!==this.uid;if(this.selectedQuest)pick.value=this.pair?'pair':this.selectedQuest;
-    this.targetMenu(card,pick);
+    this.targetMenu(card,pick);this.filterMenu(card,pick);
     const compatible=this.roster.players.every(p=>this.profiles.get(p.user)?.v===VERSION);
     const hunters=this.hunters(),watchers=this.roster.players.length-hunters.length;
     this.hookStart();const start=card.querySelector('#mpl-start');start.disabled=!(compatible && this.roster.hostUser===this.uid && hunters.length>=2 && (this.done?.size || hunters.filter(p=>p.user!==this.uid).every(p=>p.ready)));if(compatible)this.lobby._setStatus(this.offerNote&&amHost?t(this.offerNote):t('party')+': '+Math.min(4,hunters.length)+'/4'+(watchers||hunters.length>4?' · '+t('watch_tag')+' '+(watchers+Math.max(0,hunters.length-4)):''));if(!compatible){start.disabled=true;this.status(this.roster.players.some(p=>this.profiles.has(p.user)&&this.profiles.get(p.user).v!==VERSION)?'version_mismatch':'connecting');}

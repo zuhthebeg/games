@@ -170,6 +170,7 @@ export function attachHubShell(h) {
     const tag = e.target?.tagName; if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') { if (e.key === 'Escape') { closeTop(); e.preventDefault(); } return; }
     if (S.mode === 'title') { if (!e.repeat && !['Shift', 'Control', 'Alt', 'Meta', 'F11', 'F12'].includes(e.key)) { e.preventDefault(); leaveTitle(); } return; }
     const a = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (!a) return;
+    if (a==='ok' && e.target?.closest?.('#questNav button, #bh-unhunted')) return;
     // Enter / Space on a focused overlay button already clicks it.
     if ((a === 'ok') && topOverlay() && document.activeElement?.tagName === 'BUTTON') return;
     if (!topOverlay() && a === 'ok' && document.activeElement?.tagName === 'BUTTON' && document.activeElement !== $('depart') && hub.contains(document.activeElement)) document.activeElement.blur();

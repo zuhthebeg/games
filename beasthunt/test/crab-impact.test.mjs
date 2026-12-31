@@ -82,3 +82,13 @@ test('q16: a new tell takes back the arms; lance shells are not thrusts',()=>{
  s.startMonAtk('shell');s.m.pry=1.5;s.m.t=s.m.crabPlan.wind-.15;
  assert.equal(clawSpread(s.m),0);s.updMon(1/60);assert.equal(s.m.pry,undefined);
 });
+test('deflection moves real hunter away; immediate lance guard cancels remaining travel',()=>{
+ for(const w of ['gs','ln']){
+  const s=hunt(w,15),p=s.p;land(s);const x=p.x,z=p.z;
+  assert.ok(p.shellKick>0);
+  for(let i=0;i<10;i++)s.updPlayer(1/60);
+  const dist=Math.hypot(p.x-x,p.z-z);assert.ok(dist>.46&&dist<.9);
+  assert.equal(p.hp,p.maxHp);
+  if(w==='ln'){p.buffer.roll=4;const stop=p.x;s.updPlayer(1/60);assert.equal(p.state,'guard');assert.equal(p.x,stop);}
+ }
+});
