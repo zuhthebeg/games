@@ -148,6 +148,16 @@ WTYPES.kt = {
 // than ordinary heavy attacks. Remote rigs can then recover the same motion.
 WTYPES.hm.dodgeCounter={...WTYPES.hm.heavy,dodge:true,vault:true};
 WTYPES.db.dodgeCounter={...WTYPES.db.heavy,dodge:true,orbit:true};
+// The same contact span, number of hits, stamina and guard rules. Heavy input
+// buys more force in exchange for a longer wind-up and recovery, not safety.
+for (const [weapon,wind] of Object.entries({gs:.10,ln:.08,hm:.10,db:.06,bow:.06})) {
+  const a=WTYPES[weapon].dodgeCounter;
+  const b={...a,power:true,h0:a.h0+wind,h1:a.h1+wind,dur:a.dur+wind+.08};
+  for(const field of ['mv','mv0','mv1'])if(a[field]!==undefined)b[field]=a[field]*1.2;
+  if(a.moon){ b.moon=5.18; b.land=a.land+2*wind; }
+  WTYPES[weapon].powerCounter=b;
+}
+
 // The release counter inherits the neutral crossing clock, not its flat damage.
 WTYPES.kt.drawCounter={...WTYPES.kt.riposte,mv:undefined,drawCounter:true,mv0:3.45,mv1:6.6,charge:WTYPES.kt.heavy.charge};
 // Flurry (user 2026-12-21): after the first round it keeps going while stamina lasts, draining `drain`/s.
@@ -201,7 +211,7 @@ WTYPES.bow.rollshot={shot:true,rollshot:true,dur:.62,h0:.16,h1:.16,mv:1.26};
 WTYPES.hm.spinHit={dur:.35,h0:0,h1:.01,mv:.25,reach:3.7,arc:Math.PI*2};
 export const shellCapacity = p => Math.max(2,Math.min(4,2+Math.floor(((p?.tier||1)-1)/3)));
 // Wire identity of a hunter's current move: 'heavy', the hammer's 'bat', or 'light:N'.
-export const moveIdOf = p => p.weapon==='kt' && p.state==='atk' && p.cur?.riposte ? (p.cur.drawCounter?'drawCounter':'riposte') : p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -3 ? 'dance' : p.combo === -2 ? 'bat' : p.combo < 0 ? (p.cur?.full ? 'heavyFull' : p.cur?.dodge ? 'counter' : 'heavy') : 'light:' + p.combo;
+export const moveIdOf = p => p.weapon==='kt' && p.state==='atk' && p.cur?.riposte ? (p.cur.drawCounter?'drawCounter':'riposte') : p.state==='roll' && p.rollShot ? 'rollshot' : p.weapon==='hm'&&p.state==='charge' ? 'spin' : p.combo === -3 ? 'dance' : p.combo === -2 ? 'bat' : p.combo < 0 ? (p.cur?.full ? 'heavyFull' : p.cur?.dodge ? (p.cur.power ? 'powerCounter' : 'counter') : 'heavy') : 'light:' + p.combo;
 // The move a wire id names for a weapon (null when it names none).
 export function moveOf(W, id) {
   if (id === 'drawCounter') return W?.drawCounter || null;
@@ -211,6 +221,7 @@ export function moveOf(W, id) {
   if (id === 'spin') return W?.spinHit || null;
   if (id === 'heavy') return W?.heavy || null;
   if (id === 'heavyFull') return W?.heavyFull || null;
+  if (id === 'powerCounter') return W?.powerCounter || null;
   if (id === 'counter') return W?.dodgeCounter || null;
   if (id === 'bat') return W?.bat || null;
   const node = typeof id === 'string' && /^light:[0-9]+$/.test(id) ? Number(id.slice(6)) : -1;

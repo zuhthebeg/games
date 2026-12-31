@@ -109,14 +109,14 @@ test('lance: dodge held in place guards, a long attack press does not; a short p
   assert.deepEqual(seen.slice(0, 3), ['thrust', 'thrust2', 'thrustHi']);
 });
 
-test('lance: a perfect guard (by dodge held in place) readies the free rolling shield bash (2026-12-21)', () => {
+for (const strong of [false,true]) test('lance: a perfect guard readies the free shield bash, strong='+strong, () => {
   const s = at('ln'), p = s.p;
   const step = input => s.step({ [p.id]: { aimYaw: 0, ...input } });
   step({ dodge: true, dodgeHeld: true }); assert.equal(p.state, 'guard');
   const hp = p.hp; assert.equal(s.hurt(40, 0, 5, true), false); assert.equal(p.hp, hp);
   assert.ok(s.drainEvents().some(e => e.type === 'guard' && e.just)); assert.ok(p.just > 0);
-  step({ dodgeHeld: true, heavy: true, heavyHeld: true });
-  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, WTYPES.ln.dodgeCounter); assert.ok(p.cur.bash && !p.cur.rollIn); assert.equal(p.counter, true);
+  step({ dodgeHeld: true, light: !strong, heavy: strong, heavyHeld: strong });
+  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, strong?WTYPES.ln.powerCounter:WTYPES.ln.dodgeCounter); assert.ok(p.cur.bash && !p.cur.rollIn); assert.equal(p.counter, true);
 });
 
 test('hammer poses are its own: shoulder carry, side swing, floor uppercut, buried slam', async () => {

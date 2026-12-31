@@ -31,23 +31,24 @@ test('lance counter shield-bashes straight away; a landed bash stuns the beast o
 
 test('coop host accepts the counter wire move with its own contact window', async () => {
   const { HostSession } = await import('../js/net/host.js'), { envelope } = await import('../js/net/protocol.js'), { QUESTS } = await import('../js/data.js');
-  for (const w of ['gs', 'ln', 'hm', 'db']) {
+  for (const w of ['gs', 'ln', 'hm', 'db','bow']) for(const id of ['counter','powerCounter']) {
     const save = weapon => ({ weapon, w: { gs: 1, db: 1, bow: 1, hm: 1, ln: 1 }, armor: 1 });
     const h = new HostSession({ quest: QUESTS[0], roster: { a: { save: save(w) }, b: { save: save('gs') } }, hunt: 'dc', host: 'b', seed: 123, transport: { sendState() {}, sendEvent() {} } });
     h.sim.m.think = 1000; h.sim.p.x = h.sim.m.x; h.sim.p.z = h.sim.m.z; let seq = 0;
     const atT = t => { while (h.sim.tick < t) h.tick(); }, send = (type, payload) => h.receive('a', envelope(type, 'dc', ++seq, { ...payload, ...(type === 'hit' ? { seq } : {}) }));
-    const mv = WTYPES[w].dodgeCounter;
-    atT(100); assert.ok(send('hunterAction', { id: 'a', startTick: 100, state: 'atk', moveId: 'counter' }), w);
-    atT(100 + Math.ceil(mv.h0 * 60)); assert.ok(send('hit', { moveId: 'counter', actionTick: 100, hostTick: 100 + Math.ceil(mv.h0 * 60), part: 'head', raw: ATK[0]*DMG_SCALE*(mv.mv??mv.mv0) }), w + ' hit');
+    const mv = moveOf(WTYPES[w],id);
+    atT(100); assert.ok(send('hunterAction', { id: 'a', startTick: 100, state: 'atk', moveId: id }), w);
+    atT(100 + Math.ceil(mv.h0 * 60)); if(id==='counter')assert.equal(send('hit',{moveId:'powerCounter',actionTick:100,hostTick:h.sim.tick,part:'head',raw:ATK[0]*DMG_SCALE*(mv.mv??mv.mv0)}),false);
+    assert.ok(send('hit', { moveId: id, actionTick: 100, hostTick: 100 + Math.ceil(mv.h0 * 60), part: 'head', raw: ATK[0]*DMG_SCALE*(mv.mv??mv.mv0) }), w + ' hit');
     if (w === 'ln'||w==='gs') { h.tick(); assert.equal(h.sim.m.state, 'flinch', 'a guest bash or rising cut stuns the beast'); }
   }
 });
 
 test('special counters only connect within reach, without added dodge immunity',()=>{
-  for(const weapon of ['hm','db','gs','ln']){
+  for(const strong of [false,true]) for(const weapon of ['hm','db','gs','ln']){
     const s=at(weapon), p=s.p; p.inv=0;
-    s.startCounter(0,false);
-    assert.equal(moveIdOf(p),'counter');
+    s.startCounter(0,false,strong);
+    assert.equal(moveIdOf(p),strong?'powerCounter':'counter');
     assert.equal(p.inv,0);
     for(let i=0;i<105;i++){
       assert.ok(!step(s).some(e=>e.type==='counterContact'));
@@ -57,14 +58,14 @@ test('special counters only connect within reach, without added dodge immunity',
   }
 });
 test('greatsword lift and shield bash spend the same stun window',()=>{
-  for(const weapon of ['gs','ln']){
-    const s=at(weapon,true),m=s.m;s.startCounter(0,false);
+  for(const strong of [false,true]) for(const weapon of ['gs','ln']){
+    const s=at(weapon,true),m=s.m;s.startCounter(0,false,strong);
     const ev=[];for(let i=0;i<52&&!s.p.hits;i++)ev.push(...step(s));
     assert.equal(ev.filter(e=>e.type==='counterContact'&&e.weapon===weapon).length,1);
     assert.equal(m.state,'flinch');assert.equal(m.dur,LANCE_BASH.stun);
     const other=at(weapon==='gs'?'ln':'gs',true);
     other.m.bashCD=m.bashCD;
-    other.startCounter(0,false);
+    other.startCounter(0,false,!strong);
     for(let i=0;i<52&&!other.p.hits;i++)step(other);
     assert.ok(other.p.hits>0);
     assert.equal(other.m.bashCD,m.bashCD);
@@ -72,8 +73,8 @@ test('greatsword lift and shield bash spend the same stun window',()=>{
   }
 });
 test('orbital blades follow a bounded curved path and use five real contacts; hammer lands once',()=>{
-  for(const weapon of ['db','hm']){
-    const s=at(weapon,true),p=s.p; s.startCounter(0,false);
+  for(const strong of [false,true]) for(const weapon of ['db','hm']){
+    const s=at(weapon,true),p=s.p; s.startCounter(0,false,strong);
     const hits=[]; let far=0;
     for(let i=0;i<95;i++){
       hits.push(...step(s).filter(e=>e.type==='counterContact'));
@@ -85,14 +86,39 @@ test('orbital blades follow a bounded curved path and use five real contacts; ha
 });
 test('elite pincer hunt: near versus out-of-range perfect dodges at four angles',async()=>{
   const {questById}=await import('../js/data.js');
-  for (const weapon of ['gs','hm','db','ln']) for (const angle of [0,1.57,3.14,-1.57]) for (const r of [4,26]){
+  for (const strong of [false,true]) for (const weapon of ['gs','hm','db','ln']) for (const angle of [0,1.57,3.14,-1.57]) for (const r of [4,26]){
     const s=new Sim(questById('q16e'),{weapon,w:{gs:1,hm:1,db:1,ln:1},armor:1},37);
     const m=s.m,p=s.p;Object.assign(m,{x:0,z:0,yaw:Math.PI,state:'chase'});s.updMon=()=>{};
     Object.assign(p,{x:-Math.sin(angle)*r,z:-Math.cos(angle)*r,yaw:angle});
-    s.perfectDodge(m.x,m.z);s.step({[p.id]:{...neutralInput(),light:true}});
+    s.perfectDodge(m.x,m.z);s.step({[p.id]:{...neutralInput(),light:!strong,heavy:strong}});
     assert.ok(p.counter);
     const contacts=[];for(let i=0;i<98;i++)contacts.push(...step(s).filter(e=>e.type==='counterContact'));
     if(r===4){assert.ok(contacts.length>0,weapon+':'+angle);assert.ok(m.hp<m.maxHp);}
     else{assert.equal(contacts.length,0);assert.equal(m.hp,m.maxHp);assert.ok(!m.bashCD);}
+  }
+});
+
+test('matched counter hits on the same part have 20% more raw force, not twice the hits',()=>{
+  for(const weapon of ['hm','gs','ln','db','bow']){
+    function play(power){
+      const s=at(weapon,true),hits=[];
+      s.updMon=()=>{};s.random=()=>.5;
+      const deal=s.hitMonster.bind(s);
+      s.hitMonster=(part,raw,...args)=>{
+        const hp=s.m.hp;
+        deal(part,raw,...args);
+        hits.push([part,raw,hp-s.m.hp]);
+      };
+      s.startCounter(0,false,power);
+      for(let t=0;t<110;t++)step(s);
+      return hits;
+    }
+    const a=play(false),b=play(true);
+    assert.equal(a.length,weapon==='db'?5:1,weapon);
+    assert.equal(b.length,a.length,weapon);
+    for(let i=0;i<b.length;i++){
+      assert.ok(Math.abs(b[i][1]/a[i][1]-1.2)<1e-8,weapon);
+      if(b[i][0]===a[i][0])assert.ok(Math.abs(b[i][2]-1.2*a[i][2])<=1.1,weapon);
+    }
   }
 });

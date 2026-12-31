@@ -1,5 +1,5 @@
 // Ephemeral solo owner. No storage, wallet, room, analytics or real-save references.
-import {Sim} from './sim.js?v=20270101bh408';
+import {Sim} from './sim.js?v=20270101bh409';
 import {MONSTERS} from 'bh/data';
 export class Training {
  constructor(realSave){

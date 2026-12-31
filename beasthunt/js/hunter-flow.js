@@ -1,7 +1,7 @@
 // Final presentation pass. The mixer and IK always start from their own sample,
 // never from last frame's interpolated pose. No combat or root motion here.
 import {Vector3, Quaternion} from 'three';
-import {PoseScratch, twoBone, twist} from './limb-ik.js?v=20270101bh408';
+import {PoseScratch, twoBone, twist} from './limb-ik.js?v=20270101bh409';
 
 const V=()=>new Vector3(), Q=()=>new Quaternion();
 const lengths={hm:2.05,gs:2.43,kt:1.55,ln:3.03,bow:.8};
@@ -89,9 +89,9 @@ export function counterAir(p) {
   }
   if(a.vault){
     const k=sat((t-.085)/(a.h0-.085));
-    return 1.68*4*k*(1-k);
+    return (a.power?2.32:1.68)*4*k*(1-k);
   }
-  if(a.orbit)return 1.83*smooth(t/.32)*smooth((a.h1-t)/.32);
+  if(a.orbit)return (a.power?2.14:1.83)*smooth(t/(a.power?.38:.32))*smooth((a.h1-t)/.32);
   return 0;
 }
 function specialPose(H,p,rig){
@@ -101,6 +101,18 @@ function specialPose(H,p,rig){
   const right=new Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const forward=new Vector3(Math.sin(yaw),0,Math.cos(yaw));
   const height=counterAir(p);
+  if(a.power && (a.bash||a.rise||a.vault)){
+    // Load the back leg, then open the shoulders into the strike.
+    const load=Math.sin(Math.PI*sat(t/(a.h0*(a.vault?.22:.88))));
+    const extend=smooth(t/a.h0)*smooth((a.h1+.18-t)/.24);
+    const hip=B.Hips, at=pos(hip);
+    at.y-=.17*load;
+    if(a.vault)at.y-=.13*smooth(t/a.h0)*smooth((a.h0+.2-t)/.2);
+    at.addScaledVector(forward,-.14*load);
+    hip.position.copy(hip.parent.worldToLocal(at));
+    twist(B.Spine,up,(a.rise?-.52:.28)*load);
+    twist(B.Spine,right,.26*load-(a.rise?.25:0)*extend);
+  }
   if(height>0){
     const hip=B.Hips,target=pos(hip);
     target.y+=height;
@@ -111,12 +123,12 @@ function specialPose(H,p,rig){
       // Heel-over-head somersault. Keep the draw pointed down at release.
       if(p.moon?.cross){
         twist(hip,forward,Math.PI*2*u);
-        twist(hip,right,1.14*k);
+        twist(hip,right,(a.power?1.39:1.14)*k);
       }else{
         // Pull knees up backwards, then turn the shoulders into the target.
         twist(hip,right,-Math.PI*2*u);
         twist(hip,up,Math.PI*2*u);
-        twist(hip,right,.53*k);
+        twist(hip,right,(a.power?.78:.53)*k);
       }
       for(const side of ['Left','Right']){
         twist(B[side+'UpLeg'],right,(side==='Left'?1.05:.44)*k);
@@ -128,8 +140,9 @@ function specialPose(H,p,rig){
     if(a.orbit){
       // Two off-axis revolutions, returning to the authored stance exactly.
       const phase=sat((t-.08)/(a.h1-.08));
-      twist(hip,forward,-.96*k);
-      const axis=up.clone().applyAxisAngle(forward,-.96*k);
+      const bank=(a.power?-1.23:-.96)*k;
+      twist(hip,forward,bank);
+      const axis=up.clone().applyAxisAngle(forward,bank);
       twist(hip,axis,4*Math.PI*smooth(phase));
     }else twist(B.Spine,right,-.32*k);
     for(const side of ['Left','Right']){
@@ -141,7 +154,7 @@ function specialPose(H,p,rig){
     }
   }
   if(a.bash){
-    const drive=smooth(t/a.h0)*smooth((.52-t)/.32);
+    const drive=(a.power?1.48:1)*smooth(t/a.h0)*smooth((a.h0+.32-t)/.32);
     const hip=B.Hips,target=pos(hip).addScaledVector(forward,.26*drive);
     hip.position.copy(hip.parent.worldToLocal(target));
     twist(B.Spine,right,.21*drive);

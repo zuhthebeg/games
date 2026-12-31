@@ -22,13 +22,13 @@ test('a hit inside the roll i-frames is a perfect dodge: no damage, grace and a 
   }
 });
 
-test('attack during the span launches the weapon heavy as a free counter aimed at the monster', () => {
+test('attack during the span selects a light or power strike as a free counter aimed at the monster', () => {
   const frac = { gs: .8, bow: 1, db: 0 };
   for (const w of ['gs', 'db', 'bow']) for (const button of ['light', 'heavy']) {
     const s = rolled(w), p = s.p; p.t = .1; s.hurt(40, 3, 6, true); p.yaw = 2; s.drainEvents();
     let guard = 0; step(s, { [button]: true, heavyHeld: false });
     while (p.state === 'roll' && guard++ < 40) step(s);
-    assert.equal(p.state, 'atk', w + ' ' + button); assert.deepEqual(p.cur, WTYPES[w].dodgeCounter || WTYPES[w].heavy); assert.equal(p.combo, -1); assert.equal(p.counter, true);
+    assert.equal(p.state, 'atk', w + ' ' + button); assert.deepEqual(p.cur, button==='heavy'?WTYPES[w].powerCounter:WTYPES[w].dodgeCounter); assert.equal(p.combo, -1); assert.equal(p.counter, true);
     assert.equal(p.frac, frac[w]); assert.ok(Math.abs(p.yaw - Math.atan2(s.m.x - p.x, s.m.z - p.z)) < 1e-9);
     assert.equal(p.just, undefined); assert.ok(p.st >= 50, 'free: no heavy stamina cost');
     assert.ok(s.drainEvents().some(e => e.type === 'counter' && e.weapon === w));
@@ -66,4 +66,22 @@ test('bow crouch: charge sits then holds; release keeps the held crouch, kicks b
 test('dual blade path time puts the contact window in the middle band', () => {
   const cur = { h0: .2, h1: .3, dur: .5 };
   assert.equal(dbPathU({ cur, t: 0 }), 0); assert.ok(Math.abs(dbPathU({ cur, t: .2 }) - .35) < 1e-12); assert.ok(Math.abs(dbPathU({ cur, t: .3 }) - .65) < 1e-12); assert.equal(dbPathU({ cur, t: .5 }), 1);
+});
+
+test('strong dodge counters trade time, not safety or extra hits, for 20% power',()=>{
+  for(const weapon of ['gs','ln','hm','bow','db']){
+    const fire=button=>{
+      const s=rolled(weapon),p=s.p;
+      p.t=.1;s.hurt(40,3,6,true);
+      step(s,{[button]:true});
+      assert.ok(p.counter,weapon);
+      return p;
+    };
+    const a=fire('light'),b=fire('heavy');
+    assert.ok(!a.cur.power && b.cur.power);
+    assert.ok(Math.abs(b.mv/a.mv-1.20)<1e-9,weapon);
+    assert.ok(b.cur.h0>a.cur.h0 && b.cur.dur-b.cur.h1>a.cur.dur-a.cur.h1);
+    assert.equal(a.cur.multi,b.cur.multi);
+    for(const k of ['inv','dodgeSafe','st'])assert.equal(a[k],b[k],weapon+' '+k);
+  }
 });
