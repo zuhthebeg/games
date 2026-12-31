@@ -74,8 +74,8 @@ export const WTYPES = {
     heavy: { charge: 1.5, mv0: 1.3, mv1: 3.8, dur: 1.1, h0: .38, h1: .56, reach: 4.1, arc: 2.1, lunge: 3, sw: 'h', sweep: true },
     // Full charge: the cut's pull carries one more full turn into a second cut.
     heavyFull: { charge: 1.5, mv0: 2.4, mv1: 2.4, dur: 1.65, h0: .38, h1: 1.1, multi: 2, reach: 4.3, arc: 2.3, lunge: 3.4, sw: 'h', sweep: true, full: true },
-    // Perfect-dodge counter (user 2026-12-21): the old charged jump slam, as it was.
-    dodgeCounter: { charge: 1.5, mv0: 1.3, mv1: 3.8, dur: .95, h0: .28, h1: .46, reach: 4.1, arc: 1.3, lunge: 3, sw: 'v', dodge: true },
+    // Perfect-dodge counter (user 2026-12-21): a planted, rising diagonal cut.
+    dodgeCounter: { rise: true, charge: 1.5, mv0: 1.3, mv1: 3.8, dur: .95, h0: .28, h1: .46, reach: 4.1, arc: 1.3, lunge: 3, sw: 'v', dodge: true },
   },
   db: {
     speed: 6.8, rollCost: 17,
@@ -145,6 +145,10 @@ WTYPES.kt = {
   heavy:{charge:1.15,dur:1.02,h0:.14,h1:.26,mv0:.91,mv1:4.4,reach:4.5,arc:2.7,lunge:2.15,fullStep:3.2,sw:'h',draw:true},
   riposte:{land:.24,dur:.96,h0:.39,h1:.51,mv:2.30,reach:5.2,arc:2.25,sw:'h',riposte:true},
 };
+// Reuse power and contact markers, but transmit these as counters rather
+// than ordinary heavy attacks. Remote rigs can then recover the same motion.
+WTYPES.hm.dodgeCounter={...WTYPES.hm.heavy,dodge:true,vault:true};
+WTYPES.db.dodgeCounter={...WTYPES.db.heavy,dodge:true,orbit:true};
 // The release counter inherits the neutral crossing clock, not its flat damage.
 WTYPES.kt.drawCounter={...WTYPES.kt.riposte,mv:undefined,drawCounter:true,mv0:3.45,mv1:6.6,charge:WTYPES.kt.heavy.charge};
 // Flurry (user 2026-12-21): after the first round it keeps going while stamina lasts, draining `drain`/s.

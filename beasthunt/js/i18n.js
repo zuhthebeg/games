@@ -1646,9 +1646,9 @@ Object.assign(D.ko, { beast_tired: '지쳤다! 한동안 느려져요 — 몰아
 Object.assign(D.en, { beast_tired: 'Exhausted! It slows down for a while — press the attack' });
 Object.assign(D['zh-TW'], { beast_tired: '筋疲力盡！暫時變慢了 — 趁機猛攻' });
 // Lance shield-bash counter stun (2026-12-21).
-Object.assign(D.ko, { bash_stun: '방패치기! 몬스터가 기절했다' });
-Object.assign(D.en, { bash_stun: 'Shield bash! The monster is stunned' });
-Object.assign(D['zh-TW'], { bash_stun: '盾擊！魔物暈眩了' });
+Object.assign(D.ko, { rise_stun:'올려베기! 몬스터가 기절했다', bash_stun: '방패치기! 몬스터가 기절했다' });
+Object.assign(D.en, { rise_stun:'Rising cut! Stunned!', bash_stun: 'Shield bash! The monster is stunned' });
+Object.assign(D['zh-TW'], { rise_stun:'上撩斬！魔物暈眩了', bash_stun: '盾擊！魔物暈眩了' });
 // Lance dodge-in-place guard hint (2026-12-21).
 Object.assign(D.ko, { c_roll_ln: '회피 · 방향 없이 누르고 있으면 방패 막기' });
 Object.assign(D.en, { c_roll_ln: 'Dodge · Hold with no direction: shield guard' });

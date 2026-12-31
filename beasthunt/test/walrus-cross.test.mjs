@@ -139,8 +139,11 @@ test('Reef Walrus: sidestep or roll and a greatsword punish before each recovery
         const target=k==='breaker'?s.mParts().find(q=>q.n==='head'):s.mParts().filter(q=>['arms','head','tail'].includes(q.n)).sort((a,b)=>d(a)-d(b))[0];
         Object.assign(inp,{aimYaw:Math.atan2(target.x-p.x,target.z-p.z),moveZ:d(target)>1.85?127:0,light:d(target)<2.75});
       }
+      const before=m.hp;
       s.step({[p.id]:inp});
-      if(m.state==='atk' && m.hp<m.maxHp)hit=true;
+      // A rising counter can interrupt recovery on the exact frame it connects.
+      if((m.state==='atk' && m.hp<m.maxHp) ||
+         (m.state==='flinch' && p.cur?.rise && m.bashCD>s.clock && m.hp<before))hit=true;
     }
     assert.ok(hit && p.hp===p.maxHp,[k,size,side,p.hp,m.hp].join(':'));
   }

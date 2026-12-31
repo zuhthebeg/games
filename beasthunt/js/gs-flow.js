@@ -113,6 +113,7 @@ export function finisherRoot(a,t) {
 }
 export const GS_JUMP_SLAM_NODE = 2;
 export function strokeId(p) {
+  if(p.weapon==='gs' && p.state==='atk' && p.cur?.rise)return 3;
   if (p.weapon!=='gs'||p.state!=='atk'||!(p.cur?.h0>0)||p.cur.charge>0)return -1;
   const n=p.combo;
   // The third A is the rig's own jump slam again (user 2026-12-21), not a flow stroke.

@@ -1,7 +1,7 @@
 // Final presentation pass. The mixer and IK always start from their own sample,
 // never from last frame's interpolated pose. No combat or root motion here.
 import {Vector3, Quaternion} from 'three';
-import {PoseScratch, twoBone} from './limb-ik.js?v=20261231bh406';
+import {PoseScratch, twoBone, twist} from './limb-ik.js?v=20261231bh407';
 
 const V=()=>new Vector3(), Q=()=>new Quaternion();
 const lengths={hm:2.05,gs:2.43,kt:1.55,ln:3.03,bow:.8};
@@ -78,6 +78,53 @@ function freeHand(B,socket,dist,w,yaw){
   twoBone(B.LeftArm,B.LeftForeArm,wrist,goal,pole,w);
   wrist.quaternion.copy(rotation(wrist.parent).invert().multiply(q));
 }
+// Counter heights belong to the skeleton, not root.y (which is reset by
+// interpolation). Fold the trailing legs, then put both feet down at contact.
+export function counterAir(p) {
+  if(p.state!=='atk'||!p.cur?.dodge)return 0;
+  const a=p.cur,t=p.t;
+  if(a.vault){
+    const k=sat((t-.085)/(a.h0-.085));
+    return 1.68*4*k*(1-k);
+  }
+  if(a.orbit)return 1.83*smooth(t/.32)*smooth((a.h1-t)/.32);
+  return 0;
+}
+function specialPose(H,p,rig){
+  const B=rig.bones,a=p.cur,t=p.t;
+  if(p.state!=='atk'||!a?.dodge)return;
+  const yaw=H.root.rotation.y;
+  const right=new Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const forward=new Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  const height=counterAir(p);
+  if(height>0){
+    const hip=B.Hips,target=pos(hip);
+    target.y+=height;
+    hip.position.copy(hip.parent.worldToLocal(target));
+    const k=height/1.8;
+    if(a.orbit){
+      // Two off-axis revolutions, returning to the authored stance exactly.
+      const phase=sat((t-.08)/(a.h1-.08));
+      twist(hip,forward,-.96*k);
+      const axis=up.clone().applyAxisAngle(forward,-.96*k);
+      twist(hip,axis,4*Math.PI*smooth(phase));
+    }else twist(B.Spine,right,-.32*k);
+    for(const side of ['Left','Right']){
+      const sign=side==='Right'?1:-1;
+      const thigh=B[side+'UpLeg'],axis=right.clone();
+      if(a.orbit)axis.applyAxisAngle(up,4*Math.PI*smooth((t-.08)/(a.h1-.08)));
+      twist(thigh,axis,-(.58+.33*sign)*k);
+      twist(B[side+'Leg'],axis,(1.22+.27*sign)*k);
+    }
+  }
+  if(a.bash){
+    const drive=smooth(t/a.h0)*smooth((.52-t)/.32);
+    const hip=B.Hips,target=pos(hip).addScaledVector(forward,.26*drive);
+    hip.position.copy(hip.parent.worldToLocal(target));
+    twist(B.Spine,right,.21*drive);
+  }
+}
+
 export function transfer(H,p,dt,epoch,reduced) {
   const rig=H.gs||H.ln||H.db||H.bow;
   if(!rig?.bones?.Hips||!(rig.blades||rig.sword||rig.lance||rig.bow))return;
@@ -111,6 +158,7 @@ export function transfer(H,p,dt,epoch,reduced) {
   const step=(H.footing?.phase||0)*Math.PI*2;
   const load=moving&&!reduced?Math.sin(2*step-1.45):0;
   s.scratch.begin(s.joints);
+  specialPose(H,p,rig);
   if(moving&&H.bow)travelBow(rig,yaw,load);
   for(const j of s.held)j.b.getWorldQuaternion(j.aim);
   for(const j of s.body){
