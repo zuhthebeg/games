@@ -1,9 +1,9 @@
-import {Sim,FIXED_DT} from '../sim.js?v=20261231bh403';
-import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261231bh403';
-import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261231bh403';
+import {Sim,FIXED_DT} from '../sim.js?v=20261231bh404';
+import {moveIdOf,COOP_FAINTS} from '../data.js?v=20261231bh404';
+import {envelope,encodeHunter,validEnvelope} from './protocol.js?v=20261231bh404';
 import {PlaybackClock} from './clock.js?v=20261117mt1';
 import {TickBuffer} from './interp.js?v=20261117mt1';
-import {GuestReplication} from './replication.js?v=20261231bh403';
+import {GuestReplication} from './replication.js?v=20261231bh404';
 // All hunter input is executed here before any network response can arrive.
 // Only nonce-fenced hard recovery may restore a live local hunter.
 export class GuestSession {
@@ -220,6 +220,12 @@ export class GuestSession {
     }
     if(frame) {
       const m=frame.monster;
+      const claw=this.rep.world.claw;
+      if(s.q.mon==='crab' && claw!=null) {
+        if(claw===-1)s.m.broke.arms=true;
+        if(claw>viewTick && !s.m.broke.arms) s.m.pry=(claw-viewTick)/60;
+        else delete s.m.pry;
+      }
       if(!['atk','roar'].includes(s.m.state) && !['atk','roar'].includes(m.state)) {
         for(const k of ['x','y','z','yaw','spin','state','t'])s.m[k]=m[k];
       }

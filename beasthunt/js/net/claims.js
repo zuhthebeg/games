@@ -1,4 +1,4 @@
-import { WTYPES, BOW_ROLL_MV, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261231bh403';
+import { WTYPES, BOW_ROLL_MV, ATK, DMG_SCALE, moveOf, biteTicks, plusAtk, shellCapacity } from '../data.js?v=20261231bh404';
 // Nodes a heavy tap opens with from neutral (no prior strike): GS B chop (6)
 // and rising cut (3), the lance shell blast (3) (2026-12-21).
 const opener=(w,node)=>w==='gs'&&(node===6||node===3)||w==='ln'&&node===3;
@@ -242,7 +242,12 @@ export class HitClaims {
     if(!frame)return no('history');
     // A lance dash outruns the interpolated host view: allow its travel lag.
     const reach=move.shot?70*.75+.8:move.reach+(move.dash?move.dash[1]*.2:0);
-    const part=frame.parts.find(p=>p.n===c.part && Math.hypot(player.x-p.x,player.z-p.z)<=reach+p.r+1.5);
+    // The two pincers share an armour pool, not a contact normal. Array
+    // order otherwise makes a clean right-side bat glance off the left arm.
+    const dist=p=>Math.hypot(player.x-p.x,player.z-p.z);
+    const valid=p=>p.n===c.part && dist(p)<=reach+p.r+1.5;
+    const part=sim.q?.mon==='crab' && c.part==='arms' ?
+      frame.parts.filter(valid).sort((a,b)=>dist(a)-dist(b))[0] : frame.parts.find(valid);
     if(!part)return no('range');
     // Melee wire claims carry contact ticks; bow carries attack-start identity.
     const actionTick=move.shot?c.actionTick:c.hostTick;

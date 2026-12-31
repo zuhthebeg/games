@@ -1,7 +1,7 @@
 // Compact wire-only schema. This module never mutates simulation objects.
 // R20 graded normal move indices/damage and bounded owner combo semantics.
-import { PET_STATES } from '../pets.js?v=20261231bh403';
-export const VERSION = 159;
+import { PET_STATES } from '../pets.js?v=20261231bh404';
+export const VERSION = 160;
 export const SNAPSHOT_TICKS = 4;
 const q = (n, scale = 100) => Math.round(n * scale);
 export function envelope(type, hunt, seq, payload) {
@@ -24,6 +24,8 @@ export function encodeMonster(sim, seq, hunt) {
     p: sim.projs.map(p => [p.id, q(p.x), q(p.z), q(p.vx), q(p.vz),
       q(p.life, 1000), q(p.rad), p.dmg, +p.heavy, p.kind]),
     c: sim.carts, tm: q(sim.time, 1000), over: sim.over, win: sim.win,
+    // Shared tick deadline; packets received late must not extend the opening.
+    ...(sim.q?.mon==='crab' ? { claw: m.broke.arms ? -1 : m.pry>0 ? sim.tick+Math.round(60*m.pry) : 0 } : {}),
     // Venom doom countdown (seconds left), only while one runs.
     ...(m.doom != null ? { dm: q(Math.max(0, m.doom - sim.clock), 10) } : {}),
     // Arena pillars broken so far (bit mask), only once one has fallen.
@@ -37,6 +39,7 @@ export function decodeMonster(packet) {
   const p = packet.payload, a = p.m;
   return {
     tick: p.k,
+    ...(Number.isSafeInteger(p.claw)?{claw:p.claw}:{}),
     m: { x: a[0]/100, z: a[1]/100, y: a[2]/100, yaw: a[3]/1000,
       spin: a[4]/1000, state: a[5], startTick: a[6], t: a[7]/1000,
       hp: a[8], maxHp: a[9], brk: { head: a[10]/100, tail: a[11]/100, legs: a[12]/100 },

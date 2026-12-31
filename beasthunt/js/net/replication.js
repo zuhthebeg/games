@@ -1,4 +1,4 @@
-import { encodeMonster, decodeMonster, decodeHunter, validEnvelope, LatestState, SNAPSHOT_TICKS } from './protocol.js?v=20261231bh403';
+import { encodeMonster, decodeMonster, decodeHunter, validEnvelope, LatestState, SNAPSHOT_TICKS } from './protocol.js?v=20261231bh404';
 import { PlaybackClock } from './clock.js?v=20261117mt1';
 import { TickBuffer, HpDisplay } from './interp.js?v=20261117mt1';
 // These helpers only replicate presentation state. They do NOT step Sim or
@@ -49,6 +49,7 @@ const numeric=a=>a.every(Number.isFinite);
 function validWorld(p) {
   const w=p.payload,a=w.m;
   return Number.isSafeInteger(w.k) && w.k>=0 && Array.isArray(a) && a.length===17 &&
+    (w.claw===undefined || Number.isSafeInteger(w.claw) && w.claw>=-1 && w.claw<=w.k+127) &&
     numeric([...a.slice(0,5),a[6],a[7],...a.slice(8,15)]) && typeof a[5]==='string' &&
     Array.isArray(w.p) && w.p.length<=8 && w.p.every(p=>Array.isArray(p) && p.length===10 && numeric(p.slice(0,9)) && typeof p[9]==='string') &&
     Number.isFinite(w.c) && Number.isFinite(w.tm) && typeof w.over==='boolean' && typeof w.win==='boolean';

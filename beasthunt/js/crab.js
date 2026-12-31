@@ -161,3 +161,52 @@ export function runCrab(sim,dt){
     sim.finishMonAttack(k);
   }
 }
+
+// One clock drives both the weak point and the animated claw sockets.
+export const PRY_TIME = 2.1;
+export function clawSpread(m) {
+  if (!(m.pry>0) || m.broke.arms || m.state==='dead' || m.state==='topple') return 0;
+  // Return control to the committed tell before its active frames.
+  const tell=m.state==='atk' && m.crabPlan ? (m.crabPlan.wind-m.t-.18)/.24 : 1;
+  return Math.max(0, Math.min(1, (PRY_TIME-m.pry)/.12, m.pry/.22, tell));
+}
+
+// Unitless impact model. Incidence is relative to the frontal armour, not
+// camera yaw. No durability, additional rolls or client-supplied outcome.
+export function crabImpact(m,p,part,id,x,z) {
+  if (part!=='arms' && part!=='head') return null;
+  const open=clawSpread(m)>.45 || m.broke.arms || m.state==='topple';
+  if (p.weapon==='hm' && id==='bat' && part==='arms' && !open) {
+    const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+    const centre=d<.08 || (dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))>.78*d;
+    if (centre && p.frac>=.55) return {kind:'pry',fracture:m.guard?2.6:1.25};
+    return {kind:'graze'};
+  }
+  const lance=p.weapon==='ln' && /^light:[012]$/.test(id);
+  const sword=p.weapon==='gs' && (id?.startsWith('light:') || id==='heavy' || id==='heavyFull');
+  if (!lance && !sword) return null;
+  if (open) return {kind:'pierce',factor:lance?1.25:1.1};
+  if (part!=='arms') return null;
+  const dx=p.x-m.x,dz=p.z-m.z;
+  const normal=(dx*Math.sin(m.yaw)+dz*Math.cos(m.yaw))/(Math.hypot(dx,dz)||1);
+  const edge=Math.min(1,Math.max(0,((p.tier||1)-1)/14));
+  // Straight thrust into the seam. Higher tiers accept a wider approach.
+  if (lance && normal>.93-.19*edge && !m.guard) return {kind:'pierce',factor:1.18};
+  if (sword && (id==='heavy'||id==='heavyFull')) return {kind:'stick',fracture:1.55};
+  if (sword && !m.guard && edge>=.65 && normal>.98-.14*edge) return null;
+  return {kind:'bounce',factor:.52};
+}
+
+export function crabSlide(m,scale,hit) {
+  // Linear size already divides bat velocity once. Two further powers
+  // give relative volume, with limits to keep the beast within follow-up reach.
+  const mass=Math.max(.7,Math.min(1.6,(scale/1.25)**2));
+  const moving=m.state==='chase'||m.state==='flinch'||(m.state==='atk'&&m.ak==='scuttle');
+  return (hit?.kind==='graze'?.18:moving?.92:.36)/mass;
+}
+
+export function recoilView(p) {
+  if (p.state!=='atk' || p.shellAt==null) return p;
+  const elapsed=Math.max(0,p.t-p.shellAt);
+  return {...p,t:Math.max(0,p.shellAt-elapsed*.91)};
+}
