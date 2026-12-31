@@ -45,7 +45,7 @@ test('presentation hook runs after interpolation and coop sync; no sim snapshot 
  const source=fs.readFileSync(new URL('../js/game.js',import.meta.url),'utf8');assert.match(source,/this.contactShadows = new ContactShadows/);assert.ok(source.includes("this.contactShadows.attach(this.G,this.m,this.def)"));assert.ok(source.includes("this.contactShadows?.attach(H,p)"));assert.ok(source.indexOf('this.contactShadows?.update();',source.indexOf('frame('))>source.indexOf('this.session?.render?.(this, rdt);'));assert.ok(source.indexOf('this.contactShadows?.dispose();')<source.indexOf('disposeHunterActors(this.scene);'));shadows.dispose();
 });
 
-test('actual Hunt frame tracks interpolated local/coop actors, blink, restore and twenty disposal cycles',async()=>{
+test('actual Hunt frame tracks interpolated local/coop actors, invulnerable recovery, restore and twenty disposal cycles',async()=>{
  globalThis.document={...document,hidden:false};globalThis.location={search:''};globalThis.window={};
  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const load=GLTFLoader.prototype.loadAsync;GLTFLoader.prototype.loadAsync=async()=>null;
  const {Hunt}=await import('bh/game'),{buildHunter}=await import('bh/models');
@@ -55,7 +55,7 @@ test('actual Hunt frame tracks interpolated local/coop actors, blink, restore an
   const remote=buildHunter('bow',1,1);h.scene.add(remote.root);const rp={...h.p,id:'remote',weapon:'bow',x:7,z:8,inv:0};
   h.session={rep:{hunters:new Map()},service(){return false;},render(){h.syncHunter(rp,remote,0,{});}};h.frame(0);
   assert.equal(h.contactShadows.entries.length,3);const entry=h.contactShadows.entries.find(e=>e.actor===remote);assert.equal(entry.mesh.position.x,remote.root.position.x);assert.equal(entry.mesh.visible,remote.root.visible);
-  h.p.inv=1;h.clock=0;h.frame(0);const local=h.contactShadows.entries.find(e=>e.actor===h.H);assert.equal(h.H.root.visible,false);assert.equal(local.mesh.visible,false);
+  h.p.inv=1;h.clock=0;h.frame(0);const local=h.contactShadows.entries.find(e=>e.actor===h.H);assert.equal(h.H.root.visible,true);assert.equal(local.mesh.visible,true);
   h.sim.m={...h.sim.m,state:'dead',hp:0};h.frame(0);const monster=h.contactShadows.entries.find(e=>e.actor===h.G);assert.equal(monster.mesh.visible,false,'replacement snapshot death hides shadow');
   h.dispose();assert.equal(h.contactShadows.entries.length,0);assert.ok(!h.scene.children.some(o=>o.name==='contact-shadow'));
  }}finally{GLTFLoader.prototype.loadAsync=load;}
@@ -66,6 +66,6 @@ test('elongated collider footprint rotates with actor without stationary matrix 
 });
 test('shadow generation pins both changed modules exactly, preserving other module keys',()=>{
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),imports=JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
- assert.equal(imports['bh/game'],'./js/game.js?v=20261231bh402');assert.equal(imports['bh/models'],'./js/models.js?v=20261231bh402');
- const game=fs.readFileSync(new URL('../js/game.js',import.meta.url),'utf8');assert.ok(game.includes("from './contact-shadows.js?v=20261117sh'"));assert.ok(game.includes("from './sim.js?v=20261231bh402'"));
+ assert.equal(imports['bh/game'],'./js/game.js?v=20261231bh403');assert.equal(imports['bh/models'],'./js/models.js?v=20261231bh403');
+ const game=fs.readFileSync(new URL('../js/game.js',import.meta.url),'utf8');assert.ok(game.includes("from './contact-shadows.js?v=20261117sh'"));assert.ok(game.includes("from './sim.js?v=20261231bh403'"));
 });
