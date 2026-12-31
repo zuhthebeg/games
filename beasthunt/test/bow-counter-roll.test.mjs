@@ -10,51 +10,62 @@ function solo() {
 }
 const tick = (s) => { s.stop = s.slow = 0; s.step({ [s.p.id]: neutralInput() }); s.drainEvents(); };
 
-test('a bow dodge counter rolls while it shoots and looses as it comes out of the tumble', () => {
-  const a = WTYPES.bow.dodgeCounter;
-  assert.ok(a.dodge && a.shot && a.roll > 3 && a.h0 > .2 && a.h0 < a.rollT, 'fires mid-roll, before the roll ends');
-  assert.equal(a.mv1, WTYPES.bow.heavy.mv1, 'same power as a full draw');
-  assert.equal(moveOf(WTYPES.bow, 'counter'), a, 'co-op checks the counter by its own move');
+test('moonshot uses one full draw, inverts at release and lands on the selected side', async()=>{
+  const a=WTYPES.bow.dodgeCounter;
+  assert.equal(moveOf(WTYPES.bow,'counter'),a);
+  assert.equal(a.mv1,WTYPES.bow.heavy.mv1);
+  const {bowClipName}=await import('../js/bow-motion.js');
+  for(const [dist,yaw,move,cross] of [[4,0,true,true],[4,Math.PI,true,false],[4,0,false,false],[12,0,true,false]]){
+    const s=solo(),p=s.p,m=s.m;p.z=m.z-dist;
+    const z0=p.z; s.startCounter(yaw,move);
+    assert.equal(p.moon.cross,cross);assert.equal(moveIdOf(p),'counter');
+    assert.equal(bowClipName(p),'release');
+    const shots=[];const fire=s.fireArrow.bind(s);s.fireArrow=(...args)=>{fire(...args);shots.push({...s.arrows.at(-1),t:p.t});};
+    for(let i=0;i<80;i++)tick(s);
+    assert.equal(shots.length,1);
+    const r=shots[0];assert.ok(r.counter&&r.y>4&&r.vy<0&&r.t>=a.h0&&r.t<a.h0+.018);
+    assert.equal(r.mv,a.mv1);assert.equal(r.moveId,'counter');
+    assert.ok(cross?p.z>m.z+2:p.z<z0-4);
+    assert.equal(p.state,'idle');
+  }
 });
 
-test('a standing counter rolls to the side, alternating; the arrow still aims at the beast', () => {
-  const s = solo(), p = s.p;
-  const yaw0 = Math.atan2(s.m.x - p.x, s.m.z - p.z);
-  s.startCounter(p.yaw, false);
-  assert.equal(moveIdOf(p), 'counter');
-  const side1 = Math.sign(Math.sin(p.croll.yaw - yaw0));
-  const x0 = p.x, z0 = p.z; let arrow = null, shotT = null;
-  for (let i = 0; i < 30; i++) { tick(s); const a = s.arrows.find(x => x.counter); if (a && !arrow) { arrow = { ...a }; shotT = p.t; } }
-  const moved = Math.hypot(p.x - x0, p.z - z0);
-  assert.ok(moved > 3.5, 'rolled ' + moved);
-  // Mostly sideways to the beast, not toward or away from it.
-  const along = ((p.x - x0) * Math.sin(yaw0) + (p.z - z0) * Math.cos(yaw0));
-  assert.ok(Math.abs(along) < 1.2, 'sideways ' + along);
-  assert.ok(arrow && shotT < WTYPES.bow.dodgeCounter.rollT, 'shot during the roll');
-  assert.ok(Math.abs(Math.atan2(Math.sin(arrow.yaw - yaw0), Math.cos(arrow.yaw - yaw0))) < .25, 'aimed at the beast');
-  while (p.state === 'atk') tick(s);
-  s.startCounter(p.yaw, false);
-  assert.equal(Math.sign(Math.sin(p.croll.yaw - Math.atan2(s.m.x - p.x, s.m.z - p.z))), -side1, 'next one rolls the other way');
+test('moonshot never forces a crossover into a wall or through a flying target',()=>{
+  for(const flying of [true,false]){
+    const s=solo();s.m.z=flying?0:s.R-1;s.m.x=s.p.x=0;s.m.air=flying;s.p.z=s.m.z-4;
+    s.startCounter(0,true);assert.equal(s.p.moon.cross,false);
+  }
 });
 
-test('with a direction held the counter rolls that way', () => {
-  const s = solo(), p = s.p, x0 = p.x;
-  s.startCounter(Math.PI / 2, true);
-  for (let i = 0; i < 30; i++) tick(s);
-  assert.ok(p.x - x0 > 3.5);
+test('only a counter arrow to a weak part doubles break progress; HP damage is unchanged',()=>{
+  function strike(part,move){
+    const s=solo(),m=s.m,hp=m.hp;
+    s.hitMonster(part,10,m.x,m.z,1,move);
+    return [hp-m.hp,m.brk[part]];
+  }
+  const s=solo(),keys=Object.keys(s.def.brk).filter(k=>s.def.brk[k]&&k!=='legs');
+  const weak=keys.find(k=>s.def.parts[k]>=1.2),hard=keys.find(k=>s.def.parts[k]<1.2);
+  assert.ok(weak&&hard);
+  const [d,b]=strike(weak,'heavy');assert.ok(b>0);
+  assert.deepEqual(strike(weak,'counter'),[d,b*2]);
+  assert.deepEqual(strike(hard,'counter'),strike(hard,'heavy'));
 });
 
-test('the view tumbles along the roll, then comes up low turning to the beast before it looses', async () => {
-  const { bowClipName, crollYaw, CROLL } = await import('../js/bow-motion.js');
-  const { bowPoseTargets, BOW_TUMBLE, BOW_COUNTER_CROUCH } = await import('../js/bow-pose.js');
-  const a = WTYPES.bow.dodgeCounter;
-  assert.equal(BOW_TUMBLE, CROLL.tumble);
-  const p = (t) => ({ state: 'atk', cur: a, combo: -1, counter: true, t, yaw: 0, croll: { yaw: Math.PI / 2 } });
-  assert.equal(bowClipName(p(.1)), 'roll');
-  assert.equal(bowClipName(p(.27)), 'release');
-  assert.ok(Math.abs(crollYaw(p(.05)) - Math.PI / 2) < 1e-6, 'faces the roll while tumbling');
-  assert.ok(Math.abs(crollYaw(p(a.h0))) < 1e-6, 'faces the beast when it looses');
-  assert.equal(bowPoseTargets(p(.1)).drop, 0, 'no crouch on the tumble');
-  assert.ok(bowPoseTargets(p(.28), BOW_COUNTER_CROUCH).drop > .25, 'comes up low');
-  assert.ok(bowPoseTargets(p(a.h0 + .03)).kick > .2, 'hard kick on the loose');
+test('moonshot clears the monster without snapping aim at release or affecting a later normal arrow',()=>{
+  for(const q of QUESTS){
+    const s=new Sim(q,{weapon:'bow',w:{bow:1},armor:1},55);
+    Object.assign(s.m,{x:0,z:0,yaw:Math.PI,state:'chase'});s.updMon=()=>{};
+    const p=s.p;p.x=0;p.z=-4;s.startCounter(0,true);
+    let prev=p.yaw, fired=0;
+    for(let i=0;i<86;i++){
+      s.stop=s.slow=0;s.step({[p.id]:neutralInput()});
+      if(s.drainEvents().some(e=>e.type==='moonLoose')){
+        fired++;assert.ok(Math.cos(p.yaw-prev)>.45,q.id);
+      }
+      prev=p.yaw;
+    }
+    assert.equal(fired,1,q.id);assert.equal(p.state,'idle',q.id);
+    s.step({[p.id]:{...neutralInput(),light:true}});
+    assert.ok(!p.counter && !p.cur?.moon,q.id);
+  }
 });

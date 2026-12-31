@@ -1,75 +1,75 @@
-import { moleChoice, molePlan, moleField, runMole } from './mole.js?v=20261231bh407';
-import { gobyChoice, gobyPlan, gobyField, runGoby } from './goby.js?v=20261231bh407';
-import { eaterChoice, eaterPlan, eaterField, runEater } from './eater.js?v=20261231bh407';
-import { owlChoice, owlPlan, owlField, runOwl } from './owl.js?v=20261231bh407';
-import { cobraChoice, cobraPlan, cobraField, runCobra } from './cobra.js?v=20261231bh407';
-import { sharkChoice, sharkPlan, hammerField, runShark } from './shark.js?v=20261231bh407';
-import { mandrillChoice, mandrillPlan, mandrillLane, bracketDrum, runMandrill } from './mandrill.js?v=20261231bh407';
-import { caimanChoice, caimanPlan, caimanLane, runCaiman } from './caiman.js?v=20261231bh407';
-import { scarabChoice, scarabPlan, scarabLane, clutchPoint, runScarab } from './scarab.js?v=20261231bh407';
-import { sickleChoice, sicklePlan, sickleLane, runSickle } from './sickle.js?v=20261231bh407';
-import { chordChoice, chordPlan, chordLane, chordPulse, runChord } from './chord.js?v=20261231bh407';
-import { walrusChoice, walrusPlan, walrusLane, runWalrus } from './walrus.js?v=20261231bh407';
-import { lotusChoice, lotusPlan, lotusLane, runLotus } from './lotus.js?v=20261231bh407';
-import { ramChoice, ramPlan, ramLane, runRam } from './ram.js?v=20261231bh407';
-import { opalChoice, opalPlan, opalLane, runOpal } from './opal.js?v=20261231bh407';
-import { jadeChoice, jadePlan, jadeLane, runJade } from './jade.js?v=20261231bh407';
-import { forgeChoice, forgePlan, forgeLane, runForge } from './forge.js?v=20261231bh407';
-import { rimeChoice, rimePlan, rimeHunt, runRime } from './rime.js?v=20261231bh407';
-import { orchidChoice, orchidPlan, orchidLane, runOrchid } from './orchid.js?v=20261231bh407';
-import { bellChoice, bellPlan, bellDisc, runBell } from './bell.js?v=20261231bh407';
-import { rayChoice, rayPlan, runRay } from './ray.js?v=20261231bh407';
-import { atlasChoice, atlasPlan, inShadow, runAtlas } from './atlas.js?v=20261231bh407';
-import { craneChoice, cranePlan, craneReach, runCrane } from './crane.js?v=20261231bh407';
-import { mothChoice, mothPlan, mothParts, runMoth } from './moth.js?v=20261231bh407';
-import { golemChoice, golemPlan, golemParts, runGolem, CAGE, FIST, ORBIT } from './golem.js?v=20261231bh407';
-import { hydraChoice, hydraPlan, runHydra, hydraHeads, tailArc, FAN, LUNGE, GEYSER } from './hydra.js?v=20261231bh407';
-import { tuskChoice, tuskPlan, runTusk, TRUNK, STAMPEDE, BLIZZARD } from './mammoth.js?v=20261231bh407';
-import { pangoChoice, pangoPlan, runPango, ROLL, BOLT, CHAIN } from './pangolin.js?v=20261231bh407';
-import { toadChoice, toadPlan, runToad, foldBubble, TONGUE } from './toad.js?v=20261231bh407';
-import { lanternChoice, lanternPlan, runLantern } from './lantern.js?v=20261231bh407';
-import { PRY_TIME, clawSpread, crabImpact, crabSlide, crabChoice, crabPlan, runCrab } from './crab.js?v=20261231bh407';
-import { wyrmChoice, wyrmPlan, runWyrm } from './wyrm.js?v=20261231bh407';
-import { scorpChoice, scorpPlan, runScorp } from './scorp.js?v=20261231bh407';
-import { galeChoice, wingPlan, runWing } from './gale.js?v=20261231bh407';
-import { stagChoice, stagPlan, runStag } from './stag.js?v=20261231bh407';
-import { weaverChoice, snarePlan, runSnare } from './weaver.js?v=20261231bh407';
-import { warrokChoice, cleavePlan, runCleave } from './warrok.js?v=20261231bh407';
-import { pumpkinChoice, seedPlan, runSeeds } from './pumpkin.js?v=20261231bh407';
-import { mutantChoice, freezePlan, runFreeze } from './mutant.js?v=20261231bh407';
-import { mawChoice, mawChop, runChop } from './maw.js?v=20261231bh407';
-import { reaperChoice, makeCut, runCut } from './reaper.js?v=20261231bh407';
-import { EMBER_MOVES, emberChoice, emberPlan, runEmber } from './emberhorn.js?v=20261231bh407';
-import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20261231bh407';
-import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20261231bh407';
+import { moleChoice, molePlan, moleField, runMole } from './mole.js?v=20270101bh408';
+import { gobyChoice, gobyPlan, gobyField, runGoby } from './goby.js?v=20270101bh408';
+import { eaterChoice, eaterPlan, eaterField, runEater } from './eater.js?v=20270101bh408';
+import { owlChoice, owlPlan, owlField, runOwl } from './owl.js?v=20270101bh408';
+import { cobraChoice, cobraPlan, cobraField, runCobra } from './cobra.js?v=20270101bh408';
+import { sharkChoice, sharkPlan, hammerField, runShark } from './shark.js?v=20270101bh408';
+import { mandrillChoice, mandrillPlan, mandrillLane, bracketDrum, runMandrill } from './mandrill.js?v=20270101bh408';
+import { caimanChoice, caimanPlan, caimanLane, runCaiman } from './caiman.js?v=20270101bh408';
+import { scarabChoice, scarabPlan, scarabLane, clutchPoint, runScarab } from './scarab.js?v=20270101bh408';
+import { sickleChoice, sicklePlan, sickleLane, runSickle } from './sickle.js?v=20270101bh408';
+import { chordChoice, chordPlan, chordLane, chordPulse, runChord } from './chord.js?v=20270101bh408';
+import { walrusChoice, walrusPlan, walrusLane, runWalrus } from './walrus.js?v=20270101bh408';
+import { lotusChoice, lotusPlan, lotusLane, runLotus } from './lotus.js?v=20270101bh408';
+import { ramChoice, ramPlan, ramLane, runRam } from './ram.js?v=20270101bh408';
+import { opalChoice, opalPlan, opalLane, runOpal } from './opal.js?v=20270101bh408';
+import { jadeChoice, jadePlan, jadeLane, runJade } from './jade.js?v=20270101bh408';
+import { forgeChoice, forgePlan, forgeLane, runForge } from './forge.js?v=20270101bh408';
+import { rimeChoice, rimePlan, rimeHunt, runRime } from './rime.js?v=20270101bh408';
+import { orchidChoice, orchidPlan, orchidLane, runOrchid } from './orchid.js?v=20270101bh408';
+import { bellChoice, bellPlan, bellDisc, runBell } from './bell.js?v=20270101bh408';
+import { rayChoice, rayPlan, runRay } from './ray.js?v=20270101bh408';
+import { atlasChoice, atlasPlan, inShadow, runAtlas } from './atlas.js?v=20270101bh408';
+import { craneChoice, cranePlan, craneReach, runCrane } from './crane.js?v=20270101bh408';
+import { mothChoice, mothPlan, mothParts, runMoth } from './moth.js?v=20270101bh408';
+import { golemChoice, golemPlan, golemParts, runGolem, CAGE, FIST, ORBIT } from './golem.js?v=20270101bh408';
+import { hydraChoice, hydraPlan, runHydra, hydraHeads, tailArc, FAN, LUNGE, GEYSER } from './hydra.js?v=20270101bh408';
+import { tuskChoice, tuskPlan, runTusk, TRUNK, STAMPEDE, BLIZZARD } from './mammoth.js?v=20270101bh408';
+import { pangoChoice, pangoPlan, runPango, ROLL, BOLT, CHAIN } from './pangolin.js?v=20270101bh408';
+import { toadChoice, toadPlan, runToad, foldBubble, TONGUE } from './toad.js?v=20270101bh408';
+import { lanternChoice, lanternPlan, runLantern } from './lantern.js?v=20270101bh408';
+import { PRY_TIME, clawSpread, crabImpact, crabSlide, crabChoice, crabPlan, runCrab } from './crab.js?v=20270101bh408';
+import { wyrmChoice, wyrmPlan, runWyrm } from './wyrm.js?v=20270101bh408';
+import { scorpChoice, scorpPlan, runScorp } from './scorp.js?v=20270101bh408';
+import { galeChoice, wingPlan, runWing } from './gale.js?v=20270101bh408';
+import { stagChoice, stagPlan, runStag } from './stag.js?v=20270101bh408';
+import { weaverChoice, snarePlan, runSnare } from './weaver.js?v=20270101bh408';
+import { warrokChoice, cleavePlan, runCleave } from './warrok.js?v=20270101bh408';
+import { pumpkinChoice, seedPlan, runSeeds } from './pumpkin.js?v=20270101bh408';
+import { mutantChoice, freezePlan, runFreeze } from './mutant.js?v=20270101bh408';
+import { mawChoice, mawChop, runChop } from './maw.js?v=20270101bh408';
+import { reaperChoice, makeCut, runCut } from './reaper.js?v=20270101bh408';
+import { EMBER_MOVES, emberChoice, emberPlan, runEmber } from './emberhorn.js?v=20270101bh408';
+import { FROST_MOVES, frostChoice, frostMark } from './frostmane.js?v=20270101bh408';
+import { BRAMBLE_MELEE, brambleMove, brambleChoice } from './bramble.js?v=20270101bh408';
 // Pure 60Hz combat rules. No renderer, clock, platform input or browser globals.
-import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20261231bh407';
-import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20261231bh407';
-import { POD, podSpots, podNear, podLook } from './pod.js?v=20261231bh407';
-import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20261231bh407';
-import { VINE, vineSpot, vineReady, vineCaught } from './vines.js?v=20261231bh407';
-import { INTRUDE, BEATS, BLOWS, pickIntruder, intrudeReady, startIntrude, lockIntrude, clashAt, brawling, brawlLeft, leaveIntrude, intruderGone, intruderPose, clashSpot, intruderLoot, HUNTED, huntable, intruderParts, isIvPart, ivBand, ivMult, provoke, flinchIntruder, fellIntruder, nextAct, actOver, actMark, actHits, girth } from './intruder.js?v=20261231bh407';
-import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20261231bh407';
-import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20261231bh407';
-import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20261231bh407';
-import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20261231bh407';
-import { RECOVER, addRed, tickRed } from './recover.js?v=20261231bh407';
-import { mealOfSave, mealHp, mealRegen, mealRed, mealWait, mealCut } from './meals.js?v=20261231bh407';
-import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20261231bh407';
-import { PETS, PET, petDown, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20261231bh407';
-import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20261231bh407';
-import { FINISH, finishPart, finishNear } from './finish.js?v=20261231bh407';
-import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20261231bh407';
-import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20261231bh407';
-import { OIL, oilOfSave, oilElem } from './oil.js?v=20261231bh407';
-import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20261231bh407';
-import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20261231bh407';
-import { MEGA, megaOfSave, canDrink, spendDrink } from './mega.js?v=20261231bh407';
-import { resistCut } from './armor-res.js?v=20261231bh407';
-import { bowRangeMul, arrowFlown } from './bow-range.js?v=20261231bh407';
-import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20261231bh407';
-import { DIVE, diveSpeed } from './dive.js?v=20261231bh407';
-import { MONSTERS, PREFIX, WTYPES, BOW_ROLL_MV, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20261231bh407';
+import { PILLAR, pillarSpots, pillarAt, pushOut } from './pillars.js?v=20270101bh408';
+import { VENT, ventSpots, ventUnder, ventCatches, ventLook } from './vents.js?v=20270101bh408';
+import { POD, podSpots, podNear, podLook } from './pod.js?v=20270101bh408';
+import { HIVE, hiveSpot, hiveReady } from './hive.js?v=20270101bh408';
+import { VINE, vineSpot, vineReady, vineCaught } from './vines.js?v=20270101bh408';
+import { INTRUDE, BEATS, BLOWS, pickIntruder, intrudeReady, startIntrude, lockIntrude, clashAt, brawling, brawlLeft, leaveIntrude, intruderGone, intruderPose, clashSpot, intruderLoot, HUNTED, huntable, intruderParts, isIvPart, ivBand, ivMult, provoke, flinchIntruder, fellIntruder, nextAct, actOver, actMark, actHits, girth } from './intruder.js?v=20270101bh408';
+import { DROP, dropMat, dropSpot, withPicked } from './drops.js?v=20270101bh408';
+import { GATHER, gatherSpots, gatherAt, dewRegen } from './gather.js?v=20270101bh408';
+import { SWARM, swarmCentres, swarmAt, swarmSpeed, swarmRegen } from './swarm.js?v=20270101bh408';
+import { CHARM, charmOfSave, charmBrk, charmStamina, charmIframe, charmPotion, charmHp } from './charms.js?v=20270101bh408';
+import { RECOVER, addRed, tickRed } from './recover.js?v=20270101bh408';
+import { mealOfSave, mealHp, mealRegen, mealRed, mealWait, mealCut } from './meals.js?v=20270101bh408';
+import { SPIRIT, spiritGain, spiritOn, spiritStamina, addSpirit, canRelease, flurryGoes } from './spirit.js?v=20270101bh408';
+import { PETS, PET, petDown, petOf, petMv, ctlEvery, ctlPara, healEvery, healAmt } from './pets.js?v=20270101bh408';
+import { BOULDER, boulderSpot, boulderReady, boulderRolling, boulderNear } from './boulder.js?v=20270101bh408';
+import { FINISH, finishPart, finishNear } from './finish.js?v=20270101bh408';
+import { TRAP, trapOfSave, trapCaught } from './trap.js?v=20270101bh408';
+import { FLASH, flashOfSave, flashBlind, flashSeen } from './flash.js?v=20270101bh408';
+import { OIL, oilOfSave, oilElem } from './oil.js?v=20270101bh408';
+import { BOMB, bombOfSave, bombCut } from './bomb.js?v=20270101bh408';
+import { CAPTURE, tranqOfSave, canCapture } from './capture.js?v=20270101bh408';
+import { MEGA, megaOfSave, canDrink, spendDrink } from './mega.js?v=20270101bh408';
+import { resistCut } from './armor-res.js?v=20270101bh408';
+import { bowRangeMul, arrowFlown } from './bow-range.js?v=20270101bh408';
+import { MUD, mudSpots, mudUnder, mudSticks, mudLook } from './mud.js?v=20270101bh408';
+import { DIVE, diveSpeed } from './dive.js?v=20270101bh408';
+import { MONSTERS, PREFIX, WTYPES, BOW_ROLL_MV, ATK, ARMOR, DMG_SCALE, HR, TIME_LIMIT, MAX_CARTS, POTIONS, potionHeal, healRate, rollLoot, COOP_HP_SCALE, ROLL_HIT_MULT, LANCE_GUARD, LANCE_SHOT, LANCE_BLAST, LANCE_BASH, shellCapacity, moveIdOf, GS_BITE, sizeRules, elemOfSave, elemMult, ELEM_FX, elemThreshold, elemGain, PLUS, PLUS_FX, ELITE, weaponPlus, armorPlus, plusAtk, plusGrade, plusStrikes, bigChance, doomTime, doomLoot, ELEM_EFFECT, ELEM_WEAK } from './data.js?v=20270101bh408';
 export const FIXED_DT = 1 / 60;
 // moveX/moveZ are camera-local signed 8-bit axes (-127..127); aimYaw is radians.
 // light/heavy/dodge/potion/lock are one-tick press edges; held flags are levels.
@@ -1533,7 +1533,7 @@ export class Sim {
         }
         else if (a.lunge && p.t < a.h0) this.advance(a.lunge / a.h0 * dt);
         if(a.riposte)this.crossCutStep(a,dt);
-        if(a.roll)this.counterRollStep(a,dt);
+        if(a.moon)this.moonStep(a,dt);
         while (p.hits < n) {
           const ht = n > 1 ? a.h0 + (a.h1 - a.h0) * p.hits / (n - 1) : a.h0; if (p.t < ht) break;
           if (a.blast) { this.lanceBlast(a, p.hits, n); this.meleeHit(a); p.hits++; }
@@ -1578,7 +1578,7 @@ export class Sim {
     p.st = Math.max(0, p.st);
     // body collision with the monster
     const m = this.m;
-    const crossing=p.state==='atk' && p.cur?.riposte && p.t<p.cur.land;
+    const crossing=p.state==='atk' && (p.cur?.riposte || (p.cur?.moon && p.moon?.cross && p.t>.07)) && p.t<p.cur.land;
     if (!crossing && m.y < 1.2 && !m.under && p.state !== 'dead') for (const c of this.mParts()) {
       // Let hunters step between the spades and under the raised jaw
       // to get back inside the rim, without walking through the trunk.
@@ -1728,21 +1728,30 @@ export class Sim {
     const p = this.p, m = this.m, W = this.W; delete p.just; delete p.bPending; delete p.heavyPressAt; delete p.heavyReleasedAfter;
     this.startAtk(W.dodgeCounter || W.heavy, COUNTER_FRAC[this.wt] ?? 1, -1, myaw, hasMv); p.counter = true;
     if (m.state !== 'dead' && (W.heavy.shot || Math.hypot(m.x - p.x, m.z - p.z) < 14)) p.yaw = this.aimYawAt(p);
-    if (W.dodgeCounter?.roll) this.counterRoll(myaw, hasMv);
+    if (p.cur?.moon) this.moonStart(myaw,hasMv);
     this.emit('counter', { playerId: p.id, weapon: this.wt, x: p.x, z: p.z }); this.sound('counter');
   }
-  // Bow dodge counter (user 2026-12-22): it rolls while it shoots. With a direction held it rolls
-  // that way; from a standing dodge it rolls to the side (alternating). The arrow still aims at the beast.
-  counterRoll(myaw, hasMv) {
-    const p = this.p, a = this.W.dodgeCounter, m = this.m;
-    let ry = myaw;
-    if (!hasMv) { const aim = m && m.state !== 'dead' ? Math.atan2(m.x - p.x, m.z - p.z) : p.yaw; p.cside = -(p.cside || -1); ry = aim + p.cside * Math.PI / 2; }
-    p.croll = { x: p.x, z: p.z, yaw: ry, dx: Math.sin(ry) * a.roll, dz: Math.cos(ry) * a.roll };
+  // A forward input near the monster clears its back; otherwise open distance.
+  moonStart(myaw,hasMv) {
+    const p=this.p,m=this.m,dx=m.x-p.x,dz=m.z-p.z,r=Math.hypot(dx,dz);
+    const yaw=r>.01?Math.atan2(dx,dz):p.yaw,nx=Math.sin(yaw),nz=Math.cos(yaw);
+    const reach=clamp((this.def.dims?.bw||1.4)*this.def.scale+2.25,3.6,5.3);
+    const behind=Math.hypot(m.x+nx*reach,m.z+nz*reach);
+    const cross=hasMv && Math.cos(myaw-yaw)>.45 && r>.1 && r<=6 &&
+      !m.air && !m.under && m.state!=='dead' && behind<this.R-.5;
+    const length=cross?r+reach:-4.8;
+    p.moon={cross,yaw,dx:nx*length,dz:nz*length};
   }
-  counterRollStep(a, dt) {
-    const p = this.p, c = p.croll; if (!c || p.t - dt >= a.rollT) return;
-    const u = clamp(p.t / a.rollT, 0, 1), f = 1 - (1 - u) * (1 - u);
-    p.x = c.x + c.dx * f; p.z = c.z + c.dz * f;
+  moonStep(a,dt) {
+    const p=this.p,c=p.moon;if(!c)return;
+    // Travel early enough to shoot back at the rear. Integrate deltas so walls
+    // can stop the hunter; never snap to an absolute landing coordinate.
+    const ease=t=>{const u=clamp((t-.04)/(a.land-.04),0,1);
+      return c.cross ? 1-(1-u)**5*(1+5*u) : u*u*(3-2*u);};
+    const delta=ease(p.t)-ease(p.t-dt);
+    p.x+=c.dx*delta;p.z+=c.dz*delta;
+    const u=clamp((p.t-.08)/.37,0,1);
+    if(p.t<a.h0)p.yaw=c.yaw+(c.cross?PI*u*u*(3-2*u):0);
   }
   startCombo(button,myaw,hasMv) {
     const p=this.p,W=this.W,linked=p.combo>=0&&(p.state==='atk'||p.comboGrace>0);
@@ -1848,8 +1857,17 @@ export class Sim {
   }
   fireArrow(overrideId,overrideMv,overrideYaw) {
     const p = this.p, m = this.m; let yaw = overrideYaw??p.yaw, ty = ARROW.y, dist = 20;
-    const aim = this.aimPart(p);
-    if (overrideYaw===undefined && this.lock && m.state !== 'dead') yaw = p.yaw = this.aimYawAt(p);
+    const moon=!overrideId && p.state==='atk' && p.cur?.moon && p.counter;
+    const launchY=moon?p.cur.moon+.66:ARROW.y;
+    let aim=this.aimPart(p);
+    if(moon && m.state!=='dead' && !m.under){
+      const parts=this.mParts(),wanted=p.moon?.cross?'tail':'head';
+      const ahead=c=>Math.cos(angDiff(Math.atan2(c.x-p.x,c.z-p.z),yaw))>.52;
+      aim=parts.find(c=>c.n===wanted && !m.broke?.[wanted] && ahead(c)) ||
+          parts.find(c=>c.n==='body' && ahead(c)) || parts.find(ahead);
+      if(aim)yaw=p.yaw=Math.atan2(aim.x-p.x,aim.z-p.z);
+    }
+    if (!moon && overrideYaw===undefined && this.lock && m.state !== 'dead') yaw = p.yaw = this.aimYawAt(p);
     // Arrows rise or dip toward the aimed part's height when the bow points at it.
     if (aim && Math.abs(angDiff(Math.atan2(aim.x - p.x, aim.z - p.z), yaw)) < .5) { const [y0, y1] = this.partBand(aim.n); ty = (y0 + y1) / 2; dist = Math.max(2, Math.hypot(aim.x - p.x, aim.z - p.z)); }
     if (this.arrows.length >= 12) return;
@@ -1858,9 +1876,15 @@ export class Sim {
     // Spread: a quick shot wanders, a full draw flies true, a counter shot is exact.
     const S = p.counter ? ARROW.counter : lerp(ARROW.spread, ARROW.full, clamp(p.frac || 0, 0, 1));
     yaw += (this.random() - .5) * 2 * S;
-    const pitch = Math.atan2(ty - ARROW.y, dist) + (this.random() - .5) * 1.6 * S, h = Math.cos(pitch) * ARROW.speed;
+    if(moon && aim)dist=Math.max(.12,Math.hypot(aim.x-p.x,aim.z-p.z)-.24);
+    const pitch = Math.atan2(ty - launchY, dist) + (this.random() - .5) * 1.6 * S, h = Math.cos(pitch) * ARROW.speed;
     const fin = !overrideId && !!p.fin; delete p.fin;
-    this.arrows.push({ ...(fin ? { fin: true } : {}), ...(this.network ? { moveId: overrideId??moveIdOf(p), actionTick: p.attackTick } : {}), id: projectileId, projectileId, owner: p.id, comboStage:p.comboStage,finisher:overrideId==='rollshot'?p.rollShot?.stage===3:!!p.cur?.finisher,...(p.cur?.shell?{shell:true}:{}),frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * .8, z: p.z + Math.cos(yaw) * .8, y: ARROW.y, vx: Math.sin(yaw) * h, vz: Math.cos(yaw) * h, vy: Math.sin(pitch) * ARROW.speed, life: .75, raw: this.atk * (overrideMv??p.mv) * DMG_SCALE, mv: overrideMv??p.mv });
+    this.arrows.push({ ...(fin ? { fin: true } : {}), ...(this.network ? { moveId: overrideId??moveIdOf(p), actionTick: p.attackTick } : {}), id: projectileId, projectileId, owner: p.id, comboStage:p.comboStage,finisher:overrideId==='rollshot'?p.rollShot?.stage===3:!!p.cur?.finisher,...(p.cur?.shell?{shell:true}:{}),frac: p.frac, ...(p.counter ? { counter: true } : {}), yaw, x: p.x + Math.sin(yaw) * (moon ? .24 : .8), z: p.z + Math.cos(yaw) * (moon ? .24 : .8), y: launchY, vx: Math.sin(yaw) * h, vz: Math.cos(yaw) * h, vy: Math.sin(pitch) * ARROW.speed, life: .75, raw: this.atk * (overrideMv??p.mv) * DMG_SCALE, mv: overrideMv??p.mv });
+    if(moon){
+      this.arrows.at(-1).moveId='counter';
+      this.emit('moonLoose',{playerId:p.id,x:p.x,y:launchY,z:p.z});
+      if(!this.network)this.slow=Math.max(this.slow,.11);
+    }
     if(this.network && (p.cur?.shell || overrideId==='rollshot')){
       const launchTick=Math.round(this.network.viewTick??this.tick);
       this.arrows.at(-1).launchTick=launchTick;
@@ -2348,9 +2372,10 @@ export class Sim {
     if(!spinHit)this.elemBuild(this.p, dmg);
     if(spinHit){if(m.hp<=0)this.monDie();else if(counter)this.trip(dive);return;}
     const hrk = this.hr.hp * (this.network?.role === 'world' ? COOP_HP_SCALE[(this.network.partySize ?? 1)-1] : 1); let newlyBroken = false;
+    const fracture=moveId==='counter' && this.wt==='bow' && weak ? 2 : 1;
     if (part !== 'legs' && d.brk[part] != null) {
-      if (!m.broke[part]) { m.brk[part] += dmg * this.cryBoost() * charmBrk(this.p) * (shell?.fracture??1); if (m.brk[part] >= d.brk[part] * hrk) { this.breakPart(part); newlyBroken = true; } }
-    } else if (part === 'legs' && d.brk.legs != null && m.hp > 0) { m.brk.legs += dmg * this.cryBoost(); if (m.brk.legs >= m.legTh && m.state !== 'topple') { m.brk.legs = 0; m.legTh *= 1.35; return this.setMon('topple', 4.6, 'topple'); } }
+      if (!m.broke[part]) { m.brk[part] += dmg * fracture * this.cryBoost() * charmBrk(this.p) * (shell?.fracture??1); if (m.brk[part] >= d.brk[part] * hrk) { this.breakPart(part); newlyBroken = true; } }
+    } else if (part === 'legs' && d.brk.legs != null && m.hp > 0) { m.brk.legs += dmg * fracture * this.cryBoost(); if (m.brk.legs >= m.legTh && m.state !== 'topple') { m.brk.legs = 0; m.legTh *= 1.35; return this.setMon('topple', 4.6, 'topple'); } }
     if (m.hp <= 0) return this.monDie();
     if (d.atks2 && !m.phase && m.hp / m.maxHp < .5) { m.phase = 2; m.rageQ = true; }
     if (counter && m.state !== 'topple') return this.trip(dive);

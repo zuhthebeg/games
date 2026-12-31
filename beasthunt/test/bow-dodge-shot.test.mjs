@@ -27,12 +27,13 @@ test('the local hunter keeps that facing; the remote rig uses it too', () => {
   assert.match(b, /rshot\(p\) \? rollShotYaw\(p\)/);
 });
 
-test('the dodge counter tumble keeps its own facing on the local hunter (#91)', async () => {
+test('legacy tumble keeps its own facing; the moonshot uses simulation yaw', async () => {
   const g = fs.readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
   assert.match(g, /import \{ rollShotYaw, crollYaw \} from '\.\/bow-motion\.js/);
   assert.match(g, /if \(q\.state === 'atk' && q\.cur\?\.roll && q\.croll\) \{ if \(typeof crollYaw === 'function'\) this\.H\.root\.rotation\.y = crollYaw\(/);
   const { crollYaw } = await import('../js/bow-motion.js'); const { WTYPES } = await import('../js/data.js');
-  const a = WTYPES.bow.dodgeCounter, q = { state: 'atk', cur: a, croll: { yaw: Math.PI / 2 }, yaw: 0 };
+  const a = {roll:4.4,h0:.3}, q = { state: 'atk', cur: a, croll: { yaw: Math.PI / 2 }, yaw: 0 };
+  assert.equal(crollYaw({...q,cur:WTYPES.bow.dodgeCounter,t:.05}),0);
   assert.ok(Math.abs(crollYaw({ ...q, t: .05 }) - Math.PI / 2) < 1e-9, 'tumbles along the roll');
   assert.ok(Math.abs(crollYaw({ ...q, t: a.h0 })) < 1e-9, 'faces the beast at the shot');
 });

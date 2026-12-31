@@ -1,22 +1,22 @@
-import {fitFox} from './fox-hunter.js?v=20261231bh407';
-import {buildMonsterActor} from './monster-actor.js?v=20261231bh407';
+import {fitFox} from './fox-hunter.js?v=20270101bh408';
+import {buildMonsterActor} from './monster-actor.js?v=20270101bh408';
 // Original faceted fieldcraft: lofted anatomy, articulated joints, no external assets.
 import * as THREE from 'three';
 import { MONSTERS } from 'bh/data';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { assetUrl } from './asset-opt.js?v=20261231bh407';
+import { assetUrl } from './asset-opt.js?v=20270101bh408';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createGSMotion, syncHunterGS } from 'bh/gs-motion';
-import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20261231bh407';
-import { createDbMotion, syncHunterDb } from './db-motion.js?v=20261231bh407';
-import { buildDualBlade } from './db-blade.js?v=20261231bh407';
-import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20261231bh407';
-import { syncHunterHammer } from './hammer-motion.js?v=20261231bh407';
-import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20261231bh407';
-import { attachArmorKit } from './armor-kit.js?v=20261231bh407';
-import { attachScarf } from './dye.js?v=20261231bh407';
-import { attachTrophy } from './trophy.js?v=20261231bh407';
-import { dressBow } from './bow-look.js?v=20261231bh407';
+import { createBowMotion, syncHunterBow } from './bow-motion.js?v=20270101bh408';
+import { createDbMotion, syncHunterDb } from './db-motion.js?v=20270101bh408';
+import { buildDualBlade } from './db-blade.js?v=20270101bh408';
+import { buildHammer, buildLance, buildShield } from './heavy-arms.js?v=20270101bh408';
+import { syncHunterHammer } from './hammer-motion.js?v=20270101bh408';
+import { createLanceMotion, syncHunterLance } from './lance-motion.js?v=20270101bh408';
+import { attachArmorKit } from './armor-kit.js?v=20270101bh408';
+import { attachScarf } from './dye.js?v=20270101bh408';
+import { attachTrophy } from './trophy.js?v=20270101bh408';
+import { dressBow } from './bow-look.js?v=20270101bh408';
 import { createWarrokMotion } from './warrok-motion.js?v=20261117mt1';
 export { syncHunterGS, syncHunterBow, syncHunterDb, syncHunterHammer, syncHunterLance };
 function mergeGeometries(gs){const p=[],ix=[];let offset=0;for(const g of gs){p.push(...g.attributes.position.array);const idx=g.index?g.index.array:Array.from({length:g.attributes.position.count},(_,i)=>i);for(const i of idx)ix.push(i+offset);offset+=g.attributes.position.count;}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}

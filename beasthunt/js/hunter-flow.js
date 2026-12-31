@@ -1,7 +1,7 @@
 // Final presentation pass. The mixer and IK always start from their own sample,
 // never from last frame's interpolated pose. No combat or root motion here.
 import {Vector3, Quaternion} from 'three';
-import {PoseScratch, twoBone, twist} from './limb-ik.js?v=20261231bh407';
+import {PoseScratch, twoBone, twist} from './limb-ik.js?v=20270101bh408';
 
 const V=()=>new Vector3(), Q=()=>new Quaternion();
 const lengths={hm:2.05,gs:2.43,kt:1.55,ln:3.03,bow:.8};
@@ -83,6 +83,10 @@ function freeHand(B,socket,dist,w,yaw){
 export function counterAir(p) {
   if(p.state!=='atk'||!p.cur?.dodge)return 0;
   const a=p.cur,t=p.t;
+  if(a.moon){
+    const k=sat((t-.04)/(a.land-.04));
+    return a.moon*Math.sin(Math.PI*k)**1.35;
+  }
   if(a.vault){
     const k=sat((t-.085)/(a.h0-.085));
     return 1.68*4*k*(1-k);
@@ -101,6 +105,25 @@ function specialPose(H,p,rig){
     const hip=B.Hips,target=pos(hip);
     target.y+=height;
     hip.position.copy(hip.parent.worldToLocal(target));
+    if(a.moon){
+      const k=height/a.moon;
+      const u=t<a.h0 ? .5*smooth((t-.04)/(a.h0-.04)) : .5+.5*smooth((t-a.h0)/(a.land-a.h0));
+      // Heel-over-head somersault. Keep the draw pointed down at release.
+      if(p.moon?.cross){
+        twist(hip,forward,Math.PI*2*u);
+        twist(hip,right,1.14*k);
+      }else{
+        // Pull knees up backwards, then turn the shoulders into the target.
+        twist(hip,right,-Math.PI*2*u);
+        twist(hip,up,Math.PI*2*u);
+        twist(hip,right,.53*k);
+      }
+      for(const side of ['Left','Right']){
+        twist(B[side+'UpLeg'],right,(side==='Left'?1.05:.44)*k);
+        twist(B[side+'Leg'],right,-1.4*k);
+      }
+      return;
+    }
     const k=height/1.8;
     if(a.orbit){
       // Two off-axis revolutions, returning to the authored stance exactly.

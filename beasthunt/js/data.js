@@ -95,9 +95,8 @@ export const WTYPES = {
       { dur: .50, h0: .22, h1: .22, mv: .60, shot: true, sw: 'bow' },
     ],
     heavy: { charge: 1.2, mv0: .6, mv1: 2.4, dur: .55, h0: .12, h1: .12, shot: true, sw: 'bow' },
-    // Dodge counter (user 2026-12-22): a roll that looses as the hunter comes out of the tumble,
-    // not a stand-and-shoot after it. Same power as a full draw; rolls `roll` m over `rollT` s.
-    dodgeCounter: { charge: 1.2, mv0: .6, mv1: 2.4, dur: .74, h0: .3, h1: .3, shot: true, sw: 'bow', dodge: true, roll: 4.4, rollT: .42 },
+    // Moonshot: one full draw released from the apex. No extra invulnerability.
+    dodgeCounter: { charge: 1.2, mv0: .6, mv1: 2.4, dur: 1.02, h0: .46, h1: .46, shot: true, sw: 'bow', dodge: true, moon: 4.6, land: .88 },
   },
   // Hammer (2026-12-13): side swing, return swing, overhead slam. Every blow heaves the
   // hammer up and sinks into the load before it lands (2026-12-14: the released heavy
