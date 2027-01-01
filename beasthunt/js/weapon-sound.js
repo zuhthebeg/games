@@ -1,5 +1,15 @@
 // Presentation-only R19. No simulation, save, transport or action timing writes.
-import {soundVolume} from './gs-sound.js?v=20270101bh411';
+import {soundVolume} from './gs-sound.js?v=20270101bh412';
+// Only known soft hit zones. Hard claws, gauntlets and horns keep the weapon cue.
+// A break is a distinct event; normal Bell Hare contact is never a bell strike.
+const hides = {
+  bell: 'head body legs arms tail', fennec: 'head body legs tail',
+  glider: 'body legs arms', mandrill: 'body legs arms', boxer: 'body legs head',
+  boar: 'body legs', stag: 'body legs', ram: 'body legs', mammoth: 'body legs',
+  yak: 'body legs', camel: 'body legs', walrus: 'body legs', mole: 'body legs'
+};
+export const hasHide = mon => Object.hasOwn(hides,mon);
+export const hideContact = (mon,part) => hasHide(mon) && hides[mon].split(' ').includes(part);
 const supported=p=>(p?.weapon==='db'||p?.weapon==='kt')||p?.weapon==='bow';
 // Swing timing (#93): the blade whoosh used to play the instant an attack started, so on a long
 // wind-up (katana finish, dual-blade spins) it was heard before the blade moved. It now waits
@@ -34,6 +44,12 @@ export class WeaponSoundView {
     // the later monster-death hitBig is NOT another player weapon contact.
     for(const e of events){if(e.type==='hit')actor=e.pet||e.cls?.startsWith('proc')?undefined:e.playerId;
       if(e.type==='sound'&&(e.name==='hit'||e.name==='hitBig')){if(actor!==undefined)this.hitActors.set(e,actor);actor=undefined;}}
+  }
+  soft(mon,part){return hideContact(mon,part);}
+  flesh(p,listener,key,weak,heavy){
+    if(!this.once('hit:'+p.id+':'+key))return;
+    this.due(p,listener,true);
+    this.emit('hide_'+p.weapon,p,listener,{pitch:heavy ? .89 : weak ? 1.04 : 1});
   }
   hit(p,listener,key){if(supported(p)&&this.once('hit:'+p.id+':'+key)){this.due(p,listener,true);const h=hitCue(p);this.emit(h.name,p,listener,h.opt);}}
   shot(p,listener,key){if(this.once('shot:'+p.id+':'+key)){this.emit('bow_release',p,listener);this.emit('bow_flight',p,listener);}}
