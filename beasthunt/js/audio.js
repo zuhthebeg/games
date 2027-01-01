@@ -1,5 +1,5 @@
-import {hasHide} from './weapon-sound.js?v=20270101bh412';
-import { voicePCM } from './monster-life.js?v=20270101bh412';
+import {banksFor,impactWeapons,surfaces} from './weapon-sound.js?v=20270101bh413';
+import { voicePCM } from './monster-life.js?v=20270101bh413';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -421,11 +421,22 @@ async function preloadHeavy(weapon){
   if(!ctx)return;
   for(const [name,[url]] of Object.entries(heavy))if(name.startsWith(weapon+'_'))await request(url);
 }
-const hide = Object.fromEntries(['db','kt','gs','hm','ln','bow'].map(w=>[
-  'hide_'+w,[1,2].map(i=>new URL('../assets/audio/hide/'+w+i+'.ogg?v=20270101fur1',import.meta.url).href)
-]));
-for(const k of Object.keys(hide)) fallback[k]='hideThud';
-const samples = {...hide,...heavy,...steel,...GS_SAMPLES,...WEAPON_SAMPLES,...SKILL_SAMPLES,...ACTION_SAMPLES,...PET_SAMPLES};
+// One bank per surface. Each weapon occupies five 500 ms slots:
+// three dry contacts and two deeper weak-point hits. No extra voice per hit.
+const impacts={}, slotBase=new Map();
+const bankUrl=mat=>new URL('../assets/audio/impact/'+mat+'.ogg?v=20270101mat1',import.meta.url).href;
+for(const mat of surfaces)for(const [i,w] of impactWeapons.entries()){
+  const k=mat+'_'+w;
+  impacts[k]=[bankUrl(mat)];slotBase.set(k,5*i);fallback[k]='hideThud';
+}
+function impactOffset(name,weak){
+  const key=name+(weak?':weak':':normal'),n=weak?2:3;
+  let v=Math.floor(Math.random()*n);
+  if(v===last.get(key))v=(v+1)%n;
+  last.set(key,v);
+  return (slotBase.get(name)+(weak?3:0)+v)*.5;
+}
+const samples = {...impacts,...heavy,...steel,...GS_SAMPLES,...WEAPON_SAMPLES,...SKILL_SAMPLES,...ACTION_SAMPLES,...PET_SAMPLES};
 Object.assign(fallback,{action_charge_1:'charge',action_charge_2:'charge',action_charge_3:'charge',action_roll:'roll',action_just:'just'});
 export async function preloadActions() { if (!ctx) return; for (const pool of Object.values(ACTION_SAMPLES)) for (const url of pool) await request(url); }
 export async function preloadPet(kind) { if (!ctx) return; for (const url of PET_SAMPLES['pet_'+kind] || []) await request(url); }
@@ -479,10 +490,14 @@ function playSample(name,url,options) {
   source.playbackRate.value=(options.pitch??1)*(1+(Math.random()*2-1)*.04);
   source.loop=!!options.loop;g.gain.value=(options.volume??1)*.71*(.96+Math.random()*.08)*(source.loop?.12:1);
   source.connect(g);g.connect(master);
-  const v={g,loop:source.loop,until:source.loop?Infinity:ctx.currentTime+b.duration/source.playbackRate.value,
+  const slice=slotBase.has(name);
+  const v={g,loop:source.loop,until:source.loop?Infinity:ctx.currentTime+(slice ? .45 : b.duration)/source.playbackRate.value,
     stop(){try{source.stop();}catch{} source.disconnect();g.disconnect();}};
   voices.add(v);if(options.key)loops.set(options.key,v);
-  source.onended=()=>{voices.delete(v);if(options.key&&loops.get(options.key)===v)loops.delete(options.key);source.disconnect();g.disconnect();};source.start();return true;
+  source.onended=()=>{voices.delete(v);if(options.key&&loops.get(options.key)===v)loops.delete(options.key);source.disconnect();g.disconnect();};
+  if(slice)source.start(0,impactOffset(name,options.weak),.45);
+  else source.start();
+  return true;
 }
 export function sfx(name, options = {}) {
   // Replace the old cue, never layer it. Original GS files stay for the standalone lab.
@@ -492,7 +507,7 @@ export function sfx(name, options = {}) {
   else if (name === 'just') name = 'action_just';
   if (options.blade && name.startsWith('gs_swing_')) name='blade_'+name.slice('gs_swing_'.length);
   if (!samples[name]) { synth(name,options); return 'synth'; }
-  if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || ((hide[name]||SKILL_SAMPLES[name]||heavy[name]||steel[name]||WEAPON_SAMPLES[name]||ACTION_SAMPLES[name]||PET_SAMPLES[name])&&masterVolume<=0)) return 'inactive';
+  if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || ((impacts[name]||SKILL_SAMPLES[name]||heavy[name]||steel[name]||WEAPON_SAMPLES[name]||ACTION_SAMPLES[name]||PET_SAMPLES[name])&&masterVolume<=0)) return 'inactive';
   if(options.loop && options.key && loops.has(options.key)){loops.get(options.key).g.gain.value=(options.volume??1)*.71*.12;return 'looping';}
   if (!admit())return 'limited';
   const url=choose(name,options);void request(url);
@@ -522,7 +537,7 @@ const monVoices = new Set();
 // Hunt start / quest pick only. Serial low-priority fetches, like the weapon packs.
 export async function preloadMonster(mon) {
   if (!ctx) return;
-  if (hasHide(mon)) await Promise.all(Object.values(hide).flat().map(request));
+  await Promise.all(banksFor(mon).map(mat=>request(bankUrl(mat))));
   if (Object.hasOwn(shellCues,mon)) await request(shellUrl);
   if (!MONSTER_SAMPLES[mon]) return;
   for (const pool of Object.values(MONSTER_SAMPLES[mon])) for (const url of pool) await request(url);

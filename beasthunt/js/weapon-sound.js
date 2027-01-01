@@ -1,15 +1,50 @@
 // Presentation-only R19. No simulation, save, transport or action timing writes.
-import {soundVolume} from './gs-sound.js?v=20270101bh412';
-// Only known soft hit zones. Hard claws, gauntlets and horns keep the weapon cue.
-// A break is a distinct event; normal Bell Hare contact is never a bell strike.
-const hides = {
-  bell: 'head body legs arms tail', fennec: 'head body legs tail',
-  glider: 'body legs arms', mandrill: 'body legs arms', boxer: 'body legs head',
-  boar: 'body legs', stag: 'body legs', ram: 'body legs', mammoth: 'body legs',
-  yak: 'body legs', camel: 'body legs', walrus: 'body legs', mole: 'body legs'
+import {crabImpact} from './crab.js?v=20270101bh413';
+import {soundVolume} from './gs-sound.js?v=20270101bh413';
+// Material at the point of contact. The first field is the body default;
+// the rest override specific intact regions. Unknown events retain legacy audio.
+export const impactWeapons=['gs','hm','kt','db','ln','bow'];
+export const surfaces=['hide','scale','shell','rock','ice','wood','wet'];
+const profiles=new Map();
+function add(ids,base,parts={}){
+  for(const id of ids.split(' '))profiles.set(id,{head:base,body:base,arms:base,legs:base,tail:base,...parts});
+}
+add('bell fennec mandrill glider gale owl chord','hide');
+add('boxer','hide',{arms:'ice'});
+add('rime legacy_frost frost','hide',{arms:'ice',tail:'ice'});
+add('mammoth','hide',{head:'ice',arms:'ice'});
+add('ram boar yak walrus','hide',{head:'shell'});
+add('stag bramble','hide',{head:'wood'});
+add('camel','hide',{tail:'ice'});
+add('mole','hide',{arms:'rock'});
+add('rhino forge','hide',{arms:'rock',head:'rock',tail:'rock'});
+add('quill','hide',{tail:'wood',arms:'wood'});
+add('penguin','hide',{arms:'ice',head:'ice'});
+add('crane pelican','hide',{head:'shell'});
+add('ember legacy_ember','wood',{arms:'rock'});
+add('lotus','wood',{head:'wet'});
+add('moth loom','hide',{arms:'wood'});
+add('warrok wyrm cobra newt frill','scale');
+add('caiman shark','scale',{head:'shell',tail:'shell'});
+add('pangolin','scale',{body:'shell',tail:'shell'});
+add('hydra slag','scale',{body:'rock',arms:'rock'});
+add('chameleon','scale',{head:'ice'});
+add('weaver scorp sickle scarab weevil lacquer orchid eater darter','shell',{legs:'scale'});
+add('crab','shell',{head:'scale'});
+add('atlas','rock',{head:'scale',legs:'scale'});
+add('shrimp dancer','shell',{body:'wet'});
+add('snail opal','wet',{tail:'shell',arms:'shell'});
+add('toad goby eel sepia basin','wet');
+add('medusa ray','wet',{head:'ice',arms:'ice'});
+add('reaper jade veil','ice',{legs:'scale'});
+add('looper','ice',{head:'wet'});
+add('lantern golem','rock',{head:'ice'});
+export const banksFor=mon=>[...new Set(Object.values(profiles.get(mon)||{}))];
+export const surfaceOf=(mon,part)=> {
+  const profile=profiles.get(mon);
+  return profile && Object.hasOwn(profile,part) ? profile[part] : null;
 };
-export const hasHide = mon => Object.hasOwn(hides,mon);
-export const hideContact = (mon,part) => hasHide(mon) && hides[mon].split(' ').includes(part);
+export const hideContact=(mon,part)=>surfaceOf(mon,part)==='hide';
 const supported=p=>(p?.weapon==='db'||p?.weapon==='kt')||p?.weapon==='bow';
 // Swing timing (#93): the blade whoosh used to play the instant an attack started, so on a long
 // wind-up (katana finish, dual-blade spins) it was heard before the blade moved. It now waits
@@ -45,11 +80,23 @@ export class WeaponSoundView {
     for(const e of events){if(e.type==='hit')actor=e.pet||e.cls?.startsWith('proc')?undefined:e.playerId;
       if(e.type==='sound'&&(e.name==='hit'||e.name==='hitBig')){if(actor!==undefined)this.hitActors.set(e,actor);actor=undefined;}}
   }
-  soft(mon,part){return hideContact(mon,part);}
-  flesh(p,listener,key,weak,heavy){
+  surface(mon,part){return surfaceOf(mon,part);}
+  remoteSurface(mon,m,p,c){
+    const id=c.moveId;
+    if(p.weapon==='ln' && (p.cur?.shell||p.cur?.bash||id==='counter'||id==='powerCounter'))return null;
+    if(p.weapon==='gs' && id==='powerCounter')return null;
+    if(mon==='crab' && m?.broke && typeof id==='string'){
+      const shell=crabImpact(m,p,c.part,id,p.x,p.z);
+      if(shell && shell.kind!=='pierce')return null;
+    }
+    return surfaceOf(mon,c.part);
+  }
+  impact(mat,p,listener,key,weak,heavy){
     if(!this.once('hit:'+p.id+':'+key))return;
     this.due(p,listener,true);
-    this.emit('hide_'+p.weapon,p,listener,{pitch:heavy ? .89 : weak ? 1.04 : 1});
+    const spin=p.cur?.sw==='spin' || p.cur?.multi>1;
+    const volume=soundVolume(p,listener)*(spin ? .79 : 1);
+    if(volume>.02)this.play(mat+'_'+p.weapon,{volume,weak,pitch:heavy ? .89 : weak ? 1.04 : 1});
   }
   hit(p,listener,key){if(supported(p)&&this.once('hit:'+p.id+':'+key)){this.due(p,listener,true);const h=hitCue(p);this.emit(h.name,p,listener,h.opt);}}
   shot(p,listener,key){if(this.once('shot:'+p.id+':'+key)){this.emit('bow_release',p,listener);this.emit('bow_flight',p,listener);}}
