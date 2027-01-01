@@ -4,4 +4,3 @@ One line per running job. Add a line before you start, delete it when your chang
 
 | Since (KST) | Tool | Area | Files | Quest no. |
 |---|---|---|---|---|
-| 2027-01-01 15:46 | Astra | #36483 species hits | beasthunt/js/{audio,weapon-sound,game,sim,impact}, assets/audio, test, cache | — |
