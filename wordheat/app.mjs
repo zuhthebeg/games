@@ -2,8 +2,8 @@ import { observeProfile, displayName, login } from '../lib/party/profile.mjs?v=n
 let account = null, canLogin = false;
 const guestName = () => lsGet('wh_nick').slice(0,12);
 const accountName = () => account ? displayName(account) || '플레이어' : '';
-import {prepareWords,lexicon,sample} from './space.mjs?v=live1';
-import { LEVELS, GOAL, pct, unpct, chooseGuess, planHints, mulberry } from './ai.mjs?v=live1';
+import {prepareWords,lexicon,sample} from './space.mjs?v=assoc1';
+import { LEVELS, GOAL, pct, unpct, chooseGuess, planHints, mulberry } from './ai.mjs?v=assoc1';
 import { qrSVG } from './qr.mjs?v=4';
 
 const WORKER = 'wss://relay-do-poc.zuhejbeg.workers.dev';
@@ -66,40 +66,19 @@ function hintsEnd(d, secret, row){
 }
 
 /* ---------- data ---------- */
-const DATA = { meta:null, vocab:null, idx:null, rows:{}, names:{} };
+const DATA = { meta:{reveal:{}}, vocab:null, idx:null, rows:{} };
 async function loadData(){
-  if (DATA.meta) { DATA.idx = (await prepareWords(DATA.vocab)).ids; return; }
-  const [m, v] = await Promise.all([
-    fetch('./ko/meta.json').then(r => { if (!r.ok) throw new Error('meta'); return r.json(); }),
-    fetch('./ko/vocab.txt').then(r => { if (!r.ok) throw new Error('vocab'); return r.text(); })
-  ]);
-  DATA.meta = m;
-  DATA.vocab = v.split('\n').filter(Boolean);
-  DATA.idx = (await prepareWords(DATA.vocab)).ids;
-}
-async function rowName(word){
-  if (DATA.names[word]) return DATA.names[word];
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('wordheat-v2|' + word)));
-  let hex = ''; for (let i=0;i<8;i++) hex += h[i].toString(16).padStart(2, '0');
-  return (DATA.names[word] = hex);
+  const db=await prepareWords();
+  DATA.idx=db.ids; DATA.vocab=db.words;
 }
 async function loadRow(word){
   if (DATA.rows[word]) return DATA.rows[word];
   if (Object.keys(DATA.rows).length >= 12) delete DATA.rows[Object.keys(DATA.rows)[0]];
-  if (!DATA.meta.secrets.includes(word)){
-    const db = lexicon(), row = new Uint8Array(DATA.vocab.length);
-    if (!db.pool[word]) throw Error('unknown target');
-    const near = db.nearby(word).slice(0, 8);
-    for (let i=0; i<row.length; i++) row[i] = Math.min(83, Math.round(db.heat(word, DATA.vocab[i]) * .88));
-    near.slice(0, 6).forEach(({w}, j) => row[DATA.idx.get(w)] = 93 - j);
-    row[DATA.idx.get(word)] = 100;
-    DATA.meta.reveal[word] = near.map(x => x.w);
-    return DATA.rows[word] = row;
-  }
-  const n = await rowName(word);
-  const r = await fetch('./ko/rows/' + n + '.bin');
-  if (!r.ok) throw new Error('row');
-  return (DATA.rows[word] = new Uint8Array(await r.arrayBuffer()));
+  const db = lexicon(), row = new Uint8Array(DATA.vocab.length);
+  if (!db.pool[word]) throw Error('unknown target');
+  for (let i=0;i<row.length;i++) row[i] = db.raw(word, DATA.vocab[i]);
+  DATA.meta.reveal[word] = db.nearby(word).slice(0,8).map(x=>x.w);
+  return DATA.rows[word] = row;
 }
 function boxes(){
   if (!S.priv.boxes){
@@ -454,7 +433,7 @@ function makeAI(level){
   // The bot knows the possible choices, not the picked word or its scoring row.
   const estimates = { estimate(ci, wi){
     if (!DATA.vocab[wi]) return null;
-    return Math.round(db.heat(candidates[ci], DATA.vocab[wi]) * .88 / 7) * 7;
+    return Math.round(db.estimate(candidates[ci], DATA.vocab[wi]) / 7) * 7;
   }};
   const b = newBoard('루돌프'); b.gid = S.G.gid;
   S.boards[AI_ID] = b;
@@ -491,7 +470,7 @@ function makeAI(level){
     }
     if (ph === 'hint' && !d.hd){
       const row = await loadRow(secret[r]);
-      if (!plan[r]) plan[r] = planHints(level, row, secret[r], DATA.vocab, rnd, { T:estimates, ci:-1, n:candidates.length, allow:db.pool });
+      if (!plan[r]) plan[r] = planHints(level, row, secret[r], DATA.vocab, rnd, { T:estimates, ci:-1, n:candidates.length, indices:db.clues[secret[r]].map(w=>db.ids.get(w)) });
       /* 계획이 바닥나면(95% 단어가 단어장 상위에 없을 때) 가장 가까운 연상어를 직접 낸다 */
       const w = plan[r][d.hints.length] || (autoHint(secret[r], row, d.hints) || {}).w;
       if (w) d.hints.push({ w, s:heatOf(row, w) });

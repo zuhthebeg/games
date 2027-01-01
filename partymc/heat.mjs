@@ -1,6 +1,6 @@
-import { canonical, word, wordKeys, clues } from './wordpack.mjs?v=i18n1'
+import { native, canonical, word, wordKeys, clues } from './wordpack.mjs?v=assoc1'
 import { t } from './lang.mjs?v=single1'
-import { lexicon, sample } from '../wordheat/space.mjs?v=i18n1'
+import { lexicon, sample } from '../wordheat/space.mjs?v=assoc1'
 const initials = (w) =>
   [...w]
     .map((c) => 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((c.charCodeAt(0) - 44032) / 588)])
@@ -40,7 +40,9 @@ export class Heat {
       const group = db.pool[w],
         topic = group && safe(group) ? group : '자유 주제'
       const nearby = db.nearby(w).filter((x) => safe(x.w))
-      const related = nearby.filter((x) => !group || db.pool[x.w] === group)
+      const related = db.clues[w]
+        ? db.clues[w].filter(safe).map((w) => ({ w }))
+        : nearby.filter((x) => !group || db.pool[x.w] === group)
       const bag = [...new Set([...related.slice(0, 4), ...nearby].map((x) => x.w))].slice(0, 6)
       const hints = Array.from({ length: 4 }, () => bag.splice(Math.floor(Math.random() * bag.length), 1)[0])
       const first = topic + ' · ' + w.length + '글자',
@@ -75,8 +77,10 @@ export class Heat {
     )
       return '이번 턴에는 더 낼 수 없어.'
     const input = typeof c.word === 'string' ? c.word.normalize('NFC').replace(/\s/g, '') : ''
-    const w = this.language && this.language !== 'ko' ? canonical(input) : canonical(input) || input
-    if (!w || w.length > 20 || !lexicon()?.ids.has(w)) return '사전에 없는 단어야. 다른 단어를 적어 줘.'
+    const pack = native(this.language)
+    const w = pack ? pack.guess(input) : canonical(input) || input
+    if (!w || w.length > 20 || (!pack && !lexicon()?.ids.has(w)))
+      return '사전에 없는 단어야. 다른 단어를 적어 줘.'
     if (this.history.some((a) => a.w === w)) return '이미 나온 단어야. 다른 단어를 적어 줘.'
     this.pending[i] = w
     this.rev++
@@ -89,7 +93,9 @@ export class Heat {
         row.push({
           i,
           w,
-          s: this.answers.map((a, n) => (this.solved[n] ? null : lexicon().heat(a, w))),
+          s: this.answers.map((a, n) =>
+            this.solved[n] ? null : (native(this.language)?.score(a, w) ?? lexicon().heat(a, w)),
+          ),
           turn: this.turn,
         })
     })
@@ -132,7 +138,7 @@ export class Heat {
     }
   }
   view(k, t) {
-    const show = (k) => (this.language && this.language !== 'ko' ? word(k, this.language) : k)
+    const show = (k) => (this.language && this.language !== 'ko' ? native(this.language).label(k) : k)
     const end = ['result', 'done'].includes(this.phase)
     return {
       phase: this.phase,

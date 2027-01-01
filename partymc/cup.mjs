@@ -1,6 +1,6 @@
 import { Rapid,isRapid } from './rapid.mjs?v=zoom1'
-import { Heat } from './heat.mjs?v=single1'
-import { lexicon } from '../wordheat/space.mjs?v=i18n1'
+import { Heat } from './heat.mjs?v=assoc1'
+import { lexicon } from '../wordheat/space.mjs?v=assoc1'
 import { Lyrics, parseLyrics } from './lyrics.mjs?v=verse1'
 import { Pairs } from './pairs.mjs?v=verse1'
 import { Tower } from './tower.mjs?v=live1'
@@ -326,7 +326,7 @@ export class Cup {
         return '참가자 1~8명이 모두 준비해야 해.'
       if (typeof c.type !== 'string' || !Object.hasOwn(games, c.type)) return '게임을 선택해 줘.'
       if (games[c.type][0] === 'song' && !c.queue?.length) return '다른 주제를 골라 줘.'
-      if (c.type === 'heat' && !lexicon()) return '단어장을 준비해 줘.'
+      if (c.type === 'heat' && !['en','zh-TW'].includes(c.heat?.language) && !lexicon()) return '단어장을 준비해 줘.'
       const items = c.type === 'lyrics' ? parseLyrics(c.verses) : c.quiz
       if (isRapid(c.type) && (!Array.isArray(items?.questions) || items.questions.length<1 ||
           items.questions.length>16 || (c.type==='zoom' && items.mode!=='zoom') || (c.type==='faces' && !['pick','buzz','voice'].includes(items.mode)))) return '게임을 선택해 줘.'

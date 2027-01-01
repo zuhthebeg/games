@@ -1,10 +1,10 @@
 /* 단어 온도 AI. 플레이어의 채점 표(rows)는 읽지 않는다.
    공개 정보(힌트·온도, 자기 추측의 온도)와 후보별 근사 온도만으로 추리한다. */
 export const AI_NB = 40000;
-/* 유사도(%) — 채점 줄의 원래 값(0~100, 순위 보정)을 단조 변환한다.
-   원래 값 84 이상(상위 연상어)이 95% 이상이 되도록 맞췄다. */
-export const HOT = 84, GOAL = 95;
-export function pct(v){ v = v|0; if (v >= 100) return 100; if (v >= HOT) return Math.min(99, GOAL + Math.round((v - HOT) * 4 / (93 - HOT))); return Math.max(0, Math.round(v * (GOAL - 1) / (HOT - 1))); }
+/* 유사도(%) — 채점 줄의 원래 값(0~100, 연상 강도)을 단조 변환한다.
+   원래 값 84 이상(핵심 연상어)이 95% 이상이 되도록 맞췄다. */
+import {HOT,GOAL,pct} from './association.mjs?v=assoc1';
+export {HOT,GOAL,pct};
 export function unpct(p){ if (p >= 100) return 100; if (p >= GOAL) return HOT + (p - GOAL) * (93 - HOT) / 4; return p * (HOT - 1) / (GOAL - 1); }
 /* pre: 95% 전에 흘리는 힌트 수, band: 그 힌트의 원래 값 구간, fin: 95% 힌트 고르는 방식, chance: 찬스를 쓰기 시작하는 차(0부터) */
 export const LEVELS = {
@@ -52,6 +52,7 @@ export function chooseGuess(T, level, cands, clues, rnd){
   for (let i=0;i<top.length;i++){ t -= w[i]; if (t<=0) return top[i].ci; }
   return top[0].ci;
 }
+const allowed=(o,w)=>!o.allow || (o.allow instanceof Set ? o.allow.has(w) : !!o.allow[w]);
 function okWord(w, secret, forbid, minLen){
   if (w.length < minLen || !/^[가-힣]+$/.test(w)) return false;
   if (w === secret || w.includes(secret) || secret.includes(w)) return false;
@@ -63,13 +64,14 @@ export function planHints(level, row, secret, vocab, rnd, opt){
   const L = LEVELS[level] || LEVELS.normal; const o = opt || {};
   const lim = Math.min(20000, vocab.length);
   const [lo, hi] = L.band; const pre = [], fin = [];
-  for (let i=0;i<lim;i++){
+  for (let j=0;j<(o.indices?.length ?? lim);j++){
+    const i=o.indices?.[j] ?? j;
     const v = row[i]; const w = vocab[i];
-    if (o.allow && !o.allow[w]) continue;
+    if (!allowed(o,w)) continue;
     if (v >= HOT && v < 100){ if (okWord(w, secret, o.forbid, 1)) fin.push({ w, v, i }); }
     else if (v >= lo && v <= hi && okWord(w, secret, o.forbid, 2)) pre.push({ w, v, i });
   }
-  if (!fin.length) for (let i=lim;i<vocab.length;i++){ const v = row[i]; if ((!o.allow || o.allow[vocab[i]]) && v >= HOT && v < 100 && okWord(vocab[i], secret, o.forbid, 1)) fin.push({ w:vocab[i], v, i }); }
+  if (!fin.length && !o.indices) for (let i=lim;i<vocab.length;i++){ const v = row[i]; if (allowed(o,vocab[i]) && v >= HOT && v < 100 && okWord(vocab[i], secret, o.forbid, 1)) fin.push({ w:vocab[i], v, i }); }
   let last = null;
   if (fin.length){
     if (L.fin === 'near'){ fin.sort((a,b)=>b.v-a.v); last = fin[Math.floor(rnd()*Math.min(3, fin.length))]; }
@@ -79,6 +81,11 @@ export function planHints(level, row, secret, vocab, rnd, opt){
       fin.sort((a,b)=>b.amb-a.amb); last = fin[0];
     } else last = fin[Math.floor(rnd()*fin.length)];
   }
+  // For editorial lists also consider weaker clues outside the preferred band.
+  if (o.indices && pre.length<L.pre[1]) for(const i of o.indices) {
+    const w=vocab[i], v=row[i]
+    if(v<HOT && okWord(w,secret,o.forbid,1) && !pre.some(x=>x.i===i))pre.push({w,v,i})
+  }
   const n = L.pre[0] + Math.floor(rnd()*(L.pre[1]-L.pre[0]+1));
   pre.sort((a,b)=>b.v-a.v); pre.length = Math.min(pre.length, 14);
   const picked = []; const tries = pre.length*2;
@@ -87,6 +94,15 @@ export function planHints(level, row, secret, vocab, rnd, opt){
     if (last && (c.w === last.w || c.w.slice(0,2) === last.w.slice(0,2))) continue;
     if (picked.some(p => p.w.slice(0,2) === c.w.slice(0,2))) continue;
     picked.push(c);
+  }
+  if(o.indices && picked.length < n){
+    for(const i of o.indices){
+      const v=row[i],w=vocab[i];
+      if(v>=HOT || !okWord(w,secret,o.forbid,1) || picked.some(p=>p.i===i))continue;
+      if(picked.length && last && w.slice(0,2)===last.w.slice(0,2))continue;
+      picked.push({i,w,v});
+      if(picked.length===n)break;
+    }
   }
   /* 낮은 힌트부터 내고, 95% 힌트는 맨 마지막 */
   picked.sort((a,b)=>a.v-b.v);

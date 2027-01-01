@@ -1,4 +1,3 @@
-// Align everyday words with the existing Korean vectors. Only the host needs the vectors.
 const groups = `Fruit 水果 사과 포도 오렌지 레몬 딸기 바나나 apple grape orange lemon strawberry banana 蘋果 葡萄 柳橙 檸檬 草莓 香蕉
 Vegetables 蔬菜 당근 양파 마늘 토마토 오이 가지 carrot onion garlic tomato cucumber eggplant 紅蘿蔔 洋蔥 大蒜 番茄 小黃瓜 茄子
 Korean_food 韓式料理 김치 비빔밥 불고기 갈비 삼겹살 잡채 kimchi bibimbap bulgogi ribs pork_belly japchae 泡菜 拌飯 烤肉 排骨 五花肉 雜菜
@@ -71,17 +70,78 @@ for (const a of 'kitty:cat kitten:cat puppy:dog 貓咪:貓 小貓:貓 狗狗:狗
 }
 export const canonical = (w) => dict.get(norm(w))
 export const word = (k, loc) => terms.get(k)?.[loc] || k
+// Use the Korean key only as a stable answer ID. Scores and clues have their
+// own locale-specific rows. Extra guesses are IDs, never untrusted display text.
+const local = new Map()
+export async function prepareNative(loc) {
+  if (local.has(loc)) return local.get(loc)
+  if (loc !== 'en' && loc !== 'zh-TW') throw Error('unsupported language')
+  const [vocab, rows] = (
+    await (loc === 'en' ? import('./heat-en.mjs?v=assoc1') : import('./heat-zh-TW.mjs?v=assoc1'))
+  ).default
+  if (rows.length !== wordKeys.length || vocab.length < rows.length) throw Error('wordpack mismatch')
+  const url = new URL('./heat-' + loc + '.bin?v=assoc1', import.meta.url)
+  const cold = await (async () => {
+    if (url.protocol === 'file:') return (await import('node:fs/promises')).readFile(url)
+    const r = await fetch(url)
+    if (!r.ok) throw Error('missing similarity table')
+    return new Uint8Array(await r.arrayBuffer())
+  })()
+  if (cold.length !== Math.ceil((rows.length * vocab.length) / 2)) throw Error('wordpack scores')
+  const toIndex = new Map(),
+    idOf = (i) => wordKeys[i] || '@' + i
+  vocab.forEach((w, i) => toIndex.set(norm(w), i))
+  const indexes = new Map(wordKeys.map((k, i) => [k, i]))
+  const idx = (k) => indexes.get(k) ?? (/^@[0-9]+$/.test(k) ? Number(k.slice(1)) : -1)
+  const heat = rows.map(([near, scores], i) => {
+    const m = new Map(scores)
+    near.forEach((n, j) => m.set(n, Math.max(m.get(n) || 0, [99, 97, 95, 90, 85, 79, 74, 69][j] || 64)))
+    m.set(i, 100)
+    return m
+  })
+  const pack = {
+    guess(w) {
+      const i = toIndex.get(norm(w))
+      return canonical(w) ?? (i === undefined ? undefined : idOf(i))
+    },
+    label: (k) => vocab[idx(k)] || word(k, loc),
+    score(a, k) {
+      const i = idx(a),
+        j = idx(k)
+      const direct = heat[i]?.get(j)
+      if (direct != null) return direct
+      if (i < 0 || j < 0 || i >= rows.length || j >= vocab.length) return 9
+      const n = i * vocab.length + j
+      const floor = j < rows.length && Math.floor(i / 6) === Math.floor(j / 6) ? 52 : 6
+      return Math.max(floor, 6 + ((cold[n >> 1] >> ((n & 1) * 4)) & 15) * 3)
+    },
+    hints(k, answers, sizeForHints = 6) {
+      const i = idx(k),
+        [top, more] = rows[i]
+      const candidates = [
+        ...top,
+        ...more.map((pair) => pair[0]).filter((j) => j < wordKeys.length),
+        ...Array.from({ length: 6 }, (_, j) => 6 * Math.floor(i / 6) + j),
+      ]
+      const out = new Set()
+      for (const j of candidates) {
+        const label = vocab[j]
+        if (!label || answers.some((a) => norm(label).includes(norm(word(a, loc))) || canonical(label) === a))
+          continue
+        out.add(label)
+        if (out.size >= Math.min(7, Math.max(top.length, sizeForHints))) break
+      }
+      return [...out]
+    },
+  }
+  local.set(loc, pack)
+  return pack
+}
+export const native = (loc) => local.get(loc)
 export function clues(db, w, answers, loc, size) {
   const label = word(w, loc),
     zh = loc === 'zh-TW'
-  const near = db
-    .nearby(w)
-    .filter(
-      (x) =>
-        terms.has(x.w) &&
-        !answers.some((a) => word(x.w, loc).toLowerCase().includes(word(a, loc).toLowerCase())),
-    )
-  const bag = near.slice(0, 7).map((x) => word(x.w, loc))
+  const bag = native(loc).hints(w, answers, size === 1 ? 4 : 6)
   const h = () => bag.splice(Math.floor(Math.random() * bag.length), 1)[0]
   const group = terms.get(w).topic[loc]
   const start =

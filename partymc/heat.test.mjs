@@ -2,25 +2,28 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Heat } from './heat.mjs'
-import { install, sample } from '../wordheat/space.mjs?v=i18n1'
+import { install, sample } from '../wordheat/space.mjs?v=assoc1'
 const read = (f) => readFileSync(new URL('../wordheat/ko/' + f, import.meta.url))
 const db = install(
   read('vocab.txt').toString().trim().split('\n'),
   JSON.parse(read('pool.json')),
   read('space.bin'),
+  read('relations.bin'),
+  JSON.parse(read('clues.json')),
 )
 const people = Array.from({ length: 8 }, (_, i) => ({ name: '팀' + i, key: 'key' + i }))
 const word = (g, i, w) =>
   g.command({ op: 'word', word: w, round: g.round, turn: g.turn }, 'key' + i, g.due - 100)
+await Promise.all(['en', 'zh-TW'].map(prepareNative))
 test('draw without replacement, shuffle after exhaustion', () => {
   const store = new Map()
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
     value: { getItem: (k) => store.get(k), setItem: (k, v) => store.set(k, v) },
   })
-  const out = Array.from({ length: 470 }, () => sample(3, 'test')).flat()
+  const out = Array.from({ length: 490 }, () => sample(3, 'test')).flat()
   assert.equal(new Set(out.slice(0, 1403)).size, 1403)
-  assert.equal(new Set(out.slice(-12)).size, 12)
+  assert.equal(new Set(out.slice(1403 - 48, 1403 + 48)).size, 96)
   assert.ok(db.heat('기차', '철도') > db.heat('기차', '소파'))
   assert.ok(db.heat('바다', '파도') > db.heat('바다', '자동차'))
   assert.equal(db.heat('고양이', '고양이'), 100)
@@ -69,16 +72,23 @@ test('8 players 5 turns stay within private relay message limit', () => {
   assert.equal(g.history.length, 40)
   assert.ok(Buffer.byteLength(JSON.stringify(g.view('key1', 0))) < 9500)
 })
-import { canonical, wordKeys, word as nativeWord, clues } from './wordpack.mjs?v=i18n1'
+import {
+  prepareNative,
+  native,
+  canonical,
+  wordKeys,
+  word as nativeWord,
+  clues,
+} from './wordpack.mjs?v=assoc1'
 import { intent, wakeCommand } from './mc.mjs'
 test('International pack round trips, clues and simultaneous native guesses', () => {
   for (const loc of ['en', 'zh-TW']) {
     for (const k of wordKeys) {
       assert.equal(canonical(nativeWord(k, loc)), k)
       assert.ok(db.ids.has(k))
-      const hints = clues(db,k,[k],loc,1)
-      assert.equal(hints.length,5)
-      assert.ok(hints.every(h => h && !/[가-힣]/.test(h) && h !== nativeWord(k,loc)))
+      const hints = clues(db, k, [k], loc, 1)
+      assert.equal(hints.length, 5)
+      assert.ok(hints.every((h) => h && !/[가-힣]/.test(h) && h !== nativeWord(k, loc)))
     }
     const g = new Heat(people.slice(0, 2), 0, { language: loc, custom: ['고양이'] })
     assert.doesNotMatch(JSON.stringify(g.view(null, 0).clues), /[가-힣]/)
@@ -112,7 +122,7 @@ test('30 seconds per turn in all modes; reveal immediately when all submit', () 
     assert.equal(g.view(null, 0).seconds, 30)
     g.tick(15001)
     assert.equal(g.phase, 'guess')
-    const miss = ['바다', '강아지', '자동차'].find(w => !g.answers.includes(w))
+    const miss = ['바다', '강아지', '자동차'].find((w) => !g.answers.includes(w))
     assert.equal(word(g, 0, miss), undefined)
     g.tick(29999)
     assert.equal(g.phase, 'guess')
@@ -125,5 +135,30 @@ test('30 seconds per turn in all modes; reveal immediately when all submit', () 
       g.command({ op: 'word', word: g.answers[0], round: g.round, turn: g.turn }, p.key, next + 500)
     }
     assert.equal(g.phase, 'result')
+  }
+})
+
+test('localized hints, free guesses and exact scores stay in their own pack', () => {
+  for (const [loc, near, far] of [
+    ['en', 'whiskers', 'airplane'],
+    ['zh-TW', '鬍鬚', '飛機'],
+  ]) {
+    const pack = native(loc)
+    for (const key of wordKeys) {
+      assert.equal(pack.score(key, pack.guess(nativeWord(key, loc))), 100)
+      const hints = pack.hints(key, [key])
+      assert.ok(hints.length >= 6)
+      for (const h of hints) {
+        const id = pack.guess(h)
+        assert.ok(id && id !== key && pack.score(key, id) < 100)
+      }
+    }
+    const g = new Heat(people.slice(0, 2), 0, { language: loc, custom: ['고양이'] })
+    assert.equal(word(g, 0, near), undefined)
+    assert.ok(!JSON.stringify(g.view('key1', 0)).includes(near))
+    assert.equal(word(g, 1, far), undefined)
+    const h = g.view(null, 0).history
+    assert.equal(h[0].w, near)
+    assert.ok(h[0].s[0] > h[1].s[0] && h[0].s[0] < 100)
   }
 })

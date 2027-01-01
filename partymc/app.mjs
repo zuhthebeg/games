@@ -5,16 +5,16 @@ let faceMode='voice'
 import { observeProfile, displayName, seatName } from '../lib/party/profile.mjs?v=nick1'
 let memberName = ''
 import { scoreboard } from './scoreboard.mjs?v=score1'
-import { canonical } from './wordpack.mjs?v=i18n1'
+import { canonical, prepareNative } from './wordpack.mjs?v=assoc1'
 import { t, lang, speechLang, songs, initLanguage } from './lang.mjs?v=zoom1'
-import { heatScreen } from './heat.mjs?v=single1'
-import { prepareWords } from '../wordheat/space.mjs?v=i18n1'
+import { heatScreen } from './heat.mjs?v=assoc1'
+import { prepareWords } from '../wordheat/space.mjs?v=assoc1'
 import { lyricsScreen } from './lyricboard.mjs?v=chorus1'
 import { parseLyrics } from './lyrics.mjs?v=chorus1'
 import { pairScreen } from './pairboard.mjs?v=chorus1'
 import { towerScreen, animateTower, handset, updateClock } from './skyline.mjs?v=i18n1'
 import { connect } from '../lib/party/link.js'
-import { Cup, labels, games } from './cup.mjs?v=zoom1'
+import { Cup, labels, games } from './cup.mjs?v=assoc1'
 import { isTable } from './tables.mjs?v=i18n1'
 import { felt, cue, chips } from './felt.mjs?v=i18n1'
 const music = (k) => games[k]?.[0] === 'song'
@@ -959,7 +959,8 @@ async function connectRoom() {
     if (saved?.kind === 'heat' && saved.stage === 'live') {
       warn(t('단어장 복구 중…'))
       try {
-        await prepareWords()
+        if (['en','zh-TW'].includes(saved.game?.language)) await prepareNative(saved.game.language)
+        else await prepareWords()
         warn('')
       } catch {
         return warn(t('단어장을 불러오지 못했어. 새로고침해 줘.'))
@@ -996,9 +997,11 @@ async function start(course, subject) {
       )
         return warn(t('서로 다른 한글 단어 1~3개를 2~12글자로 적어 줘.'))
       heat = { custom, language: lang }
-      warn(t('단어장 준비 중… 처음 한 번 약 19MB'))
-      const db = await prepareWords()
-      if (custom.some((w) => !db.ids.has(w))) return warn(t('사전에 없는 정답이 있어. 다른 단어로 바꿔 줘.'))
+      if (lang === 'ko') {
+        warn(t('단어장 준비 중… 처음 한 번 약 24MB'))
+        const db = await prepareWords()
+        if (custom.some((w) => !db.ids.has(w))) return warn(t('사전에 없는 정답이 있어. 다른 단어로 바꿔 줘.'))
+      } else await prepareNative(lang)
     }
     if (music(course)) {
       warn(t('선곡 중…'))
