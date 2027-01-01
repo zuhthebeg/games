@@ -4,4 +4,3 @@ One line per running job. Add a line before you start, delete it when your chang
 
 | Since (KST) | Tool | Area | Files | Quest no. |
 |---|---|---|---|---|
-| 2027-01-01 12:57 | Astra | #36468 blade swings | beasthunt/js/{audio,weapon-sound,gs-sound}, assets/audio, tests & cache | — |
