@@ -116,7 +116,7 @@ for (const strong of [false,true]) test('lance: a perfect guard readies the free
   const hp = p.hp; assert.equal(s.hurt(40, 0, 5, true), false); assert.equal(p.hp, hp);
   assert.ok(s.drainEvents().some(e => e.type === 'guard' && e.just)); assert.ok(p.just > 0);
   step({ dodgeHeld: true, light: !strong, heavy: strong, heavyHeld: strong });
-  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, strong?WTYPES.ln.powerCounter:WTYPES.ln.dodgeCounter); assert.ok(p.cur.bash && !p.cur.rollIn); assert.equal(p.counter, true);
+  assert.equal(p.state, 'atk'); assert.deepEqual(p.cur, strong?WTYPES.ln.powerCounter:WTYPES.ln.dodgeCounter); assert.ok(strong ? p.cur.sky && !p.cur.bash : p.cur.bash && !p.cur.rollIn); assert.equal(p.counter, true);
 });
 
 test('hammer poses are its own: shoulder carry, side swing, floor uppercut, buried slam', async () => {

@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20270101bh409';
+import { voicePCM } from './monster-life.js?v=20270101bh410';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -294,6 +294,13 @@ const S = {
   weak() { tone('triangle', 880, 1320, .08, .18, .02); },
   shot() { noise(.08, .25, 3200, 2); tone('triangle', 700, 300, .1, .12); },
   // Lance shell: a sharp crack over a low thump and a short rumble.
+  plateGong() {
+    // Hard mallet transient, short steel ring and a lower resonating plate.
+    noise(.036,.36,3600,1.1);
+    tone('sine',185,82,.19,.42);
+    for(const [hz,vol,life] of [[648,.36,.46],[1017,.23,.35],[1839,.16,.26],[3162,.09,.14]])
+      tone('sine',hz*1.012,hz,life,vol,.004);
+  },
   cannon() { noise(.05, .5, 3800, 1.2); tone('sine', 140, 38, .42, .7); noise(.34, .45, 520, .6, .02, 'lowpass'); },
   roll() { noise(.2, .18, 500, .6); },
   hurt() { tone('sawtooth', 300, 90, .25, .3); noise(.15, .4, 600, .8); },

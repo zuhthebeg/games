@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 // All ownership lives on the view/Hunter, never on the simulation or wire state.
 export const chargeTier = p => Math.min(2, Math.max(0, Math.floor((p.frac ?? (p.clv || 0) / 3) * 3)));
-export const isHeavy = p => p.weapon === 'gs' && p.state === 'atk' && !p.cur?.rise && (p.combo === -1 || p.cur?.charge > 0 && !p.cur?.shot);
+export const isHeavy = p => p.weapon === 'gs' && p.state === 'atk' && !p.cur?.rise && !p.cur?.flatSpin && (p.combo === -1 || p.cur?.charge > 0 && !p.cur?.shot);
 export function crossedImpact(p, view) {
   if (!isHeavy(p)) { view.heavySeen = false; return false; }
   if (!view.heavySeen || p.t < view.heavyTime) view.heavyFired = false;

@@ -122,3 +122,32 @@ test('matched counter hits on the same part have 20% more raw force, not twice t
     }
   }
 });
+
+test('lance counter: prepaid aerial shell hits once or misses cleanly, never a delayed thrust',()=>{
+  for(const close of [true,false]){
+    const s=at('ln',close),p=s.p;
+    s.updMon=()=>{};p.shellAmmo=0;
+    s.startCounter(0,false,true);
+    assert.ok(p.cur.sky&&!p.cur.bash);
+    const events=[];
+    for(let i=0;i<90;i++){
+      events.push(...step(s));
+      if(i===31&&!close)s.m.z=p.z+2;
+    }
+    assert.equal(events.filter(e=>e.type==='skyShot').length,1);
+    assert.equal(events.filter(e=>e.type==='sound'&&e.name==='cannon').length,1);
+    assert.equal(events.filter(e=>e.type==='counterContact').length,+close);
+    assert.equal(s.m.hp<s.m.maxHp,close);
+    assert.equal(p.shellAmmo,0);
+  }
+});
+test('heavy greatsword winds all the way round before one broad-face stun',()=>{
+  const s=at('gs',true);s.startCounter(0,false,true);
+  assert.ok(s.p.cur.flatSpin && !s.p.cur.rise);assert.equal(strokeId(s.p),1);
+  for(let i=0;i<32;i++)step(s);
+  assert.equal(s.m.hp,s.m.maxHp);
+  const e=[];
+  for(let i=0;i<12;i++)e.push(...step(s));
+  assert.equal(e.filter(x=>x.type==='counterContact'&&x.power).length,1);
+  assert.equal(s.m.state,'flinch');
+});

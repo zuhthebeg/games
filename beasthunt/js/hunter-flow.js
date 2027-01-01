@@ -1,7 +1,7 @@
 // Final presentation pass. The mixer and IK always start from their own sample,
 // never from last frame's interpolated pose. No combat or root motion here.
 import {Vector3, Quaternion} from 'three';
-import {PoseScratch, twoBone, twist} from './limb-ik.js?v=20270101bh409';
+import {PoseScratch, twoBone, twist} from './limb-ik.js?v=20270101bh410';
 
 const V=()=>new Vector3(), Q=()=>new Quaternion();
 const lengths={hm:2.05,gs:2.43,kt:1.55,ln:3.03,bow:.8};
@@ -87,6 +87,11 @@ export function counterAir(p) {
     const k=sat((t-.04)/(a.land-.04));
     return a.moon*Math.sin(Math.PI*k)**1.35;
   }
+  if(a.sky){
+    if(t<a.h0)return 5.28*(1-(1-sat((t-.115)/(a.h0-.115)))**2);
+    const u=sat((t-a.h0)/(a.land-a.h0));
+    return 5.28*(1-u*u)+.4*Math.sin(Math.PI*u);
+  }
   if(a.vault){
     const k=sat((t-.085)/(a.h0-.085));
     return (a.power?2.32:1.68)*4*k*(1-k);
@@ -101,6 +106,24 @@ function specialPose(H,p,rig){
   const right=new Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const forward=new Vector3(Math.sin(yaw),0,Math.cos(yaw));
   const height=counterAir(p);
+  if(a.flatSpin){
+    // Leave the simulation heading alone. A short counter-wind, one pivot
+    // ending square on the victim and a small follow-through on the planted foot.
+    const k=sat((t-.085)/(a.h0-.085));
+    const follow=Math.sin(Math.PI*sat((t-a.h0)/.40));
+    twist(B.Hips,up,.32*smooth(t/.085)-(Math.PI*2+.32)*k*k*(2-k)-.38*follow);
+    return;
+  }
+  if(a.sky){
+    const hip=B.Hips,at=pos(hip);at.y+=height;
+    hip.position.copy(hip.parent.worldToLocal(at));
+    const tuck=smooth(height/3.25);
+    for(const side of ['Left','Right']){
+      twist(B[side+'UpLeg'],right,(side==='Left'?.68:.19)*tuck);
+      twist(B[side+'Leg'],right,-1.28*tuck);
+    }
+    return;
+  }
   if(a.power && (a.bash||a.rise||a.vault)){
     // Load the back leg, then open the shoulders into the strike.
     const load=Math.sin(Math.PI*sat(t/(a.h0*(a.vault?.22:.88))));

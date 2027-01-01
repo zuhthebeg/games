@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { recoveryClips, groundRecovery } from './motion-authoring.js?v=20261117mt1';
-import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20270101bh409';
-import { chargeGlow, glowMats } from './heavy-arms.js?v=20270101bh409';
+import { PoseScratch, twoBone, aimTool, rotateWorld } from './limb-ik.js?v=20270101bh410';
+import { chargeGlow, glowMats } from './heavy-arms.js?v=20270101bh410';
 // Lance hunter presentation (2026-12-13), view only. The Paladin rig's own
 // clips carry the legs and body (stance, strafe walk, roll, hits, downs);
 // the lance and tower shield poses are solved on top: couched lance at the
@@ -51,7 +51,7 @@ const rollingIn = p => p.state === 'atk' && p.cur?.rollIn > 0 && (p.t || 0) < p.
 const thrustPoses = sw => THRUSTS[sw] || THRUSTS.thrust;
 // How far the muzzle leaves are open, and the fire flash, for a shell action.
 export function muzzleOpen(p) {
-  if (p.state !== 'atk' || !p.cur?.shell) return [0, 0];
+  if (p.state !== 'atk' || !(p.cur?.shell||p.cur?.sky)) return [0, 0];
   const a = p.cur, t = p.t || 0, last = blasts(a).at(-1);
   // The leaves open while the charge cooks and close after the last blast.
   const open = t < a.h0 ? ease(clamp((t - .03) / Math.max(.01, a.h0 - .1), 0, 1)) : 1 - ease(clamp((t - last - .22) / .24, 0, 1));
@@ -115,6 +115,16 @@ export function lancePose(p) {
   if (p.state === 'charge') return mix(GUARD, CHARGE, ease(clamp((p.t || 0) / .22, 0, 1)));
   if (p.state === 'atk' && p.cur) {
     const a = p.cur, t = p.t || 0;
+    if(a.sky){
+      const aim={rh:[.48,.32,1.18],dir:[.43,-.09,-.91],lh:[.16,-.53,1.35],sn:[.62,-.74,-.22],crouch:0,lean:.48,twist:.24};
+      const recoil={rh:[.06,.42,1.68],dir:[.69,-.03,-.72],lh:[.28,-.46,1.46],sn:[.72,-.66,-.2],crouch:0,lean:-.13,twist:-.22};
+      const phase=(x,len)=>ease(clamp(x/len,0,1));
+      if(t<.12)return mix(REST,CHARGE,phase(t,.12));
+      if(t<a.h0)return mix(CHARGE,aim,phase(t-.12,a.h0-.17));
+      if(t<a.h0+.11)return mix(aim,recoil,phase(t-a.h0,.11));
+      if(t<a.land)return mix(recoil,CHARGE,phase(t-a.h0-.11,a.land-a.h0-.11));
+      return mix(CHARGE,REST,phase(t-a.land,a.dur-a.land));
+    }
     if (a.dash) {
       if (t < a.h0) return mix(CHARGE, DASH, ease(t / a.h0));
       if (t < a.h1) return DASH;

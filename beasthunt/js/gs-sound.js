@@ -1,12 +1,12 @@
 // Presentation-only: never writes player/simulation/wire state.
 // Swings, paired contacts and shield catches are separate; charge and roll cues stay shared.
-import {hammerSwingAt} from './hammer-timing.js?v=20270101bh409';
+import {hammerSwingAt} from './hammer-timing.js?v=20270101bh410';
 const HEAVY=['gs','hm','ln'];
 export function gsSoundName(name,p) {
   if(!HEAVY.includes(p?.weapon))return name;
   if(p.weapon!=='gs'&&(name==='swing'||name==='swingH'))return p.weapon==='hm'?'hm_air':'ln_air';
   if((name==='swing'||name==='swingH')&&p.cur?.finisher)return 'gs_slam';
-  if(name==='swing'||name==='swingH')return p.combo===4||p.cur?.sw==='spin'?'gs_swing_spin':p.combo===3||p.cur?.sw==='other'?'gs_swing_b':p.combo===-1||p.cur?.charge>0?'gs_charge_release':'gs_swing_light';
+  if(name==='swing'||name==='swingH')return p.cur?.flatSpin||p.combo===4||p.cur?.sw==='spin'?'gs_swing_spin':p.combo===3||p.cur?.sw==='other'?'gs_swing_b':p.combo===-1||p.cur?.charge>0?'gs_charge_release':'gs_swing_light';
   return ({hit:'gs_hit',hitBig:'gs_hit',weak:'gs_hit_weak',break:'gs_hit_part',roll:'gs_roll',charge:'gs_charge_'+Math.max(1,Math.min(3,Math.floor(p.clv||1)))})[name]||name;
 }
 export function soundVolume(p,listener){const d=Math.hypot((p?.x||0)-(listener?.x||0),(p?.z||0)-(listener?.z||0));return d>=32?0:1/(1+(d/10)**2);}

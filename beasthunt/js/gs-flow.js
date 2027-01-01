@@ -112,7 +112,14 @@ export function finisherRoot(a,t) {
   return [turn, u>=1 ? 0 : F.hop*Math.sin(Math.PI*k)];
 }
 export const GS_JUMP_SLAM_NODE = 2;
+// Bank zero puts the broad face perpendicular to the horizontal sweep.
+const flatPath=[
+ [0,-24,39,-12,-.06,.99,.40],[.18,54,14,-18,.38,1.08,.28],
+ [.46,51,1,-10,.37,.99,.34],[.78,31,0,-4,.26,1.09,.46],
+ [1,0,3,0,0,1.17,.55],[1.35,-29,5,0,-.2,1.18,.46],
+ [2,-70,8,-4,-.36,1.21,.22],[3,-86,17,-10,-.35,1.19,.25],guard];
 export function strokeId(p) {
+  if(p.weapon==='gs' && p.state==='atk' && p.cur?.flatSpin)return 1;
   if(p.weapon==='gs' && p.state==='atk' && p.cur?.rise)return 3;
   if (p.weapon!=='gs'||p.state!=='atk'||!(p.cur?.h0>0)||p.cur.charge>0)return -1;
   const n=p.combo;
@@ -126,7 +133,7 @@ export function poseFlow(gs,p,n,restart) {
   if(restart||!gs.stroke||gs.stroke.n!==n){
     const prev=gs.mariaLastFinal;
     const from=prev||sample(gs,'idle',0);
-    const path=paths[n].map(([u,...coords])=>[timeAt(u,a),...coords]);
+    const path=(a.flatSpin?flatPath:paths[n]).map(([u,...coords])=>[timeAt(u,a),...coords]);
     const body=[[0,from],...poses[n].map(([u,c,s])=>[timeAt(u,a),sample(gs,c,s)]),[a.dur,sample(gs,'idle',0)]];
     gs.stroke={n,path,body,fromQ:prev?gs.flowLastQ?.clone():null,fromPalm:prev?gs.flowLastPalm?.clone():null};
   }

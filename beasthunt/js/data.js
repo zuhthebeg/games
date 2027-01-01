@@ -155,6 +155,8 @@ for (const [weapon,wind] of Object.entries({gs:.10,ln:.08,hm:.10,db:.06,bow:.06}
   const b={...a,power:true,h0:a.h0+wind,h1:a.h1+wind,dur:a.dur+wind+.08};
   for(const field of ['mv','mv0','mv1'])if(a[field]!==undefined)b[field]=a[field]*1.2;
   if(a.moon){ b.moon=5.18; b.land=a.land+2*wind; }
+  if(weapon==='gs')Object.assign(b,{rise:false,flatSpin:true,sw:'h',h0:.55,h1:.65,dur:1.28,arc:1.85});
+  if(weapon==='ln')Object.assign(b,{bash:false,sky:true,sw:'sky',h0:.48,h1:.50,dur:1.18,land:.94,drop:1.88,radius:1.42});
   WTYPES[weapon].powerCounter=b;
 }
 
