@@ -24,9 +24,9 @@ async function fresh(st,fetcher){globalThis.window={AudioContext:st.AC};globalTh
 test('R19 boot and init fetch zero; each selection preloads only its own used approved pool',async()=>{
  for(const weapon of ['db','bow','kt']){const requests=[],st=stub(),a=await fresh(st,async(u,o)=>{requests.push([u,o]);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(4)};});
  assert.equal(requests.length,0);a.initAudio();assert.equal(requests.length,0);await a.preloadWeapon(weapon);
- assert.equal(requests.length,weapon==='db'?4:weapon==='kt'?2:3);for(const [u,o] of requests){assert.ok(u.includes('/agile/'+weapon+'_'));assert.equal(o.priority,'low');assert.ok(!u.includes('gs_'));assert.ok(!u.includes('db_clink'));}
- await a.preloadWeapon(weapon);assert.equal(requests.length,weapon==='db'?4:weapon==='kt'?2:3);
- assert.deepEqual(Object.fromEntries(Object.entries(a.WEAPON_SAMPLES).map(([k,v])=>[k,v.length])),{db_swing:3,db_hit:1,kt_swing:1,kt_hit:1,db_clink:3,bow_release:1,bow_flight:1,bow_hit:1});}
+ assert.equal(requests.length,weapon==='db'?4:3);for(const [u,o] of requests){assert.ok(u.includes('/agile/'+weapon+'_')||weapon==='db'&&a.ORIGINAL_WEAPON_SAMPLES.db_swing.includes(u)||weapon==='kt'&&/\/cuts\/katana[12]\.ogg/.test(u));assert.equal(o.priority,'low');assert.ok(!u.includes('gs_'));assert.ok(!u.includes('db_clink'));}
+ await a.preloadWeapon(weapon);assert.equal(requests.length,weapon==='db'?4:3);
+ assert.deepEqual(Object.fromEntries(Object.entries(a.WEAPON_SAMPLES).map(([k,v])=>[k,v.length])),{db_swing:3,db_hit:1,kt_swing:2,kt_hit:1,db_clink:3,bow_release:1,bow_flight:1,bow_hit:1});}
 });
 test('R19 404 and decode failure immediately synthesize and cache failure once per URL',async()=>{
  for(const failure of ['404','decode']){const st=stub(failure==='decode');let fetches=0;const a=await fresh(st,async()=>{fetches++;return {ok:failure!=='404',status:404,arrayBuffer:async()=>new ArrayBuffer(4)};});a.initAudio();
@@ -84,7 +84,7 @@ test('R19 actual socket observer: roster actors, sequence/tick dedup, scheduled 
 });
 test('R19 changed entry/direct imports versioned; rendering still uses both R17 visual adapters',()=>{
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),game=fs.readFileSync(new URL('../js/game.js',import.meta.url),'utf8'),main=fs.readFileSync(new URL('../js/main.js',import.meta.url),'utf8'),page=fs.readFileSync(new URL('../sfx-test.html',import.meta.url),'utf8');
- assert.ok(html.includes('audio.js?v=20270101bh410'));for(const n of ['game','main'])assert.ok(html.includes(n+'.js?v='+'20270101bh410'));assert.ok(game.includes('./weapon-sound.js?v=20270101bh410'));assert.ok(page.includes('./js/audio.js?v=20270101bh410'));
+ assert.ok(html.includes('audio.js?v=20270101bh411'));for(const n of ['game','main'])assert.ok(html.includes(n+'.js?v='+'20270101bh411'));assert.ok(game.includes('./weapon-sound.js?v=20270101bh411'));assert.ok(page.includes('./js/audio.js?v=20270101bh411'));
  assert.ok(game.includes('syncHunterBow(p,H,dt,this.clock)'));assert.ok(game.includes('syncHunterDb(p,H,dt,this.clock)'));assert.ok(main.includes("void preloadWeapon('bow')"));assert.ok(main.includes("void preloadWeapon('db')"));
 });
 

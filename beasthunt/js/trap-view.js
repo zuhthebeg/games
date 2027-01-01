@@ -3,7 +3,7 @@
 // core and four copper-tipped prongs, with a thin ring on the ground at its reach; it blinks while
 // arming and glows blue once live. While the beast is held by it, blue arcs crackle around its feet.
 import * as THREE from 'three';
-import { TRAP } from './trap.js?v=20270101bh410';
+import { TRAP } from './trap.js?v=20270101bh411';
 export class TrapView {
   constructor(scene) {
     this.t = 0; this.g = new THREE.Group(); this.g.name = 'shock-trap'; this.g.visible = false; scene.add(this.g);

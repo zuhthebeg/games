@@ -1,4 +1,4 @@
-import { voicePCM } from './monster-life.js?v=20270101bh410';
+import { voicePCM } from './monster-life.js?v=20270101bh411';
 // Synthesized defaults plus lazy weapon/monster samples and hunt music. No network at module evaluation.
 // Graph: effects -> master (effects on/volume) -> out (mute-all) <- music (music on/volume) <- duck.
 let ctx = null, master = null, out = null, music = null, duck = null, muted = false, sfxOn = true;
@@ -377,12 +377,15 @@ export const ORIGINAL_WEAPON_SAMPLES = Object.freeze(Object.fromEntries(Object.e
 // Keep the archived R19 manifest for asset verification. Only the selected set loads.
 const bank=(folder,files)=>Object.freeze(Object.fromEntries(Object.entries(files).map(([name,ids])=>
   [name,Object.freeze(ids.map(id=>new URL('../assets/audio/'+folder+'/'+id+'.ogg?v='+(folder==='agile'?'20261231impact':'20261230b'),import.meta.url).href))])));
+// Original dual-blade takes; normalized GS edits and two longer katana cuts.
+const cuts = name => Object.freeze([1,2].map(i=>new URL('../assets/audio/cuts/'+name+i+'.ogg?v=20270101cuts1',import.meta.url).href));
 export const WEAPON_SAMPLES=Object.freeze({
   ...bank('agile',{
-    db_swing:['db_swing-1','db_swing-2','db_swing-3'], db_hit:['db_hit'],
-    kt_swing:['kt_swing'],kt_hit:['kt_hit'],
+    db_hit:['db_hit'],
+    kt_hit:['kt_hit'],
     bow_release:['bow_release'],bow_flight:['bow_flight'],bow_hit:['bow_hit'],
   }),
+  db_swing:ORIGINAL_WEAPON_SAMPLES.db_swing, kt_swing:cuts('katana'),
   db_clink:ORIGINAL_WEAPON_SAMPLES.db_clink,
 });
 export const SKILL_SAMPLES=bank('elements',Object.fromEntries([
@@ -399,13 +402,13 @@ export const ACTION_SAMPLES = Object.freeze({
 export const PET_SAMPLES = Object.freeze(Object.fromEntries([['reaper','수정낫'],['lantern','근원등불'],['pangolin','번개비늘']].map(([id,ko])=>['pet_'+id,Object.freeze([1,2].map(i=>new URL('../assets/audio/pets/'+ko+'/call-'+i+'.ogg?v=20261215pa1',import.meta.url).href))])));
 // Sound one-shots (2026-12-30). The standalone lab retains the original bank.
 const steelUrl = file => new URL('../assets/audio/steel/'+file+'.ogg?v=20261231impact',import.meta.url).href;
-const steel = {blade_air:[steelUrl('arc')],blade_hit:[steelUrl('bite')],blade_weak:[steelUrl('clash')]};
+const steel = {blade_light:cuts('light'),blade_b:cuts('b'),blade_spin:cuts('spin'),blade_hit:[steelUrl('bite')],blade_weak:[steelUrl('clash')]};
 const shellUrl = steelUrl('shell');
 const shellCues = {crab:'bcChitin',scorp:'scShell',reaper:'bladeSnap',scarab:'csClaw'};
-Object.assign(fallback,{blade_air:'swingH',blade_hit:'hit',blade_weak:'weak'});
+Object.assign(fallback,{blade_light:'swingH',blade_b:'swingH',blade_spin:'swingH',blade_hit:'hit',blade_weak:'weak'});
 async function preloadBlade(){
   if (!ctx) return;
-  for (const [url] of Object.values(steel)) await request(url);
+  for (const pool of Object.values(steel)) for (const url of pool) await request(url);
 }
 // One-shots selected per weapon. No request on module evaluation.
 const heavy = Object.fromEntries(Object.entries({
@@ -436,12 +439,18 @@ export function loadSample(url) {
 const ready = new Map();
 function request(url) { return loadSample(url).then(b => { if (b) ready.set(url,b); return b; }); }
 // Explicit user GS selection/start only. Serial low-priority fetching avoids bursts.
-export async function preloadGS() { if (!ctx) return; for (const pool of Object.values(GS_SAMPLES)) for (const url of pool) await request(url); }
+export async function preloadGS(lab=true) {
+  if(!ctx)return;
+  for(const [name,pool] of Object.entries(GS_SAMPLES)){
+    if(!lab && name.startsWith('gs_swing_'))continue;
+    for(const url of pool)await request(url);
+  }
+}
 // Selection/start only, never module evaluation or ordinary boot.
 // Untriggered DB clinks remain available, not speculatively preloaded.
 export async function preloadWeapon(weapon) {
-  if(weapon==='gs')return Promise.all([preloadBlade(),preloadGS()]);
-  if(weapon==='hm'||weapon==='ln')return Promise.all([preloadHeavy(weapon),preloadGS()]);
+  if(weapon==='gs')return Promise.all([preloadBlade(),preloadGS(false)]);
+  if(weapon==='hm'||weapon==='ln')return Promise.all([preloadHeavy(weapon),preloadGS(false)]);
   if(!ctx || !['db','kt','bow'].includes(weapon))return;
   for(const [name,pool] of Object.entries(WEAPON_SAMPLES))
     if(name.startsWith(weapon+'_')&&name!=='db_clink')for(const url of pool)await request(url);
@@ -475,7 +484,7 @@ export function sfx(name, options = {}) {
   else if (name === 'charge') name = 'action_charge_'+Math.max(1,Math.min(3,Math.floor(options.stage || 1)));
   else if (name === 'roll' || name === 'gs_roll') name = 'action_roll';
   else if (name === 'just') name = 'action_just';
-  if (options.blade && name.startsWith('gs_swing_')) name='blade_air';
+  if (options.blade && name.startsWith('gs_swing_')) name='blade_'+name.slice('gs_swing_'.length);
   if (!samples[name]) { synth(name,options); return 'synth'; }
   if (!ctx || muted || audioHidden || !sfxOn || (options.volume??1)<=0 || ((SKILL_SAMPLES[name]||heavy[name]||steel[name]||WEAPON_SAMPLES[name]||ACTION_SAMPLES[name]||PET_SAMPLES[name])&&masterVolume<=0)) return 'inactive';
   if(options.loop && options.key && loops.has(options.key)){loops.get(options.key).g.gain.value=(options.volume??1)*.71*.12;return 'looping';}

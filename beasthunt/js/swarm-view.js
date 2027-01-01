@@ -3,7 +3,7 @@
 // flap) circling with a faint glow on each;
 // a caught swarm is gone until it comes back.
 import * as THREE from 'three';
-import { SWARM, swarmPos } from './swarm.js?v=20270101bh410';
+import { SWARM, swarmPos } from './swarm.js?v=20270101bh411';
 const KIND = { heal: 0xffc35a, swift: 0x7ff4ff, vigor: 0x9dff6a };
 const N = 12;
 // One right wing, flat in the XZ plane and hinged on the z axis: a broad forewing and a smaller

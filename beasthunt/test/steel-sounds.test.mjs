@@ -39,7 +39,14 @@ test('Carapace cue shares monster cap, 90ms wind-down and hide cancellation; no 
  const a=await import('../js/audio.js?steel-test');
  a.initAudio();await a.preloadWeapon('ln');assert.equal(urls.filter(u=>u.includes('/steel/')).length,0);
  await a.preloadWeapon('gs');await a.preloadMonster('crab');await a.preloadMonster('scorp');
- assert.equal(urls.filter(u=>u.includes('/steel/')).length,4);
+ assert.equal(urls.filter(u=>u.includes('/steel/')).length,3);
+ assert.equal(urls.filter(u=>u.includes('/cuts/')).length,6);
+ assert.ok(!urls.some(u=>u.includes('/steel/arc.ogg')));
+ for(const n of ['light','b','spin'])for(const variant of [0,1]){
+   assert.equal(a.sfx('gs_swing_'+n,{blade:true,variant}),'sample');
+   assert.ok(sources.at(-1).buffer.url.includes('/cuts/'+n+(variant+1)+'.ogg'));
+ }
+ a.stopAllGS();
  for(const [mon,cue] of [['crab','bcChitin'],['scorp','scShell'],['reaper','bladeSnap'],['scarab','csClaw']]){
  assert.equal(a.beastCue(mon,cue),true);assert.equal(sources.at(-1).t,10.09);assert.match(sources.at(-1).buffer.url,/shell\.ogg/);}
  assert.equal(sources.filter(s=>!s.stopped).length,2);
