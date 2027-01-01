@@ -1,3 +1,5 @@
+import {rate} from './judge.mjs?v=luna1';
+const hintJobs = new WeakSet();
 import { observeProfile, displayName, login } from '../lib/party/profile.mjs?v=nick1';
 let account = null, canLogin = false;
 const guestName = () => lsGet('wh_nick').slice(0,12);
@@ -49,7 +51,7 @@ function tries(l){ let n = 0; for (const g of l || []) n = Math.max(n, (g.t|0) +
 function listDone(l){ return !!l && (l.some(g => g.ok) || tries(l) >= MAX_GUESS); }
 function gsOf(l){ const h = l.find(g => g.ok); return { n:tries(l), hit:h ? h.t|0 : -1 }; }
 function heatOf(row, w){ const i = DATA.idx.get(w); return i === undefined ? 0 : pct(row[i]); }
-function record(l, words, row, secret){ const t = tries(l); for (const w of words) l.push({ w, s:heatOf(row, w), ok:w === secret, t }); }
+function record(l, words, scores, secret){ const t = tries(l); for (const w of words) l.push({ w, s:scores[words.indexOf(w)], ok:w === secret, t }); }
 function chanceUses(l){ const c = {}; for (const g of l || []) c[g.t|0] = (c[g.t|0] || 0) + 1; return Object.values(c).filter(n => n > 1).length; }
 /* 5개 안에 95%를 못 내면 연상표에서 가장 가까운 단어를 대신 공개한다 */
 function autoHint(secret, row, hints){
@@ -59,12 +61,18 @@ function autoHint(secret, row, hints){
   if (!best || best.s < GOAL){ for (let i=0;i<Math.min(20000, DATA.vocab.length);i++){ const w = DATA.vocab[i]; if (row[i] < 100 && ok(w) && (!best || pct(row[i]) > best.s)) best = { w, s:pct(row[i]) }; } }
   return best ? { w:best.w, s:best.s, a:1 } : null;
 }
-function hintsEnd(d, secret, row){
-  if (d.hints.some(h => h.s >= GOAL)) { d.hd = true; return 'hit'; }
-  if (d.hints.length >= MAX_HINTS){ const a = autoHint(secret, row, d.hints); if (a) d.hints.push(a); d.hd = true; return 'auto'; }
-  return '';
+async function addHint(d, secret, row, w){
+  const [s] = await rate(secret,[w]);
+  const items = [{w,s}];
+  let end = s >= GOAL ? 'hit' : '';
+  if (!end && d.hints.length+1 >= MAX_HINTS){
+    const a = autoHint(secret, row, d.hints.concat(items));
+    if (a) items.push({ w:a.w, s:(await rate(secret,[a.w]))[0], a:1 });
+    end='auto';
+  }
+  d.hints.push(...items); if (end) d.hd=true;
+  return {s,end};
 }
-
 /* ---------- data ---------- */
 const DATA = { meta:{reveal:{}}, vocab:null, idx:null, rows:{} };
 async function loadData(){
@@ -329,9 +337,16 @@ async function scoreGuess(att, r, w, w2){
   const words = [w]; if (w2 && w2 !== w && chanceOk(att, r)) words.push(w2);
   const fresh = () => !words.some(x => list.some(g => g.w === x)) && !listDone(list);
   if (fresh() && phase(r) === 'guess'){
-    const row = await loadRow(secret);
+    const game=S.G;
+    let scores;
+    try { scores=await rate(secret, words); }
+    catch {
+      if(game===S.G && att===AI_ID && AI) AI.retryGuess(r);
+      return;
+    }
+    if (game!==S.G) return;
     if (fresh()){
-      record(list, words, row, secret);
+      record(list, words, scores, secret);
       S.me.rd[r].gs[att] = gsOf(list);
       maybeReveal(r); bump();
     }
@@ -361,12 +376,16 @@ async function submitHint(w){
   if (!DATA.idx.has(w)) return flash('단어장에 없는 단어예요. 다른 명사를 써 보세요.', true);
   const secret = S.priv.secret[r];
   if (w === secret) return flash('숨긴 단어 자체는 힌트로 낼 수 없어요.', true);
-  if (w.includes(secret) || secret.includes(w)) return flash('숨긴 단어가 그대로 드러나는 힌트예요.', true);
+  if (w.includes(secret)) return flash('숨긴 단어가 그대로 드러나는 힌트예요.', true);
   if (d.hints.some(h => h.w === w)) return flash('이미 낸 힌트예요.', true);
-  const row = await loadRow(secret); const s = heatOf(row, w);
-  if (d.hd || d.hints.some(h => h.w === w)) return;
-  d.hints.push({ w, s });
-  const end = hintsEnd(d, secret, row);
+  if (hintJobs.has(d)) return;
+  hintJobs.add(d); S.msg=''; render();
+  let result;
+  try { result = await addHint(d,secret,await loadRow(secret),w); }
+  catch { hintJobs.delete(d); if(S.me?.rd[r]===d) flash('채점 연결이 끊겼어요. 횟수는 그대로예요. 다시 내 주세요.',true);return; }
+  hintJobs.delete(d);
+  if (S.me?.rd[r]!==d) return;
+  const {s,end}=result;
   if (end === 'hit') S.msg = s + '% — 95% 도달! 이제 상대가 답을 적어요.';
   else if (end === 'auto') S.msg = '5개 안에 95%를 못 내서 ' + d.hints[d.hints.length - 1].w + '(이)가 자동 공개됐어요.';
   else S.msg = s + '% · ' + heatWord(s) + ' · 95%까지 ' + (MAX_HINTS - d.hints.length) + '번 남았어요';
@@ -447,7 +466,7 @@ function makeAI(level){
     const tried = new Set(att[r].map(g => g.w)); if (also) tried.add(also); const cands = [];
     candidates.forEach((w, ci) => {
       if (tried.has(w) || prev.includes(w)) return;
-      if (hints.some(h => h.w === w || h.w.includes(w) || w.includes(h.w))) return;
+      if (hints.some(h => h.w === w || h.w.includes(w))) return;
       cands.push(ci);
     });
     /* 공개 값은 %라서 추정표 척도로 되돌려 비교한다. 95% 힌트는 무리를 정해 주니 가중치를 더 준다 */
@@ -473,8 +492,9 @@ function makeAI(level){
       if (!plan[r]) plan[r] = planHints(level, row, secret[r], DATA.vocab, rnd, { T:estimates, ci:-1, n:candidates.length, indices:db.clues[secret[r]].map(w=>db.ids.get(w)) });
       /* 계획이 바닥나면(95% 단어가 단어장 상위에 없을 때) 가장 가까운 연상어를 직접 낸다 */
       const w = plan[r][d.hints.length] || (autoHint(secret[r], row, d.hints) || {}).w;
-      if (w) d.hints.push({ w, s:heatOf(row, w) });
-      if (!hintsEnd(d, secret[r], row) && !w) d.hd = true;
+      if (w) await addHint(d,secret[r],row,w);
+      else d.hd=true;
+      if (S.boards[AI_ID]!==b) return;
       next = Date.now() + think(); changed(); return;
     }
     if (ph === 'guess'){
@@ -495,8 +515,9 @@ function makeAI(level){
   }
   return {
     level,
+    retryGuess(r){ if(waiting?.r===r) { waiting=null; next=Date.now()+4000; } },
     poke(){ setTimeout(() => this.step(), 30); },
-    async step(){ if (busy || Date.now() < next) return; busy = true; try { await act(); } catch(e){} finally { busy = false; } },
+    async step(){ if (busy || Date.now() < next) return; busy = true; try { await act(); } catch(e){ next=Date.now()+6000; if(S.boards[AI_ID]===b) flash('상대의 채점을 다시 시도하고 있어요.',false); } finally { busy = false; } },
     async onPriv(o){
       const r = o.r | 0; if (r !== 1 && r !== 2) return;
       if (o.k === 'res'){
@@ -510,8 +531,16 @@ function makeAI(level){
         const c = S.me.ch; if (w2 && w2 !== w && c && c.u === AI_ID && (c.r|0) === r && chanceUses(onMe[1]) + chanceUses(onMe[2]) === 0) words.push(w2);
         const fresh = () => !words.some(x => l.some(g => g.w === x)) && !listDone(l);
         if (sec && w && phase(r) === 'guess' && fresh()){
-          const row = await loadRow(sec);
-          if (fresh()){ record(l, words, row, sec); b.rd[r].gs[myId()] = gsOf(l); reveal(r); }
+          let scores;
+          try {scores=await rate(sec,words);} catch {
+            if (S.boards[AI_ID]===b && S.priv.pend[AI_ID]?.w===w) {
+              delete S.priv.pend[AI_ID]; if(w2) S.me.ch=null;
+              flashT(AI_ID,'채점이 지연됐어요. 횟수는 그대로예요. 다시 시도해 주세요.',true);
+            }
+            return;
+          }
+          if (S.boards[AI_ID]!==b) return;
+          if (fresh()){ record(l, words, scores, sec); b.rd[r].gs[myId()] = gsOf(l); reveal(r); }
         }
         const copy = l.slice(); setTimeout(() => onPriv(AI_ID, { k:'res', r, list:copy }), 200);
         changed();
@@ -723,7 +752,8 @@ function renderBox(r, chatOpen){
 function renderHint(r, chatOpen){
   const d = S.me.rd[r];
   let h = '<div class="card"><h2>' + roundTitle(r, '힌트 ' + Math.min(d.hints.length, MAX_HINTS) + '/' + MAX_HINTS) + '</h2><p>내 단어 <span class="secret">' + esc(S.priv.secret[r]) + '</span></p>';
-  if (!d.hd){
+  if (hintJobs.has(d)) h+='<p class="wait" role="status">단어의 뜻을 비교하는 중…</p>';
+  else if (!d.hd){
     h += '<p class="wait">95% 이상이 나올 때까지 하나씩 내요. 너무 가까우면 들켜요.</p>';
     h += '<form id="hf" class="row"><input data-k="hint" maxlength="20" placeholder="관련된 단어" autocomplete="off" enterkeyhint="send" aria-label="힌트 단어"><button type="submit" style="flex:0 0 80px">내기</button></form>';
   } else h += '<p class="wait">내 힌트는 끝났어요. ' + waitingFor(u => { const x = rd(u, r); return x && x.hd; }) + '</p>';

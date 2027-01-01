@@ -1,5 +1,5 @@
 import { Rapid,isRapid } from './rapid.mjs?v=zoom1'
-import { Heat } from './heat.mjs?v=assoc1'
+import { Heat } from './heat.mjs?v=luna1'
 import { lexicon } from '../wordheat/space.mjs?v=assoc1'
 import { Lyrics, parseLyrics } from './lyrics.mjs?v=verse1'
 import { Pairs } from './pairs.mjs?v=verse1'

@@ -42,8 +42,8 @@ async function api(action, params = {}) {
   const r = await fetch('https://relay.cocy.io/api/wordheat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, key, ...params }),
-    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({ action, key, version:3, ...params }),
+    signal: AbortSignal.timeout(60000),
   })
   const result = await r.json()
   if (!r.ok || result.error) throw new Error(result.error || 'offline')
@@ -236,10 +236,12 @@ function create() {
     const hints = [...words, w]
     busy = true
     give.disabled = true
+    $('message').textContent='단어의 뜻을 비교하는 중…'
     answer.readOnly = true
     clue.readOnly = true
     try {
       const r = await api('hint', { answer: secret, hints })
+      $('message').textContent=''
       words = hints
       done = r.done
       $('given').innerHTML = hintsHTML(r.hints)
@@ -419,9 +421,10 @@ async function puzzle() {
       return
     }
     button.disabled = true
-    $('message').textContent = ''
+    $('message').textContent = '채점 중…'
     try {
       const { heat, solves } = await api('guess', { id, guess })
+      $('message').textContent = ''
       if (input.value.trim() === guess) input.value = ''
       if (heat === 100) {
         $('solves').textContent = '정답 ' + solves + '명'

@@ -1,3 +1,7 @@
+import {rate} from '../wordheat/judge.mjs?v=luna1'
+const jobs=new WeakMap()
+const waiting={ko:'단어의 뜻을 비교하는 중…',en:'Scoring words…','zh-TW':'比對詞義中…'}
+const retry={ko:'채점 연결이 끊겼어요. 이 턴을 다시 진행해요.',en:'Scoring unavailable. Replay this turn.','zh-TW':'評分連線中斷，請重玩此回合。'}
 import { native, canonical, word, wordKeys, clues } from './wordpack.mjs?v=assoc1'
 import { t } from './lang.mjs?v=single1'
 import { lexicon, sample } from '../wordheat/space.mjs?v=assoc1'
@@ -6,12 +10,13 @@ const initials = (w) =>
     .map((c) => 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((c.charCodeAt(0) - 44032) / 588)])
     .join(' ')
 export class Heat {
-  constructor(players, t, { custom = [], language = 'ko' } = {}) {
+  constructor(players, t, { custom = [], language = 'ko', luna = false } = {}) {
     this.people = players.map(({ name, key }) => ({ name, key, score: 0 }))
     // Only restored matches from older hosts can still have two targets.
     this.size = 1
     this.limit = 5
     this.language = language
+    this.luna = luna
     this.words = custom.concat(
       sample(
         3 * this.size - custom.length,
@@ -60,6 +65,7 @@ export class Heat {
   start(t) {
     this.turn++
     this.phase = 'guess'
+    this.retry=false
     this.pending = this.people.map(() => null)
     this.due = t + 30000
     this.rev++
@@ -86,7 +92,34 @@ export class Heat {
     this.rev++
     if (this.pending.every(Boolean)) this.reveal(t)
   }
-  reveal(t) {
+  evaluate(t) {
+    let job=jobs.get(this)
+    if(!job){
+      const show = (w) => native(this.language)?.label(w) ?? w
+      const guesses = this.pending.filter(Boolean)
+      jobs.set(this,job={})
+      rate(show(this.answers[0]),guesses.map(show),this.language).then(scores=>{
+        job.scores=new Map(guesses.map((w,i)=>[w,scores[i]]))
+      }).catch(()=>{ job.failed=true })
+    }
+    if(job.scores){
+      jobs.delete(this)
+      this.reveal(t,job.scores)
+    }else if(job.failed){
+      jobs.delete(this)
+      this.turn--
+      this.start(t)
+      this.retry=true
+    }
+  }
+  reveal(t,scores) {
+    if (this.luna && !scores && this.pending.some(Boolean)){
+      this.phase='judging'
+      this.due=t
+      this.rev++
+      this.evaluate(t)
+      return
+    }
     const row = []
     this.pending.forEach((w, i) => {
       if (w)
@@ -94,7 +127,7 @@ export class Heat {
           i,
           w,
           s: this.answers.map((a, n) =>
-            this.solved[n] ? null : (native(this.language)?.score(a, w) ?? lexicon().heat(a, w)),
+            this.solved[n] ? null : scores ? scores.get(w) : (native(this.language)?.score(a, w) ?? lexicon().heat(a, w)),
           ),
           turn: this.turn,
         })
@@ -128,6 +161,7 @@ export class Heat {
   }
   tick(t) {
     if (t < this.due || this.phase === 'done') return
+    if(this.phase==='judging') return this.evaluate(t)
     if (this.phase === 'guess') this.reveal(t)
     else if (this.phase === 'show') this.start(t)
     else if (this.round < 3) this.next(t)
@@ -142,6 +176,7 @@ export class Heat {
     const end = ['result', 'done'].includes(this.phase)
     return {
       phase: this.phase,
+      retry: this.retry,
       round: this.round,
       turn: this.turn,
       seconds: Math.max(0, Math.ceil((this.due - t) / 1000)),
@@ -204,8 +239,7 @@ export function heatScreen(s, phone, esc) {
     '　' +
     g.round +
     ' / 3</b><b id="heatClock">' +
-    g.seconds +
-    t('초') +
+    (g.phase==='judging' ? '…' : g.seconds + t('초')) +
     '</b></div>' +
     '<small>' +
     g.turn +
@@ -213,7 +247,7 @@ export function heatScreen(s, phone, esc) {
     g.limit +
     t('턴') +
     '　' +
-    (guessing
+    (g.phase==='judging' ? waiting[g.language] : guessing
       ? t('제출') + ' ' + ps.filter((p) => p.ready).length + ' / ' + ps.length
       : g.answer
         ? t('정답')
@@ -230,6 +264,7 @@ export function heatScreen(s, phone, esc) {
           '</p>',
       )
       .join('') +
+    (g.retry && guessing ? '<p>'+retry[g.language]+'</p>' : '') +
     form +
     (guessing && me?.mine ? '<p>' + t('내 답 ·') + ' ' + esc(me.mine) + ' ✓</p>' : '') +
     (g.answer ? ps.map((p) => '<b>' + esc(p.name) + ' +' + p.gain + '　</b>').join('') : '') +
