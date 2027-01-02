@@ -1,7 +1,7 @@
 // Final presentation pass. The mixer and IK always start from their own sample,
 // never from last frame's interpolated pose. No combat or root motion here.
 import {Vector3, Quaternion} from 'three';
-import {PoseScratch, twoBone, twist} from './limb-ik.js?v=20270101bh413';
+import {PoseScratch, twoBone, twist} from './limb-ik.js?v=20270103bh414';
 
 const V=()=>new Vector3(), Q=()=>new Quaternion();
 const lengths={hm:2.05,gs:2.43,kt:1.55,ln:3.03,bow:.8};

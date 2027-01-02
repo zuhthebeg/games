@@ -1,8 +1,8 @@
 // Presentation only. Place supporting feet after weapon IK. Restore before
 // any other pose layer on the next frame, including at a roll/attack cancel.
 import {Vector3, Quaternion, Matrix4} from 'three';
-import {PoseScratch, twoBone, twist, crouch} from './limb-ik.js?v=20270101bh413';
-import {CHARM} from './charms.js?v=20270101bh413';
+import {PoseScratch, twoBone, twist, crouch} from './limb-ik.js?v=20270103bh414';
+import {CHARM} from './charms.js?v=20270103bh414';
 
 const V=()=>new Vector3(), up=new Vector3(0,1,0);
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};

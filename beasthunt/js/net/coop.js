@@ -1,17 +1,17 @@
 import {safeLobby} from './safe-lobby.js?v=20261117mt1';
 import * as THREE from 'three';
-import {storyRows} from '../quest-board.js?v=20270101bh413';
+import {storyRows} from '../quest-board.js?v=20270103bh414';
 import {PAIR,FORGE,QUESTS,ELITE_QUESTS,questById,WTYPES,moveOf,rollSize,sizeRules,weaponLook} from 'bh/data';
 import {buildHunter} from 'bh/models';
-import {wornDye} from '../dye.js?v=20270101bh413';
-import {profileTrophy} from '../trophy.js?v=20270101bh413';
-import {petOf} from '../pets.js?v=20270101bh413';
+import {wornDye} from '../dye.js?v=20270103bh414';
+import {profileTrophy} from '../trophy.js?v=20270103bh414';
+import {petOf} from '../pets.js?v=20270103bh414';
 import {t} from 'bh/i18n';
-import {GuestSession} from './guest.js?v=20270101bh413';
-import {SpectatorSession} from './spectator.js?v=20270101bh413';
-import {WorkerHost} from './worker-host.js?v=20270101bh413';
+import {GuestSession} from './guest.js?v=20270103bh414';
+import {SpectatorSession} from './spectator.js?v=20270103bh414';
+import {WorkerHost} from './worker-host.js?v=20270103bh414';
 import {attachRelay} from './transport.js?v=20261117mt1';
-import {VERSION,envelope,byteLength} from './protocol.js?v=20270101bh413';
+import {VERSION,envelope,byteLength} from './protocol.js?v=20270103bh414';
 
 // The dialog belongs to this lobby instance so a departure removes it too.
 function mountInvite(overlay, url, code) {

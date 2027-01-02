@@ -1,6 +1,6 @@
 // Presentation-only R19. No simulation, save, transport or action timing writes.
-import {crabImpact} from './crab.js?v=20270101bh413';
-import {soundVolume} from './gs-sound.js?v=20270101bh413';
+import {crabImpact} from './crab.js?v=20270103bh414';
+import {soundVolume} from './gs-sound.js?v=20270103bh414';
 // Material at the point of contact. The first field is the body default;
 // the rest override specific intact regions. Unknown events retain legacy audio.
 export const impactWeapons=['gs','hm','kt','db','ln','bow'];

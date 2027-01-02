@@ -1,6 +1,6 @@
 // Presentation-only: never writes player/simulation/wire state.
 // Swings, paired contacts and shield catches are separate; charge and roll cues stay shared.
-import {hammerSwingAt} from './hammer-timing.js?v=20270101bh413';
+import {hammerSwingAt} from './hammer-timing.js?v=20270103bh414';
 const HEAVY=['gs','hm','ln'];
 export function gsSoundName(name,p) {
   if(!HEAVY.includes(p?.weapon))return name;
